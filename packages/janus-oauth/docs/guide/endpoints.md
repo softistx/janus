@@ -19,7 +19,7 @@ for (const { method, path, handler } of endpoints.routes)
 | --- | --- | --- |
 | `metadata` | `GET /.well-known/oauth-authorization-server` (+ the issuer's path, RFC 8414 §3.1) | Serves the metadata document |
 | `authorize` | `GET /authorize` | Validates, keeps the request pending, redirects to `consentUrl?request_id=…` |
-| `token` | `POST /token`, form body | `authorization_code`, `refresh_token` and (with `deviceAuthorization`) `urn:ietf:params:oauth:grant-type:device_code` grants through `oauth.exchange()` |
+| `token` | `POST /token`, form body | `authorization_code`, `refresh_token` and (with `deviceAuthorization`) `urn:ietf:params:oauth:grant-type:device_code` grants, and with `clientCredentials` the `client_credentials` grant, through `oauth.exchange()` |
 | `register` | `POST /register`, JSON body | RFC 7591 through `oauth.registerClient()`; only when dynamic registration is on |
 | `revoke` | `POST /revoke`, form body | RFC 7009 through `oauth.revoke()` |
 | `deviceAuthorization` | `POST /device_authorization`, form body | RFC 8628 §3.1 through `oauth.authorizeDevice()`; only when the server has `deviceAuthorization`. [Device authorization](device.md) |
@@ -84,6 +84,8 @@ refusal with its real description, for your logs. Anything that is not an
 `authorization_details` ([RFC 9396](authorization-details.md#the-token-endpoint)) is read at `/authorize` (4 KiB, in the URL), `/par` and `/device_authorization` (8 KiB), and at `/token` on the code and refresh grants, where it can only narrow; the answer carries `authorization_details` when the token holds some. A refusal is `invalid_authorization_details` (redirected at `/authorize`, JSON 400 elsewhere). Details at `/token` for a token exchange are `invalid_request`.
 
 With `tokenExchange` set on the server, `/token` also serves the [token exchange grant](token-exchange.md) (`grant_type=urn:ietf:params:oauth:grant-type:token-exchange`, the client authenticated with Basic): the answer adds `issued_token_type`, never has a `refresh_token`, and the metadata lists the grant in `grant_types_supported` only then.
+
+With `clientCredentials: true`, `/token` also serves the [client credentials grant](client-credentials.md) (`grant_type=client_credentials`, the client authenticated with Basic): a token of the client's own, with no user, no `refresh_token` and no `id_token`. The same handler dispatches on `grant_type`; the metadata lists the grant only when the option is on.
 
 With `dpop` set on the server, `/token` reads the `DPoP` header (its `htu` is the public token URL) and answers `token_type: "DPoP"`; a `use_dpop_nonce` error carries a `DPoP-Nonce` header, and `/par` takes the header the same way. The metadata gains `dpop_signing_alg_values_supported`. See [DPoP](dpop.md).
 
@@ -177,5 +179,6 @@ the `resource` it learned.
 | `invalid_request`: "client_id is required" on `/revoke` | The client omitted it | Send `client_id` with the `token` |
 | `invalid_client` 401 on `/introspect` | The caller sent no Basic header, is a public client or sent a wrong secret, or `introspection.authorize` answered `false` | Make the resource server a confidential client; see [Client authentication](client-authentication.md#introspection-requires-a-confidential-client) and [JWT access tokens](jwt.md#introspection) |
 | `invalid_grant` and you cannot tell why | The body is uniform on purpose | Read it in `onError` |
+| `unsupported_grant_type` for `client_credentials` | The server has no `clientCredentials: true` | Set it, and list the grant in the client's `grantTypes` ([Client credentials](client-credentials.md#the-server-option)) |
 | `unsupported_grant_type` for the token exchange URN | The server has no `tokenExchange` option | Set it, and list the URN in the client's `grantTypes` ([Token exchange](token-exchange.md#turning-it-on)) |
 | A native client's redirect is refused | Its URI is not a loopback IP literal, or the path differs | Register `http://127.0.0.1/callback`; see [Loopback redirect URIs](authorization.md#loopback-redirect-uris) |

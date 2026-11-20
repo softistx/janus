@@ -266,6 +266,7 @@ Every refusal is an `OAuthError` before anything is minted or stored; `invalid_c
 | The policy answers `authorizationDetails` that is not a list of objects | `TypeError` | `tokenExchange.policy answered authorizationDetails that is not a list of objects` |
 | The policy answers a detail the exchange does not hold | `TypeError` | `tokenExchange.policy answered an authorization detail the exchange does not hold: it can only narrow` |
 | The policy keeps none of the scopes | `invalid_scope` | `the policy left no scope and no authorization detail` |
+| The subject token came from the [client credentials grant](client-credentials.md) | `invalid_grant` | `the subject token belongs to a client, not a user: it cannot be exchanged` |
 | The policy answered `null` | `access_denied` | `the token exchange policy refused this exchange` |
 | Unknown `resource` or `audience` | `invalid_target` | `resource is not one this server issues tokens for` |
 | `resource` and `audience` differ | `invalid_target` | `resource and audience name different targets` |

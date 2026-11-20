@@ -10,6 +10,7 @@ import type {
 } from '../store/types';
 import type { OAuthAuthorizationDetail } from './authorization-details/types';
 import { clientInfo, type OAuthClientInfo } from './client-auth';
+import { clientSubject, type OAuthSubjectType } from './client-subject';
 import { resolveClient } from './clients';
 import { OAuthError } from './errors';
 import type { OAuthTokenResponse } from './exchange';
@@ -45,7 +46,15 @@ export interface OAuthTokenResponseContext extends OAuthOpenIdFields {
 	readonly client: OAuthClientInfo;
 	/** The server's issuer: what an `id_token` hook checks its provider against. */
 	readonly issuer: string;
+	/**
+	 * The user the tokens are for. For a client-only token (`subjectType`
+	 * `'client'`, the `client_credentials` grant) there is no user: `id` is the
+	 * client's own id, and a hook that needs a person checks `subjectType`
+	 * first.
+	 */
 	readonly user: { readonly id: string };
+	/** Whom the tokens are about: `'client'` for the `client_credentials` grant. Absent means `'user'`. */
+	readonly subjectType?: OAuthSubjectType;
 	/** The scopes of the access token. */
 	readonly scopes: readonly string[];
 	/** The authorization details (RFC 9396) of the access token, `[]` for none; a copy. */
@@ -150,6 +159,10 @@ export async function tokenResponse(
 			client: clientInfo(client),
 			issuer: ctx.issuer,
 			user: { id: input.userId },
+			...clientSubject({
+				userId: input.userId,
+				clientId: input.clientId,
+			}),
 			scopes: [...scopes],
 			authorizationDetails: structuredClone([...details]),
 			resource: input.resource,

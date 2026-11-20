@@ -79,6 +79,10 @@ const client = await oauth.authenticateClient(params, credentials); // OAuthClie
 `client_id` no client has when no credentials were sent; the grant checks then
 refuse it as before, with the one uniform answer.
 
+## The client credentials grant
+
+A machine client authenticates at `/token` with the same Basic header and asks for a token of its own with `grant_type=client_credentials`: see [Client credentials](client-credentials.md). Only `client_secret_basic` is supported (not `client_secret_post` or `private_key_jwt`), and a public client is refused with `invalid_client` even when its record lists the grant.
+
 ## Introspection requires a confidential client
 
 `POST /introspect` (RFC 7662) answers only a caller that authenticated as a

@@ -262,4 +262,8 @@ export type {
 	OAuthTokenPair,
 	SecretHash,
 } from './store/types';
-export { DEVICE_GRANT, TOKEN_EXCHANGE_GRANT } from './store/types';
+export {
+	CLIENT_CREDENTIALS_GRANT,
+	DEVICE_GRANT,
+	TOKEN_EXCHANGE_GRANT,
+} from './store/types';

@@ -17,6 +17,7 @@ import type {
 	OAuthTokenActor,
 } from '../store/types';
 import type { OAuthAuthorizationDetail } from './authorization-details/types';
+import { clientSubject } from './client-subject';
 import type { ServerContext } from './options';
 
 export interface TokenBasis extends OAuthOpenIdFields {
@@ -89,6 +90,7 @@ export async function buildAccess(
 					{
 						...(await extraAccessTokenClaims(ctx.accessTokenClaims, {
 							subject: basis.userId,
+							...clientSubject(basis),
 							clientId: basis.clientId,
 							scopes: accessScopes,
 							audience: basis.resource,

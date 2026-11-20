@@ -4,6 +4,7 @@ import type { OAuthBound, OAuthTokenActor } from '../store/types';
 import { resolveAccessToken } from './access';
 import type { OAuthAuthorizationDetail } from './authorization-details/types';
 import { boundOf } from './bound';
+import { clientSubject, type OAuthSubjectType } from './client-subject';
 import { type OAuthRefusal, resourceProofJkt } from './dpop/resource';
 import type { ServerContext } from './options';
 
@@ -11,7 +12,10 @@ export type { OAuthRefusal } from './dpop/resource';
 
 /** What a valid token answers. */
 export interface OAuthPrincipal {
+	/** The user's id; for a client-only token (`subjectType` `'client'`, the `client_credentials` grant) the client's own id. */
 	readonly userId: string;
+	/** Whom the token is about: `'client'` for a `client_credentials` token, which has no user. Absent means `'user'`. */
+	readonly subjectType?: OAuthSubjectType;
 	readonly clientId: string;
 	/** The client's name, read on each call; `null` when the client is no longer stored. */
 	readonly clientName: string | null;
@@ -131,6 +135,7 @@ export async function authenticateRequest(
 	return {
 		ok: {
 			userId: found.token.userId,
+			...clientSubject(found.token),
 			clientId: found.token.clientId,
 			clientName: client?.name ?? null,
 			grantId: found.token.grantId,

@@ -85,7 +85,7 @@ list is `invalid_redirect_uri` too, unless `grant_types` holds the device URN wi
 without control characters or bidirectional controls (U+202A to U+202E and
 U+2066 to U+2069, which can make a consent screen read other than it is),
 `'Unnamed client'` when absent; `grant_types` defaults to
-`["authorization_code", "refresh_token"]`. The list is **enforced** once registered: the client may use only the grants it names (`["authorization_code"]` cannot refresh). The device URN is refused (`invalid_client_metadata`) unless the server sets `deviceAuthorization.dynamicClients: true` ([device guide](device.md#registration)). **The token exchange URN is always refused** (`invalid_client_metadata`: "grant_types: the token exchange grant is not offered to dynamically registered clients"), and so is a client metadata document that holds it: only `createClient()` or your own store write register a client for [token exchange](token-exchange.md#turning-it-on), and only a confidential one. A `grant_types` list without `authorization_code` registers without redirect URIs only when it holds the device URN and that option is on; a list with neither (`["refresh_token"]`, `[]`) is `invalid_client_metadata` even with redirect URIs ("grant_types: a client needs authorization_code, or the device authorization grant where the server offers it"); `createClient` throws a `TypeError` for it.
+`["authorization_code", "refresh_token"]`. The list is **enforced** once registered: the client may use only the grants it names (`["authorization_code"]` cannot refresh). The device URN is refused (`invalid_client_metadata`) unless the server sets `deviceAuthorization.dynamicClients: true` ([device guide](device.md#registration)). **`client_credentials` is always refused too** (`invalid_client_metadata`: "grant_types: the client_credentials grant is not offered to dynamically registered clients"; a client metadata document that holds it is refused with "grant_types: the client_credentials grant is not offered to clients known by a metadata document"): a machine client is created with `createClient()` (see below). **The token exchange URN is always refused** (`invalid_client_metadata`: "grant_types: the token exchange grant is not offered to dynamically registered clients"), and so is a client metadata document that holds it: only `createClient()` or your own store write register a client for [token exchange](token-exchange.md#turning-it-on), and only a confidential one. A `grant_types` list without `authorization_code` registers without redirect URIs only when it holds the device URN and that option is on; a list with neither (`["refresh_token"]`, `[]`) is `invalid_client_metadata` even with redirect URIs ("grant_types: a client needs authorization_code, or the device authorization grant where the server offers it"); `createClient` throws a `TypeError` for it.
 
 `require_pushed_authorization_requests` (RFC 9126 §6.2, a boolean, default absent) makes `/authorize` refuse this client's requests unless they carry a `request_uri` pushed to `/par` ([Pushed authorization requests](par.md#requiring-it)); a non-boolean is `invalid_client_metadata`, it is stored on the client and echoed in the answer when set. The server's `pushedAuthorizationRequests` option must be on for such a client to be served. `createClient` takes it as `requirePushedAuthorizationRequests`, a boolean (a `TypeError` otherwise). A client metadata document cannot set it.
 
@@ -268,3 +268,27 @@ Every flow reads it: a detail whose type is not listed is `invalid_authorization
 | `invalid_redirect_uri` | A redirect URI breaks the rules, or is outside your `redirectUris` list | Register an `https:` or loopback URI from the list |
 | `invalid_client_metadata` | An auth method other than `none` or `client_secret_basic`, other grant or response types, or a bad `client_name` | Send a supported auth method and valid metadata |
 | `TypeError` at wiring, `redirectUris` | An empty list, or an entry the rules refuse | List at least one allowed URI; use `'off'` to refuse registration |
+
+## A client for the client credentials grant
+
+`createClient()` registers a machine client: confidential, listing `CLIENT_CREDENTIALS_GRANT`, on a server with `clientCredentials: true`.
+
+```ts
+import { CLIENT_CREDENTIALS_GRANT } from '@softistx/janus-oauth';
+
+const { client, clientSecret } = await oauth.createClient({
+	name: 'Nightly sync',
+	redirectUris: [],
+	tokenEndpointAuthMethod: 'client_secret_basic',
+	grantTypes: [CLIENT_CREDENTIALS_GRANT],
+	allowedScopes: ['read', 'write'], // the most it may ask for
+	defaultScopes: ['read'], // what a request with no scope gets: within allowedScopes
+});
+```
+
+| Option | Type | Default | Effect |
+| --- | --- | --- | --- |
+| `allowedScopes` | `string[]` | none | Non-empty strings with no space, deduplicated; only with the grant listed |
+| `defaultScopes` | `string[]` | none | Within `allowedScopes`; only with the grant listed |
+
+Each mistake is a `TypeError` (messages in [Troubleshooting](../troubleshooting.md#typeerror-client-credentials-wiring)). The page for the grant is [Client credentials](client-credentials.md).

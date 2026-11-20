@@ -75,7 +75,11 @@ export async function userinfo(
 	const result = await oauth.authenticateRequest(request, { resource });
 	if ('refused' in result) return unauthorized(oauth, result.refused);
 	const principal = result.ok;
-	if (!principal.scopes.includes('openid')) {
+	// A client-only token (client_credentials) has no end user to describe.
+	if (
+		principal.subjectType === 'client' ||
+		!principal.scopes.includes('openid')
+	) {
 		return privateJson(
 			{ error: 'insufficient_scope' },
 			403,

@@ -103,6 +103,14 @@ export interface OAuthServerOptions {
 	/** Turns on the token exchange grant (RFC 8693): see `OAuthTokenExchangeOptions`. Clients still list the grant in `grantTypes`. */
 	readonly tokenExchange?: OAuthTokenExchangeOptions;
 	/**
+	 * Turns on the `client_credentials` grant (RFC 6749 §4.4): a confidential
+	 * client that lists the grant in `grantTypes` gets an access token of its
+	 * own (subject: its client id, no user, no refresh token). Default `false`:
+	 * the token endpoint answers `unsupported_grant_type` and the metadata
+	 * does not list the grant.
+	 */
+	readonly clientCredentials?: boolean;
+	/**
 	 * A listener, or a list, called with each `OAuthEvent` (grants, denials,
 	 * refresh reuse, client login failures, device decisions, exchanges,
 	 * registrations) after the write it reports. Sync or async; an error is
@@ -142,6 +150,8 @@ export interface ServerContext {
 	readonly dpop: DPoPContext | null;
 	/** The token exchange settings, or `false` when the grant is off. */
 	readonly tokenExchange: TokenExchangeContext | false;
+	/** Whether the `client_credentials` grant is on. */
+	readonly clientCredentials: boolean;
 	/** The event listeners, in order; empty for none. */
 	readonly events: readonly OAuthEventListener[];
 	readonly clock: Clock;
@@ -188,6 +198,14 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 		);
 	}
 	if (
+		options.clientCredentials !== undefined &&
+		typeof options.clientCredentials !== 'boolean'
+	) {
+		throw new TypeError(
+			'createOAuthServer: clientCredentials must be a boolean',
+		);
+	}
+	if (
 		options.tokenResponse !== undefined &&
 		typeof options.tokenResponse !== 'function'
 	) {
@@ -219,6 +237,7 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 		par: resolvePar(options, lifetimes, times.requestMs),
 		dpop: resolveDPoP(options),
 		tokenExchange: resolveTokenExchange(options),
+		clientCredentials: options.clientCredentials === true,
 		events: resolveOAuthEvents(options.events),
 		clock: options.clock ?? systemClock,
 	};

@@ -6,6 +6,7 @@ export type {
 	OAuthClientSource,
 } from './clients';
 export {
+	CLIENT_CREDENTIALS_GRANT,
 	DEVICE_GRANT,
 	OAUTH_CLIENT_GRANT_TYPES,
 	TOKEN_EXCHANGE_GRANT,

@@ -28,6 +28,7 @@ export const oauthClients = defineCollection({
 					'refresh_token',
 					'urn:ietf:params:oauth:grant-type:device_code',
 					'urn:ietf:params:oauth:grant-type:token-exchange',
+					'client_credentials',
 				]),
 			)
 			.optional(),
@@ -37,6 +38,10 @@ export const oauthClients = defineCollection({
 		dpopBoundAccessTokens: z.boolean().optional(),
 		/** The authorization details types the client may use (RFC 9396 §10.2); absent means none. */
 		authorizationDetailsTypes: z.array(z.string()).optional(),
+		/** The scopes the client may ask for at the `client_credentials` grant; absent means none. */
+		allowedScopes: z.array(z.string()).optional(),
+		/** The scopes a `client_credentials` request with no `scope` gets; absent means none. */
+		defaultScopes: z.array(z.string()).optional(),
 	}),
 	indexes: [
 		{

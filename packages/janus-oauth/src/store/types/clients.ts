@@ -18,12 +18,16 @@ export const DEVICE_GRANT = 'urn:ietf:params:oauth:grant-type:device_code';
 export const TOKEN_EXCHANGE_GRANT =
 	'urn:ietf:params:oauth:grant-type:token-exchange';
 
+/** The client credentials grant's `grant_type` (RFC 6749 §4.4): a confidential client asks for a token of its own, with no user. Never implied by a missing list. */
+export const CLIENT_CREDENTIALS_GRANT = 'client_credentials';
+
 /** Every grant type a client may use at the token endpoint, in the order messages name them. */
 export const OAUTH_CLIENT_GRANT_TYPES = [
 	'authorization_code',
 	'refresh_token',
 	DEVICE_GRANT,
 	TOKEN_EXCHANGE_GRANT,
+	CLIENT_CREDENTIALS_GRANT,
 ] as const;
 
 /** A grant type a client may use at the token endpoint. */
@@ -55,7 +59,8 @@ export interface OAuthClientRecord {
 	 * before the field existed keeps working. An explicit list is taken as
 	 * written, so a client that refreshes lists `refresh_token`. The device
 	 * grant is **never implied**: a client takes it only by listing
-	 * `urn:ietf:params:oauth:grant-type:device_code`.
+	 * `urn:ietf:params:oauth:grant-type:device_code`. The token exchange and
+	 * `client_credentials` grants are never implied either.
 	 */
 	readonly grantTypes?: readonly OAuthClientGrantType[];
 	/**
@@ -80,4 +85,19 @@ export interface OAuthClientRecord {
 	 * keeps the list as written and answers it back; absent stays absent.
 	 */
 	readonly authorizationDetailsTypes?: readonly string[];
+	/**
+	 * The scopes the client may ask for at the **`client_credentials` grant**
+	 * (RFC 6749 §4.4); no other grant reads it. **Never implied**: absent or
+	 * `[]` means none, so every `client_credentials` request is
+	 * `invalid_scope`. A request is cut to this list and to what the resource
+	 * offers (RFC 6749 §3.3). A store keeps the list as written; absent stays
+	 * absent.
+	 */
+	readonly allowedScopes?: readonly string[];
+	/**
+	 * The scopes a `client_credentials` request that names no `scope` gets:
+	 * a subset of `allowedScopes` (cut to what the resource offers). Absent
+	 * means such a request is `invalid_scope`.
+	 */
+	readonly defaultScopes?: readonly string[];
 }

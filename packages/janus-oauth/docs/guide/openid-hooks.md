@@ -34,7 +34,7 @@ await oauth.approve(authenticated, requestId, {
 
 ## The `tokenResponse` hook
 
-Adds fields to the token endpoint's JSON, for every grant: the code, the refresh token and, with `deviceAuthorization`, the device grant and, with `tokenExchange`, the [token exchange](token-exchange.md) grant:
+Adds fields to the token endpoint's JSON, for every grant: the code, the refresh token and, with `deviceAuthorization`, the device grant with `tokenExchange`, the [token exchange](token-exchange.md) grant and, with `clientCredentials`, the [client credentials](client-credentials.md) grant:
 
 ```ts
 const oauth = createOAuthServer({
@@ -48,7 +48,7 @@ const oauth = createOAuthServer({
 });
 ```
 
-The hook is given data (`OAuthTokenResponseContext`): `grantType` (an `OAuthClientGrantType`: `'authorization_code'`, `'refresh_token'`, `'urn:ietf:params:oauth:grant-type:device_code'` or `'urn:ietf:params:oauth:grant-type:token-exchange'`; a `switch` over it that is exhaustive must handle both URNs. `@softistx/janus-oidc` adds no `id_token` on the token exchange grant, even with `openid`), `tokens`
+The hook is given data (`OAuthTokenResponseContext`): `grantType` (an `OAuthClientGrantType`: `'authorization_code'`, `'refresh_token'`, `'urn:ietf:params:oauth:grant-type:device_code'` or `'urn:ietf:params:oauth:grant-type:token-exchange'` or `'client_credentials'`; a `switch` over it that is exhaustive must handle both URNs and `'client_credentials'`. `@softistx/janus-oidc` adds no `id_token` on the token exchange and client credentials grants, even with `openid`: a client-only token has no user to identify. `subjectType` is `'client'` for the latter and absent for every user token, and `userId` is then the client id), `tokens`
 (`accessToken`, `refreshToken` (`string | null`: `null` when the client's `grantTypes` leaves out `refresh_token`, see [refresh](refresh-and-grants.md#a-clients-granttypes)), `expiresIn`, `scope`), `client` (without its
 secret hash), `issuer` (the server's own: an ID Token hook compares it with the
 issuer it signs for), `user`, `scopes`, `resource`, `grant`, `issuedAt`, and the

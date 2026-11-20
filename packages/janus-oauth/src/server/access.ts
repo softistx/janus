@@ -4,6 +4,7 @@ import { looksLikeJwt, verifyAccessToken } from '../jwt/verify';
 import { hashOAuthSecret } from '../secrets';
 import type { OAuthAccessTokenRecord, OAuthGrantRecord } from '../store/types';
 import type { OAuthAuthorizationDetail } from './authorization-details/types';
+import { subjectTypeOf } from './client-subject';
 import type { ServerContext } from './options';
 import { standingDetails } from './standing';
 
@@ -47,8 +48,11 @@ export async function resolveAccessToken(
 	if (token === null || token.revokedAt !== null || token.expiresAt <= now) {
 		return null;
 	}
-	const user = await ctx.auth.findUser(token.userId);
-	if (user === null || !user.active) return null;
+	// A client-only token has no user to look up: its grant and its client stand for it.
+	if (subjectTypeOf(token) === 'user') {
+		const user = await ctx.auth.findUser(token.userId);
+		if (user === null || !user.active) return null;
+	}
 	// A later, narrower consent shrinks the grant: a token never carries more than it allows.
 	const grant = await ctx.store.findGrant(token.grantId);
 	if (grant === null || grant.revokedAt !== null) return null;

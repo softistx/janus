@@ -2,6 +2,7 @@
 
 import { hashOAuthSecret } from '../secrets';
 import {
+	CLIENT_CREDENTIALS_GRANT,
 	DEVICE_GRANT,
 	type OAuthCodeRecord,
 	TOKEN_EXCHANGE_GRANT,
@@ -12,6 +13,7 @@ import {
 } from './authorization-details/narrow';
 import type { OAuthAuthorizationDetail } from './authorization-details/types';
 import { authenticateClient, type OAuthClientCredentials } from './client-auth';
+import { exchangeClientCredentials } from './client-credentials';
 import { assertClientGrant, issuesRefreshToken } from './client-grants';
 import { exchangeDeviceCode } from './device/exchange';
 import { bindingFor, checkCodeKey } from './dpop/binding';
@@ -170,7 +172,7 @@ export async function exchangeCode(
 	return answer;
 }
 
-/** The token endpoint: the grant type picks `exchangeCode`, `exchangeRefreshToken` or `exchangeDeviceCode`. */
+/** The token endpoint: the grant type picks `exchangeCode`, `exchangeRefreshToken`, `exchangeDeviceCode`, `exchangeToken` or `exchangeClientCredentials`. */
 export async function exchange(
 	ctx: ServerContext,
 	params: OAuthParams,
@@ -191,10 +193,12 @@ export async function exchange(
 		return exchangeDeviceCode(ctx, params, credentials, dpop);
 	if (type === TOKEN_EXCHANGE_GRANT)
 		return exchangeToken(ctx, params, credentials, dpop);
+	if (type === CLIENT_CREDENTIALS_GRANT)
+		return exchangeClientCredentials(ctx, params, credentials, dpop);
 	throw type === undefined
 		? new OAuthError('invalid_request', 'grant_type is required')
 		: new OAuthError(
 				'unsupported_grant_type',
-				'grant_type must be authorization_code, refresh_token or a device_code or token-exchange grant the server enables',
+				'grant_type must be authorization_code, refresh_token or a device_code, token-exchange or client_credentials grant the server enables',
 			);
 }

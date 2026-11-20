@@ -217,6 +217,12 @@ A store must keep `actor` as written, absent when not given, **never `null`**; o
 
 Because such a token's `clientId` is not its grant's, a grant listing by client does not show it, so `revokeClientGrants` must also revoke the access tokens whose own `clientId` is the client (the conformance case `grants.revokeClientForeign`). **A third-party store must pass both.** The grant types the store accepts for a client now include `urn:ietf:params:oauth:grant-type:token-exchange`: a validator or a column enum must allow it.
 
+### Client credentials fields and the synthetic grant
+
+A client record may carry two optional string arrays for the [client credentials grant](client-credentials.md): `allowedScopes` and `defaultScopes`. The store keeps them as written: the order, an empty list (`[]`) and an absent field (`undefined`) apart (the conformance case `clients.credentialScopesRoundTrip`). **A third-party store must pass it**, and a store with a column list or a validator must accept both fields and the `client_credentials` value in `grantTypes`.
+
+A client-only token is stored like any access token, under a grant whose `userId` is the client's own id (`userId === clientId`), one per client and resource, with no refresh row. No port method changes: `upsertGrant`, `insertAccessToken` and the revocation methods serve it, so revoking the client or the grant closes the token.
+
 ### Device authorizations (optional capability)
 
 The device grant ([Device authorization](device.md)) stores a pending request until a user decides it. A store implements **all four methods or none** (a run-time check: the methods are optional in the type) of `OAuthDeviceAuthorizations`; `assertOAuthStore` refuses some, and `createOAuthServer({ deviceAuthorization })` throws a `TypeError` over a store with none ([troubleshooting](../troubleshooting.md#typeerror-createoauthserver-deviceauthorization-needs-a-store-with-the-oauthdeviceauthorizations-capability-insertdeviceauthorization-finddeviceauthorization-decidedeviceauthorization-polldeviceauthorization)).
@@ -286,7 +292,7 @@ await store.revokeClientGrants?.('client-a', new Date()); // how many grants thi
   absent (the conformance case `clients.grantTypesRoundTrip`).
 - A grant may have no refresh row. A client whose `grantTypes` leaves out `refresh_token` gets an access token alone from the code and device grants, so the store holds a grant with access tokens and no refresh token. The port does not change; revoking such a grant, and sweeping its lapsed access token, must work all the same (the conformance case `grants.accessOnly`). **A third-party store must pass it.**
 - A client record also carries `requirePushedAuthorizationRequests` (a boolean, absent when never set); the store keeps `true`, `false` and absent apart (the conformance case `clients.requirePushedAuthorizationRequestsRoundTrip`). A store with a column list or a validator must accept it.
-- A store that constrains `grantTypes` itself (a validator, a column enum) must accept the device and the token exchange URNs, or registering such a client fails in the store.
+- A store that constrains `grantTypes` itself (a validator, a column enum) must accept the device, token exchange and `client_credentials` values, or registering such a client fails in the store.
 - With the device capability, `revokeGrant`, `revokeUserGrants`, `revokeClientGrants` and `revokeGrantsByResource` (not under `dryRun`) also set `status: 'denied'` on the approved, unconsumed device authorizations they cover, by grant, user, client or resource (a later poll answers `denied`, never `replayed`). `revokeGrant` takes `options.spare`, the user-code hash of the approval being given, which is left unspent. `deleteUserGrants` and `deleteExpiredOAuthRecords` delete device authorizations too.
 - A store that implements any of the three must keep their rules; the
   conformance suite tries them on a store that has them.

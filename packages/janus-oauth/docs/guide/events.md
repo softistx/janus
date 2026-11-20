@@ -1,6 +1,6 @@
 # Events
 
-`createOAuthServer({ events })` reports what happens on the server (a grant, a denial, a reused refresh token, a client that failed to log in, a device decision, a token exchange, a registration) to a listener you write. Use it for an audit trail, alerts, or to feed webhooks. This package only **emits**; delivery (HTTP, retries, signing) is the job of the webhooks package, which is planned to take these events (see the [roadmap](../roadmap.md)). Until then, deliver them from your own listener.
+`createOAuthServer({ events })` reports what happens on the server (a grant, a denial, a reused refresh token, a client that failed to log in, a device decision, a token exchange, a client credentials token, a registration) to a listener you write. Use it for an audit trail, alerts, or to feed webhooks. This package only **emits**; delivery (HTTP, retries, signing) is the job of the webhooks package, which is planned to take these events (see the [roadmap](../roadmap.md)). Until then, deliver them from your own listener.
 
 ```ts
 import { createOAuthServer, type OAuthEvent } from '@softistx/janus-oauth';
@@ -43,6 +43,7 @@ Events hold **ids, codes and names, never a token, a client secret, a signing ke
 | `oauth.client.loginFailed` | a client that failed to authenticate with credentials | the client id it presented | `reason`: `'unknown_client'`, `'wrong_secret'` or `'secret_missing'` |
 | `oauth.device.decided` | `approveDevice`, `denyDevice` | client, and the user when approved | `decision` (`'approved'` or `'denied'`), `grantId` when approved |
 | `oauth.token.exchanged` | the token exchange grant, once the new token is stored | the exchanging client, the subject's user | `grantId`, `resource`, `mode`, `scopes` |
+| `oauth.token.issued` | the client credentials grant, once the client-only token is stored | the client; **no `userId`**, the token has no user | `grantId`, `resource`, `scopes` |
 | `oauth.client.registered` | `createClient`, dynamic registration | the new client | `via` (`'createClient'` or `'dynamic'`), `name` |
 
 Not reported: the revocation of a grant after an authorization code is replayed or a revoke races a rotation (only a reused refresh token is), a client created by `store.upsertClient` or fetched from a metadata document, the revocation of an access token alone, a consent that narrows a grant (its sweep is part of `grant.created`), and a refused request.

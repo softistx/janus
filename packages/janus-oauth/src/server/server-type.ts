@@ -178,6 +178,8 @@ export interface OAuthServer {
 	readonly deviceAuthorization: boolean;
 	/** Whether `tokenExchange` is set: the grant (RFC 8693) is served, and listed in the metadata, only then. */
 	readonly tokenExchange: boolean;
+	/** Whether `clientCredentials` is set: the grant (RFC 6749 §4.4) is served, and listed in the metadata, only then. */
+	readonly clientCredentials: boolean;
 	/** `false` unless `pushedAuthorizationRequests` is set: the `/par` endpoint and its metadata (RFC 9126) exist only then. `required` is the server-wide setting. */
 	readonly pushedAuthorizationRequests: false | { readonly required: boolean };
 	/** `false` unless `dpop` is set (RFC 9449): the algorithms proofs may use (RFC 8414 `dpop_signing_alg_values_supported`) and the server-wide `required` setting. */

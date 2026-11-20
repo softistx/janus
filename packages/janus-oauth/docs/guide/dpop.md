@@ -372,6 +372,10 @@ export async function handleMcp(request: Request): Promise<Response> {
 
 A refused DPoP token answers 401 `{ error, message }` with a `DPoP algs="…"` challenge and, for `use_dpop_nonce`, the `DPoP-Nonce` header. It passes `request.url` as the proof's `htu`: behind a proxy, rebuild the `Request` with the public URL first.
 
+### The client credentials grant
+
+The [client credentials grant](client-credentials.md) takes the proof like the code grant. A client with `dpopBoundAccessTokens: true`, or a server with `dpop: { required: true }`, is refused without one (`invalid_dpop_proof`: `this client requires DPoP-bound access tokens: send a DPoP proof`); with one the token is `token_type: 'DPoP'` and introspection answers `cnf.jkt`. There is no refresh token, so no refresh rule.
+
 ## Introspection and userinfo
 
 `oauth.introspect()` and the `/introspect` endpoint answer a bound token with `token_type: 'DPoP'` and `cnf`:

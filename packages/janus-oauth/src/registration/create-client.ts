@@ -3,6 +3,7 @@
 import { hashOAuthSecret, mintOAuthSecret } from '../secrets';
 import { clientInfo, type OAuthClientInfo } from '../server/client-auth';
 import {
+	CLIENT_CREDENTIALS_GRANT,
 	DEVICE_GRANT,
 	OAUTH_CLIENT_GRANT_TYPES,
 	type OAuthClientAuthMethod,
@@ -50,6 +51,19 @@ export interface OAuthNewClient {
 	 * `TypeError`. Never implied: absent or `[]` means the client may use none.
 	 */
 	readonly authorizationDetailsTypes?: readonly string[];
+	/**
+	 * The scopes the client may ask for at the `client_credentials` grant, non-empty
+	 * strings without a space; one a resource does not offer is cut at the
+	 * request. Never implied: absent or `[]` means none, so every
+	 * `client_credentials` request of this client is `invalid_scope`. Only with
+	 * `grantTypes` listing `client_credentials`, else a `TypeError`.
+	 */
+	readonly allowedScopes?: readonly string[];
+	/**
+	 * The scopes a `client_credentials` request with no `scope` gets: a subset
+	 * of `allowedScopes`. Same rules as `allowedScopes`.
+	 */
+	readonly defaultScopes?: readonly string[];
 }
 
 /** What `createClient` answers. */
@@ -64,18 +78,32 @@ function checkGrantTypes(
 	client: OAuthNewClient,
 	method: 'none' | 'client_secret_basic',
 	tokenExchange: boolean,
+	clientCredentials: boolean,
 ): void {
-	// A list that holds none of the code, device and token exchange grants is inert: refuse it.
+	// A list that holds none of the code, device, token exchange and client credentials grants is inert: refuse it.
 	const listed = client.grantTypes;
 	if (
 		listed !== undefined &&
 		!listed.includes('authorization_code') &&
 		!listed.includes(DEVICE_GRANT) &&
-		!listed.includes(TOKEN_EXCHANGE_GRANT)
+		!listed.includes(TOKEN_EXCHANGE_GRANT) &&
+		!listed.includes(CLIENT_CREDENTIALS_GRANT)
 	) {
 		throw new TypeError(
-			`createClient: grantTypes must hold authorization_code or ${DEVICE_GRANT} or ${TOKEN_EXCHANGE_GRANT}, else the client can use no grant (refresh_token alone, or [], is inert)`,
+			`createClient: grantTypes must hold authorization_code or ${DEVICE_GRANT} or ${TOKEN_EXCHANGE_GRANT} or ${CLIENT_CREDENTIALS_GRANT}, else the client can use no grant (refresh_token alone, or [], is inert)`,
 		);
+	}
+	if (listed?.includes(CLIENT_CREDENTIALS_GRANT) === true) {
+		if (!clientCredentials) {
+			throw new TypeError(
+				'createClient: grantTypes lists the client_credentials grant, which needs the server to offer it (the clientCredentials option of createOAuthServer)',
+			);
+		}
+		if (method !== 'client_secret_basic') {
+			throw new TypeError(
+				'createClient: the client_credentials grant needs a confidential client (tokenEndpointAuthMethod: client_secret_basic)',
+			);
+		}
 	}
 	if (listed?.includes(TOKEN_EXCHANGE_GRANT) === true) {
 		if (!tokenExchange) {
@@ -88,6 +116,43 @@ function checkGrantTypes(
 				'createClient: the token exchange grant needs a confidential client (tokenEndpointAuthMethod: client_secret_basic)',
 			);
 		}
+	}
+}
+
+/** A scope list is strings with no space, and its own rules by the grant it serves. */
+function checkScopeList(
+	name: 'allowedScopes' | 'defaultScopes',
+	scopes: readonly string[] | undefined,
+): void {
+	if (scopes === undefined) return;
+	if (
+		!Array.isArray(scopes) ||
+		scopes.some(
+			(scope) => typeof scope !== 'string' || scope === '' || /\s/.test(scope),
+		)
+	) {
+		throw new TypeError(
+			`createClient: ${name} must be a list of scopes (non-empty strings with no space)`,
+		);
+	}
+}
+
+/** The `client_credentials` scopes: only for a client that lists the grant, and the defaults within the allowed ones. */
+function checkClientScopes(client: OAuthNewClient): void {
+	checkScopeList('allowedScopes', client.allowedScopes);
+	checkScopeList('defaultScopes', client.defaultScopes);
+	if (client.allowedScopes === undefined && client.defaultScopes === undefined)
+		return;
+	if (client.grantTypes?.includes(CLIENT_CREDENTIALS_GRANT) !== true) {
+		throw new TypeError(
+			'createClient: allowedScopes and defaultScopes are for the client_credentials grant: list it in grantTypes',
+		);
+	}
+	const allowed = client.allowedScopes ?? [];
+	if ((client.defaultScopes ?? []).some((scope) => !allowed.includes(scope))) {
+		throw new TypeError(
+			'createClient: defaultScopes must be within allowedScopes',
+		);
 	}
 }
 
@@ -117,6 +182,7 @@ function checkedNewClient(
 	client: OAuthNewClient,
 	dpop: boolean,
 	tokenExchange: boolean,
+	clientCredentials: boolean,
 	detailTypes: readonly string[],
 ): { readonly name: string; readonly method: 'none' | 'client_secret_basic' } {
 	const name = clientName(client.name);
@@ -169,7 +235,8 @@ function checkedNewClient(
 			);
 		}
 	}
-	checkGrantTypes(client, method, tokenExchange);
+	checkGrantTypes(client, method, tokenExchange, clientCredentials);
+	checkClientScopes(client);
 	checkDetailTypes(client.authorizationDetailsTypes, detailTypes);
 	return { name: name.name, method };
 }
@@ -187,6 +254,8 @@ export async function createClient(
 		readonly dpop?: boolean;
 		/** Does the server offer token exchange (`options.tokenExchange`)? A client listing the grant needs it. */
 		readonly tokenExchange?: boolean;
+		/** Does the server offer the client credentials grant (`options.clientCredentials`)? A client listing the grant needs it. */
+		readonly clientCredentials?: boolean;
 		/** The detail types the server's resources declare (`oauth.authorizationDetailsTypes`). */
 		readonly authorizationDetailsTypes?: readonly string[];
 	},
@@ -196,6 +265,7 @@ export async function createClient(
 		client,
 		input.dpop === true,
 		input.tokenExchange === true,
+		input.clientCredentials === true,
 		input.authorizationDetailsTypes ?? [],
 	);
 	const secret = method === 'none' ? null : mintOAuthSecret();
@@ -226,6 +296,12 @@ export async function createClient(
 						...new Set(client.authorizationDetailsTypes),
 					],
 				}),
+		...(client.allowedScopes === undefined
+			? {}
+			: { allowedScopes: [...new Set(client.allowedScopes)] }),
+		...(client.defaultScopes === undefined
+			? {}
+			: { defaultScopes: [...new Set(client.defaultScopes)] }),
 		...(secret === null
 			? {}
 			: {

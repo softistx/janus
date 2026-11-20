@@ -51,6 +51,19 @@ const detailsTypes = (r: {
 		? {}
 		: { authorizationDetailsTypes: [...r.authorizationDetailsTypes] };
 
+/** The `client_credentials` scope lists a client has, only the ones it has (an empty list stays empty). */
+const credentialScopes = (r: {
+	readonly allowedScopes?: readonly string[] | undefined;
+	readonly defaultScopes?: readonly string[] | undefined;
+}) => ({
+	...(r.allowedScopes === undefined
+		? {}
+		: { allowedScopes: [...r.allowedScopes] }),
+	...(r.defaultScopes === undefined
+		? {}
+		: { defaultScopes: [...r.defaultScopes] }),
+});
+
 export type ClientDocument = DocumentOf<typeof oauthClients>;
 
 export const toClientDocument = (r: OAuthClientRecord): ClientDocument => ({
@@ -65,6 +78,7 @@ export const toClientDocument = (r: OAuthClientRecord): ClientDocument => ({
 	...requirePar(r),
 	...dpopBound(r),
 	...detailsTypes(r),
+	...credentialScopes(r),
 });
 
 export const toClient = (d: ClientDocument): OAuthClientRecord => ({
@@ -79,4 +93,5 @@ export const toClient = (d: ClientDocument): OAuthClientRecord => ({
 	...requirePar(d),
 	...dpopBound(d),
 	...detailsTypes(d),
+	...credentialScopes(d),
 });
