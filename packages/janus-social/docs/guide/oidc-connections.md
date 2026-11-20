@@ -184,7 +184,7 @@ Each identity provider registers only its own URL, so the other provider refuses
 - With a function, a callback that was **not** bound is refused too, so a route that forgets the call fails closed.
 - With a string, binding is optional: an unbound callback passes as before, and one bound to another connection is refused.
 - The function receives the checked record and must answer an `https` URL (`http` on a loopback host). Anything else is a `TypeError` at `resolve`.
-- The callback route is yours to write, as above. The ready-made routes of `@softistx/janus-hono` (`socialRoutes`) and the `@softistx/janus-graphql` resolver call `social.complete` with the parameters they received and cannot bind them yet: with a function, a connection's sign-in through them is refused. A refusal by the visitor (`error=access_denied`) must be bound too, or it reads `refused` instead of `denied`.
+- The callback route is yours to write, as above. The ready-made routes of `@softistx/janus-hono` (`socialRoutes`) call `social.complete` with the parameters they received and cannot bind them yet: with a function, a connection's sign-in through them is refused. The `@softistx/janus-graphql` resolver binds them through its `bindCallback` option: `socialResolvers({ auth, bindCallback: (callback, { ctx }) => connections.callback(idOfYourRoute(ctx), callback) })`. A refusal by the visitor (`error=access_denied`) must be bound too, or it reads `refused` instead of `denied`.
 
 Moving a live connection from the shared URL to its own means your customer registers the new URL first. Until then, keep answering the shared URL for that record:
 

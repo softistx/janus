@@ -1044,6 +1044,14 @@ graphql-ws operation, or a hand-built context).
 
 **Fix:** forward the request URL as received; only its query is read.
 
+### `PROVIDER_ERROR`, 502, on `socialSignInComplete` for a connection with its own `redirectUri`
+
+**When:** `oidcConnections({ redirectUri })` is a function and the sign-in of a connection is refused with the reason `refused`, before any request to its provider.
+
+**Why:** the callback reached the core unbound: a function-form connection refuses a callback not bound to the connection whose URL received it, and the resolver binds nothing by default.
+
+**Fix:** pass `socialResolvers({ auth, bindCallback })` answering `connections.callback(id, callback)`, with `id` from your callback route: [guide](guide/social.md#a-connection-with-its-own-callback-url).
+
 ### `TypeError: secondFactorResolvers(): auth has no secondFactor surface — …`, `… auth.<type> has no secondFactor — …`
 
 **When:** `secondFactorResolvers()` or `secondFactorViewerFields()` is called at start-up; with `auth` a function of the context, on the request that chose the instance.
