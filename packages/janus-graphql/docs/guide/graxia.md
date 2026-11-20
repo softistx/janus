@@ -5,7 +5,7 @@ This page is for a server built on [`@graxia/core`](https://github.com/softistx/
 Yoga/envelop plugin of the main entry point is unchanged; the graxia entry
 point, `@softistx/janus-graphql/graxia`, is beside it.
 
-`@graxia/core` `^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0` is an **optional peer**: `bun add @graxia/core` only for this entry
+`@graxia/core` `^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0 || ^0.14.0` is an **optional peer**: `bun add @graxia/core` only for this entry
 point. It needs `graphql` `^17.1.0`. `@graxia/envelop`'s `fromEnvelop(useJanus())` does not work, since
 `useJanus()` carries Yoga's `onResponse` hook, which `fromEnvelop` refuses at
 boot.

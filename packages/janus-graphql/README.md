@@ -64,7 +64,7 @@ Every peer is required but `graphql-ws` and `@graxia/core`:
 | `@graphql-tools/utils` | `>=10.0.0 <14` | `mapSchema` and `getDirective`, which apply the directives |
 | `@envelop/core` | `^5.0.0 \|\| ^6.0.0` | Types only — the `Plugin` `useJanus()` answers. Yoga already brings it |
 | `typescript` | `^6.0.3 \|\| ^7.0.0` | As for `@softistx/janus` |
-| `@graxia/core` | `^0.9.0 \|\| ^0.10.0 \|\| ^0.11.0 \|\| ^0.12.0 \|\| ^0.13.0`, **optional** | Only for the `/graxia` entry point (`janusGraxia()` imports its `definePlugin`); it needs `graphql` `^17.1.0`. `bun add @graxia/core` |
+| `@graxia/core` | `^0.9.0 \|\| ^0.10.0 \|\| ^0.11.0 \|\| ^0.12.0 \|\| ^0.13.0 \|\| ^0.14.0`, **optional** | Only for the `/graxia` entry point (`janusGraxia()` imports its `definePlugin`); it needs `graphql` `^17.1.0`. `bun add @graxia/core` |
 | `graphql-ws` | `^6.0.0`, **optional** | Only for subscriptions over a WebSocket, with `janusConnection()`. Nothing here imports it. For `graphql` 17, a `graphql-ws` whose peer range includes it — 6.3.0 does |
 
 The floors are tested, not claimed: the package's specs and its typecheck run
@@ -129,7 +129,7 @@ that reads files — `node_modules/@softistx/janus-graphql/graphql/janus.graphql
 
 A server on [`@graxia/core`](https://github.com/softistx/graxia) (what
 `@alxia/graphql` 0.17 serves GraphQL with) uses the `/graxia` entry point,
-beside the Yoga one. `@graxia/core` `^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0` is an optional peer.
+beside the Yoga one. `@graxia/core` `^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0 || ^0.14.0` is an optional peer.
 
 ```ts
 import { createGraxia, createSchema } from '@graxia/core';
