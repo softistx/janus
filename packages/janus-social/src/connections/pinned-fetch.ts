@@ -16,8 +16,9 @@
  * could belong to an earlier answer of the resolver.
  */
 
+import type { LookupAddress } from 'node:dns';
 import { request } from 'node:https';
-import { BlockList, isIP } from 'node:net';
+import { BlockList, isIP, type LookupFunction } from 'node:net';
 import { Readable } from 'node:stream';
 import { GuardError } from '../guard-error';
 import type { SocialFetch } from '../options';
@@ -26,12 +27,6 @@ import type { SocialFetch } from '../options';
 export interface PinnedTls {
 	readonly ca?: string | readonly string[];
 }
-
-type LookupCallback = (
-	failure: Error | null,
-	address: string | ReadonlyArray<{ address: string; family: number }>,
-	family?: number,
-) => void;
 
 /** Statuses whose answer has no body; `Response` refuses one for them. */
 const BODILESS = new Set([101, 204, 205, 304]);
@@ -45,7 +40,7 @@ export function pinnedFetch(
 	addresses: readonly string[] | undefined,
 	tls: PinnedTls = {},
 ): SocialFetch {
-	const pinned = addresses?.map((address) => ({
+	const pinned: LookupAddress[] | undefined = addresses?.map((address) => ({
 		address,
 		family: isIP(address),
 	}));
@@ -53,15 +48,11 @@ export function pinnedFetch(
 	for (const { address, family } of pinned ?? []) {
 		expected.addAddress(address, family === 6 ? 'ipv6' : 'ipv4');
 	}
-	const lookup = (_host: string, options: unknown, done?: LookupCallback) => {
-		const callback = (typeof options === 'function' ? options : done) as
-			| LookupCallback
-			| undefined;
+	const lookup: LookupFunction = (_host, options, callback) => {
 		const [first] = pinned ?? [];
-		if (callback === undefined || pinned === undefined || first === undefined)
-			return;
-		if ((options as { all?: boolean } | null)?.all === true)
-			callback(null, pinned);
+		if (first === undefined) return;
+		if ((options as { all?: boolean }).all === true)
+			callback(null, pinned ?? []);
 		else callback(null, first.address, first.family);
 	};
 	return async (input, init) => {

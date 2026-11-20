@@ -7,9 +7,7 @@ describe('guardedFetch and DNS rebinding', () => {
 		// A rebinding DNS server: public to the first question, loopback to every later one.
 		let questions = 0;
 		const rebinding = async () =>
-			questions++ === 0
-				? ['203.0.113.7', '2001:4860:4860::8888']
-				: ['127.0.0.1'];
+			questions++ === 0 ? ['8.8.8.8', '2606:4700:4700::1111'] : ['127.0.0.1'];
 		const pinnedTo: Array<readonly string[] | undefined> = [];
 		const guarded = guardedFetch({
 			resolveHost: rebinding,
@@ -22,7 +20,7 @@ describe('guardedFetch and DNS rebinding', () => {
 		const response = await guarded(URL_OK);
 		expect(await response.json()).toEqual({ a: 1 });
 		expect(questions).toBe(1);
-		expect(pinnedTo).toEqual([['203.0.113.7', '2001:4860:4860::8888']]);
+		expect(pinnedTo).toEqual([['8.8.8.8', '2606:4700:4700::1111']]);
 	});
 
 	test('a refused answer never reaches the transport', async () => {

@@ -73,7 +73,7 @@ export async function tlsServer(
 				method: request.method,
 				path: request.url,
 				host: request.headers.host,
-				serverName: (request.socket as TLSSocket).servername,
+				serverName: (request.socket as TLSSocket).servername ?? undefined,
 				acceptEncoding: request.headers['accept-encoding'] as
 					| string
 					| undefined,
