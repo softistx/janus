@@ -69,6 +69,8 @@ export function createRedisWebhookQueue(
 	);
 
 	return {
+		capsInFlight: caps.maxInFlight !== null,
+
 		async insertDeliveries(event, endpoints, dueAt) {
 			const { inserted, refused } = await run(
 				'insertDeliveries',

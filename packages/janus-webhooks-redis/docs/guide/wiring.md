@@ -160,6 +160,11 @@ scripts run — `HSET`, `HGET`, `HGETALL`, `HINCRBY`, `EXISTS`, `DEL`, `ZADD`,
 `SISMEMBER`, `SMEMBERS`, `HDEL`, `GET`, `SET` — on
 the keys `~janus:webhooks:*`, or `~<your prefix>*`.
 
+Of these, `GET` and `SET` (the `cursor` key) are needed only once an orphan
+claim finds endpoints it does not know — always with `endpoints` as a function —
+`ZREMRANGEBYSCORE` only with `maxInFlight`, and `HDEL` only with `groupOf`. A
+queue with no limits and a static `endpoints` list needs none of the four.
+
 ## What Redis holds, and for how long
 
 | Key | Holds |

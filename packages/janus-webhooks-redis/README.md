@@ -190,12 +190,14 @@ and how long it stays.
   later.** An earlier process claims without counting, so `maxInFlight` is
   exceeded by what it claims, and it inserts past `maxPending`. Nothing
   breaks meanwhile: the caps hold again once it is upgraded.
-- **A Redis user restricted by ACL needs four more commands from 0.13.0**:
-  `GET` and `SET` (every claim of orphans, or of every endpoint when
-  `endpoints` is a function, reads `<prefix>cursor`, with or without a cap),
-  `ZREMRANGEBYSCORE` (with `maxInFlight`) and `HDEL` (with `groupOf`). Grant
-  them before upgrading: without `GET`, those claims fail with
-  `STORE_FAILED` (`NOPERM`).
+- **A Redis user restricted by ACL needs new commands from 0.13.0 only
+  where the configuration uses them.** None for a queue with no limits and a
+  static `endpoints` list. `GET` and `SET` once an orphan claim finds
+  endpoints it does not know: always with `endpoints` as a function, with a
+  static list only after an endpoint was removed while it had deliveries.
+  `ZREMRANGEBYSCORE` with `maxInFlight`, `HDEL` with `groupOf`. Grant them
+  before upgrading: without `GET`, those claims fail with `STORE_FAILED`
+  (`NOPERM`).
   [The list](docs/guide/wiring.md#what-redis-must-be-configured-with).
 - **The caps are the queue's, in every process.** A process that passes
   another `maxInFlight`, or another `groupOf`, counts differently: pass the

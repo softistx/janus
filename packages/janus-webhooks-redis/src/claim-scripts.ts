@@ -117,8 +117,9 @@ for _, endpoint in ipairs(redis.call('SMEMBERS', p .. 'endpoints')) do
 	if not known[endpoint] then orphaned[#orphaned + 1] = endpoint end
 end
 table.sort(orphaned)
-local cursor = redis.call('GET', p .. 'cursor')
 local first = 1
+-- Nothing orphaned, nothing to rotate: no GET, no SET.
+local cursor = #orphaned > 0 and redis.call('GET', p .. 'cursor') or false
 if cursor then
 	for i, endpoint in ipairs(orphaned) do
 		if endpoint > cursor then

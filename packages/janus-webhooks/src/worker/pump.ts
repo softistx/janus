@@ -168,8 +168,13 @@ async function pumpOnce(
 		free,
 	);
 	state.claimedNothing = batch === null || batch.length === 0;
+	// Only a queue that caps in-flight deliveries leaves a slot unfilled for a
+	// reason a request's end lifts: any other queue is claimed as it always was.
 	state.partial =
-		context.durable && !state.claimedNothing && (batch?.length ?? 0) < free;
+		context.durable &&
+		queue.capsInFlight === true &&
+		!state.claimedNothing &&
+		(batch?.length ?? 0) < free;
 	if (batch === null) {
 		state.backoff = Math.min(
 			Math.max(state.backoff * 2, settings.pollMs),

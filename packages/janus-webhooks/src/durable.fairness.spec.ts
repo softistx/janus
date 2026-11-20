@@ -3,6 +3,7 @@ import { webhooks } from './deliver';
 import { pause, until } from './durable.fixtures';
 import type { WebhookEvent } from './event-types';
 import { createMemoryWebhookQueue } from './queue/memory';
+import type { WebhookQueue } from './queue/types';
 import { mintWebhookSecret } from './signature';
 
 // webhooks({ endpoints: (event) => …, queue }): one tenant's backlog, or its
@@ -104,5 +105,42 @@ describe('webhooks({ endpoints: (event) => …, queue }), several tenants', () =
 			'acme',
 			'acme',
 		]);
+	});
+	it('claims no more often than before when the queue has no cap: a request ending wakes no claim', async () => {
+		const claims = async (limits?: { maxInFlight: number }) => {
+			const { requests, fetch } = receivers();
+			const inner = createMemoryWebhookQueue(limits);
+			let count = 0;
+			const queue: WebhookQueue = {
+				...inner,
+				claimDeliveries: (...args) => {
+					count += 1;
+					return inner.claimDeliveries(...args);
+				},
+				claimOrphanedDeliveries: (...args) => {
+					count += 1;
+					return inner.claimOrphanedDeliveries(...args);
+				},
+			};
+			const listener = webhooks<WebhookEvent>({
+				endpoints,
+				queue,
+				concurrency: 4,
+				poll: '1h',
+				fetch,
+			});
+			await listener(eventFor('acme'));
+			await until(() => requests.length === 1);
+			await pause(20);
+			const before = count;
+			requests[0]?.answer();
+			await pause(50);
+			const after = count;
+			await listener.close();
+			return after - before;
+		};
+
+		expect(await claims()).toBe(0);
+		expect(await claims({ maxInFlight: 1 })).toBeGreaterThan(0);
 	});
 });

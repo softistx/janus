@@ -171,7 +171,9 @@ What to know before turning them on:
   requests at once, 4 of them to one owner.
 - **A capped endpoint's next delivery is claimed when one of its requests
   ends**, not at the next poll: with a `queue`, the pump claims again each
-  time a request ends after a claim that answered fewer than it asked for.
+  time a request ends after a claim that answered fewer than it asked for,
+  and only for a queue built with `maxInFlight` (it says so through
+  `capsInFlight`); a queue without the cap is claimed as it always was.
 - **Groups are read when a delivery is inserted.** An endpoint whose
   deliveries were inserted before `groupOf` was passed is counted alone until
   its next insert, and changing what `groupOf` answers for an endpoint moves
@@ -277,7 +279,10 @@ it checks them once — a `TypeError` naming your function — and answers
 `{ maxInFlight, maxPending, groupOf(endpoint), refuse(event, endpoints) }`,
 so every queue refuses and reports the same way. The port's six methods do
 not change: an insert past `maxPending` leaves the endpoint out, answers the
-count without it, and calls `refuse`.
+count without it, and calls `refuse`. A queue that applies `maxInFlight` also
+sets the optional property `capsInFlight: true` on the queue it returns, so the
+pump claims again as soon as a request ends; without it the pump claims as
+it did before the limits existed.
 
 ## Testing an adapter
 
