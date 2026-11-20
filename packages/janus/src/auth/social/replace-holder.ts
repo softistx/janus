@@ -36,15 +36,16 @@ export async function allowsReplacing(
  * answers the proved record: nothing whoever made the account could hold
  * outlives it.
  *
- * The social links go first — a first proof by code or link has none to
- * drop, since it cannot tell whose they are; here the account's owner is the
- * one arriving, with an account that is not linked yet, so every link is
- * somebody else's. Then `proveFirstEmail`: the password, the avatar, the
- * second factor, the passkeys, the API keys and every session, under the
- * version read — and the tokens a session of theirs left waiting, a link
- * flow among them. Then the links once more, for one linked in between,
- * from a `finally`: an outage after the proof's write still sweeps them. A
- * link flow already at the provider when the proof lands is refused by
+ * `proveFirstEmail` goes first, under the version read: the password, the
+ * avatar, the second factor, the passkeys, the API keys and every session,
+ * and the tokens a session of theirs left waiting, a link flow among them.
+ * Only once its write landed are the social links dropped — a first proof by
+ * code or link has none to drop, since it cannot tell whose they are; here
+ * the account's owner is the one arriving, with an account that is not
+ * linked yet, so every link is somebody else's. A `VERSION_CONFLICT` (the
+ * owner proved the address, or changed it, since the read) wrote nothing and
+ * revokes and drops nothing: their links, sessions and keys stand. A link
+ * flow already at the provider when the proof lands is refused by
  * `completeLink`, which compares the proof with the flow's start.
  *
  * An outage before the proof leaves the e-mail unproved, so the next sign-in
@@ -57,12 +58,22 @@ export async function replaceHolder(
 	record: UserRecord,
 ): Promise<UserRecord> {
 	const { context, type, where } = ending;
-	await dropLinks(context, record);
+	// The versioned write comes first: when the account was proved or changed
+	// since it was read (`VERSION_CONFLICT`), nothing of its owner is dropped.
+	let proved: UserRecord;
 	try {
-		return await proveFirstEmail(context, type, record, where);
-	} finally {
-		await dropLinks(context, record);
+		proved = await proveFirstEmail(context, type, record, where, {
+			revokeFirst: false,
+		});
+	} catch (error) {
+		// A conflict wrote nothing: the account is its owner's, links included.
+		if ((error as { code?: unknown }).code !== 'VERSION_CONFLICT') {
+			await dropLinks(context, record);
+		}
+		throw error;
 	}
+	await dropLinks(context, proved);
+	return proved;
 }
 
 /** Deletes each of the user's links, with `user.socialUnlinked` for each one this call deleted. */

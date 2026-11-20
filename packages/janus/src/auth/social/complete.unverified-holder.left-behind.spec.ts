@@ -131,8 +131,8 @@ describe("social.complete with unverifiedHolder: 'replace', a policy that throws
 				...store.sessions,
 				async revokeUserSessions(userId, at, except, issuedBefore) {
 					calls += 1;
-					// The second call is the one after the proof's write.
-					if (calls === 2) {
+					// The only call is the one after the proof's write.
+					if (calls === 1) {
 						relinked = true;
 						await store.socialLinks?.insertSocialLink({
 							userId,
@@ -168,5 +168,54 @@ describe("social.complete with unverifiedHolder: 'replace', a policy that throws
 			linked: true,
 			replaced: false,
 		});
+	});
+});
+
+describe("social.complete with unverifiedHolder: 'replace', and the owner who proves the address first", () => {
+	it('refuses with VERSION_CONFLICT and revokes and drops nothing of the account', async () => {
+		const store = createMemoryStores();
+		let raced = false;
+		const racing: JanusStores = {
+			...store,
+			users: {
+				...store.users,
+				async updateUser(id, patch, expectedVersion) {
+					if (!raced) {
+						raced = true;
+						// The owner proves the address between the read and the write.
+						await store.users.updateUser(
+							id,
+							{ emailVerifiedAt: new Date(), updatedAt: new Date() },
+							expectedVersion,
+						);
+					}
+					return store.users.updateUser(id, patch, expectedVersion);
+				},
+			},
+		};
+		const harness = await squatted(
+			social({ unverifiedHolder: 'replace', store: racing }),
+		);
+		await store.socialLinks?.insertSocialLink({
+			userId: harness.user.id,
+			provider: 'github',
+			accountId: 'gh-ada',
+			email: null,
+			createdAt: new Date(),
+		});
+
+		expect(await rejection(signInThrough(harness, adaGoogle))).toMatchObject({
+			code: 'VERSION_CONFLICT',
+		});
+		expect(raced).toBe(true);
+		expect(
+			await harness.auth.authenticate(bearer(harness.token)),
+		).not.toBeNull();
+		expect(await harness.auth.social.list(harness.user)).toMatchObject([
+			{ provider: 'github' },
+		]);
+		expect(
+			await store.socialLinks?.listUserSocialLinks(harness.user.id),
+		).toHaveLength(1);
 	});
 });

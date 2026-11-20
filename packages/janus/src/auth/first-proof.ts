@@ -39,8 +39,8 @@ import { isActive } from './second-factor/factor';
  * a link flow, a passkey registration, a step-up — **both before the write
  * and after it**.
  *
- * Before, so an outage there leaves the e-mail unproved and the owner's next
- * code or link runs this again; after, so a sign-in landing in between is
+ * Before (unless `options.revokeFirst` is `false`), so an outage there leaves
+ * the e-mail unproved and the owner's next code or link runs this again; after, so a sign-in landing in between is
  * ended too. An outage after the write is the one that leaves a session live.
  *
  * `user.emailVerified` is sent, then `user.passwordChanged` when a password
@@ -54,8 +54,14 @@ export async function proveFirstEmail(
 	type: ResolvedType,
 	user: UserRecord,
 	where: string,
+	options: { readonly revokeFirst?: boolean } = {},
 ): Promise<UserRecord> {
-	await endWhatTheSquatterOpened(context, user);
+	// `revokeFirst: false` (a provider's proof, `social.unverifiedHolder`): the
+	// versioned write comes first, so a `VERSION_CONFLICT` — the owner proved
+	// the address meanwhile — revokes nothing of theirs.
+	if (options.revokeFirst !== false) {
+		await endWhatTheSquatterOpened(context, user);
+	}
 	let dropped = false;
 	let disabled = false;
 	let formerAvatarId: string | null = null;
