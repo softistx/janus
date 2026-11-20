@@ -44,5 +44,7 @@ export const oauthClients = defineCollection({
 			name: 'expiry',
 			expireAfterSeconds: CLIENT_GRACE_SECONDS,
 		},
+		/** `countClients({ source })` counts from it; behind `partition` in the partitioned layout, where it also serves the count of a whole partition. */
+		{ key: { source: 1 }, name: 'source' },
 	],
 });

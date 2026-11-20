@@ -229,6 +229,15 @@ itself. A metadata client stays 24 hours past `expiresAt`, and a failed refetch 
 
 **Listing by client** (`listClients`, `listClientGrants`, `revokeClientGrants`) is implemented, with a new `clientId` index on grants and tokens: run `syncMongoOAuth(db)` after upgrading.
 
+**Counting clients** (`countClients`) is implemented: one `countDocuments`, inside the store's partition when it has one, on a new `source` index of the clients collection (`{ partition, source }` in the partitioned layout). Run `syncMongoOAuth(db)` (or `syncMongoOAuthPartitioned(db)`) after upgrading to create it; until then the count is right but scans the collection.
+
+```ts
+const store = createMongoOAuth(db, { partition: 'issuer-a' });
+const oauth = createOAuthServer({ store, /* … */ });
+const used = await oauth.grants.countClients({ source: 'registered' }); // that partition's registered clients
+const all = await store.countClients?.(); // on the store itself: optional on the port, hence `?.`
+```
+
 **Partitions are a different layout** ([guide](docs/guide/partitions.md#traps)):
 `createMongoOAuth(db, { partition })` reads and writes the `oauthPartitioned*`
 collections, never the default ones, so turning it on over a database that

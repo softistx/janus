@@ -243,19 +243,28 @@ Both codes are stored as `sha256` hashes (the user code normalised first, by the
 
 ## Listing clients and a client's grants
 
-Three methods are optional, for an admin console; the authorization flow never
-calls them, and the memory and Mongo stores implement all three. A store that
+Four methods are optional, for an admin console; the authorization flow never
+calls them, and the memory and Mongo stores implement all four. A store that
 has none keeps working, and `oauth.grants.listClients` and the other admin
 calls then throw a `TypeError` naming the missing method.
 
 ```ts
 const page = await store.listClients?.({ limit: 50 }); // { items, nextCursor }
 const next = await store.listClients?.({ cursor: page?.nextCursor ?? undefined });
+await store.countClients?.({ source: 'registered' }); // how many; every client without a source
 
 await store.listClientGrants?.('client-a', { limit: 50 }); // standing and revoked, every user
 await store.revokeClientGrants?.('client-a', new Date()); // how many grants this call revoked
 ```
 
+- `countClients` answers how many clients the store holds (its partition, for
+  a partitioned store), those of one `source` or all of them: one count
+  instead of paging `listClients`, for a usage quota or a console's total.
+  It counts what is stored, so a `metadata` client that lapsed counts until
+  it is deleted. A `source` that is neither `'registered'` nor `'metadata'`
+  is a `TypeError`, not a zero (`oauthClientCountSource(options)` applies the
+  same rule in your own store and answers the source to filter on;
+  `OAuthClientCountOptions` is the type of `options`).
 - Pages are in id order; `nextCursor` is `null` after the last one. `limit`
   defaults to 50, is capped at 500, and a value that is not a positive
   integer is a `TypeError` (`oauthPageLimit` applies the same rule in your own

@@ -1,3 +1,4 @@
+import { oauthClientCountSource } from '../count';
 import { oauthPageLimit, pageAfter } from '../page';
 import type { OAuthStore } from '../types';
 import type { MemoryContext } from './context';
@@ -8,7 +9,11 @@ export function clientStore({
 }: MemoryContext): Required<
 	Pick<
 		OAuthStore,
-		'upsertClient' | 'findClient' | 'deleteClient' | 'listClients'
+		| 'upsertClient'
+		| 'findClient'
+		| 'deleteClient'
+		| 'listClients'
+		| 'countClients'
 	>
 > {
 	return {
@@ -19,6 +24,15 @@ export function clientStore({
 			);
 			const page = pageAfter(sorted, (one) => one.id, limit, options?.cursor);
 			return { ...page, items: page.items.map(copy) };
+		},
+		async countClients(options) {
+			const source = oauthClientCountSource(options);
+			if (source === undefined) return clients.size;
+			let count = 0;
+			for (const client of clients.values()) {
+				if (client.source === source) count += 1;
+			}
+			return count;
 		},
 		async upsertClient(client) {
 			clients.set(client.id, copy(client));

@@ -467,6 +467,18 @@ const endpoints = createOAuthEndpoints(oauth, {
 
 **Fix:** implement the method ([store guide](guide/store.md#listing-clients-and-a-clients-grants)), or use the memory or Mongo store; pass `limit` as a positive integer (default 50, capped at 500).
 
+### `TypeError: the store has no countClients() method` / `source must be 'registered' or 'metadata'`
+
+**When:** `oauth.grants.countClients()` with a store that lacks the optional `countClients`; or a `source` that is not one of the two client sources (`'dynamic'`, `''`, a number), on the server or on a store.
+
+**Why:** the count is optional on the port, like the listing methods, so a hand-written store may not have it. A source no client can have would count as zero and read as "no client", so it is refused instead.
+
+**Fix:** implement the method ([store guide](guide/store.md#listing-clients-and-a-clients-grants)), or use the memory or Mongo store; pass `{ source: 'registered' }` or `{ source: 'metadata' }`, or no source to count every client:
+
+```ts
+const used = await oauth.grants.countClients({ source: 'registered' });
+```
+
 ### `TypeError: the store has no revokeClientGrants() method`
 
 **When:** `oauth.deleteClient(clientId)` or the standalone `deleteClient(store, clientId)`, with a store that lacks the optional `revokeClientGrants`.

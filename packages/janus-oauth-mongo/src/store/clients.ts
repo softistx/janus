@@ -1,4 +1,8 @@
-import { type OAuthStore, oauthPageLimit } from '@softistx/janus-oauth';
+import {
+	type OAuthStore,
+	oauthClientCountSource,
+	oauthPageLimit,
+} from '@softistx/janus-oauth';
 import { toClient, toClientDocument } from '../records';
 import { run } from '../translate';
 import type { StoreContext } from './context';
@@ -7,7 +11,11 @@ import { decode, encode, keyOf, where } from './scope';
 type ClientMethods = Required<
 	Pick<
 		OAuthStore,
-		'upsertClient' | 'findClient' | 'deleteClient' | 'listClients'
+		| 'upsertClient'
+		| 'findClient'
+		| 'deleteClient'
+		| 'listClients'
+		| 'countClients'
 	>
 >;
 
@@ -56,6 +64,17 @@ export function clientStore({
 					nextCursor: found.length > limit && last ? last.id : null,
 				};
 			}),
+
+		// The source is checked before `run`, so a wrong one is the caller's `TypeError`, not a `StoreFailure`.
+		countClients: async (options) => {
+			const source = oauthClientCountSource(options);
+			return run('countClients', () =>
+				clients.countDocuments({
+					...where(partition),
+					...(source === undefined ? {} : { source }),
+				}),
+			);
+		},
 
 		deleteClient: (id) =>
 			run('deleteClient', async () => {

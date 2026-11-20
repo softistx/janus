@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { accessOf, deviceOf, grantOf } from '../../conformance/fixtures';
+import {
+	accessOf,
+	clientOf,
+	deviceOf,
+	grantOf,
+} from '../../conformance/fixtures';
 import { hashOAuthSecret, mintOAuthSecret } from '../../secrets';
 import { assertOAuthStore } from '../methods';
 import { createMemoryOAuthStore } from './index';
@@ -16,6 +21,26 @@ describe('the memory store', () => {
 		await expect(
 			store.insertAccessToken({ ...token, tokenHash: hashOAuthSecret('x') }),
 		).resolves.toBeUndefined();
+	});
+
+	it('counts its clients, all of them or those of one source, without paging', async () => {
+		const store = createMemoryOAuthStore();
+		expect(await store.countClients?.()).toBe(0);
+		for (const id of ['a', 'b', 'c'])
+			await store.upsertClient(clientOf({ id }));
+		await store.upsertClient(
+			clientOf({
+				id: 'https://client.example.test/metadata.json',
+				source: 'metadata',
+				expiresAt: new Date(1_000),
+			}),
+		);
+		expect(await store.countClients?.()).toBe(4);
+		expect(await store.countClients?.({})).toBe(4);
+		expect(await store.countClients?.({ source: 'registered' })).toBe(3);
+		expect(await store.countClients?.({ source: 'metadata' })).toBe(1);
+		await store.deleteClient('a');
+		expect(await store.countClients?.({ source: 'registered' })).toBe(2);
 	});
 
 	it('copies records in and out', async () => {

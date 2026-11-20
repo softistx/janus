@@ -3,6 +3,11 @@ import type { OAuthClientId, SecretHash } from './ids';
 /** How a client came to be known: registered by itself, or read from its metadata document. */
 export type OAuthClientSource = 'registered' | 'metadata';
 
+/** Which clients `countClients` counts: those of one `source`, or all of them without. */
+export interface OAuthClientCountOptions {
+	readonly source?: OAuthClientSource;
+}
+
 /** How a client proves who it is at the token endpoint: not at all (a public client, PKCE only), or HTTP Basic (RFC 6749 §2.3.1). */
 export type OAuthClientAuthMethod = 'none' | 'client_secret_basic';
 
