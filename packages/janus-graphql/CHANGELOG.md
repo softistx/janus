@@ -1,5 +1,11 @@
 # @nxgt/janus-graphql
 
+## 0.36.2
+
+### Patch Changes
+
+- [#1005](https://github.com/softistx/nxgt-janus/pull/1005) [`3a90fd9`](https://github.com/softistx/nxgt-janus/commit/3a90fd96e14c0a3234900410fa6ec07c38509ac8) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The optional peer `@graxia/core` accepts `^0.9.0 || ^0.10.0 || ^0.11.0`, so an app on `@graxia/core` 0.11 no longer gets an unmet peer or an npm `ERESOLVE`.
+
 ## 0.36.1
 
 ### Patch Changes
