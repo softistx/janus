@@ -25,6 +25,7 @@ Nothing is in flight.
 
 ## Shipped
 
+- **OIDC connections connect to the address that was checked.** A connection's host is resolved once and its requests go only to the addresses that passed the URL policy, with the name kept for TLS and `Host`: a DNS-rebinding server no longer reaches a private address. A `fetch` you pass, or an HTTPS proxy in the environment, is not pinned. [#976](https://github.com/softistx/nxgt-janus/issues/976)
 - **OIDC connections resist an identity provider mix-up.** `oidcConnections` takes `redirectUri` as a function, for a callback URL per connection, and `connections.callback(id, parameters)` binds a callback to the connection its URL names: a response that arrives at one connection's callback is never redeemed at another's provider. A record's `requireIssParameter` refuses a response without the RFC 9207 `iss` parameter, and `connections.advertisesIssParameter({ issuer })` says whether a provider advertises it. [#975](https://github.com/softistx/nxgt-janus/issues/975)
 - **Domain helpers exported.** `domainOfEmail(address)` and `normalizeDomain(value)`, the normaliser `oidcConnections().forEmail` matches with, are exported so your own domain rules agree with it. [#945](https://github.com/softistx/nxgt-janus/issues/945)
 - **The deprecated step-up alias is removed.** The old alias of `oidcStepUp()` and its options type are gone; use `oidcStepUp` and `OidcStepUpOptions`.

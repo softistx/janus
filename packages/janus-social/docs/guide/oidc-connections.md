@@ -50,7 +50,7 @@ The visitor's provider name is the record's `id`: `auth.social.start({ provider:
 | --- | --- | --- | --- |
 | `source` | `ConnectionSource` | required | Where the records live |
 | `redirectUri` | `string \| (connection: OidcConnection) => string` | required | `https`, or `http` on a loopback host. A string is one URL for every connection; a function answers one per connection, and the callback must then be bound with `connections.callback(id, parameters)`, see [identity provider mix-up](#identity-provider-mix-up) |
-| `fetch` | `SocialFetch` | global `fetch` | Called once a request passed the URL guard. It must honour `init.redirect` (the guard sends `'manual'` and refuses any 3xx) and `init.signal` (the guard's timeout) |
+| `fetch` | `SocialFetch` | a transport pinned to the checked addresses | Called once a request passed the URL guard. It must honour `init.redirect` (the guard sends `'manual'` and refuses any 3xx) and `init.signal` (the guard's timeout). When absent, the request connects only to the addresses the guard checked; a `fetch` given here resolves the host itself and is not pinned ([DNS rebinding](#dns-rebinding-the-connection-goes-to-the-checked-address)) |
 | `timeout` | `number` | `10000` | Milliseconds each request may take, body included |
 | `allowUrl` | `(url: URL) => boolean` | absent | Narrows the URL policy; never widens it |
 | `cache` | `{ max?, idleMs? }` | `{ max: 500, idleMs: 3_600_000 }` | The discovery cache, see [cache](#the-cache) |
@@ -307,7 +307,25 @@ oidcConnections({
 });
 ```
 
-The check and the connection resolve the name separately, so a DNS server that answers a public address to one and a private one to the other (DNS rebinding) is not stopped by this layer. The complete answer is an egress firewall or proxy that denies private ranges.
+### DNS rebinding: the connection goes to the checked address
+
+The host is resolved once. The request then connects only to the addresses that passed the check, while the URL keeps the name: the TLS server name, the certificate check and the `Host` header are the name's. A DNS server that answers a public address to the check and a private one afterwards (DNS rebinding) is never asked a second time. The address the socket reached is compared with the checked ones before the answer is read; a mismatch is refused with the guard code `address`.
+
+This is the default transport, and needs no option:
+
+```ts
+// No `fetch`: every request of a connection is pinned to the checked addresses.
+const connections = oidcConnections({ source, redirectUri });
+```
+
+Two cases keep the platform's `fetch`, which resolves the name itself, so the connection is **not** pinned:
+
+- **A `fetch` you pass.** The guard still checks the URL and the addresses before calling it, but your `fetch` connects where it resolves. Pass one only when you need it (a spec, an instrumented transport).
+- **An HTTPS proxy in the environment** (`HTTPS_PROXY` or `https_proxy` set). The proxy resolves the name and connects, so there is no address of the application's to pin.
+
+In both, an egress firewall or a proxy that denies private ranges is what stops a rebinding server.
+
+The pinned transport runs on `node:https` (Node.js and Bun). It opens one connection per request, asks for an uncompressed answer (`Accept-Encoding: identity`) and follows no redirect. To allow one port only, narrow with `allowUrl`: `allowUrl: (url) => url.port === ''` keeps 443.
 
 ## Testing
 
