@@ -158,7 +158,7 @@ non-default port is allowed unless `allowPorts` says otherwise.
 ### The connection goes to a checked address
 
 The check resolves the host name once, and the default transport connects to
-one of the addresses that passed (each in turn until one answers). The host
+one of the addresses that passed (each in turn until one answers; `timeoutMs` covers every attempt together, not each one). The host
 name is kept for SNI, certificate validation and the `Host` header, and the
 name is never resolved a second time: a host that answers a public address to
 the check and a private one afterwards (DNS rebinding) is not reached. The
