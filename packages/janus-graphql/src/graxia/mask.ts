@@ -1,7 +1,7 @@
 import { GraphQLError } from 'graphql';
 import { type JanusMaskErrorOptions, janusMaskError } from '../errors/mask';
 
-/** What graxia gives a `maskError` beside the error: `MaskInfo` of `@graxia/core`. */
+/** What graxia gives a `maskError` beside the error: `MaskInfo` of `@softistx/graxia`. */
 export interface GraxiaMaskInfo {
 	readonly correlationId: string | undefined;
 }
@@ -25,7 +25,7 @@ export interface JanusGraxiaMaskErrorOptions
 
 const MESSAGE = 'Unexpected error.';
 
-/** graxia's default masker, which `@graxia/core` does not export as a value. */
+/** graxia's default masker, which `@softistx/graxia` does not export as a value. */
 function defaultFallback(
 	error: GraphQLError,
 	{ correlationId }: GraxiaMaskInfo,

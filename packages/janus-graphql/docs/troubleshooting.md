@@ -399,7 +399,7 @@ janusConnection({ auth, upgrade: (ctx: { readonly extra: { readonly socket: Upgr
 
 ### `TypeError: janusGraxia(): the schema uses @authenticated, @fresh or @permission but was not made by guardGraxiaSchema(schema, options)`
 
-**When.** A `@graxia/core` server starts with `janusGraxia()` over a schema that
+**When.** A `@softistx/graxia` server starts with `janusGraxia()` over a schema that
 uses the directives and was not returned by `guardGraxiaSchema()`.
 
 **Why.** A graxia plugin cannot replace the schema, so the directives are
@@ -417,11 +417,12 @@ createGraxia({
 
 See [the graxia guide](guide/graxia.md).
 
-**Missing `@graxia/core`.** `Cannot find module '@graxia/core'` means the optional peer is not installed: `bun add @graxia/core`. It needs `graphql` `^17.1.0`.
+**Missing `@softistx/graxia`.** `Cannot find module '@softistx/graxia'` means the optional peer is not installed: `bun add @softistx/graxia`. It needs `graphql` `^17.1.0`.
+An app still on the old `@graxia/core` name hits it after moving to janus-graphql 0.38: swap to `@softistx/graxia` `^0.15.0` (the [graxia guide](guide/graxia.md#moving-from-graxiacore)), or stay on janus-graphql 0.37.
 
 ### A denial keeps its `UNAUTHENTICATED` code under graxia although `janusGraxiaMaskError({ mapCode })` is set
 
-**When.** A `@graxia/core` server maps codes with `janusGraxiaMaskError({ mapCode })`
+**When.** A `@softistx/graxia` server maps codes with `janusGraxiaMaskError({ mapCode })`
 and a janus denial, or a `GraphQLError` that already has an `extensions.code`,
 still reaches the client with the package's code, in a query or in a later
 event of a subscription.

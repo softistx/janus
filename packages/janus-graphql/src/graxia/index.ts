@@ -1,5 +1,5 @@
 /**
- * `@softistx/janus-graphql/graxia` — `@softistx/janus` in a `@graxia/core`
+ * `@softistx/janus-graphql/graxia` — `@softistx/janus` in a `@softistx/graxia`
  * server, beside the Yoga/envelop plugin of the main entry point.
  *
  * - `janusGraxia({ auth, access?, type?, clock?, apiKey?, loaders?, conditions?, mapCode? })`

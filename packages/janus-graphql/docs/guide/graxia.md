@@ -1,19 +1,39 @@
 # graxia
 
-This page is for a server built on [`@graxia/core`](https://github.com/softistx/graxia)
+This page is for a server built on [`@softistx/graxia`](https://github.com/softistx/graxia)
 (what `@alxia/graphql` 0.17 serves GraphQL with) instead of GraphQL Yoga. The
 Yoga/envelop plugin of the main entry point is unchanged; the graxia entry
 point, `@softistx/janus-graphql/graxia`, is beside it.
 
-`@graxia/core` `^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0 || ^0.14.0` is an **optional peer**: `bun add @graxia/core` only for this entry
-point. It needs `graphql` `^17.1.0`. `@graxia/envelop`'s `fromEnvelop(useJanus())` does not work, since
+`@softistx/graxia` `^0.15.0` is an **optional peer**: `bun add @softistx/graxia` only for this entry
+point. It needs `graphql` `^17.1.0`. `@softistx/graxia-envelop`'s `fromEnvelop(useJanus())` does not work, since
 `useJanus()` carries Yoga's `onResponse` hook, which `fromEnvelop` refuses at
 boot.
+
+## Moving from `@graxia/core`
+
+graxia moved to the `@softistx` scope at 0.15.0; the old `@graxia/*` names get
+no further releases. From `@softistx/janus-graphql` 0.38.0 the optional peer is
+`@softistx/graxia` `^0.15.0`, and `janusGraxia` imports from it. Swap the
+package and its imports, nothing else changes:
+
+```bash
+bun remove @graxia/core && bun add @softistx/graxia@^0.15.0
+```
+
+```ts
+// before: import { createGraxia } from '@graxia/core';
+import { createGraxia } from '@softistx/graxia';
+```
+
+Keeping `@graxia/core` beside janus-graphql 0.38 fails with
+`Cannot find module '@softistx/graxia'` (see the troubleshooting page); stay on
+janus-graphql 0.37 until the app has moved.
 
 ## Wiring
 
 ```ts
-import { createGraxia, createSchema } from '@graxia/core';
+import { createGraxia, createSchema } from '@softistx/graxia';
 import { janusTypeDefs } from '@softistx/janus-graphql';
 import {
 	guardGraxiaSchema,
@@ -128,11 +148,11 @@ example `GRAPHQL_VALIDATION_FAILED`). graxia gives a plugin no hook that can
 map those errors without replacing the validator, so they keep their code; map it on the client, or serve
 the operation over SSE.
 
-`onResultChunk` exists in `@graxia/core` 0.9, the peer floor: the plugin
-needs nothing newer. Checked on 0.9.0 and 0.11.0, where the mapping is the
-same. One difference is graxia's: the HTTP status of a plain query answer
-follows `extensions.http.status` of its errors on 0.11, so a `status` from
-`mapCode` may not change it on 0.9; the code and message are mapped on both.
+`onResultChunk` exists in every `@softistx/graxia` release (0.15, the peer
+floor, onwards), and the HTTP status of a plain query answer follows
+`extensions.http.status` of its errors, so a `status` from `mapCode` sets it.
+Under the old `@graxia/core` name (janus-graphql 0.37), 0.9 may not have
+followed that status (0.11 did); the code and message were mapped on both.
 
 Only `GraphQLError` instances are mapped, and the plugin never maps an error
 it already mapped (a query over server-sent events passes both hooks).

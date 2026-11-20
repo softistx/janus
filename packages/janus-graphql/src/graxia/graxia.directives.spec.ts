@@ -6,8 +6,8 @@ import { janusTypeDefs } from '../sdl';
 // graxia needs graphql 17: the floors job runs these specs on graphql 16.9.0, where they are skipped.
 const supported = !version.startsWith('16.');
 const { createGraxia, createSchema } = supported
-	? await import('@graxia/core')
-	: ({} as typeof import('@graxia/core'));
+	? await import('@softistx/graxia')
+	: ({} as typeof import('@softistx/graxia'));
 const { guardGraxiaSchema, janusGraxia } = supported
 	? await import('./index')
 	: ({} as typeof import('./index'));
