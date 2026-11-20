@@ -1,13 +1,15 @@
 import { readCapped } from '../body';
 import { describeDocument } from '../document';
 import { ClientMetadataError } from '../errors';
-import { checkHost, hostAllowed, type Resolver } from './host';
+import { checkHost, hostAllowed, portAllowed, type Resolver } from './host';
+import type { MetadataTransport } from './pinned';
 
 /** What one load needs, all of it already resolved from the options. */
 export interface LoadContext {
-	readonly send: (input: string, init: RequestInit) => Promise<Response>;
+	readonly send: MetadataTransport;
 	readonly resolve: Resolver;
 	readonly allowHosts: readonly string[] | undefined;
+	readonly allowPorts: readonly number[] | undefined;
 	readonly maxBytes: number;
 }
 
@@ -85,7 +87,7 @@ async function readJson(
 	}
 }
 
-/** Checks the host, fetches the document and validates it; the caller races it against the deadline. */
+/** Checks the host and the port, fetches the document and validates it; the caller races it against the deadline. */
 export async function loadDocument(
 	ctx: LoadContext,
 	clientId: string,
@@ -100,16 +102,27 @@ export async function loadDocument(
 			'the host is not an allowed host',
 		);
 	}
-	await checkHost(clientId, hostname, ctx.resolve);
+	if (ctx.allowPorts !== undefined && !portAllowed(url, ctx.allowPorts)) {
+		throw new ClientMetadataError(
+			'port_not_allowed',
+			clientId,
+			'the port is not an allowed port',
+		);
+	}
+	const addresses = await checkHost(clientId, hostname, ctx.resolve);
 	let response: Response;
 	try {
-		response = await ctx.send(clientId, {
-			method: 'GET',
-			headers: { accept: 'application/json' },
-			redirect: 'manual',
-			credentials: 'omit',
-			signal,
-		});
+		response = await ctx.send(
+			clientId,
+			{
+				method: 'GET',
+				headers: { accept: 'application/json' },
+				redirect: 'manual',
+				credentials: 'omit',
+				signal,
+			},
+			{ addresses },
+		);
 	} catch (error) {
 		if (signal.aborted) throw error;
 		throw new ClientMetadataError('network', clientId, 'the request failed');

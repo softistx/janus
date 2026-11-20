@@ -194,17 +194,17 @@ Then see the three entries below by `reason`.
 
 ### `ClientMetadataError`: `the host is a non-public address` / `is a local name` / `does not resolve`
 
-**When:** `reason` is `blocked_address`, `unresolvable`, `host_not_allowed` (`the host is not an allowed host`) or `invalid_client_id` (`not a canonical https: URL with a path`).
+**When:** `reason` is `blocked_address`, `unresolvable`, `host_not_allowed` (`the host is not an allowed host`), `port_not_allowed` (`the port is not an allowed port`) or `invalid_client_id` (`not a canonical https: URL with a path`).
 
 **Why:** the fetch refuses loopback, private and link-local addresses, local names, and a name that resolves to one of them (SSRF guard). A `client_id` must be an `https:` URL with a path and no fragment or dot segments.
 
-**Fix:** use a public host and a path (`https://client.example.com/oauth/client.json`). To limit who may be fetched, set `allowHosts`. Never turn the guard off for a development address; run the client on a public host or register it by hand.
+**Fix:** use a public host and a path (`https://client.example.com/oauth/client.json`). To limit who may be fetched, set `allowHosts`. A `port_not_allowed` means the URL names a port outside your `allowPorts`: serve the document on a listed port (443 when the URL has none), or add the port. Never turn the guard off for a development address; run the client on a public host or register it by hand.
 
 ### `ClientMetadataError`: `a redirect is not followed` / `answered <status>` / `the content type is not application/json`
 
 **When:** `reason` is `redirect`, `status`, `content_type`, `too_large` (`the document is longer than <n> bytes`), `invalid_json` (`the document is not JSON`), `timeout` (`no complete answer within <n> ms`) or `network` (`the request failed`).
 
-**Why:** the fetch does not follow redirects, wants a `200` with `application/json`, reads a capped body and has a timeout.
+**Why:** the fetch does not follow redirects, wants a `200` with `application/json`, reads a capped body and has a timeout. `network` also covers a connection that none of the checked addresses accepted and a certificate that is not the host's: the default transport connects to the address that passed the check, never to a second resolution of the name.
 
 **Fix:** serve the document itself, not a redirect (a CDN or `www` redirect counts), with `content-type: application/json`, and keep it small.
 

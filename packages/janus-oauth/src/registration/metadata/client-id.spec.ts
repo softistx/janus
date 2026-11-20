@@ -29,6 +29,9 @@ describe('isMetadataClientId', () => {
 		'https://client.example/a/../b',
 		'https://client.example/a/./b',
 		'HTTPS://Client.Example/a',
+		'https://client.example:443/a',
+		'https://client.example:0443/a',
+		'https://client.example:/a',
 	])('refuses %s', (id) => {
 		expect(isMetadataClientId(id)).toBe(false);
 	});

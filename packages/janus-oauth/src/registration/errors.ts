@@ -4,6 +4,7 @@
 export type MetadataFailure =
 	| 'invalid_client_id'
 	| 'host_not_allowed'
+	| 'port_not_allowed'
 	| 'blocked_address'
 	| 'unresolvable'
 	| 'redirect'
