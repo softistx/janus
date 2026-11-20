@@ -34,6 +34,8 @@ are in
 - [`TypeError: webhookQueue.insertDeliveries: event.data is a JSON object`](#typeerror-webhookqueueinsertdeliveries-eventdata-is-a-json-object)
 - [`TypeError: webhookQueue.<method>: limit is a whole number of deliveries, 0 or more`](#typeerror-webhookqueuemethod-limit-is-a-whole-number-of-deliveries-0-or-more)
 - [`TypeError: webhookQueue.scheduleRetry: failed.status is null or a whole number`](#typeerror-webhookqueuescheduleretry-failedstatus-is-null-or-a-whole-number)
+- [`TypeError: createRedisWebhookQueue: maxInFlight is a whole number of deliveries, 1 or more`](#typeerror-createrediswebhookqueue-maxinflight-is-a-whole-number-of-deliveries-1-or-more)
+- [An endpoint has more requests in flight than `maxInFlight`](#an-endpoint-has-more-requests-in-flight-than-maxinflight)
 - [Every claim of one endpoint fails: a delivery key that cannot be read](#every-claim-of-one-endpoint-fails-a-delivery-key-that-cannot-be-read)
 - [`CROSSSLOT Keys in request don't hash to the same slot`, or `Script attempted to access a non local key in a cluster node`](#crossslot-keys-in-request-dont-hash-to-the-same-slot-or-script-attempted-to-access-a-non-local-key-in-a-cluster-node)
 - [`TypeError: connectRedis: this URI is already connected with other options.`](#typeerror-connectredis-this-uri-is-already-connected-with-other-options)
@@ -141,8 +143,8 @@ if (error instanceof StoreFailure) console.error(error.operation, error.cause);
 
 A Redis user restricted by ACL needs `+@scripting` and the commands the
 scripts run (`HSET`, `HGET`, `HGETALL`, `HINCRBY`, `EXISTS`, `DEL`, `ZADD`,
-`ZREM`, `ZRANGEBYSCORE`, `ZCARD`, `SADD`, `SREM`, `SISMEMBER`, `SMEMBERS`), on
-the keys `~janus:webhooks:*`, or `~<your prefix>*`.
+`ZREM`, `ZRANGEBYSCORE`, `ZREMRANGEBYSCORE`, `ZCARD`, `SADD`, `SREM`,
+`SISMEMBER`, `SMEMBERS`, `HDEL`, `GET`, `SET`), on the keys `~janus:webhooks:*`, or `~<your prefix>*`.
 
 ### `STORE_FAILED`: `webhookQueue.<method>: a reply that is not … — a key under the prefix this adapter did not write`
 
@@ -234,6 +236,46 @@ send at once.
 anything else could not be. It is refused before anything is sent.
 
 **Fix:** the response's `status`, or `null` when there was no response.
+
+### `TypeError: createRedisWebhookQueue: maxInFlight is a whole number of deliveries, 1 or more`
+
+The same refusal names `maxPending`; `createRedisWebhookQueue: groupOf is a
+function` and `… onRefused is a function` refuse a hook that is not one, and
+`… groupOf answers a non-empty string for every endpoint` an insert whose
+endpoint has no group.
+
+**When:** making the queue with a cap of `0`, a negative number, a fraction
+or a string — an environment variable not converted.
+
+**Why:** a cap of `0` would claim or hold nothing. No cap is the option left
+out.
+
+**Fix:** convert it, and leave the option out for no cap:
+
+```ts
+const maxInFlight = Number(process.env.WEBHOOK_MAX_IN_FLIGHT ?? 4);
+createRedisWebhookQueue(redis, { maxInFlight });
+```
+
+### An endpoint has more requests in flight than `maxInFlight`
+
+**When:** `maxInFlight` is passed, and one endpoint — or one group — still
+receives more requests at once.
+
+**Why:** one of three:
+- a process sharing the queue runs a version before 0.13.0, or was not
+  passed the cap: it claims without counting;
+- the processes pass different `groupOf`, so they count different groups;
+- a lease lapsed while its request was still running — `lease` shorter than
+  the request really takes — so the delivery was claimed again, as for any
+  [delivery sent twice](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-webhooks/docs/troubleshooting.md#a-webhook-is-received-twice).
+
+**Fix:** upgrade every process, and build the queue's options in one module
+every process imports:
+
+```ts
+export const queueOptions = { prefix: 'orders:webhooks:', maxInFlight: 4, maxPending: 1_000 };
+```
 
 ### Every claim of one endpoint fails: a delivery key that cannot be read
 

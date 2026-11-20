@@ -106,7 +106,7 @@ function needsList(described: DescribedCase): readonly string[] {
  * unproven outage and a missing runner read the same as in `@softistx/janus`'s
  * suites.
  */
-function describeSuite<C extends DescribedCase>(options: {
+export function describeSuite<C extends DescribedCase>(options: {
 	readonly title: string;
 	readonly cases: readonly C[];
 	readonly run: (
@@ -162,7 +162,7 @@ function describeSuite<C extends DescribedCase>(options: {
 	});
 }
 
-function fromGlobals(where: string): ConformanceRunner {
+export function fromGlobals(where: string): ConformanceRunner {
 	const globals = globalThis as {
 		describe?: ConformanceRunner['describe'];
 		it?: ConformanceRunner['it'];

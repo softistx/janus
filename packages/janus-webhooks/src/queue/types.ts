@@ -55,6 +55,13 @@ export interface QueuedDelivery {
  */
 export interface WebhookQueue {
 	/**
+	 * `true` when the queue caps the deliveries of an endpoint in flight
+	 * (`maxInFlight`): the pump then claims again as soon as a request ends,
+	 * instead of at the next poll. Absent, or `false`: a queue without the cap
+	 * is claimed exactly as before.
+	 */
+	readonly capsInFlight?: boolean;
+	/**
 	 * Inserts one delivery of `event` per endpoint, due at `dueAt`, all or
 	 * none. Answers how many were new: an id already held is kept as it is.
 	 */
@@ -117,10 +124,11 @@ const METHODS = {
 	extendLease: true,
 	scheduleRetry: true,
 	deleteDelivery: true,
-} as const satisfies Record<keyof WebhookQueue, true>;
+} as const satisfies Record<WebhookQueueMethod, true>;
 
 /** A method of the queue port, by name. */
-export type WebhookQueueMethod = keyof WebhookQueue & string;
+export type WebhookQueueMethod = Exclude<keyof WebhookQueue, 'capsInFlight'> &
+	string;
 
 export const QUEUE_METHODS = Object.keys(
 	METHODS,

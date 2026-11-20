@@ -1,32 +1,37 @@
 import { randomUUID } from 'node:crypto';
-import { StoreFailure } from '@softistx/janus';
-import type {
-	Failure,
-	SendableEvent,
-	WebhookQueue,
+import {
+	type CheckedWebhookQueueLimits,
+	type Failure,
+	readWebhookQueueLimits,
+	type SendableEvent,
+	type WebhookQueue,
+	type WebhookQueueLimits,
 } from '@softistx/janus-webhooks';
 import type { RedisConnection } from '@softistx/redis';
-import type { RedisClient } from 'bun';
+import { CLAIM_DELIVERIES, CLAIM_ORPHANED_DELIVERIES } from './claim-scripts';
+import { type Evaluate, scriptsOver } from './evaluate';
 import {
 	limitOf,
 	type Method,
 	stampOf,
 	statusOf,
-	toCount,
 	toDeliveries,
 	toHeld,
+	toInserted,
 } from './replies';
 import {
-	CLAIM_DELIVERIES,
-	CLAIM_ORPHANED_DELIVERIES,
 	DELETE_DELIVERY,
 	EXTEND_LEASE,
 	INSERT_DELIVERIES,
 	SCHEDULE_RETRY,
 } from './scripts';
 
-/** What the queue takes besides the connection. */
-export interface RedisWebhookQueueOptions {
+/**
+ * What the queue takes besides the connection: its prefix, and the caps of
+ * `WebhookQueueLimits` — `maxInFlight`, `maxPending`, `groupOf`,
+ * `onRefused` — which **every process sharing the queue passes alike**.
+ */
+export interface RedisWebhookQueueOptions extends WebhookQueueLimits {
 	/**
 	 * What every key starts with — `janus:webhooks:` unless you say
 	 * otherwise. Every process that shares deliveries passes the same one;
@@ -56,19 +61,26 @@ export function createRedisWebhookQueue(
 	redis: RedisConnection,
 	options: RedisWebhookQueueOptions = {},
 ): WebhookQueue {
+	const caps = readWebhookQueueLimits(options, 'createRedisWebhookQueue');
+	const maxInFlight = String(caps.maxInFlight ?? 0);
 	const run = runner(
 		scriptsOver(redis.client),
 		options.prefix ?? 'janus:webhooks:',
 	);
 
 	return {
-		insertDeliveries: (event, endpoints, dueAt) =>
-			run(
+		capsInFlight: caps.maxInFlight !== null,
+
+		async insertDeliveries(event, endpoints, dueAt) {
+			const { inserted, refused } = await run(
 				'insertDeliveries',
 				INSERT_DELIVERIES,
-				insertArgsOf(event, endpoints, dueAt),
-				toCount,
-			),
+				insertArgsOf(event, endpoints, dueAt, caps),
+				toInserted,
+			);
+			if (refused.length > 0) await caps.refuse(event, refused);
+			return inserted;
+		},
 
 		// A lease per claim, minted here: every write after it names it.
 		claimDeliveries: (endpoints, now, leaseUntil, limit) =>
@@ -78,6 +90,7 @@ export function createRedisWebhookQueue(
 				(operation) => [
 					stampOf(now, operation, 'now'),
 					...claimArgsOf(leaseUntil, limit, operation),
+					maxInFlight,
 					...endpoints,
 				],
 				toDeliveries,
@@ -90,6 +103,7 @@ export function createRedisWebhookQueue(
 				(operation) => [
 					stampOf(dueBefore, operation, 'dueBefore'),
 					...claimArgsOf(leaseUntil, limit, operation),
+					maxInFlight,
 					...known,
 				],
 				toDeliveries,
@@ -142,12 +156,14 @@ function runner(evaluate: Evaluate, prefix: string): Run {
 /**
  * An event's fields — a user event's five and its provider (`''` when it has
  * none), or a generic event's id, type, date and its `data` as JSON — when
- * its deliveries fall due, then the endpoints.
+ * its deliveries fall due, the cap on what waits (`0` for none), then each
+ * endpoint followed by its group (`''` without a `groupOf`).
  */
 function insertArgsOf(
 	event: SendableEvent,
 	endpoints: readonly string[],
 	dueAt: Date,
+	caps: CheckedWebhookQueueLimits,
 ): (operation: Method) => readonly string[] {
 	return (operation) => [
 		event.id,
@@ -158,7 +174,12 @@ function insertArgsOf(
 		'data' in event ? '' : (event.provider ?? ''),
 		'data' in event ? dataOf(event.data, operation) : '',
 		stampOf(dueAt, operation, 'dueAt'),
-		...endpoints,
+		String(caps.maxPending ?? 0),
+		// Once each: an endpoint named twice is not refused twice.
+		...[...new Set(endpoints)].flatMap((endpoint) => [
+			endpoint,
+			caps.groupOf(endpoint) ?? '',
+		]),
 	];
 }
 
@@ -211,48 +232,4 @@ function retryArgsOf(
 		statusOf(failed.status, operation),
 		failed.error ?? '',
 	];
-}
-
-/** Runs a script, and makes every rejection one the port allows. */
-type Evaluate = (
-	operation: Method,
-	script: string,
-	args: readonly string[],
-) => Promise<unknown>;
-
-/**
- * Each script is sent once by its SHA — `EVALSHA` — and in full only when
- * Redis answers `NOSCRIPT`: after a restart, a failover, or a `SCRIPT FLUSH`.
- * Every other error is a failure, and nothing is ever answered as an absence.
- */
-function scriptsOver(client: RedisClient): Evaluate {
-	const shas = new Map<string, string>();
-	const shaOf = (script: string) => {
-		let sha = shas.get(script);
-		if (sha === undefined) {
-			sha = new Bun.CryptoHasher('sha1').update(script).digest('hex');
-			shas.set(script, sha);
-		}
-		return sha;
-	};
-
-	return async (operation, script, args) => {
-		try {
-			try {
-				return await client.send('EVALSHA', [shaOf(script), '0', ...args]);
-			} catch (error) {
-				if (!isNoScript(error)) throw error;
-				return await client.send('EVAL', [script, '0', ...args]);
-			}
-		} catch (error) {
-			throw new StoreFailure(
-				`webhookQueue.${operation}: the queue could not answer`,
-				{ operation, cause: error },
-			);
-		}
-	};
-}
-
-function isNoScript(error: unknown): boolean {
-	return error instanceof Error && error.message.startsWith('NOSCRIPT');
 }

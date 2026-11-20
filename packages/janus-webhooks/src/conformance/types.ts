@@ -1,3 +1,4 @@
+import type { WebhookQueueLimits } from '../queue/limits';
 import type { WebhookQueue, WebhookQueueMethod } from '../queue/types';
 
 export type { WebhookQueueMethod };
@@ -56,4 +57,27 @@ export interface WebhookQueueCase {
 	/** What the case cannot run without; absent, it is skipped with a reason. */
 	readonly needs?: 'faults';
 	run(context: WebhookQueueContext): Promise<void>;
+}
+
+/**
+ * Opens a **fresh, empty** queue that keeps `limits` — for the limits cases,
+ * which a queue runs only when it takes `WebhookQueueLimits`.
+ */
+export interface WebhookQueueLimitsHarness {
+	open(limits: WebhookQueueLimits): Promise<OpenedWebhookQueue>;
+}
+
+/**
+ * One limits case, as data: it opens the queue it needs, with the limits it
+ * checks, through `open` — closed for it once it ends.
+ */
+export interface WebhookQueueLimitCase {
+	/** Stable: `'limits.maxPending'`. What `skip` names. */
+	readonly id: string;
+	readonly group: 'limits';
+	/** A sentence: what the queue must do. */
+	readonly name: string;
+	run(
+		open: (limits: WebhookQueueLimits) => Promise<WebhookQueue>,
+	): Promise<void>;
 }

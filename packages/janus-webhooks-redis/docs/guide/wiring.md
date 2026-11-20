@@ -3,6 +3,7 @@
 This page covers:
 - passing the Redis queue to `webhooks()`, in every process;
 - the prefix, and the connection options that matter;
+- the caps per endpoint or per owner;
 - what Redis must be configured with;
 - what Redis holds, and how each method stays atomic;
 - what a failure looks like.
@@ -49,7 +50,13 @@ process knows — given up as `endpointRemoved` after `orphanGrace`.
 ```ts
 function createRedisWebhookQueue(
 	redis: RedisConnection, // what connectRedis returns
-	options?: { prefix?: string }, // 'janus:webhooks:' by default
+	options?: {
+		prefix?: string; // 'janus:webhooks:' by default
+		maxInFlight?: number; // the limits: see below
+		maxPending?: number;
+		groupOf?: (endpoint: string) => string;
+		onRefused?: (refused: RefusedDelivery) => void | Promise<void>;
+	},
 ): WebhookQueue;
 ```
 
@@ -69,6 +76,53 @@ createRedisWebhookQueue(redis, { prefix: 'clinic:webhooks:' });
 It may share a Redis, and a connection, with `@softistx/janus-redis`: that one's
 keys start with `janus:` and hold sessions and tokens; a session key never
 starts with `janus:webhooks:`.
+
+## Limits
+
+`maxInFlight`, `maxPending`, `groupOf` and `onRefused` are
+`@softistx/janus-webhooks`'s `WebhookQueueLimits`; its
+[queues guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-webhooks/docs/guide/queues.md#limits-per-endpoint-or-per-owner)
+says what each does. All are optional, and a queue given none writes and
+claims as before.
+
+```ts
+const queue = createRedisWebhookQueue(redis, {
+	maxInFlight: 4, // at most 4 deliveries claimed per tenant, all processes together
+	maxPending: 1_000, // at most 1000 deliveries held per tenant
+	groupOf: (endpoint) => endpoint.split('.')[0] ?? endpoint, // 'acme.crm' → 'acme'
+	onRefused: ({ event, endpoint, group }) =>
+		console.warn(`webhook ${event.id} to ${endpoint} refused: ${group} is full`),
+});
+```
+
+What is particular to Redis:
+
+- **The counts are Redis's, so the caps hold across processes.** A claim
+  counts an endpoint's deliveries under a lease that has not ended at the
+  claim's `now`; an insert counts what the endpoint holds — both inside the
+  script, so two processes never both take the last slot.
+- **A cap that is not a whole number, 1 or more, is a `TypeError`** when the
+  queue is made (`createRedisWebhookQueue: maxInFlight is a whole number of
+  deliveries, 1 or more`), and so is a `groupOf` that answers anything but a
+  non-empty string, at the insert and before any I/O.
+- **`onRefused` runs in the process that inserted**, after the script
+  answered. One that throws is a `JANUS_WEBHOOK_REPORT_FAILED` warning.
+- **What it costs**: with `groupOf`, a claim and an insert read the group's
+  endpoints that have deliveries — one `ZCARD` each. Keep a group to the
+  endpoints of one owner, not thousands.
+- **Size Redis from `maxPending`**: what waits is at most `maxPending`
+  deliveries per endpoint or group, each about the size of its event. With
+  `maxmemory-policy noeviction`, a cap reached refuses one endpoint's
+  deliveries, with a report, long before a full Redis refuses everyone's.
+- **Upgrade every process to 0.13.0 before passing a cap**: an earlier one
+  claims and inserts without counting.
+
+**A claim of every endpoint rotates.** With `endpoints` a function,
+`webhooks()` claims the deliveries of every endpoint at once. The script
+walks the endpoints in the order of their ids, starting after the endpoint
+the last such claim began with — kept in `<prefix>cursor` — so the endpoint
+whose id sorts first does not take every claim while it has a backlog. This
+needs no option.
 
 ## The connection's options
 
@@ -102,8 +156,14 @@ for example another database number: `redis://localhost:6379/2`.
 
 A Redis user restricted by ACL needs `+@scripting` and the commands the
 scripts run — `HSET`, `HGET`, `HGETALL`, `HINCRBY`, `EXISTS`, `DEL`, `ZADD`,
-`ZREM`, `ZRANGEBYSCORE`, `ZCARD`, `SADD`, `SREM`, `SISMEMBER`, `SMEMBERS` — on
+`ZREM`, `ZRANGEBYSCORE`, `ZREMRANGEBYSCORE`, `ZCARD`, `SADD`, `SREM`,
+`SISMEMBER`, `SMEMBERS`, `HDEL`, `GET`, `SET` — on
 the keys `~janus:webhooks:*`, or `~<your prefix>*`.
+
+Of these, `GET` and `SET` (the `cursor` key) are needed only once an orphan
+claim finds endpoints it does not know — always with `endpoints` as a function —
+`ZREMRANGEBYSCORE` only with `maxInFlight`, and `HDEL` only with `groupOf`. A
+queue with no limits and a static `endpoints` list needs none of the four.
 
 ## What Redis holds, and for how long
 
@@ -112,6 +172,10 @@ the keys `~janus:webhooks:*`, or `~<your prefix>*`.
 | `<prefix>delivery:<event id>:<type>:<endpoint id>` | the delivery, as a hash: the event's fields — five for a user event (and `provider`, on a social event), `userId` and `userType` among them, and for a generic event its `data`, as JSON, in their place — the endpoint id, `attempts`, the claim's `lease`, and the last failure's `status` and `error` |
 | `<prefix>due:<endpoint id>` | the endpoint's deliveries, as a sorted set scored by when each is due, or when its lease ends while claimed |
 | `<prefix>endpoints` | the endpoint ids with deliveries waiting, as a set: what the orphan claim walks |
+| `<prefix>cursor` | the endpoint the last claim of every endpoint began with, as a string: the next one starts after it. Written by the first such claim, and the one key that stays in an empty queue |
+| `<prefix>leased:<endpoint id>` | with `maxInFlight` only: the endpoint's claimed deliveries, as a sorted set scored by when each lease ends |
+| `<prefix>groups` | with `groupOf` only: each endpoint's group, as a hash, while the endpoint has deliveries |
+| `<prefix>members:<group>` | with `groupOf` only: the group's endpoints that have deliveries, as a set |
 
 **No URL and no secret is stored**: the queue holds the endpoint's id, and
 the URL and secrets are read from the running configuration at each attempt.
@@ -122,7 +186,8 @@ Dates are milliseconds since the epoch, passed in by `@softistx/janus-webhooks` 
 never Redis's clock.
 
 Nothing expires by itself: a delivery stays until it is delivered or given
-up, and its keys go with its last delete — an empty queue holds nothing.
+up, and its keys go with its last delete — an empty queue holds nothing but
+`<prefix>cursor`, one endpoint id.
 What waits is bounded by what your endpoints refuse — at most eight attempts
 over about 28 hours with the default schedule — and by `orphanGrace` for an
 endpoint removed.

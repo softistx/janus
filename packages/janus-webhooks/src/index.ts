@@ -12,7 +12,9 @@
  * - `mintWebhookSecret()` — a new `whsec_` secret for an endpoint;
  * - `WebhookQueue` — the port a durable queue implements, so a delivery
  *   waiting for a retry outlives the process; `createMemoryWebhookQueue()`
- *   is its reference, and `@softistx/janus-webhooks/conformance` its suite.
+ *   is its reference, and `@softistx/janus-webhooks/conformance` its suite;
+ * - `WebhookQueueLimits` — the caps a queue keeps per endpoint, or per group
+ *   of them: `maxInFlight`, `maxPending`, `groupOf`, `onRefused`.
  */
 
 export {
@@ -33,6 +35,12 @@ export {
 	verifyWebhook,
 	type WebhookBody,
 } from './payload';
+export {
+	type CheckedWebhookQueueLimits,
+	type RefusedDelivery,
+	readWebhookQueueLimits,
+	type WebhookQueueLimits,
+} from './queue/limits';
 export { createMemoryWebhookQueue } from './queue/memory';
 export type { QueuedDelivery, WebhookQueue } from './queue/types';
 export { mintWebhookSecret } from './signature';

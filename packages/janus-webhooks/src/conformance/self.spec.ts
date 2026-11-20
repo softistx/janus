@@ -7,6 +7,7 @@ import {
 	describeWebhookQueues,
 	runWebhookQueueCase,
 } from './describe';
+import { describeWebhookQueueLimits } from './limits';
 import { referenceWebhookQueueHarness } from './reference';
 
 // The suite proved against the reference queue, outages included, before any
@@ -14,6 +15,15 @@ import { referenceWebhookQueueHarness } from './reference';
 describeWebhookQueues({
 	name: 'the reference queue',
 	harness: referenceWebhookQueueHarness(),
+	runner: { describe, it },
+});
+
+// The limits cases, proved against the reference queue too.
+describeWebhookQueueLimits({
+	name: 'the reference queue',
+	harness: {
+		open: async (limits) => ({ queue: createMemoryWebhookQueue(limits) }),
+	},
 	runner: { describe, it },
 });
 

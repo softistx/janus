@@ -11,7 +11,7 @@ import type {
 } from '@softistx/janus-webhooks';
 
 /** A method of the queue port: what a failure names. */
-export type Method = keyof WebhookQueue & string;
+export type Method = Exclude<keyof WebhookQueue, 'capsInFlight'> & string;
 
 /**
  * What a script answers, read back into the port's deliveries. **A reply
@@ -74,11 +74,23 @@ export function toHeld(reply: unknown, operation: Method): boolean {
 	return reply === 1;
 }
 
-export function toCount(reply: unknown, operation: Method): number {
-	if (!Number.isSafeInteger(reply) || (reply as number) < 0) {
+/** What an insert answers: how many were new, and the endpoints refused. */
+export interface Inserted {
+	readonly inserted: number;
+	readonly refused: readonly string[];
+}
+
+/** `[inserted, refused…]`: a count, then the endpoints `maxPending` refused. */
+export function toInserted(reply: unknown, operation: Method): Inserted {
+	if (!Array.isArray(reply)) throw unreadable(operation, 'a list');
+	const [inserted, ...refused] = reply as unknown[];
+	if (!Number.isSafeInteger(inserted) || (inserted as number) < 0) {
 		throw unreadable(operation, 'a count');
 	}
-	return reply as number;
+	if (!refused.every((endpoint) => typeof endpoint === 'string')) {
+		throw unreadable(operation, 'a list of endpoints');
+	}
+	return { inserted: inserted as number, refused: refused as string[] };
 }
 
 function toDelivery(reply: unknown, operation: Method): QueuedDelivery {

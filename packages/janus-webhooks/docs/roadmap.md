@@ -13,8 +13,8 @@ Nothing yet.
 
 ## Later
 
-- **Limits per endpoint** — a cap on concurrent requests and a rate limit
-  for each endpoint, so a burst of events does not flood a receiver.
+- **A rate limit per endpoint** — at most so many requests per second to
+  each endpoint, so a burst of events does not flood a receiver.
 - **Replaying what gave up** — a helper that sends again the deliveries
   handed to `onGivingUp`, once the endpoint is back.
 
@@ -26,6 +26,7 @@ Nothing yet.
 
 ## Shipped
 
+- **Limits per endpoint, or per owner** (0.15.0) — a queue takes `maxInFlight` (requests in flight for one endpoint, across processes) and `maxPending` (deliveries held for one endpoint; one more is refused and reported to `onRefused`), counted per owner with `groupOf`. With `endpoints` a function, each claim now starts from another endpoint in turn, so one backlog no longer takes every claim. [#974](https://github.com/softistx/nxgt-janus/issues/974)
 - **`verifyStandardWebhook`** (0.14.0) — the receiving side for any Standard Webhooks sender: `{ id, timestamp, payload }` or `null`, with `whsec_` secrets, rotation, a constant-time compare and a replay window in milliseconds. [#966](https://github.com/softistx/nxgt-janus/issues/966)
 - **Events of any type, endpoints per event, `onAttempt`** (0.13.0) — `webhooks<WebhookEvent>()` sends events of your own, `{ id, type, occurredAt, data }`, posted as `{ type, timestamp, data }`; an endpoint's `types` may name any event type. `endpoints` may be a function `(event) => endpoints`, called at send time and at every attempt, so one queue serves many tenants and a rotated secret or a disabled endpoint is honoured by a retry. `onAttempt` reports each request, to log it, meter it or disable an endpoint after repeated failures. [#893](https://github.com/softistx/nxgt-janus/issues/893)
 - **API key events** (0.12.0) — `user.apiKeyCreated` and `user.apiKeyRevoked` are posted, and known to `types`, `verifyWebhook` and the queue conformance cases.

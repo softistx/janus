@@ -650,10 +650,10 @@ interface Webhooks<E extends SendableEvent = UserEvent> {
 
 function webhooks<E extends SendableEvent = UserEvent>(options: WebhooksOptions<E>): Webhooks<E>;
 function mintWebhookSecret(): string;
-function createMemoryWebhookQueue(): WebhookQueue;
+function createMemoryWebhookQueue(limits?: WebhookQueueLimits): WebhookQueue;
 ```
 
-`WebhookQueue` and `QueuedDelivery` are in [the queues guide](queues.md#the-port).
+`WebhookQueue`, `QueuedDelivery` and `WebhookQueueLimits` are in [the queues guide](queues.md#the-port).
 
 ## See also
 

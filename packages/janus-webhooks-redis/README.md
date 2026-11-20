@@ -76,7 +76,32 @@ the prefix, and what Redis must be configured with.
 | Export | What it is |
 | --- | --- |
 | `createRedisWebhookQueue(redis, options?)` | Returns a `WebhookQueue`, for `webhooks({ queue })`. `redis` is what `connectRedis` returns. It connects to nothing and creates nothing: the keys are made by the first insert. |
-| `RedisWebhookQueueOptions` | `{ prefix? }`: what every key starts with, `janus:webhooks:` by default. Every process sharing deliveries passes the same one. |
+| `RedisWebhookQueueOptions` | `{ prefix?, maxInFlight?, maxPending?, groupOf?, onRefused? }`. `prefix` is what every key starts with, `janus:webhooks:` by default. The four others are `@softistx/janus-webhooks`'s `WebhookQueueLimits`: the caps per endpoint, or per owner. Every process sharing deliveries passes the same ones. |
+
+## Limits per endpoint, or per owner
+
+One endpoint that answers slowly, or one tenant's burst, would otherwise hold
+every request in flight and fill Redis. Cap what each may hold — per owner
+when one owner has several endpoints:
+
+```ts
+import { createRedisWebhookQueue } from '@softistx/janus-webhooks-redis';
+
+const queue = createRedisWebhookQueue(redis, {
+	maxInFlight: 4, // requests in flight per owner, all processes together
+	maxPending: 1_000, // deliveries held per owner; one more is refused
+	groupOf: (endpoint) => endpoint.split('.')[0] ?? endpoint, // 'acme.crm' → 'acme'
+	onRefused: ({ event, endpoint, group }) =>
+		console.warn(`webhook ${event.id} to ${endpoint} refused: ${group} is full`),
+});
+```
+
+All four are optional; without `groupOf` the caps count per endpoint. A
+delivery refused by `maxPending` is **not queued** and never retried: it goes
+to `onRefused`, or a `JANUS_WEBHOOK_REFUSED` warning. With or without a cap,
+a claim of every endpoint — what `endpoints: (event) => …` makes — starts
+from another endpoint in turn. [Wiring](docs/guide/wiring.md#limits) has what
+each cap costs and stores.
 
 ## Several applications, one Redis
 
@@ -161,6 +186,22 @@ and how long it stays.
   upgraded** to 0.12.0 or later: an earlier process that claims a generic
   event's delivery cannot read it back (`STORE_FAILED`), and that endpoint's
   claims fail there until it is upgraded.
+- **Pass a cap only once every process sharing the queue runs 0.13.0 or
+  later.** An earlier process claims without counting, so `maxInFlight` is
+  exceeded by what it claims, and it inserts past `maxPending`. Nothing
+  breaks meanwhile: the caps hold again once it is upgraded.
+- **A Redis user restricted by ACL needs new commands from 0.13.0 only
+  where the configuration uses them.** None for a queue with no limits and a
+  static `endpoints` list. `GET` and `SET` once an orphan claim finds
+  endpoints it does not know: always with `endpoints` as a function, with a
+  static list only after an endpoint was removed while it had deliveries.
+  `ZREMRANGEBYSCORE` with `maxInFlight`, `HDEL` with `groupOf`. Grant them
+  before upgrading: without `GET`, those claims fail with `STORE_FAILED`
+  (`NOPERM`).
+  [The list](docs/guide/wiring.md#what-redis-must-be-configured-with).
+- **The caps are the queue's, in every process.** A process that passes
+  another `maxInFlight`, or another `groupOf`, counts differently: pass the
+  same options everywhere, as for `prefix`.
 - **Eviction is data loss.** A Redis whose `maxmemory-policy` evicts keys
   drops deliveries without a word — no retry, no `onGivingUp`. Run this on a
   Redis with `noeviction`; a full one then refuses the insert with `OOM`,
@@ -185,7 +226,7 @@ and how long it stays.
 
 ## Documentation
 
-- [Guides](docs/README.md): wiring the queue, the prefix, what Redis must be configured with, what Redis holds and how each method stays atomic
+- [Guides](docs/README.md): wiring the queue, the prefix, the caps per endpoint or per owner, what Redis must be configured with, what Redis holds and how each method stays atomic
 - [Troubleshooting](docs/troubleshooting.md): look up the error message you see
 - [Roadmap](docs/roadmap.md): what is next, and what is not planned
 - [`@softistx/janus-webhooks`'s queues guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-webhooks/docs/guide/queues.md): claims, leases, orphans, and what a queue must do
