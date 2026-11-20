@@ -125,7 +125,7 @@ every result:
 
 **Not covered:** a parse or validation failure answered as plain JSON (for
 example `GRAPHQL_VALIDATION_FAILED`). graxia gives a plugin no hook that can
-replace those errors, so they keep their code; map it on the client, or serve
+map those errors without replacing the validator, so they keep their code; map it on the client, or serve
 the operation over SSE.
 
 `onResultChunk` exists in `@graxia/core` 0.9, the peer floor: the plugin

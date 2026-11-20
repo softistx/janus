@@ -32,7 +32,7 @@ export interface JanusGraxiaOptions {
 	 * exposes and `janusGraxiaMaskError({ mapCode })` the ones it masks (a
 	 * `StoreFailure`, an unexpected error): pass the same `mapCode` to both and
 	 * no error is mapped twice. Not covered: a parse or validation failure
-	 * answered as plain JSON, for which graxia gives a plugin no hook; the same
+	 * answered as plain JSON, which graxia gives no hook to map without replacing the validator; the same
 	 * failure sent over SSE or WebSocket is mapped.
 	 */
 	readonly mapCode?: MapCode;
