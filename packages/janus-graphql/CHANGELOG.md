@@ -1,5 +1,11 @@
 # @nxgt/janus-graphql
 
+## 0.35.0
+
+### Minor Changes
+
+- [#988](https://github.com/softistx/nxgt-janus/pull/988) [`d1f658e`](https://github.com/softistx/nxgt-janus/commit/d1f658e044dd15dc942b0b03c44c2e05a805f9c5) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `socialResolvers({ bindCallback })` completes the sign-in of a connection whose `redirectUri` is a function (`@softistx/janus-social` 0.10): `socialSignInComplete` calls `bindCallback(callback, { args, ctx })` and hands what it answers, `connections.callback(id, callback)`, to `social.complete`, so a callback is bound to the connection whose URL received it and one bound to another connection is refused. Without the option nothing is bound, as before.
+
 ## 0.34.0
 
 ### Minor Changes
