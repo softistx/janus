@@ -1,5 +1,22 @@
 # @nxgt/janus-webhooks
 
+## 0.15.0
+
+### Minor Changes
+
+- [#982](https://github.com/softistx/nxgt-janus/pull/982) [`6b2e298`](https://github.com/softistx/nxgt-janus/commit/6b2e2982b3a3cfc9e3a33d7632b203d4b13e1c99) Thanks [@SteveGT96](https://github.com/SteveGT96)! - A queue takes limits, so one endpoint — or one owner of several — neither holds every request in flight nor fills the queue: `createMemoryWebhookQueue({ maxInFlight, maxPending, groupOf, onRefused })` and `createRedisWebhookQueue(redis, { … })`. `maxInFlight` caps the deliveries of one endpoint claimed at once, across every process; `maxPending` caps what the queue holds for it, and an insert past it is refused — not queued, reported to `onRefused` or as a `JANUS_WEBHOOK_REFUSED` warning (an `onRefused` that throws is a `JANUS_WEBHOOK_REPORT_FAILED` warning); `groupOf` counts both per group of endpoints. All are optional, and a queue given none inserts as before.
+  
+  Fixed: with `endpoints` a function, a claim did not start from a rotating endpoint as the guide said — the Redis queue drained the endpoint whose id sorts first. Each such claim now starts after the endpoint the last one began with (the Redis queue keeps it in `<prefix>cursor`). A queue built with `maxInFlight` says so through the new optional `capsInFlight` property of the port, and only then does the pump claim again when a request ends after a claim that answered fewer deliveries than it asked for, so a capped endpoint's next delivery does not wait for the poll; a queue without the cap is claimed exactly as before.
+  
+  For a queue adapter: `WebhookQueueLimits`, `RefusedDelivery`, `CheckedWebhookQueueLimits` and `readWebhookQueueLimits()` are exported, and `@softistx/janus-webhooks/conformance` gains the opt-in `describeWebhookQueueLimits()`, `runWebhookQueueLimitCase()` and `webhookQueueLimitCases`; the `WebhookQueue` port gains only the optional `capsInFlight`, its six methods and `describeWebhookQueues()` are unchanged. Upgrade every process sharing a Redis queue before passing a cap.
+  
+  Upgrade note (Redis ACL): a user restricted by ACL needs new commands only where the configuration uses them. A queue with no limits and a static `endpoints` list needs none. `GET` and `SET` (key `<prefix>cursor`) are needed once an orphan claim finds endpoints it does not know: always with `endpoints` as a function, and with a static list only after an endpoint was removed while it still had deliveries. `ZREMRANGEBYSCORE` (key `<prefix>leased:<endpoint>`) is needed with `maxInFlight`, `HDEL` (keys `<prefix>groups`, `<prefix>members:<group>`) with `groupOf`. Grant them before the upgrade.
+
+### Patch Changes
+
+- Updated dependencies [[`4fb5bcf`](https://github.com/softistx/nxgt-janus/commit/4fb5bcfb214d04e3c19abc7c28b5fb67ca29bf5d)]:
+  - @softistx/janus@0.79.0
+
 ## 0.14.0
 
 ### Minor Changes

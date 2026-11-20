@@ -1,5 +1,13 @@
 # @softistx/janus-social
 
+## 0.10.1
+
+### Patch Changes
+
+- [#981](https://github.com/softistx/nxgt-janus/pull/981) [`7c1a24f`](https://github.com/softistx/nxgt-janus/commit/7c1a24f5ce68369d5a3f578ab3ac7af2f50b9e5b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - OIDC connections now connect to the address that was checked: the host of each request (discovery, key set, token, pushed authorization) is resolved once, and the request goes only to the addresses that passed the URL policy, with the name kept for TLS and the `Host` header. A DNS-rebinding server (public to the check, private afterwards) no longer reaches a private address. This is the default transport, on `node:https`; a `fetch` you pass, or an HTTPS proxy named by `HTTPS_PROXY`, keeps the platform's `fetch` and is not pinned.
+- Updated dependencies [[`4fb5bcf`](https://github.com/softistx/nxgt-janus/commit/4fb5bcfb214d04e3c19abc7c28b5fb67ca29bf5d)]:
+  - @softistx/janus@0.79.0
+
 ## 0.10.0
 
 ### Minor Changes
