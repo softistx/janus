@@ -1,5 +1,18 @@
 # @nxgt/janus-oauth
 
+## 0.26.0
+
+### Minor Changes
+
+- [#980](https://github.com/softistx/nxgt-janus/pull/980) [`461dc2f`](https://github.com/softistx/nxgt-janus/commit/461dc2f8e26c7af7702432168b09e92f325be551) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `countClients({ source? })`: how many clients a store holds, all of them or those of one source, for a usage quota or a console's total without paging `listClients`. `@softistx/janus-oauth` adds the optional store method `countClients` (memory store, conformance and outage cases), `oauth.grants.countClients()`, the `OAuthClientCountOptions` type and the shared check `oauthClientCountSource()`. `@softistx/janus-oauth-mongo` implements it as one `countDocuments` inside the store's partition, on a new `source` index of the clients collections: run `syncMongoOAuth(db)` (or `syncMongoOAuthPartitioned(db)`) after upgrading to create it. Existing third-party stores keep working.
+
+- [#983](https://github.com/softistx/nxgt-janus/pull/983) [`0c7b852`](https://github.com/softistx/nxgt-janus/commit/0c7b8529332b37f7c675763acd6dbfcb2485c18c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Client metadata documents: the fetch connects to the address that was checked, and a port list.
+  
+  - The default transport connects to one of the addresses that passed the public-address check (each in turn; the timeout covers every attempt together), keeping the host name for SNI, certificate validation and `Host`. The name is not resolved a second time, so a host that answers differently afterwards (DNS rebinding) is not reached. It uses `node:https` and no longer goes through the global `fetch`: a spec that stubbed `globalThis.fetch` injects `metadataDocuments.fetch` instead. It also ignores the `HTTP_PROXY`/`HTTPS_PROXY` variables: behind a mandatory egress proxy, inject a `fetch` that goes through it. With `resolve: false` nothing is checked for a host name and the global `fetch` is still used.
+  - An injected `metadataDocuments.fetch` receives the checked addresses as a third argument, `checked.addresses` (type `CheckedAddresses`), to connect to.
+  - `metadataDocuments.allowPorts` limits the ports a document may be served on (`[443]` for the standard port; a URL without a port is on 443). A port outside it is refused with the new `MetadataFailure` reason `port_not_allowed`. Default: any port, as before.
+  - A `client_id` that writes a port the URL parser drops (`https://host:443/p`, `:0443`, a bare `:`) is refused as `invalid_client_id`: only `https://host/p` names the document.
+
 ## 0.25.0
 
 ### Minor Changes
