@@ -53,6 +53,11 @@ How the messages are shaped:
 - [`<call>: groupOf answers a non-empty string for every endpoint`](#call-groupof-answers-a-non-empty-string-for-every-endpoint)
 - [`webhooks: concurrency is a whole number of requests, 1 or more`](#webhooks-concurrency-is-a-whole-number-of-requests-1-or-more)
 - [`webhooks: poll and orphanGrace take effect with a queue only — pass one, or leave them out`](#webhooks-poll-and-orphangrace-take-effect-with-a-queue-only--pass-one-or-leave-them-out)
+- [`webhooks: deliver: false needs a queue — deliveries wait in it for another process to send`](#webhooks-deliver-false-needs-a-queue--deliveries-wait-in-it-for-another-process-to-send)
+- [`webhooks: deliver is true or false`](#webhooks-deliver-is-true-or-false)
+- [`webhooks: redeliver found no endpoint "<id>" for this event`](#webhooks-redeliver-found-no-endpoint-id-for-this-event)
+- [`webhooks: redeliver needs a queue — without one a delivery lives in this process's memory only`](#webhooks-redeliver-needs-a-queue--without-one-a-delivery-lives-in-this-processs-memory-only)
+- [`webhooks: redeliver: endpoint "<id>" is disabled`](#webhooks-redeliver-endpoint-id-is-disabled)
 - [`webhooks: lease must be at least timeout plus 1s — a request that outlives its lease is sent twice`](#webhooks-lease-must-be-at-least-timeout-plus-1s--a-request-that-outlives-its-lease-is-sent-twice)
 - [`webhooks: timeout is too long — the default lease, timeout plus 30s, waits at most 24 days`](#webhooks-timeout-is-too-long--the-default-lease-timeout-plus-30s-waits-at-most-24-days)
 - [`webhooks: <lease or poll> waits at most 24 days`](#webhooks-lease-or-poll-waits-at-most-24-days)
@@ -438,6 +443,47 @@ process leaves any: the options would do nothing, silently.
 ```ts
 webhooks({ endpoints, queue, poll: '5s', orphanGrace: '48h' });
 ```
+
+### `webhooks: deliver: false needs a queue — deliveries wait in it for another process to send`
+
+**When:** calling `webhooks({ deliver: false })` without a `queue`.
+**Why:** `deliver: false` makes the process insert and never send. Without a
+shared queue the deliveries would wait in this process's memory for a worker
+that cannot reach them, and never be sent.
+**Fix:** pass the queue the worker shares, or leave `deliver` out:
+
+```ts
+webhooks({ endpoints, queue, deliver: false });
+```
+
+### `webhooks: deliver is true or false`
+
+**When:** `deliver` is not a boolean — often a string read from an environment
+variable (`'false'` is truthy text, not `false`).
+**Fix:** `webhooks({ endpoints, queue, deliver: process.env.ROLE !== 'api' })`.
+
+### `webhooks: redeliver found no endpoint "<id>" for this event`
+
+**When:** calling `listener.redeliver(event, endpointId)` with an id that is
+none of the endpoints — for `endpoints` a function, none of those it returns
+for this event — often the id of an endpoint deleted since, or a mistyped one.
+**Fix:** pass the id the endpoint has in the configuration. An endpoint's
+`types` do not matter here; only its id does.
+
+### `webhooks: redeliver: endpoint "<id>" is disabled`
+
+**When:** `redeliver` names an endpoint with `disabled: true`.
+**Why:** a disabled endpoint receives nothing, and its delivery would be given
+up at once.
+**Fix:** enable the endpoint first, then redeliver.
+
+### `webhooks: redeliver needs a queue — without one a delivery lives in this process's memory only`
+
+**When:** calling `redeliver` on a `webhooks()` built without a `queue` (and
+after `close()`, `redeliver after close(): closed`).
+**Why:** a stored event can only be put back where another process, or a later
+attempt, can claim it: that is the shared queue.
+**Fix:** build the listener with the `queue` the worker uses.
 
 ### `webhooks: lease must be at least timeout plus 1s — a request that outlives its lease is sent twice`
 

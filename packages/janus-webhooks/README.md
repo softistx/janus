@@ -156,6 +156,30 @@ const queue = createMemoryWebhookQueue({
 [queues guide](docs/guide/queues.md) has the contract, leases, endpoint ids,
 and how to write and test an adapter.
 
+### Insert here, send elsewhere — `deliver: false`, `redeliver`
+
+With a shared queue, an API process may only insert and a worker process
+send. `deliver: false` makes `webhooks()` insert and nothing else; the
+worker passes the same `queue` and endpoints without it. `redeliver(event,
+endpointId)` puts a stored event back for one endpoint, keeping its id as
+the `webhook-id`:
+
+```ts
+import { webhooks, type WebhookQueue } from '@softistx/janus-webhooks';
+
+declare const queue: WebhookQueue; // shared and durable
+const endpoints = [{ id: 'crm', url: 'https://crm.example.com/hooks/janus', secrets: ['whsec_…'] }];
+
+const api = webhooks({ endpoints, queue, deliver: false }); // no request is ever sent from here
+const worker = webhooks({ endpoints, queue }); // claims and sends
+
+declare const stored: import('@softistx/janus').UserEvent; // an event your application kept
+const added = await api.redeliver(stored, 'crm'); // true; false while one still waits
+```
+
+The [queues guide](docs/guide/queues.md#insert-here-send-elsewhere) also
+shows a guarded `fetch` (SSRF protection with DNS pinning) to pass as `fetch`.
+
 ### Many tenants, and events of any type — `endpoints(event)`
 
 `webhooks<WebhookEvent>()` sends events of your own — `{ id, type,
@@ -249,7 +273,7 @@ it holds 24 to 64 bytes after `whsec_`, the range the specification sets.
 
 | Export | What it is |
 | --- | --- |
-| `webhooks(options)` | The listener for `janus({ events })`, and `close()`. Type parameter `E` (`UserEvent` by default, or a `WebhookEvent`). Options: `endpoints` (a list of `{ url, secrets, types?, disabled?, id? }`, or a function `(event) => endpoints` — each needs an `id`), `retries`, `timeout`, `onGivingUp`, `onAttempt`, `fetch`, `queue`, `concurrency`, `lease`, `poll`, `orphanGrace`. With a `queue` the listener answers the insert, a `Promise`; without one, or for an event no endpoint takes, `undefined`; with `endpoints` a function, always a `Promise`. Wiring mistakes are a `TypeError` when it is called, and so is an event rebuilt by hand that is not one, when the listener is |
+| `webhooks(options)` | The listener for `janus({ events })`, and `close()`. Type parameter `E` (`UserEvent` by default, or a `WebhookEvent`). Options: `endpoints` (a list of `{ url, secrets, types?, disabled?, id? }`, or a function `(event) => endpoints` — each needs an `id`), `retries`, `timeout`, `onGivingUp`, `onAttempt`, `fetch`, `queue`, `concurrency`, `lease`, `poll`, `orphanGrace`, `deliver` (`false`: insert-only, with a `queue`). `redeliver(event, endpointId)` puts a stored event back in the queue for one endpoint with the same `webhook-id`: `true` when added, `false` while one waits. With a `queue` the listener answers the insert, a `Promise`; without one, or for an event no endpoint takes, `undefined`; with `endpoints` a function, always a `Promise`. Wiring mistakes are a `TypeError` when it is called, and so is an event rebuilt by hand that is not one, when the listener is |
 | `verifyWebhook(options)` | `{ secrets, headers, body, toleranceSeconds?, now? }` → `UserEvent \| null`. Headers as a fetch `Headers` or a Node header record. No secret, a malformed one, a `toleranceSeconds` that is not a finite number of seconds, or a `now` that is not a valid `Date` is a `TypeError` |
 | `verifyStandardWebhook(options)` | `{ secrets, headers, body, toleranceMs?, now? }` → `{ id, timestamp: Date, payload: unknown } \| null`, for any Standard Webhooks sender. `toleranceMs` is 300000 by default. No secret, a malformed one, a `toleranceMs` that is not a finite number of milliseconds or a `now` that is not a valid `Date` is a `TypeError` |
 | `mintWebhookSecret()` | A new `whsec_` secret for an endpoint |

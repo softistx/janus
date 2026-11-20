@@ -40,7 +40,7 @@ used here — endpoint, delivery, attempt, retry, give up — are defined in
 ## Options
 
 ```ts
-webhooks({ endpoints, retries?, timeout?, onGivingUp?, onAttempt?, fetch?, queue?, concurrency?, lease?, poll?, orphanGrace? });
+webhooks({ endpoints, retries?, timeout?, onGivingUp?, onAttempt?, fetch?, queue?, concurrency?, lease?, poll?, orphanGrace?, deliver? });
 ```
 
 | Option | Type | Default | Effect |
@@ -56,6 +56,8 @@ webhooks({ endpoints, retries?, timeout?, onGivingUp?, onAttempt?, fetch?, queue
 | `lease` | `Duration` | `timeout` plus `'30s'` | How long a delivery being sent is hidden from every other claim. At least `timeout` plus `'1s'`: the margin extends the lease before a failure is reported |
 | `poll` | `Duration` | `'1s'`, give or take a fifth | With a `queue` only: how often it is asked for what other processes left due |
 | `orphanGrace` | `Duration` | `'24h'` | With a `queue` only: how long a delivery to an endpoint no process is configured with waits before it is given up as `endpointRemoved` |
+
+| `deliver` | `boolean` | `true` | `false`: insert-only. With a `queue` only (a `TypeError` without one): the listener and `redeliver` insert, and this process sends nothing — a worker process sends, see [queues](queues.md#insert-here-send-elsewhere) |
 
 A `Duration` is `@softistx/janus`'s: milliseconds as a number, or `'500ms'`,
 `'5s'`, `'5m'`, `'2h'`, `'1d'`.
@@ -419,8 +421,28 @@ process.on('warning', (warning) => {
 
 ### Sending a given-up event again
 
-The event is all it takes. A listener built for that one endpoint sends it
-with the same `id`, so a receiver that already handled it ignores it:
+With a `queue`, `redeliver(event, endpointId)` puts the stored event back
+for one endpoint, due now, with the same `id`, so a receiver that already
+handled it ignores it:
+
+```ts
+import type { UserEvent } from '@softistx/janus';
+import type { Webhooks } from '@softistx/janus-webhooks';
+
+declare const listener: Webhooks; // built with a queue
+declare const stored: { find(id: string): Promise<UserEvent> }; // your own record of the events
+
+const queued = await listener.redeliver(await stored.find(eventId), 'crm');
+// true: a delivery was added. false: one for this event and endpoint still waits.
+```
+
+The queue keeps a delivery's event only until it is delivered or given up,
+so keep the events you may want to resend (`onGivingUp` hands you each one).
+The endpoint's `types` do not apply and its retry schedule starts again; an
+endpoint that is unknown (with `endpoints` a function, not among those it
+returns for the event) or `disabled`, a call after `close()` and a call
+without a `queue` are a `TypeError`. Without a `queue`, a listener built for
+the one endpoint with `retries: []` does the same:
 
 ```ts
 import type { UserEvent } from '@softistx/janus';
