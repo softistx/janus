@@ -144,7 +144,12 @@ if (error instanceof StoreFailure) console.error(error.operation, error.cause);
 A Redis user restricted by ACL needs `+@scripting` and the commands the
 scripts run (`HSET`, `HGET`, `HGETALL`, `HINCRBY`, `EXISTS`, `DEL`, `ZADD`,
 `ZREM`, `ZRANGEBYSCORE`, `ZREMRANGEBYSCORE`, `ZCARD`, `SADD`, `SREM`,
-`SISMEMBER`, `SMEMBERS`, `HDEL`, `GET`, `SET`), on the keys `~janus:webhooks:*`, or `~<your prefix>*`.
+`SISMEMBER`, `SMEMBERS`, `HDEL`, `GET`, `SET`), on the keys
+`~janus:webhooks:*`, or `~<your prefix>*`. Four of them depend on the
+configuration: `GET` and `SET` only once an orphan claim finds endpoints it
+does not know, `ZREMRANGEBYSCORE` only with `maxInFlight`, and `HDEL` only
+with `groupOf`. See
+[What Redis must be configured with](./guide/wiring.md#what-redis-must-be-configured-with).
 
 ### `STORE_FAILED`: `webhookQueue.<method>: a reply that is not … — a key under the prefix this adapter did not write`
 
