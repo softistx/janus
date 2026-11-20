@@ -1,5 +1,11 @@
 # @nxgt/janus-graphql
 
+## 0.37.2
+
+### Patch Changes
+
+- [#1012](https://github.com/softistx/nxgt-janus/pull/1012) [`db20028`](https://github.com/softistx/nxgt-janus/commit/db20028e7d2adc0a637b72d71676e57c470f3b85) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accept `@graxia/core` 0.13 as the optional peer (`^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0`). `janusGraxia` needs no change.
+
 ## 0.37.1
 
 ### Patch Changes
