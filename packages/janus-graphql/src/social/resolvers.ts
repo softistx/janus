@@ -39,7 +39,7 @@ import type {
 export function socialResolvers(
 	options: SocialResolversOptions,
 ): SocialResolvers {
-	const { type, answerToken = false } = options;
+	const { type, answerToken = false, bindCallback } = options;
 	const source = options.auth;
 	const only = type === undefined ? {} : { type };
 	const bind = (auth: SocialAuth): Bound => ({
@@ -60,6 +60,7 @@ export function socialResolvers(
 	const chosenBefore = new WeakMap<object, Bound>();
 	const deps: Deps = {
 		answerToken,
+		bindCallback,
 		only,
 		bound: async (ctx = {}) => {
 			if (fixed !== undefined) return fixed;
@@ -113,6 +114,8 @@ interface Bound {
 interface Deps {
 	/** Answer the session token instead of setting the cookie. */
 	readonly answerToken: boolean;
+	/** `socialResolvers({ bindCallback })`. */
+	readonly bindCallback: SocialResolversOptions['bindCallback'];
 	/** `{ type }` when the application named one, else nothing. */
 	readonly only: { readonly type?: string };
 	/** The instance serving this request, bound; refuses with `UNAUTHENTICATED` when there is none. */
@@ -155,11 +158,19 @@ function socialSignInStart({
 function socialSignInComplete({
 	bound,
 	answerToken,
+	bindCallback,
 }: Deps): Mutations['socialSignInComplete'] {
 	return async (_, { callbackUrl, flow }, ctx) => {
 		const { auth, session } = await bound(ctx);
 		const request = requestOf(ctx, 'socialResolvers');
-		const callback = callbackOf(callbackUrl);
+		const parsed = callbackOf(callbackUrl);
+		const callback =
+			bindCallback === undefined
+				? parsed
+				: await bindCallback(parsed, {
+						args: { callbackUrl, flow },
+						ctx,
+					});
 		const current = await session(ctx);
 		const done = await auth.social
 			.complete({ callback, flow, current })

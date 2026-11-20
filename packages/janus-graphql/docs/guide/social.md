@@ -126,6 +126,34 @@ response's `Set-Cookie`. A `SocialLinked` answer is not a sign-in and sets
 none. The device cookie is not handled here, as for the other sign-in
 mutations (see [the context](context.md#a-sign-in-mutation-and-the-device-cookie)).
 
+### A connection with its own callback URL
+
+With `@softistx/janus-social`'s `oidcConnections({ redirectUri })` given as a
+function (one callback URL per connection, the defence against an identity
+provider mix-up), a callback must be bound to the connection whose URL
+received it, or it is refused. The resolver cannot tell which: the flow names
+the connection the sign-in *started* on, not the one that received the
+callback. Pass `bindCallback`, which answers `connections.callback(id, callback)`
+with the `id` your callback route received.
+
+```ts
+const resolvers = socialResolvers({
+  auth,
+  // The BFF sets `x-sso-connection` from the path of the callback route
+  // (`/auth/sso/:id/callback`) before it calls the mutation; never from
+  // anything the browser can claim by itself.
+  bindCallback: (callback, { ctx }) =>
+    connections.callback(ctx.request?.headers.get('x-sso-connection') ?? '', callback),
+});
+```
+
+`bindCallback(callback, { args, ctx })` takes the parsed callback query, the
+mutation's arguments (`callbackUrl`, `flow`) and the GraphQL context, and may
+be async. What it answers is handed to `social.complete` as it is: do not copy
+it. A callback bound to a connection other than the flow's is refused with
+`PROVIDER_ERROR`, before any request leaves the server. Without the option
+nothing is bound, as before.
+
 ### A token instead of the cookie
 
 A backend-for-frontend that keeps the API session in its own cookie and

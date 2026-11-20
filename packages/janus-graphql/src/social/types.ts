@@ -92,6 +92,24 @@ export interface SocialResolversOptions {
 	 * default: the cookie is set and `token` is null.
 	 */
 	readonly answerToken?: boolean;
+	/**
+	 * Binds the provider's callback to the connection whose callback URL
+	 * received it: answer `connections.callback(id, callback)` of
+	 * `@softistx/janus-social`. Needed for a connection whose `redirectUri`
+	 * is a function, which refuses an unbound callback. Called by
+	 * `socialSignInComplete` with the parsed callback query, the mutation's
+	 * arguments and the GraphQL context; the copy it answers is handed to
+	 * `social.complete` as it is. Take the id from your callback route (a
+	 * header or context value your BFF sets from the URL it received), never
+	 * from the flow or the browser's own claim. Default: no binding.
+	 */
+	readonly bindCallback?: (
+		callback: URLSearchParams,
+		from: {
+			readonly args: { readonly callbackUrl: string; readonly flow: string };
+			readonly ctx: Context;
+		},
+	) => URLSearchParams | Promise<URLSearchParams>;
 }
 
 /** A GraphQL context as these resolvers read it. */
