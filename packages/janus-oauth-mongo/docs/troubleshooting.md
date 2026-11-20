@@ -25,6 +25,7 @@ it throws `@softistx/janus`'s `StoreFailure`, with `operation` the method and
 - [`STORE_FAILED` on `findKeys` or `findCurrentKey`: the signing keys do not decrypt](#store_failed-on-findkeys-or-findcurrentkey-the-signing-keys-do-not-decrypt)
 - [`createMongoSigningKeys: encryptionKey must be …` and `resealMongoSigningKeys: encryptionKey must be …`](#createmongosigningkeys-encryptionkey-must-be--and-resealmongosigningkeys-encryptionkey-must-be-)
 - [`listBoundGrants` is slow, or the `bound` index is missing](#listboundgrants-is-slow-or-the-bound-index-is-missing)
+- [`countClients` is slow, or the `source` index is missing](#countclients-is-slow-or-the-source-index-is-missing)
 - [A lapsed code or token is still found](#a-lapsed-code-or-token-is-still-found)
 
 ---
@@ -202,6 +203,20 @@ await syncMongoOAuth(db); // with a deployment user holding dbAdmin
 ```ts
 await syncMongoOAuth(db); // or syncMongoOAuthPartitioned(db) with partitions
 ```
+
+### `countClients` is slow, or the `source` index is missing
+
+**When:** after upgrading, `oauth.grants.countClients({ source })` (or the store's own `countClients`) takes long on a large clients collection, or `syncMongoOAuth` reports a created index named `source`.
+
+**Why:** the `source` index (`{ source }`, or `{ partition, source }` in the partitioned layout) is created by the sync, not by the store; until it runs, the count is right but scans the collection.
+
+**Fix:**
+
+```ts
+await syncMongoOAuth(db); // or syncMongoOAuthPartitioned(db) with partitions
+```
+
+A `source` other than `'registered'` or `'metadata'` is a `TypeError` (`source must be 'registered' or 'metadata'`), not a `StoreFailure`: see [`@softistx/janus-oauth`'s entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth/docs/troubleshooting.md#typeerror-the-store-has-no-countclients-method--source-must-be-registered-or-metadata).
 
 ### A lapsed code or token is still found
 

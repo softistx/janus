@@ -29,7 +29,7 @@ const source: ConnectionSource = {
 
 export const connections = oidcConnections({
 	source,
-	redirectUri: 'https://app.example.com/auth/sso/callback', // yours: one URL for every connection
+	redirectUri: 'https://app.example.com/auth/sso/callback', // yours: one URL for every connection; prefer one per connection, see "Identity provider mix-up"
 });
 
 export const auth = janus({
@@ -44,12 +44,12 @@ export const auth = janus({
 });
 ```
 
-The visitor's provider name is the record's `id`: `auth.social.start({ provider: 'acme-corp', returnTo: '/' })` signs in through the connection `acme-corp`. Register the same `redirectUri` with every identity provider; the flow cookie says which connection the callback belongs to. The core side of this is in [providers resolved at request time](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md#providers-resolved-at-request-time).
+The visitor's provider name is the record's `id`: `auth.social.start({ provider: 'acme-corp', returnTo: '/' })` signs in through the connection `acme-corp`. With a string `redirectUri`, register the same URL with every identity provider; the flow cookie says which connection the callback belongs to. With customers who run their own identity provider, give each connection its own URL instead: see [identity provider mix-up](#identity-provider-mix-up). The core side of this is in [providers resolved at request time](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md#providers-resolved-at-request-time).
 
 | Option | Type | Default | Effect |
 | --- | --- | --- | --- |
 | `source` | `ConnectionSource` | required | Where the records live |
-| `redirectUri` | `string` | required | `https`, or `http` on a loopback host |
+| `redirectUri` | `string \| (connection: OidcConnection) => string` | required | `https`, or `http` on a loopback host. A string is one URL for every connection; a function answers one per connection, and the callback must then be bound with `connections.callback(id, parameters)`, see [identity provider mix-up](#identity-provider-mix-up) |
 | `fetch` | `SocialFetch` | a transport pinned to the checked addresses | Called once a request passed the URL guard. It must honour `init.redirect` (the guard sends `'manual'` and refuses any 3xx) and `init.signal` (the guard's timeout). When absent, the request connects only to the addresses the guard checked; a `fetch` given here resolves the host itself and is not pinned ([DNS rebinding](#dns-rebinding-the-connection-goes-to-the-checked-address)) |
 | `timeout` | `number` | `10000` | Milliseconds each request may take, body included |
 | `allowUrl` | `(url: URL) => boolean` | absent | Narrows the URL policy; never widens it |
@@ -59,7 +59,7 @@ The visitor's provider name is the record's `id`: `auth.social.start({ provider:
 
 A bad option is a `TypeError` naming it, at construction.
 
-`resolve(name)` answers `null` for a name that is not a provider name (it never reaches your source) and for a connection your source does not have; the core then answers `SOCIAL_PROVIDER_UNKNOWN`. A failure of your source (a thrown `StoreFailure`, say) propagates untouched. Nothing is kept per connection: the provider is built again on every `resolve`.
+The facade answers `{ resolve, forEmail, callback, advertisesIssParameter }`. `resolve(name)` answers `null` for a name that is not a provider name (it never reaches your source) and for a connection your source does not have; the core then answers `SOCIAL_PROVIDER_UNKNOWN`. A failure of your source (a thrown `StoreFailure`, say) propagates untouched. Nothing is kept per connection: the provider is built again on every `resolve`.
 
 ## The record
 
@@ -87,6 +87,7 @@ export const acme: OidcConnection = {
 | `emailTrust` | `'claimAndDomain' \| 'domain' \| 'claim'` | `'claimAndDomain'` | See [e-mail trust](#e-mail-trust) |
 | `claims` | `{ email?, emailVerified?, name?, picture? }` | the standard names | The ID token claims that fill the identity. `accountId` is always `sub`. A protocol claim name (`sub`, `iss`, `aud`, `azp`, `nonce`, `at_hash`, `acr`, `amr`, `auth_time`) is refused |
 | `stepUp` | `{ acrValues?, maxAge? }` | absent | Held on every sign-in through this connection, as [`oidcStepUp`](oidc-step-up.md) |
+| `requireIssParameter` | `boolean` | `false` | `true` refuses an authorization response without the `iss` parameter (RFC 9207), whatever the metadata advertises. See [identity provider mix-up](#identity-provider-mix-up) |
 | `pushedAuthorization`, `dpop` | as [PAR and DPoP](par-dpop.md) | as there | Per connection |
 | `revision` | `string \| number` | absent | Optional, for your own bookkeeping; `janus-social` does not read it |
 
@@ -151,6 +152,75 @@ normalizeDomain('localhost'); // null: a single label is not a mail domain
 ```
 
 `normalizeDomain(value)` answers the lower-case ASCII domain, or `null` for anything that is not a plain domain name (an address, a URL, a wildcard, a single label, an IP literal, two trailing dots). `domainOfEmail(address)` answers the normalised domain of an address with exactly one `@`, no whitespace and a non-empty local part, or `null`.
+
+## Identity provider mix-up
+
+When customers run their own identity provider, one of them can be hostile. With one redirect URI for every connection, a hostile provider can pass a visitor's sign-in on to **another** connection's provider: that provider signs the visitor in and returns its code to the shared callback, the flow still names the hostile connection, and the code is posted to the hostile provider's token endpoint. Whoever holds the code can then sign in as the visitor. This is the mix-up of [RFC 9207](https://www.rfc-editor.org/rfc/rfc9207#section-1). The `iss` response parameter stops it, but only for providers that send it, and many do not.
+
+There are two defences. Use the first for every new connection, and the second wherever the provider supports it.
+
+### A redirect URI per connection
+
+Give `redirectUri` as a function, and bind the callback to the connection its URL names:
+
+```ts
+import { connections, auth } from './wiring';
+// wiring: oidcConnections({ source, redirectUri: (connection) => `https://app.example.com/auth/sso/${connection.id}/callback` })
+
+// GET /auth/sso/:id/callback
+export async function ssoCallback(request: Request, id: string, flow: string) {
+	const received = new URL(request.url).searchParams;
+	return auth.social.complete({
+		callback: connections.callback(id, received), // `id` from the URL's path, never from the flow
+		flow,
+		purpose: 'signIn',
+	});
+}
+```
+
+Each identity provider registers only its own URL, so the other provider refuses the hostile redirect, or returns its code to **its own** callback. There, the callback is bound to that connection while the flow names the hostile one, and the sign-in is refused before any request: `PROVIDER_ERROR` with the reason `'refused'`, and no code leaves your server.
+
+- `connections.callback(id, parameters)` answers a copy of the parameters bound to `id`. Pass that copy, as it is, to `social.complete`: the binding is held beside the object, so a copy of the copy (`new URLSearchParams(bound)`) is unbound.
+- With a function, a callback that was **not** bound is refused too, so a route that forgets the call fails closed.
+- With a string, binding is optional: an unbound callback passes as before, and one bound to another connection is refused.
+- The function receives the checked record and must answer an `https` URL (`http` on a loopback host). Anything else is a `TypeError` at `resolve`.
+- The callback route is yours to write, as above. The ready-made routes of `@softistx/janus-hono` (`socialRoutes`) and the `@softistx/janus-graphql` resolver call `social.complete` with the parameters they received and cannot bind them yet: with a function, a connection's sign-in through them is refused. A refusal by the visitor (`error=access_denied`) must be bound too, or it reads `refused` instead of `denied`.
+
+Moving a live connection from the shared URL to its own means your customer registers the new URL first. Until then, keep answering the shared URL for that record:
+
+```ts
+import { type OidcConnection, oidcConnections } from '@softistx/janus-social';
+
+declare const source: import('@softistx/janus-social').ConnectionSource; // yours
+declare const migrated: ReadonlySet<string>; // yours: the ids whose provider registered the new URL
+
+export const connections = oidcConnections({
+	source,
+	redirectUri: (connection: OidcConnection) =>
+		migrated.has(connection.id)
+			? `https://app.example.com/auth/sso/${connection.id}/callback`
+			: 'https://app.example.com/auth/sso/callback',
+});
+```
+
+The shared route then binds with the id the visitor chose **before** leaving (kept in a cookie of your own, set at `social.start`), which is as strong as the shared URL ever was: only the per-connection URL stops the mix-up.
+
+### Requiring the `iss` response parameter
+
+A provider that implements RFC 9207 returns `iss` with the code. `requireIssParameter: true` on the record refuses a response without it, so the code is never posted to a provider that did not issue it, even on a shared redirect URI:
+
+```ts
+import { checkConnection, type OidcConnection } from '@softistx/janus-social';
+import { connections } from './wiring';
+
+declare const input: Omit<OidcConnection, 'requireIssParameter'>; // yours: the admin form's record
+declare function save(record: unknown): Promise<void>; // yours
+
+const advertised = await connections.advertisesIssParameter({ issuer: input.issuer });
+await save(checkConnection({ ...input, requireIssParameter: advertised }));
+```
+
+`advertisesIssParameter({ issuer })` reads the discovery document through the same guard and cache as a sign-in, and answers whether it sets `authorization_response_iss_parameter_supported`. An issuer that cannot be read is `PROVIDER_ERROR`, never `false`. Without the field, `iss` is still required when the metadata advertises it, and compared with the connection's issuer whenever it is present; the field pins that requirement in your record, so a provider that later drops the line from its metadata cannot lift it. A refusal by the visitor (`error=access_denied`) stays `denied` with or without `iss`.
 
 ## E-mail trust
 

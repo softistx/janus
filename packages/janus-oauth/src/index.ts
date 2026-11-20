@@ -220,6 +220,7 @@ export {
 	type OAuthTokenResponseHook,
 	STANDARD_TOKEN_FIELDS,
 } from './server/token-response';
+export { oauthClientCountSource } from './store/count';
 export { OAUTH_DEVICE_SLOW_DOWN_MS } from './store/device-slow-down';
 export { createMemoryOAuthStore } from './store/memory';
 export {
@@ -233,6 +234,7 @@ export type {
 	OAuthAuthorizationRequestRecord,
 	OAuthBound,
 	OAuthClientAuthMethod,
+	OAuthClientCountOptions,
 	OAuthClientGrantType,
 	OAuthClientId,
 	OAuthClientRecord,

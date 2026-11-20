@@ -107,6 +107,22 @@ describe('syncMongoOAuth', () => {
 		});
 	}, 30_000);
 
+	it('indexes the clients by source, behind the partition in the partitioned layout', async () => {
+		const db = server.client.db('oauthSyncClients');
+		await syncMongoOAuth(db);
+		await syncMongoOAuthPartitioned(db);
+		const plain = await db.collection('oauthClients').indexes();
+		expect(plain.find((one) => one.name === 'source')).toMatchObject({
+			key: { source: 1 },
+		});
+		const partitioned = await db
+			.collection('oauthPartitionedClients')
+			.indexes();
+		expect(partitioned.find((one) => one.name === 'source')).toMatchObject({
+			key: { partition: 1, source: 1 },
+		});
+	}, 30_000);
+
 	it('prefixes the device indexes with the partition, except the TTL', async () => {
 		const db = server.client.db('oauthSyncPartitioned');
 		await syncMongoOAuthPartitioned(db);

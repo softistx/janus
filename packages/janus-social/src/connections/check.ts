@@ -28,6 +28,7 @@ const RECORD_KEYS = [
 	'scopes',
 	'claims',
 	'stepUp',
+	'requireIssParameter',
 	'pushedAuthorization',
 	'dpop',
 ];
@@ -217,6 +218,10 @@ export function checkConnection(record: unknown): OidcConnection {
 	checkClaimNames(problems, record['claims']);
 	checkStep(problems, record['stepUp']);
 	checkRevision(problems, record['revision']);
+	const requireIss = record['requireIssParameter'];
+	if (requireIss !== undefined && typeof requireIss !== 'boolean') {
+		problems.push(`${WHERE}: "requireIssParameter" must be a boolean`);
+	}
 	if (problems.length > 0) throw new TypeError(problems.join('\n'));
 	return build(record, scopes, domains, trust as EmailTrust);
 }

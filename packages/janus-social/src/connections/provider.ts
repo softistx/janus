@@ -1,7 +1,9 @@
 /** The `SocialProvider` of one connection record, on the same engine as the presets. */
 
 import type { SocialProvider } from '@softistx/janus';
+import { providerError } from '../failure';
 import { createOidcProvider } from '../oidc-engine';
+import { connectionOf } from './callback';
 import { DEFAULT_SCOPES } from './check';
 import { connectionIdentity } from './claims';
 import type { IdTokenPolicy } from './id-token';
@@ -12,7 +14,40 @@ import type { OidcConnection } from './types';
 /** What every provider of one facade shares. */
 export interface ProviderWiring {
 	readonly servers: ConnectionServers;
+	/** This connection's redirect URI, already checked. */
 	readonly redirectUri: string;
+	/**
+	 * `true` when each connection has its own redirect URI: a callback must
+	 * then be bound to this connection (`callback.ts`). `false`: an unbound
+	 * callback passes, one bound to another connection never does.
+	 */
+	readonly boundCallback: boolean;
+}
+
+/**
+ * Refuses a callback that is not this connection's, before any request: one
+ * bound to another connection (or to none, when each has its own redirect
+ * URI), or one without `iss` when the record requires it. An error response
+ * goes on without `iss` and is classified as usual (`denied` for
+ * `access_denied`): the engine throws on it before any request. Only a
+ * non-empty `error` is one, as in oauth4webapi: an empty `error=` beside a
+ * code would otherwise lift the requirement.
+ */
+function checkCallback(
+	connection: OidcConnection,
+	wiring: ProviderWiring,
+	callback: URLSearchParams,
+): void {
+	const named = connectionOf(callback);
+	const foreign =
+		named === undefined ? wiring.boundCallback : named !== connection.id;
+	const unnamed =
+		connection.requireIssParameter === true &&
+		!callback.get('error') &&
+		!callback.get('iss');
+	if (foreign || unnamed) {
+		throw providerError('the authorization response', 'refused');
+	}
 }
 
 /**
@@ -51,7 +86,7 @@ export function connectionProvider(
 	const policy = policyOf(connection);
 	idTokenSteps(policy, async () => {}); // wiring errors surface here, not on a request
 	const scopes = connection.scopes ?? DEFAULT_SCOPES;
-	return createOidcProvider({
+	const provider = createOidcProvider({
 		credentials: {
 			clientId: connection.client.id,
 			clientSecret: connection.client.secret,
@@ -77,4 +112,11 @@ export function connectionProvider(
 		identity: (claims) =>
 			connectionIdentity(connection, claims, 'the ID token'),
 	});
+	return {
+		...provider,
+		async exchange(flow) {
+			checkCallback(connection, wiring, flow.callback);
+			return provider.exchange(flow);
+		},
+	};
 }

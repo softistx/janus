@@ -5,6 +5,7 @@
 
 import {
 	type OAuthAuthorizationRequestRecord,
+	type OAuthClientCountOptions,
 	type OAuthClientRecord,
 	OAuthError,
 	type OAuthResourceSelector,
@@ -37,6 +38,18 @@ const imported: OAuthClientRecord = {
 	expiresAt: null,
 };
 void imported;
+
+// A count of the clients of a source that is neither of the two.
+const counted: OAuthClientCountOptions = {
+	// @ts-expect-error source is 'registered' | 'metadata'
+	source: 'dynamic',
+};
+void counted;
+// One source, or none for every client, must keep compiling.
+const registeredOnly: OAuthClientCountOptions = { source: 'registered' };
+const everyClient: OAuthClientCountOptions = {};
+void registeredOnly;
+void everyClient;
 
 // An error code RFC 6749 does not define.
 // @ts-expect-error 'server_error' is not an OAuthErrorCode this package throws

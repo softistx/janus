@@ -29,6 +29,7 @@ export const COMMAND_OF: Record<
 	findUserGrant: ['find'],
 	listUserGrants: ['find'],
 	listClients: ['find'],
+	countClients: ['aggregate'],
 	listClientGrants: ['find'],
 	revokeClientGrants: ['update'],
 	listBoundGrants: ['find'],

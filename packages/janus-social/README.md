@@ -84,8 +84,8 @@ One entry point, `@softistx/janus-social`. Every function answers the core's
 | `oidcStepUp(options)` | the credentials, the tenant's `issuer`, optional `acrValues`, `maxAge`, `federatedAmr`, `pushedAuthorization`, `dpop` | `sub`; the e-mail counts when `email_verified` is true; with `acrValues` or `maxAge`, the ID token's `acr` and `auth_time` must prove them |
 | `oidcProvider(options)` | the credentials, an `issuer`, optional `scopes`, `federatedAmr`, `pushedAuthorization`, `dpop` | `sub`; the e-mail counts when `email_verified` is true; `federatedAmr` maps its `acr` / `amr` into the session's `amr` |
 | `oauth2Provider(options)` | the credentials, `authorizationEndpoint`, `tokenEndpoint`, `scopes`, `identity`, optional `clientAuthentication` | whatever your `identity` callback answers |
-| `oidcConnections(options)` | the `source` (a `ConnectionSource`), `redirectUri`, optional `fetch` (when absent, requests connect only to the addresses the URL guard checked), `timeout`, `allowUrl` (an `AllowUrl`), `cache` (an `IssuerCacheSetting`), `clock`, `resolveHost` (a `ResolveHost`, for specs) | `{ resolve, forEmail }`: `resolve(name)` answers a provider built from the stored record (`null` when absent), for `social.resolveProvider`; `forEmail(email)` is home-realm discovery (the connection id owning the address's domain, or `null`); nothing is kept per connection. The account is `sub`; the e-mail counts per the record's `emailTrust`; the ID token's signature is always verified. The helpers `domainOfEmail(address)` and `normalizeDomain(value)` (the normaliser `forEmail` uses, `string | null`) are exported so your own domain rules match it. The types `OidcConnection`, `ConnectionSource`, `ConnectionClient`, `ConnectionAlgorithm`, `EmailTrust`, `ClaimNames`, `OidcConnections`, `OidcConnectionsOptions`, `AllowUrl`, `ResolveHost` and `IssuerCacheSetting` are exported too |
-| `checkConnection(record)` | an `OidcConnection` (`id`, `issuer`, `client`, `domains`, optional `revision`, `emailTrust`, `scopes`, `claims`, `stepUp`, `pushedAuthorization`, `dpop`) | the record, normalised. For your admin write path: it throws one `TypeError` listing every problem, never a secret; it refuses an unknown key, a malformed domain (empty or over-long label, a character outside `a-z`, `0-9` and `-`, an IP literal) and an issuer that is not written canonically (lowercase scheme and host, no empty, `.` or `..` segment) |
+| `oidcConnections(options)` | the `source` (a `ConnectionSource`), `redirectUri` (a string, or a function of the record for a URL per connection), optional `fetch` (when absent, requests connect only to the addresses the URL guard checked), `timeout`, `allowUrl` (an `AllowUrl`), `cache` (an `IssuerCacheSetting`), `clock`, `resolveHost` (a `ResolveHost`, for specs) | `{ resolve, forEmail, callback, advertisesIssParameter }`: `callback(id, parameters)` binds a callback to the connection its URL names and `advertisesIssParameter({ issuer })` reads whether the provider advertises the RFC 9207 `iss` parameter, both against an [identity provider mix-up](docs/guide/oidc-connections.md#identity-provider-mix-up); `resolve(name)` answers a provider built from the stored record (`null` when absent), for `social.resolveProvider`; `forEmail(email)` is home-realm discovery (the connection id owning the address's domain, or `null`); nothing is kept per connection. The account is `sub`; the e-mail counts per the record's `emailTrust`; the ID token's signature is always verified. The helpers `domainOfEmail(address)` and `normalizeDomain(value)` (the normaliser `forEmail` uses, `string | null`) are exported so your own domain rules match it. The types `OidcConnection`, `ConnectionSource`, `ConnectionClient`, `ConnectionAlgorithm`, `EmailTrust`, `ClaimNames`, `OidcConnections`, `OidcConnectionsOptions`, `AllowUrl`, `ResolveHost` and `IssuerCacheSetting` are exported too |
+| `checkConnection(record)` | an `OidcConnection` (`id`, `issuer`, `client`, `domains`, optional `revision`, `emailTrust`, `scopes`, `claims`, `stepUp`, `pushedAuthorization`, `dpop`, `requireIssParameter`) | the record, normalised. For your admin write path: it throws one `TypeError` listing every problem, never a secret; it refuses an unknown key, a malformed domain (empty or over-long label, a character outside `a-z`, `0-9` and `-`, an IP literal) and an issuer that is not written canonically (lowercase scheme and host, no empty, `.` or `..` segment) |
 | `createMemoryConnections(records)`, types `ConnectionSource`, `OidcConnection`, `ConnectionClient`, `ConnectionAlgorithm`, `EmailTrust`, `ClaimNames`, `OidcConnections`, `OidcConnectionsOptions`, and the list `CONNECTION_ALGORITHMS` | the records; the read-only port (`findConnection`, `findConnectionByDomain`; `null` is absent, a throw is a failure) | a reference source for specs and examples; you implement the port over your own table |
 
 ```ts
@@ -177,7 +177,7 @@ declare const source: ConnectionSource; // yours: findConnection(id) and findCon
 
 const connections = oidcConnections({
 	source,
-	redirectUri: 'https://app.example.com/auth/sso/callback', // yours: one route for every connection
+	redirectUri: 'https://app.example.com/auth/sso/callback', // yours: one route for every connection; a function gives one per connection (see the mix-up trap below)
 });
 
 // in janus({ social: { … } }): providers looked up when a flow starts and when its callback arrives
@@ -258,6 +258,13 @@ the core links accounts by e-mail on that word.
 **Discovery is read once and kept.** A failed read is not kept, the next
 sign-in asks again. A changed issuer document is seen after a restart.
 
+**OIDC connections: one redirect URI for every connection allows a mix-up.** A hostile
+customer's identity provider can have another connection's code posted to its own token
+endpoint, unless the honest provider sends `iss` (RFC 9207). Give `redirectUri` as a
+function (a URL per connection) and bind the callback with `connections.callback(id, parameters)`,
+and set `requireIssParameter: true` on a record whose provider sends `iss`
+([guide](docs/guide/oidc-connections.md#identity-provider-mix-up)).
+
 **OIDC connections: the ID token's signature is mandatory, with asymmetric algorithms
 only.** It is checked against the issuer's published keys. `none` and the `HS*` family
 cannot be written in a record and are refused at runtime (also when the metadata lists
@@ -337,7 +344,7 @@ Each has its symptom in [troubleshooting](docs/troubleshooting.md).
 
 ## Type safety, counted
 
-**Thirty-two plausible mistakes, thirty-two refused at compile time.**
+**Thirty-five plausible mistakes, thirty-five refused at compile time.**
 `test/types/presets.ts` holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (each preset as a `SocialProvider` under
 `social.providers`, the global `fetch` and a plain function as `fetch`): a
@@ -348,11 +355,12 @@ missing secret, a missing `redirectUri`, `oidcProvider` without an `issuer`,
 `emailVerified`, and, for `pushedAuthorization` and `dpop`: an unknown mode,
 `dpop: false`, an algorithm other than `ES256` or `EdDSA`, and either option on
 `google`, `microsoft`, `github` and `oauth2Provider` (eleven in all).
-`test/types/connections.ts` adds eleven: seven for the OIDC connection record (a missing
+`test/types/connections.ts` adds fourteen: eight for the OIDC connection record (a missing
 `issuer`, the algorithms `none` and `HS256`, an unknown `emailTrust`, `domains` given as a
-string, a `revision` of the wrong type, and a source answering `undefined`), and four for
-`oidcConnections`: a missing `source`, a missing `redirectUri`, an e-mail given as an object
-and a `forget` that no longer exists.
+string, a `revision` of the wrong type, a `requireIssParameter` given as text, and a source
+answering `undefined`), and six for `oidcConnections`: a missing `source`, a missing
+`redirectUri`, a `redirectUri` function answering a number, an e-mail given as an object, a `forget` that no longer exists and a `callback`
+given the query string instead of its `URLSearchParams`.
 
 ## Licence
 

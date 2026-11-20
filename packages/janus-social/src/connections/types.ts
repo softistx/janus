@@ -86,6 +86,15 @@ export interface OidcConnection extends OidcSecurityOptions {
 	/** Held on every sign-in through this connection. */
 	readonly stepUp?: FixedStepUp;
 	/**
+	 * `true` refuses an authorization response that carries no `iss`
+	 * parameter (RFC 9207), whatever the provider's metadata advertises: the
+	 * code is then never sent to a provider that did not issue it. Set it for
+	 * a provider that sends `iss` (`advertisesIssParameter` says whether it
+	 * advertises it). Absent or `false`: `iss` is required only when the
+	 * metadata advertises it, and checked whenever it is present.
+	 */
+	readonly requireIssParameter?: boolean;
+	/**
 	 * For your own bookkeeping (a version of the stored row, say);
 	 * `janus-social` does not read it, since a record is read again on every
 	 * resolve. A non-empty string or a non-negative integer when given.

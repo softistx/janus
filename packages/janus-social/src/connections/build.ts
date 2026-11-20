@@ -44,6 +44,9 @@ export function build(
 		}
 		out['stepUp'] = copy;
 	}
+	if (record['requireIssParameter'] !== undefined) {
+		out['requireIssParameter'] = record['requireIssParameter'];
+	}
 	if (record['pushedAuthorization'] !== undefined) {
 		out['pushedAuthorization'] = record['pushedAuthorization'];
 	}

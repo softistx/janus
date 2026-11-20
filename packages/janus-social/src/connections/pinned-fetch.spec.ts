@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { type TlsServer, tlsServer } from '../../test/tls-server';
+import { GuardError } from '../guard-error';
 import { pinnedFetch, proxied } from './pinned-fetch';
 
 // A name no resolver knows: only the pin can lead a request for it to the server.
@@ -55,6 +56,29 @@ describe('pinnedFetch', () => {
 		);
 		expect(failure).toBeDefined();
 		expect(server.seen).toHaveLength(before);
+	});
+
+	test('refuses an answer from a socket whose remote address was not checked', async () => {
+		// An IP-literal URL ignores `lookup`: the socket reaches 127.0.0.1, which the pin does not list.
+		const send = pinnedFetch(['192.0.2.7'], { ca: server.ca });
+		const failure = await send(
+			`https://127.0.0.1:${server.port}/token`,
+			within(5_000),
+		).then(
+			() => undefined,
+			(error: unknown) => error,
+		);
+		expect(failure).toBeInstanceOf(GuardError);
+		expect((failure as GuardError).code).toBe('address');
+	});
+
+	test('a pin of both families connects when one of them is the server', async () => {
+		const send = pinnedFetch(['::1', '127.0.0.1'], { ca: server.ca });
+		const response = await send(
+			`https://${NAME}:${server.port}/token`,
+			within(5_000),
+		);
+		expect(response.status).toBe(200);
 	});
 
 	test('a certificate that is not the name’s is a network failure, as with fetch', async () => {

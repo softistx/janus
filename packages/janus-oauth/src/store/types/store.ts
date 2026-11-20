@@ -13,7 +13,7 @@
  */
 
 import type { OAuthBoundGrants } from './bound';
-import type { OAuthClientRecord } from './clients';
+import type { OAuthClientCountOptions, OAuthClientRecord } from './clients';
 import type { OAuthCodeConsumption, OAuthCodeRecord } from './codes';
 import type { OAuthDeviceAuthorizations } from './device';
 import type { OAuthGrantMethods } from './grant-methods';
@@ -150,6 +150,16 @@ export interface OAuthStore
 	listClients?(
 		options?: OAuthPageOptions,
 	): Promise<OAuthPage<OAuthClientRecord>>;
+	/**
+	 * **Optional capability.** How many clients the store holds (its
+	 * partition, for a partitioned store): those whose `source` is
+	 * `options.source`, or all of them without. Counted as stored, so a
+	 * `metadata` client that lapsed counts until it is deleted. For a quota or
+	 * a console's total, in place of paging `listClients`. A `source` that is
+	 * neither `'registered'` nor `'metadata'` is refused with a `TypeError`
+	 * (`oauthClientCountSource`).
+	 */
+	countClients?(options?: OAuthClientCountOptions): Promise<number>;
 	/**
 	 * **Optional capability.** One page of the grants of one client, standing
 	 * or revoked, whatever the user, in id order (creation order). An empty

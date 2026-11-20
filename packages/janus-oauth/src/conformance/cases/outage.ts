@@ -99,6 +99,7 @@ export const oauthStoreOutageCases: readonly OAuthStoreCase[] = [
 	),
 	outage('listUserGrants', (s) => s.listUserGrants(grant.userId)),
 	outage('listClients', (s) => s.listClients?.() ?? Promise.resolve(), true),
+	outage('countClients', (s) => s.countClients?.() ?? Promise.resolve(), true),
 	outage(
 		'listClientGrants',
 		(s) => s.listClientGrants?.(grant.clientId) ?? Promise.resolve(),
