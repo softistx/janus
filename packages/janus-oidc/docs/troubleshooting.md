@@ -88,7 +88,7 @@ class of its own.
 | Status | `WWW-Authenticate` | Cause |
 | --- | --- | --- |
 | 401 | `Bearer realm="userinfo"` | No bearer token was sent |
-| 401 | `…, error="invalid_token"` | Unknown, lapsed or revoked token, token for another resource, deactivated user |
+| 401 | `…, error="invalid_token"` | Unknown, lapsed or revoked token, token for another resource, deactivated user, or a client-only token (the `client_credentials` grant has no user, so userinfo refuses it) |
 | 403 | `…, error="insufficient_scope", scope="openid"` | The token was granted without `openid` |
 | 401 | `DPoP realm="userinfo", error="invalid_token", algs="…"` | A DPoP-bound token sent as `Authorization: Bearer`, or an unbound one sent as `DPoP` |
 | 401 | `DPoP realm="userinfo", error="invalid_dpop_proof", error_description="…", algs="…"` | A DPoP-bound token with a missing, malformed, replayed or wrong-request proof (`htm`, `htu`, `ath`), or a proof of another key. The description, also in the JSON body, names the failed check (e.g. `ath does not match the access token`) |
