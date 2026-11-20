@@ -80,36 +80,40 @@ export function pinnedFetch(
 					...(tls.ca === undefined ? {} : { ca: tls.ca as string | string[] }),
 				},
 				(answer) => {
-					const remote = answer.socket.remoteAddress;
-					if (
-						pinned !== undefined &&
-						(remote === undefined ||
-							!expected.check(remote, isIP(remote) === 6 ? 'ipv6' : 'ipv4'))
-					) {
-						sent.destroy();
-						return reject(new GuardError('address'));
-					}
-					const answered = new Headers();
-					for (let at = 0; at + 1 < answer.rawHeaders.length; at += 2) {
-						answered.append(
-							answer.rawHeaders[at] as string,
-							answer.rawHeaders[at + 1] as string,
+					try {
+						const remote = answer.socket.remoteAddress;
+						if (
+							pinned !== undefined &&
+							(remote === undefined ||
+								!expected.check(remote, isIP(remote) === 6 ? 'ipv6' : 'ipv4'))
+						) {
+							sent.destroy();
+							return reject(new GuardError('address'));
+						}
+						const answered = new Headers();
+						for (let at = 0; at + 1 < answer.rawHeaders.length; at += 2) {
+							answered.append(
+								answer.rawHeaders[at] as string,
+								answer.rawHeaders[at + 1] as string,
+							);
+						}
+						const status = answer.statusCode ?? 0;
+						if (BODILESS.has(status)) answer.resume();
+						resolve(
+							new Response(
+								BODILESS.has(status)
+									? null
+									: (Readable.toWeb(answer) as unknown as ReadableStream),
+								{
+									status,
+									statusText: answer.statusMessage ?? '',
+									headers: answered,
+								},
+							),
 						);
+					} catch (failure) {
+						reject(failure);
 					}
-					const status = answer.statusCode ?? 0;
-					if (BODILESS.has(status)) answer.resume();
-					resolve(
-						new Response(
-							BODILESS.has(status)
-								? null
-								: (Readable.toWeb(answer) as unknown as ReadableStream),
-							{
-								status,
-								statusText: answer.statusMessage ?? '',
-								headers: answered,
-							},
-						),
-					);
 				},
 			);
 			sent.on('error', (failure: { code?: unknown }) => {
