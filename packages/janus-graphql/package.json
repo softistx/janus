@@ -63,7 +63,7 @@
 	"devDependencies": {
 		"@envelop/core": "^6.0.1",
 		"@graphql-tools/utils": "^13.2.2",
-		"@graxia/core": "^0.12.0",
+		"@graxia/core": "^0.13.0",
 		"@softistx/janus": "workspace:^",
 		"@types/bun": "^1.4.4",
 		"@types/ws": "^8.18.2",
@@ -80,7 +80,7 @@
 		"graphql": "^16.9.0 || ^17.0.0",
 		"graphql-ws": "^6.0.0",
 		"typescript": "^6.0.3 || ^7.0.0",
-		"@graxia/core": "^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0"
+		"@graxia/core": "^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0"
 	},
 	"peerDependenciesMeta": {
 		"graphql-ws": {
