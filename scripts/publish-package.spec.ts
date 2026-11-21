@@ -25,6 +25,7 @@ describe('publishPackage', () => {
 				published++;
 				return { ok: !refusing, output: refusing ? 'denied' : '' };
 			},
+			sleep: async () => {},
 			log: () => {},
 			error: (line) => errors.push(line),
 		};
