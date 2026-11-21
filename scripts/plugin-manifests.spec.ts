@@ -44,10 +44,10 @@ const markdownUnder = (dir: string): string[] =>
 		: [];
 
 describe('the manifests', () => {
-	test('each plugin.json is named after its folder and has no version', () => {
+	test('each plugin.json is named janus (the folder keeps the repository name) and has no version', () => {
 		for (const name of PLUGINS) {
 			const manifest = readJson(`plugins/${name}/.claude-plugin/plugin.json`);
-			expect(manifest.name).toBe(name);
+			expect(manifest.name).toBe('janus');
 			expect(manifest).not.toHaveProperty('version');
 		}
 	});
@@ -136,7 +136,7 @@ describe('the skill and the agents', () => {
 					.replace(/^\s*- /, '')
 					.trim()
 					.split(':');
-				expect(plugin).toBe('nxgt-janus');
+				expect(plugin).toBe('janus');
 				expect(
 					existsSync(join(ROOT, `plugins/nxgt-janus/skills/${skill}/SKILL.md`)),
 					`${file}: ${line}`,

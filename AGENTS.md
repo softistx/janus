@@ -537,7 +537,7 @@ package for which need, the peers, the contract, the traps), its generated
 `references/packages.md`, and the agent `nxgt-janus-upgrade-assistant` (upgrades an app from the
 CHANGELOG); the skill's wiring path is the one copy of how to wire janus. An app installs it from the softistx/plugins catalogue
 (`/plugin marketplace add softistx/plugins`, then
-`/plugin install nxgt-janus@softistx-plugins`) with autoUpdate; the repository is
+`/plugin install janus@softistx-plugins`) with autoUpdate; the repository is
 private, so that needs GitHub access. The plugin has no `version`: it follows
 the commits. Its skill and index point at the shipped README and docs and copy
 nothing. The index is regenerated with `bun run plugins:index`, and the spec
