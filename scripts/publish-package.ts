@@ -2,6 +2,7 @@ import { $ } from 'bun';
 import type { Pkg } from './publish';
 import { missingEntryPoints } from './publish-entry-points';
 import { isPublished, NPMJS, publishTo } from './publish-registries';
+import { publishWithRetry } from './publish-retry';
 
 /** What one package's publish step came to. */
 export type PackageOutcome = {
@@ -18,6 +19,8 @@ export type PublishDeps = {
 	/** The entry points of the package in `dir` that are not on disk. */
 	missingEntryPoints: (dir: string) => Promise<string[]>;
 	publishTo: typeof publishTo;
+	/** The wait between two attempts of a transient failure. */
+	sleep: (ms: number) => Promise<void>;
 	log: (line: string) => void;
 	error: (line: string) => void;
 };
@@ -26,6 +29,7 @@ const defaultDeps: PublishDeps = {
 	isPublished,
 	missingEntryPoints: (dir) => missingEntryPoints(dir),
 	publishTo,
+	sleep: (ms) => Bun.sleep(ms),
 	log: console.log,
 	error: console.error,
 };
@@ -33,7 +37,8 @@ const defaultDeps: PublishDeps = {
 /**
  * Publishes one package to registry.npmjs.org unless the version is already
  * there (idempotent: a re-run after a partial failure skips what landed). A
- * registry that cannot be asked fails the package.
+ * registry that cannot be asked fails the package. A transient npmjs failure
+ * is retried (see `publish-retry.ts`).
  *
  * A version that needs publishing is first checked against the disk: every
  * file its `package.json` points to must exist, else the package fails with
@@ -63,8 +68,17 @@ export async function publishPackage(
 		);
 		return fail;
 	}
-	const { ok, output } = await deps.publishTo(pkg.dir);
-	if (!ok) {
+	const { ok, output, landed } = await publishWithRetry(
+		pkg,
+		NPMJS,
+		() => deps.publishTo(pkg.dir),
+		{
+			sleep: deps.sleep,
+			isPublished: (p, r) => deps.isPublished(p.name, p.version, fetch, r),
+			log: error,
+		},
+	);
+	if (!ok && !landed) {
 		error(`  FAILED    ${id} on ${NPMJS.label}`);
 		error(
 			output
