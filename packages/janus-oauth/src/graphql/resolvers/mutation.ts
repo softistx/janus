@@ -1,37 +1,23 @@
 import { denial, requireFresh } from '@softistx/janus-graphql';
-import type { OAuthBound } from '../../store/types';
 import { translated } from '../errors';
 import { beforeApprove } from './approval';
 import { boundFor } from './bound';
 import { selectedDetails } from './details';
+import type { OAuthViewerMutationResolvers } from './results';
 import type { ResolverKit } from './shared';
-import type {
-	OAuthGraphQLContext,
-	OAuthResolver,
-	OAuthResolversOptions,
-} from './types';
+import type { OAuthGraphQLContext, OAuthResolversOptions } from './types';
 
 /** The viewer's decisions: approve or deny a request, revoke one of their connected applications. */
 export function mutationResolvers<Ctx extends OAuthGraphQLContext>(
 	options: OAuthResolversOptions<Ctx>,
 	kit: ResolverKit<Ctx>,
-): Record<string, OAuthResolver> {
+): OAuthViewerMutationResolvers<Ctx> {
 	const { freshWithin = '5m' } = options;
 	const { viewerOf, pending, serverOf } = kit;
 	return {
 		approveOAuthRequest: async (
 			_: unknown,
-			{
-				id,
-				scopes,
-				authorizationDetails,
-				bound,
-			}: {
-				id: string;
-				scopes?: readonly string[] | null;
-				authorizationDetails?: string | null;
-				bound?: OAuthBound | null;
-			},
+			{ id, scopes, authorizationDetails, bound },
 			ctx: Ctx,
 		) => {
 			const user = await viewerOf(ctx);

@@ -1,6 +1,5 @@
 import { requireFresh } from '@softistx/janus-graphql';
 import { OAuthError } from '../../server/errors';
-import type { OAuthBound } from '../../store/types';
 import {
 	badInput,
 	graphqlErrorOf,
@@ -10,12 +9,14 @@ import {
 import { beforeApprove, hasApprovalHook } from './approval';
 import { boundFor } from './bound';
 import { detailsJson, selectedDetails } from './details';
-import { clientOf, type ResolverKit } from './shared';
 import type {
-	OAuthGraphQLContext,
-	OAuthResolver,
-	OAuthResolversOptions,
-} from './types';
+	ApproveOAuthDeviceRequestArgs,
+	OAuthDeviceMutationResolvers,
+	OAuthDeviceQueryResolvers,
+	OAuthFieldResolver,
+} from './results';
+import { clientOf, type ResolverKit } from './shared';
+import type { OAuthGraphQLContext, OAuthResolversOptions } from './types';
 
 /** What the three fields share: the viewer and server, and the user-code hook. */
 function deviceKit<Ctx extends OAuthGraphQLContext>(
@@ -40,7 +41,7 @@ type DeviceKit<Ctx extends OAuthGraphQLContext> = ReturnType<
 function deviceQuery<Ctx extends OAuthGraphQLContext>(
 	{ guarded, beforeLookup }: DeviceKit<Ctx>,
 	label: ResolverKit<Ctx>['label'],
-): Record<string, OAuthResolver> {
+): OAuthDeviceQueryResolvers<Ctx> {
 	return {
 		oauthDeviceRequest: async (
 			_: unknown,
@@ -60,13 +61,6 @@ function deviceQuery<Ctx extends OAuthGraphQLContext>(
 			};
 		},
 	};
-}
-
-interface ApproveArgs {
-	readonly userCode: string;
-	readonly scopes?: readonly string[] | null;
-	readonly authorizationDetails?: string | null;
-	readonly bound?: OAuthBound | null;
 }
 
 /**
@@ -104,9 +98,9 @@ function approvalError(error: unknown): unknown {
 function approveHandler<Ctx extends OAuthGraphQLContext>(
 	options: OAuthResolversOptions<Ctx>,
 	{ guarded, beforeLookup }: DeviceKit<Ctx>,
-): OAuthResolver {
+): OAuthFieldResolver<ApproveOAuthDeviceRequestArgs, boolean, Ctx> {
 	const { freshWithin = '5m' } = options;
-	return async (_: unknown, args: ApproveArgs, ctx: Ctx) => {
+	return async (_: unknown, args: ApproveOAuthDeviceRequestArgs, ctx: Ctx) => {
 		const { userCode, scopes, authorizationDetails, bound } = args;
 		const { viewer, oauth } = await guarded(ctx);
 		const session = await requireFresh(ctx, freshWithin);
@@ -151,7 +145,7 @@ function approveHandler<Ctx extends OAuthGraphQLContext>(
 function deviceMutation<Ctx extends OAuthGraphQLContext>(
 	options: OAuthResolversOptions<Ctx>,
 	kit: DeviceKit<Ctx>,
-): Record<string, OAuthResolver> {
+): OAuthDeviceMutationResolvers<Ctx> {
 	return {
 		approveOAuthDeviceRequest: approveHandler(options, kit),
 		denyOAuthDeviceRequest: async (
@@ -176,8 +170,8 @@ export function deviceResolvers<Ctx extends OAuthGraphQLContext>(
 	options: OAuthResolversOptions<Ctx>,
 	kit: ResolverKit<Ctx>,
 ): {
-	query: Record<string, OAuthResolver>;
-	mutation: Record<string, OAuthResolver>;
+	query: OAuthDeviceQueryResolvers<Ctx>;
+	mutation: OAuthDeviceMutationResolvers<Ctx>;
 } {
 	const shared = deviceKit(options, kit);
 	return {

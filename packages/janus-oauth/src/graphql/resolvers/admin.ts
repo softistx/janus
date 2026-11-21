@@ -1,19 +1,13 @@
 import { denial, requireFresh } from '@softistx/janus-graphql';
+import type { OAuthAdminResolvers } from './results';
 import type { ResolverKit } from './shared';
-import type {
-	OAuthGraphQLContext,
-	OAuthResolver,
-	OAuthResolversOptions,
-} from './types';
+import type { OAuthGraphQLContext, OAuthResolversOptions } from './types';
 
 /** The fields `admin` turns on: another account's connected applications, listed and revoked. */
 export function adminResolvers<Ctx extends OAuthGraphQLContext>(
 	options: OAuthResolversOptions<Ctx>,
 	kit: ResolverKit<Ctx>,
-): {
-	query: Record<string, OAuthResolver>;
-	mutation: Record<string, OAuthResolver>;
-} {
+): OAuthAdminResolvers<Ctx> {
 	const { adminFreshWithin } = options;
 	const { adminOf, appOf, serverOf } = kit;
 	return {

@@ -317,6 +317,36 @@ request, for a process that serves several issuers
 oauthResolvers({ oauth: async (ctx) => (await issuers.serverFor(ctx.request)) ?? fail() });
 ```
 
+## Wrapping a resolver
+
+`oauthResolvers()` answers a typed map: each field of `Query` and `Mutation` is a
+GraphQL resolver `(parent, args, context, info)` that returns a promise of its
+schema type, so a host can wrap one and call it without a cast. The admin fields
+are present only when `admin` is set.
+
+```ts
+import { type OAuthGraphQLContext, oauthResolvers } from '@softistx/janus-oauth/graphql';
+
+interface AppContext extends OAuthGraphQLContext {
+	readonly tenant: string;
+}
+declare const audit: (ctx: AppContext, id: string, grantId?: string | null) => void; // yours
+
+const resolvers = oauthResolvers<AppContext>({ oauth });
+const approve = resolvers.Mutation.approveOAuthRequest;
+
+const approveAndLog: typeof approve = async (parent, args, ctx, info) => {
+	const decision = await approve(parent, args, ctx, info); // { redirectTo, grantId? }
+	audit(ctx, args.id, decision.grantId);
+	return decision;
+};
+```
+
+The result types are exported: `OAuthDecisionView`, `OAuthRequestView`,
+`OAuthConnectedAppView`, `OAuthDeviceRequestView`, the argument types
+`ApproveOAuthRequestArgs` and `ApproveOAuthDeviceRequestArgs`, and
+`OAuthFieldResolver<Args, Result, Ctx>`, `OAuthClientView`, `OAuthScopeView`, and the maps `OAuthResolvers` is made of (`OAuthViewerQueryResolvers`, `OAuthViewerMutationResolvers`, `OAuthAdminResolvers`).
+
 ## Options
 
 | Option | Default | Does |

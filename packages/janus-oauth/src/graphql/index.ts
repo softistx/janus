@@ -15,16 +15,28 @@
  */
 
 export {
+	type ApproveOAuthDeviceRequestArgs,
+	type ApproveOAuthRequestArgs,
+	type OAuthAdminResolvers,
 	type OAuthApproval,
 	type OAuthApprovalRequest,
 	type OAuthApproveOptions,
 	type OAuthBoundOptions,
+	type OAuthClientView,
+	type OAuthConnectedAppView,
+	type OAuthDecisionView,
+	type OAuthDeviceRequestView,
+	type OAuthFieldResolver,
 	type OAuthGraphQLContext,
 	type OAuthGraphQLServer,
+	type OAuthRequestView,
 	type OAuthResolvers,
 	type OAuthResolversOptions,
+	type OAuthScopeView,
 	type OAuthServerOf,
 	type OAuthViewer,
+	type OAuthViewerMutationResolvers,
+	type OAuthViewerQueryResolvers,
 	oauthResolvers,
 } from './resolvers';
 export { oauthAdminTypeDefs, oauthTypeDefs } from './sdl';
