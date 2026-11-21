@@ -7,13 +7,25 @@ import { adminResolvers } from './admin';
 import { deviceResolvers } from './device';
 import { mutationResolvers } from './mutation';
 import { queryResolvers } from './query';
+import type { OAuthAdminResolvers, OAuthResolvers } from './results';
 import { resolverKit } from './shared';
-import type {
-	OAuthGraphQLContext,
-	OAuthResolvers,
-	OAuthResolversOptions,
-} from './types';
+import type { OAuthGraphQLContext, OAuthResolversOptions } from './types';
 
+export type {
+	ApproveOAuthDeviceRequestArgs,
+	ApproveOAuthRequestArgs,
+	OAuthAdminResolvers,
+	OAuthClientView,
+	OAuthConnectedAppView,
+	OAuthDecisionView,
+	OAuthDeviceRequestView,
+	OAuthFieldResolver,
+	OAuthRequestView,
+	OAuthResolvers,
+	OAuthScopeView,
+	OAuthViewerMutationResolvers,
+	OAuthViewerQueryResolvers,
+} from './results';
 export type {
 	OAuthApproval,
 	OAuthApprovalRequest,
@@ -21,7 +33,6 @@ export type {
 	OAuthBoundOptions,
 	OAuthGraphQLContext,
 	OAuthGraphQLServer,
-	OAuthResolvers,
 	OAuthResolversOptions,
 	OAuthServerOf,
 	OAuthViewer,
@@ -40,18 +51,19 @@ export type {
  */
 export function oauthResolvers<Ctx extends OAuthGraphQLContext>(
 	options: OAuthResolversOptions<Ctx>,
-): OAuthResolvers {
+): OAuthResolvers<Ctx> {
 	const kit = resolverKit(options);
-	const query = queryResolvers(kit);
-	const mutation = mutationResolvers(options, kit);
-	if (options.admin !== undefined) {
-		const extra = adminResolvers(options, kit);
-		Object.assign(query, extra.query);
-		Object.assign(mutation, extra.mutation);
-	}
+	const admin: OAuthAdminResolvers<Ctx> | undefined =
+		options.admin === undefined ? undefined : adminResolvers(options, kit);
 	const device = deviceResolvers(options, kit);
-	Object.assign(query, device.query);
-	Object.assign(mutation, device.mutation);
-	// biome-ignore lint/style/useNamingConvention: GraphQL type names
-	return { Query: query, Mutation: mutation };
+	return {
+		// biome-ignore lint/style/useNamingConvention: GraphQL type names
+		Query: { ...queryResolvers(kit), ...admin?.query, ...device.query },
+		// biome-ignore lint/style/useNamingConvention: GraphQL type names
+		Mutation: {
+			...mutationResolvers(options, kit),
+			...admin?.mutation,
+			...device.mutation,
+		},
+	};
 }

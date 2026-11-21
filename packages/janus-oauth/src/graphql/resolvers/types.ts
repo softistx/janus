@@ -189,14 +189,3 @@ export interface OAuthBoundOptions<
 	/** Every approval names an object: one without `bound` is `BAD_USER_INPUT`. Default `false`. */
 	readonly required?: boolean;
 }
-
-/** The resolver map of `oauthTypeDefs` (and of `oauthAdminTypeDefs` with `admin`). */
-export interface OAuthResolvers {
-	// biome-ignore lint/style/useNamingConvention: GraphQL type names
-	readonly Query: Record<string, OAuthResolver>;
-	// biome-ignore lint/style/useNamingConvention: GraphQL type names
-	readonly Mutation: Record<string, OAuthResolver>;
-}
-
-/** One field's resolver. */
-export type OAuthResolver = (...args: never[]) => Promise<unknown>;

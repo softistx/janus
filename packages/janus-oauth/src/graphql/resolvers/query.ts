@@ -1,12 +1,12 @@
-import type { OAuthBound } from '../../store/types';
 import { detailsJson } from './details';
+import type { OAuthViewerQueryResolvers } from './results';
 import { clientOf, type ResolverKit } from './shared';
-import type { OAuthGraphQLContext, OAuthResolver } from './types';
+import type { OAuthGraphQLContext } from './types';
 
 /** The viewer's queries: the consent screen's request and their connected applications. */
 export function queryResolvers<Ctx extends OAuthGraphQLContext>(
 	kit: ResolverKit<Ctx>,
-): Record<string, OAuthResolver> {
+): OAuthViewerQueryResolvers<Ctx> {
 	const { viewerOf, pending, appOf, label, serverOf } = kit;
 	return {
 		oauthRequest: async (_: unknown, { id }: { id: string }, ctx: Ctx) => {
@@ -27,11 +27,7 @@ export function queryResolvers<Ctx extends OAuthGraphQLContext>(
 				expiresAt: view.expiresAt.toISOString(),
 			};
 		},
-		connectedApps: async (
-			_: unknown,
-			{ bound }: { bound?: OAuthBound | null },
-			ctx: Ctx,
-		) => {
+		connectedApps: async (_: unknown, { bound }, ctx: Ctx) => {
 			const viewer = await viewerOf(ctx);
 			const grants = (await serverOf(ctx)).grants;
 			const listed = await grants.list(
