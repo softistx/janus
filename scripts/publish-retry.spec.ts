@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test';
+import type { Pkg } from './publish';
+import { NPMJS } from './publish-registries';
 import {
 	isTransientPublishError,
 	type PublishResult,
 	publishWithRetry,
 } from './publish-retry';
-import type { Pkg } from './publish';
-import { NPMJS } from './publish-registries';
 
 const pkg: Pkg = {
 	name: '@softistx/redis',
