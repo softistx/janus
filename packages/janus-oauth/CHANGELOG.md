@@ -1,5 +1,11 @@
 # @nxgt/janus-oauth
 
+## 0.27.5
+
+### Patch Changes
+
+- [#1020](https://github.com/softistx/nxgt-janus/pull/1020) [`a81757a`](https://github.com/softistx/nxgt-janus/commit/a81757a178b5bf659e1ecb1db83793c0b485e981) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Conformance: the `grants.reopenRevoked` case now re-consents as the same user. `grantOf()` mints a fresh `userId` on each call, so the case asked a correct store to re-open a grant under another user and failed.
+
 ## 0.27.4
 
 ### Patch Changes
