@@ -931,7 +931,7 @@ script is named `fix` (`bun run fix`).
 **`bun.lock` is committed, and CI installs with `bun i --frozen-lockfile`**,
 which fails rather than rewrite a lockfile that disagrees with the manifests.
 So a change to a `package.json` lands with the `bun.lock` that `bun install`
-wrote for it, in the same commit. Bun is pinned — `packageManager: bun@1.4.4`,
+wrote for it, in the same commit. Bun is pinned — `packageManager: bun@1.4.5`,
 and the same version in `.github/actions/setup` — because the lockfile's format
 is Bun's. `changeset:version` runs `bun install --lockfile-only` after the bump
 for a reason of its own: `workspace:^` is published as the version read from
