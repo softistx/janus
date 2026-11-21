@@ -226,7 +226,11 @@ export const listingCases: readonly OAuthStoreCase[] = [
 			await store.revokeGrant(grant.id, at(10));
 			equal((await store.findGrant(grant.id))?.revokedAt, at(10), 'revoked');
 			const reopened = await store.upsertGrant(
-				grantOf({ id: mintId(T0 + 1), scopes: grant.scopes }),
+				grantOf({
+					id: mintId(T0 + 1),
+					userId: grant.userId,
+					scopes: grant.scopes,
+				}),
 			);
 			equal(reopened.id, grant.id, 'the grant keeps its id');
 			equal(reopened.revokedAt, null, 'the answer is standing');
