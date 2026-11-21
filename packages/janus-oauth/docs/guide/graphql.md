@@ -326,7 +326,9 @@ are present only when `admin` is set.
 
 ```ts
 import { type OAuthGraphQLContext, oauthResolvers } from '@softistx/janus-oauth/graphql';
+import type { createOAuthServer } from '@softistx/janus-oauth';
 
+declare const oauth: ReturnType<typeof createOAuthServer>; // your server
 interface AppContext extends OAuthGraphQLContext {
 	readonly tenant: string;
 }
@@ -342,10 +344,11 @@ const approveAndLog: typeof approve = async (parent, args, ctx, info) => {
 };
 ```
 
-The result types are exported: `OAuthDecisionView`, `OAuthRequestView`,
-`OAuthConnectedAppView`, `OAuthDeviceRequestView`, the argument types
-`ApproveOAuthRequestArgs` and `ApproveOAuthDeviceRequestArgs`, and
-`OAuthFieldResolver<Args, Result, Ctx>`, `OAuthClientView`, `OAuthScopeView`, and the maps `OAuthResolvers` is made of (`OAuthViewerQueryResolvers`, `OAuthViewerMutationResolvers`, `OAuthAdminResolvers`).
+The result types are exported, in alphabetical order: `ApproveOAuthDeviceRequestArgs`,
+`ApproveOAuthRequestArgs`, `OAuthAdminResolvers`, `OAuthClientView`,
+`OAuthConnectedAppView`, `OAuthDecisionView`, `OAuthDeviceRequestView`,
+`OAuthFieldResolver<Args, Result, Ctx>`, `OAuthRequestView`, `OAuthResolvers`,
+`OAuthScopeView`, `OAuthViewerMutationResolvers` and `OAuthViewerQueryResolvers`.
 
 ## Options
 
