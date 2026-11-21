@@ -51,8 +51,8 @@
 	"devDependencies": {
 		"@softistx/mongo": "^0.31.0",
 		"@softistx/janus": "workspace:^",
-		"@types/bun": "^1.4.4",
-		"mongodb": "^7.9.0",
+		"@types/bun": "^1.4.5",
+		"mongodb": "^7.9.1",
 		"mongodb-memory-server-core": "11.3.0",
 		"zod": "^4.6.7"
 	},
