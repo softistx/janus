@@ -9,7 +9,7 @@ description: >-
   bumps one, or when an app broke after a bump.
 tools: Read, Grep, Glob, Bash, Write, Edit
 skills:
-  - nxgt-janus:use-nxgt-janus
+  - janus:use-nxgt-janus
 ---
 
 You take the caller's app from the installed versions of the janus packages to
