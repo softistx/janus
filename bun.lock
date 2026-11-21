@@ -183,7 +183,7 @@
     },
     "packages/janus-oauth": {
       "name": "@softistx/janus-oauth",
-      "version": "0.27.4",
+      "version": "0.27.5",
       "dependencies": {
         "jose": "^6.2.18",
       },
