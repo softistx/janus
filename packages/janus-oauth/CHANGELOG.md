@@ -1,5 +1,11 @@
 # @nxgt/janus-oauth
 
+## 0.28.0
+
+### Minor Changes
+
+- [#1029](https://github.com/softistx/nxgt-janus/pull/1029) [`1581e74`](https://github.com/softistx/nxgt-janus/commit/1581e748de640a345fe7353fef29d11e5f6b3d02) Thanks [@SteveGT96](https://github.com/SteveGT96)! - GraphQL: `oauthResolvers()` types every resolver as a GraphQL resolver `(parent, args, context, info)` instead of `(...args: never[]) => Promise<unknown>`. `Mutation.approveOAuthRequest` takes `ApproveOAuthRequestArgs` and answers `Promise<OAuthDecisionView>` (`{ redirectTo; grantId? }`), so a host can wrap and call it without a cast. `OAuthResolvers` is now generic over the context (`OAuthResolvers<Ctx>`, default `OAuthGraphQLContext`) and `oauthResolvers<Ctx>()` returns it; the admin fields are optional. New type exports: `OAuthFieldResolver`, `OAuthDecisionView`, `OAuthRequestView`, `OAuthConnectedAppView`, `OAuthDeviceRequestView`, `OAuthClientView`, `OAuthScopeView`, `ApproveOAuthRequestArgs`, `ApproveOAuthDeviceRequestArgs`, `OAuthViewerQueryResolvers`, `OAuthViewerMutationResolvers`, `OAuthAdminResolvers`. Fixes [#1028](https://github.com/softistx/nxgt-janus/issues/1028).
+
 ## 0.27.5
 
 ### Patch Changes
