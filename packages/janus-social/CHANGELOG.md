@@ -1,5 +1,11 @@
 # @softistx/janus-social
 
+## 0.10.3
+
+### Patch Changes
+
+- [#1033](https://github.com/softistx/nxgt-janus/pull/1033) [`fe44769`](https://github.com/softistx/nxgt-janus/commit/fe447692a219a48b2386cb6a8e932513a698326f) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Bump `oauth4webapi` to `^3.8.9`.
+
 ## 0.10.2
 
 ### Patch Changes
