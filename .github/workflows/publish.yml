@@ -76,7 +76,7 @@ jobs:
 
   # Closes the issues filed here that this release fixed: labels each
   # `released`, closes it, and comments "Fixed in <pkg>@<ver>" once. The
-  # scripts are byte copies of nxgt-core's plugins/nxgt-issues/scripts/release/
+  # scripts are byte copies of softistx/plugins' plugins/nxgt-base/scripts/issues/release/
   # ("The library-repository recipe" in its README); re-copy them, never edit.
   # A job of its own, so `issues: write` never sits beside the publish token;
   # its `permissions` replace the workflow's, so it lists all three it needs.
