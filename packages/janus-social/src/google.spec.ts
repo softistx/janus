@@ -101,5 +101,8 @@ describe('google', () => {
 		expect(() => google({ ...credentials, hostedDomain: '' })).toThrow(
 			TypeError,
 		);
+		expect(() => google({ ...credentials, hostedDomain: 'acme' })).toThrow(
+			'"hostedDomain" must be a domain',
+		);
 	});
 });

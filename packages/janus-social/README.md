@@ -277,7 +277,7 @@ never a silent skip ([guide](docs/guide/oidc-connections.md#userinfo-fallback)).
 record sends `hd=acme.com` with the authorization request, which only filters Google's account
 chooser (the visitor can edit the URL), and, after the ID token is verified, refuses the sign-in
 (`PROVIDER_ERROR`, `reason: 'refused'`, cause `{ check: 'hd' }`) unless its `hd` claim is a string
-equal to the domain (compared in lowercase). `hd` is read from the ID token only, never from
+equal to the domain (compared in lowercase ASCII). `hd` is read from the ID token only, never from
 userinfo, and a token with no `hd` (a personal Google account) is refused
 ([guide](docs/guide/oidc-connections.md#hosted-domain-google-workspace)). `google({ hostedDomain })` uses the same check.
 
