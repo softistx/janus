@@ -95,6 +95,15 @@ export interface OidcConnection extends OidcSecurityOptions {
 	 */
 	readonly requireIssParameter?: boolean;
 	/**
+	 * `true` asks the issuer's userinfo endpoint, through the guarded fetch,
+	 * once the ID token is verified, to fill the mapped claims (`email`,
+	 * `emailVerified`, `name`, `picture`) the ID token lacks. The answer must
+	 * carry the ID token's `sub`; a claim the ID token has is never replaced.
+	 * Absent or `false`: userinfo is never called. The issuer must publish a
+	 * `userinfo_endpoint`, and the access token must be a bearer one (no DPoP).
+	 */
+	readonly userinfo?: boolean;
+	/**
 	 * For your own bookkeeping (a version of the stored row, say);
 	 * `janus-social` does not read it, since a record is read again on every
 	 * resolve. A non-empty string or a non-negative integer when given.

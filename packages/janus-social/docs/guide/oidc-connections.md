@@ -88,6 +88,7 @@ export const acme: OidcConnection = {
 | `claims` | `{ email?, emailVerified?, name?, picture? }` | the standard names | The ID token claims that fill the identity. `accountId` is always `sub`. A protocol claim name (`sub`, `iss`, `aud`, `azp`, `nonce`, `at_hash`, `acr`, `amr`, `auth_time`) is refused |
 | `stepUp` | `{ acrValues?, maxAge? }` | absent | Held on every sign-in through this connection, as [`oidcStepUp`](oidc-step-up.md) |
 | `requireIssParameter` | `boolean` | `false` | `true` refuses an authorization response without the `iss` parameter (RFC 9207), whatever the metadata advertises. See [identity provider mix-up](#identity-provider-mix-up) |
+| `userinfo` | `boolean` | `false` | `true` fills the mapped claims the ID token lacks from the userinfo endpoint. See [userinfo fallback](#userinfo-fallback) |
 | `pushedAuthorization`, `dpop` | as [PAR and DPoP](par-dpop.md) | as there | Per connection |
 | `revision` | `string \| number` | absent | Optional, for your own bookkeeping; `janus-social` does not read it |
 
@@ -221,6 +222,36 @@ await save(checkConnection({ ...input, requireIssParameter: advertised }));
 ```
 
 `advertisesIssParameter({ issuer })` reads the discovery document through the same guard and cache as a sign-in, and answers whether it sets `authorization_response_iss_parameter_supported`. An issuer that cannot be read is `PROVIDER_ERROR`, never `false`. Without the field, `iss` is still required when the metadata advertises it, and compared with the connection's issuer whenever it is present; the field pins that requirement in your record, so a provider that later drops the line from its metadata cannot lift it. A refusal by the visitor (`error=access_denied`) stays `denied` with or without `iss`.
+
+## Userinfo fallback
+
+Some identity providers put the e-mail or the names only in the userinfo answer, not in the ID token. Set `userinfo: true` on the record to read them there:
+
+```ts
+import { checkConnection } from '@softistx/janus-social';
+
+declare function save(record: unknown): Promise<void>; // yours
+
+await save(
+	checkConnection({
+		id: 'acme',
+		issuer: 'https://login.acme.example',
+		client: { id: 'client-id', secret: 'client-secret' },
+		domains: ['acme.example'],
+		userinfo: true,
+	}),
+);
+```
+
+What happens, in order:
+
+1. The ID token is verified as usual (signature, `iss`, `aud`, `exp`, `nonce`, step-up).
+2. The `userinfo_endpoint` of the discovery document is called with the access token, through the same guarded fetch (public addresses only, `https`, size and time caps).
+3. The answer's `sub` must equal the ID token's. A different or missing `sub` refuses the sign-in and nothing is merged.
+4. Only the claims the record maps (`email`, `emailVerified`, `name`, `picture`, by default `email`, `email_verified`, `name`, `picture`) are read from the answer, and only where the ID token does not carry that claim. **The ID token wins**: userinfo never replaces a claim, and never adds `sub` or anything unmapped. **The e-mail and its verified flag come as one pair from one source**: when the ID token has no e-mail, both come from userinfo (a lone `email_verified` of the ID token is ignored whenever the address does not come from the ID token: userinfo's flag, or none, applies); when it has the e-mail but no flag, userinfo's flag is taken only if userinfo's e-mail is the same address, otherwise nothing is.
+5. The merged claims go through the usual mapping and the [e-mail trust](#e-mail-trust) policy: an address that only userinfo supplied is verified under the same rules.
+
+Without the field (the default), userinfo is never called. Every failure is a `PROVIDER_ERROR`: the issuer lists no `userinfo_endpoint`, the access token is not a bearer token (a [DPoP](par-dpop.md) connection is not supported, and `checkConnection` refuses `userinfo` with `dpop`), the endpoint answers an error or something that is not a JSON object (a signed `application/jwt` answer is not supported), the `sub` differs, or the request times out. See [troubleshooting](../troubleshooting.md#the-userinfo-request-the-identity-provider-refused-or-answered-something-unusable-connections). Ask for the scopes the claims need (`email`, `profile`; the default `scopes` do).
 
 ## E-mail trust
 

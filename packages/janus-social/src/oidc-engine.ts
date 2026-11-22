@@ -23,6 +23,11 @@ import {
 	stepUpParams,
 } from './step-up';
 import { clientAuth, transport } from './transport';
+import {
+	type UserinfoNames,
+	type UserinfoSetup,
+	withUserinfo,
+} from './userinfo';
 
 /**
  * What one exchange or authorization URL runs against: the server, the
@@ -78,6 +83,11 @@ interface EngineBase {
 	readonly perRequestStepUp: boolean;
 	/** The mapping of the ID token's `acr` / `amr` into the session's `amr`. */
 	readonly federatedAmr?: FederatedAmr;
+	/**
+	 * The claim names (e-mail and its flag as a pair, name, picture) to fill from the userinfo endpoint once the ID token is
+	 * verified (a connection with `userinfo: true`). Absent: never called.
+	 */
+	readonly userinfo?: UserinfoNames;
 	/** The account the validated ID token's claims describe. */
 	readonly identity: (claims: oauth.IDToken) => SocialIdentity;
 }
@@ -87,6 +97,20 @@ function methodOf(server: oauth.AuthorizationServer): 'post' | 'basic' {
 	const listed = server.token_endpoint_auth_methods_supported;
 	if (listed === undefined) return 'basic';
 	return listed.includes('client_secret_post') ? 'post' : 'basic';
+}
+
+/** The identity of the validated ID token's claims, after the optional userinfo fill. */
+async function identityFrom(
+	engine: OidcEngine,
+	setup: UserinfoSetup,
+	tokens: oauth.TokenEndpointResponse,
+	claims: oauth.IDToken,
+): Promise<SocialIdentity> {
+	const known = await withUserinfo(engine.userinfo, setup, tokens, claims);
+	return inStep('the ID token', () => ({
+		...engine.identity(known),
+		...(engine.perRequestStepUp ? stepUpClaims(claims) : {}),
+	}));
 }
 
 /** Builds the `SocialProvider` of an OpenID Connect engine. */
@@ -145,7 +169,7 @@ export function createOidcProvider(engine: OidcEngine): SocialProvider {
 		async exchange(flow) {
 			const { server, http, idToken } = await open();
 			const { serverForTokens } = engine;
-			const { claims } = await redeem(
+			const { claims, tokens } = await redeem(
 				{
 					clientId: credentials.clientId,
 					auth: clientAuth(credentials.clientSecret, methodFor(server)),
@@ -162,10 +186,8 @@ export function createOidcProvider(engine: OidcEngine): SocialProvider {
 				flow,
 			);
 			if (claims === undefined) throw providerError('the ID token', 'refused');
-			return inStep('the ID token', () => ({
-				...engine.identity(claims),
-				...(engine.perRequestStepUp ? stepUpClaims(claims) : {}),
-			}));
+			const setup = { server, http, clientId: credentials.clientId };
+			return identityFrom(engine, setup, tokens, claims);
 		},
 	};
 }

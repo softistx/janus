@@ -10,7 +10,7 @@ Nothing is in flight.
 ## Next
 
 - **GitHub Enterprise Server** — a base URL option on `github()`, for GitHub on your own domain.
-- **A userinfo fallback** — read the account from the userinfo endpoint when the ID token carries no `email`, for providers that keep claims there: `oidcProvider`, and an opt-in field on an OIDC connection record, added when the fallback exists. The `sub` must match the ID token's.
+- **A userinfo fallback for `oidcProvider`** — read the account from the userinfo endpoint when the ID token carries no `email`, for the single-provider presets (OIDC connections have it). The `sub` must match the ID token's.
 - **Per-connection Google Workspace check (`hd`)** — a record rule that requires the `hd` claim, so a personal Google account on your domain no longer passes as verified.
 
 ## Later
@@ -25,6 +25,7 @@ Nothing is in flight.
 
 ## Shipped
 
+- **A userinfo fallback for OIDC connections.** A record's `userinfo: true` reads the issuer's userinfo endpoint through the guarded fetch after the ID token is verified, requires its `sub` to equal the ID token's, and fills only the mapped claims the ID token lacks (the ID token wins). A missing endpoint, a DPoP-bound token or a failing endpoint is `PROVIDER_ERROR`, never a silent skip. Additive: a record carrying `userinfo` was refused as an unknown field before. [#920](https://github.com/softistx/janus/issues/920)
 - **OIDC connections connect to the address that was checked.** A connection's host is resolved once and its requests go only to the addresses that passed the URL policy, with the name kept for TLS and `Host`: a DNS-rebinding server no longer reaches a private address. A `fetch` you pass, or an HTTPS proxy in the environment, is not pinned. [#976](https://github.com/softistx/janus/issues/976)
 - **OIDC connections resist an identity provider mix-up.** `oidcConnections` takes `redirectUri` as a function, for a callback URL per connection, and `connections.callback(id, parameters)` binds a callback to the connection its URL names: a response that arrives at one connection's callback is never redeemed at another's provider. A record's `requireIssParameter` refuses a response without the RFC 9207 `iss` parameter, and `connections.advertisesIssParameter({ issuer })` says whether a provider advertises it. [#975](https://github.com/softistx/janus/issues/975)
 - **Domain helpers exported.** `domainOfEmail(address)` and `normalizeDomain(value)`, the normaliser `oidcConnections().forEmail` matches with, are exported so your own domain rules agree with it. [#945](https://github.com/softistx/janus/issues/945)

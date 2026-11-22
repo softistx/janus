@@ -85,7 +85,7 @@ One entry point, `@softistx/janus-social`. Every function answers the core's
 | `oidcProvider(options)` | the credentials, an `issuer`, optional `scopes`, `federatedAmr`, `pushedAuthorization`, `dpop` | `sub`; the e-mail counts when `email_verified` is true; `federatedAmr` maps its `acr` / `amr` into the session's `amr` |
 | `oauth2Provider(options)` | the credentials, `authorizationEndpoint`, `tokenEndpoint`, `scopes`, `identity`, optional `clientAuthentication` | whatever your `identity` callback answers |
 | `oidcConnections(options)` | the `source` (a `ConnectionSource`), `redirectUri` (a string, or a function of the record for a URL per connection), optional `fetch` (when absent, requests connect only to the addresses the URL guard checked), `timeout`, `allowUrl` (an `AllowUrl`), `cache` (an `IssuerCacheSetting`), `clock`, `resolveHost` (a `ResolveHost`, for specs) | `{ resolve, forEmail, callback, advertisesIssParameter }`: `callback(id, parameters)` binds a callback to the connection its URL names and `advertisesIssParameter({ issuer })` reads whether the provider advertises the RFC 9207 `iss` parameter, both against an [identity provider mix-up](docs/guide/oidc-connections.md#identity-provider-mix-up); `resolve(name)` answers a provider built from the stored record (`null` when absent), for `social.resolveProvider`; `forEmail(email)` is home-realm discovery (the connection id owning the address's domain, or `null`); nothing is kept per connection. The account is `sub`; the e-mail counts per the record's `emailTrust`; the ID token's signature is always verified. The helpers `domainOfEmail(address)` and `normalizeDomain(value)` (the normaliser `forEmail` uses, `string | null`) are exported so your own domain rules match it. The types `OidcConnection`, `ConnectionSource`, `ConnectionClient`, `ConnectionAlgorithm`, `EmailTrust`, `ClaimNames`, `OidcConnections`, `OidcConnectionsOptions`, `AllowUrl`, `ResolveHost` and `IssuerCacheSetting` are exported too |
-| `checkConnection(record)` | an `OidcConnection` (`id`, `issuer`, `client`, `domains`, optional `revision`, `emailTrust`, `scopes`, `claims`, `stepUp`, `pushedAuthorization`, `dpop`, `requireIssParameter`) | the record, normalised. For your admin write path: it throws one `TypeError` listing every problem, never a secret; it refuses an unknown key, a malformed domain (empty or over-long label, a character outside `a-z`, `0-9` and `-`, an IP literal) and an issuer that is not written canonically (lowercase scheme and host, no empty, `.` or `..` segment) |
+| `checkConnection(record)` | an `OidcConnection` (`id`, `issuer`, `client`, `domains`, optional `revision`, `emailTrust`, `scopes`, `claims`, `stepUp`, `pushedAuthorization`, `dpop`, `requireIssParameter`, `userinfo`) | the record, normalised. For your admin write path: it throws one `TypeError` listing every problem, never a secret; it refuses an unknown key, a malformed domain (empty or over-long label, a character outside `a-z`, `0-9` and `-`, an IP literal) and an issuer that is not written canonically (lowercase scheme and host, no empty, `.` or `..` segment) |
 | `createMemoryConnections(records)`, types `ConnectionSource`, `OidcConnection`, `ConnectionClient`, `ConnectionAlgorithm`, `EmailTrust`, `ClaimNames`, `OidcConnections`, `OidcConnectionsOptions`, and the list `CONNECTION_ALGORITHMS` | the records; the read-only port (`findConnection`, `findConnectionByDomain`; `null` is absent, a throw is a failure) | a reference source for specs and examples; you implement the port over your own table |
 
 ```ts
@@ -247,9 +247,9 @@ code exchange: janus-social reads the ID token and drops the tokens, so nothing
 needs to persist, and there is no `dpop_jkt` at the authorization request and no
 refresh. A server that insists on `dpop_jkt` at PAR cannot be used.
 
-**`oidcProvider` reads ID-token claims only.** There is no userinfo call: the
-e-mail needs the `email` scope and a true `email_verified`, or it is `null` or
-unverified.
+**`oidcProvider` reads ID-token claims only.** There is no userinfo call (OIDC
+connections have the opt-in `userinfo` field, see below): the e-mail needs the
+`email` scope and a true `email_verified`, or it is `null` or unverified.
 
 **`oauth2Provider`: your `identity` is the only voucher for the e-mail.** Answer
 `emailVerified: true` only for an address the provider says the account holds;
@@ -264,6 +264,14 @@ endpoint, unless the honest provider sends `iss` (RFC 9207). Give `redirectUri` 
 function (a URL per connection) and bind the callback with `connections.callback(id, parameters)`,
 and set `requireIssParameter: true` on a record whose provider sends `iss`
 ([guide](docs/guide/oidc-connections.md#identity-provider-mix-up)).
+
+**OIDC connections: userinfo is opt-in and only fills gaps.** `userinfo: true` on a record
+reads the issuer's `userinfo_endpoint` (through the guarded fetch) after the ID token is
+verified, and fills the mapped claims (`email`, `emailVerified`, `name`, `picture`) the ID
+token lacks (the e-mail and its verified flag as one pair from one source). The answer's `sub` must equal the ID token's, or the sign-in is refused; a claim
+the ID token carries is never replaced; no other claim is read. A provider without a
+`userinfo_endpoint`, a DPoP-bound access token or a failing endpoint is `PROVIDER_ERROR`,
+never a silent skip ([guide](docs/guide/oidc-connections.md#userinfo-fallback)).
 
 **OIDC connections: the ID token's signature is mandatory, with asymmetric algorithms
 only.** It is checked against the issuer's published keys. `none` and the `HS*` family
@@ -318,10 +326,6 @@ provider fills the other one itself.
 
 **OIDC connections: `picture` is any URL the provider sends**, `javascript:` included. Check
 the scheme (`https:`) before putting it in an `<img src>` or a link.
-
-**OIDC connections: no userinfo fallback in this version.** The e-mail must be in the ID token
-(the `email` scope, and the claim the provider sends); a follow-up with an opt-in field is
-planned ([roadmap](docs/roadmap.md)).
 
 **OIDC connections: records are read on every resolve, metadata is cached.** The provider is
 built again from the record each time, so an edit or a deletion takes effect at once. Discovery

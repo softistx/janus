@@ -61,6 +61,8 @@ export function rig(
 	records: Record<string, Record<string, unknown>> = {},
 	/** The tenants whose server advertises the RFC 9207 `iss` response parameter. */
 	advertising: readonly string[] = [],
+	/** The tenants whose server serves a userinfo endpoint. */
+	withUserinfo: readonly string[] = [],
 ): Rig {
 	const fake = startFake();
 	const table = new Map<string, unknown>();
@@ -74,6 +76,7 @@ export function rig(
 			clientId: row.client.id,
 			keyIndex: index,
 			issParameter: advertising.includes(id),
+			userinfo: withUserinfo.includes(id),
 			metadata: { pushed_authorization_request_endpoint: `${row.issuer}/par` },
 		});
 		// A verified address of the tenant's own domain: the default policy trusts it.

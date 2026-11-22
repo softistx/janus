@@ -47,6 +47,7 @@ export function build(
 	if (record['requireIssParameter'] !== undefined) {
 		out['requireIssParameter'] = record['requireIssParameter'];
 	}
+	if (record['userinfo'] !== undefined) out['userinfo'] = record['userinfo'];
 	if (record['pushedAuthorization'] !== undefined) {
 		out['pushedAuthorization'] = record['pushedAuthorization'];
 	}

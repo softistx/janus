@@ -29,6 +29,7 @@ const RECORD_KEYS = [
 	'claims',
 	'stepUp',
 	'requireIssParameter',
+	'userinfo',
 	'pushedAuthorization',
 	'dpop',
 ];
@@ -221,6 +222,19 @@ export function checkConnection(record: unknown): OidcConnection {
 	const requireIss = record['requireIssParameter'];
 	if (requireIss !== undefined && typeof requireIss !== 'boolean') {
 		problems.push(`${WHERE}: "requireIssParameter" must be a boolean`);
+	}
+	const userinfo = record['userinfo'];
+	if (userinfo !== undefined && typeof userinfo !== 'boolean') {
+		problems.push(`${WHERE}: "userinfo" must be a boolean`);
+	}
+	if (
+		userinfo === true &&
+		record['dpop'] !== undefined &&
+		record['dpop'] !== false
+	) {
+		problems.push(
+			`${WHERE}: "userinfo" cannot be combined with "dpop" (userinfo is called with a bearer token only)`,
+		);
 	}
 	if (problems.length > 0) throw new TypeError(problems.join('\n'));
 	return build(record, scopes, domains, trust as EmailTrust);

@@ -66,6 +66,10 @@ export interface OidcServer {
 	tokenAnswer: Response | undefined;
 	/** The key that signs the ID token; `'stranger'` forges it. */
 	signer: Signer;
+	/** Merged over `{ sub }` in the userinfo answer (a `undefined` value removes one). */
+	userinfo: Record<string, unknown>;
+	/** Replaces the whole userinfo answer when set. */
+	userinfoAnswer: Response | undefined;
 }
 
 export interface OidcServerOptions {
@@ -83,6 +87,8 @@ export interface OidcServerOptions {
 	readonly keyIndex?: number;
 	/** Merged into the discovery document (a PAR endpoint, `require_pushed_authorization_requests`). */
 	readonly metadata?: Record<string, unknown>;
+	/** Serve `/userinfo` and name it in the discovery document. */
+	readonly userinfo?: boolean;
 	/** Runs before the token endpoint answers; a Response replaces the answer. */
 	readonly beforeToken?: (call: Call) => Response | undefined;
 }
@@ -97,6 +103,8 @@ export function serveOidc(fake: Fake, options: OidcServerOptions): OidcServer {
 		tokenResponse: undefined,
 		tokenAnswer: undefined,
 		signer: 'published',
+		userinfo: {},
+		userinfoAnswer: undefined,
 	};
 	if (options.discovery !== false) {
 		fake.on(host, '/.well-known/openid-configuration', () =>
@@ -106,6 +114,9 @@ export function serveOidc(fake: Fake, options: OidcServerOptions): OidcServer {
 				token_endpoint: `https://${host}${tokenPath}`,
 				jwks_uri: `https://${host}/jwks`,
 				id_token_signing_alg_values_supported: ['RS256'],
+				...(options.userinfo === true
+					? { userinfo_endpoint: `https://${host}/userinfo` }
+					: {}),
 				...(options.issParameter === true
 					? { authorization_response_iss_parameter_supported: true }
 					: {}),
@@ -155,6 +166,22 @@ export function serveOidc(fake: Fake, options: OidcServerOptions): OidcServer {
 			},
 		);
 	};
+	if (options.userinfo === true) {
+		fake.on(host, '/userinfo', (call) => {
+			if (server.userinfoAnswer !== undefined) return server.userinfoAnswer;
+			if (call.headers.get('authorization') !== 'Bearer access-token-1') {
+				return json({ error: 'invalid_token' }, 401);
+			}
+			const body: Record<string, unknown> = {
+				sub: server.claims['sub'] ?? 'account-1',
+				...server.userinfo,
+			};
+			for (const [name, value] of Object.entries(body)) {
+				if (value === undefined) delete body[name];
+			}
+			return json(body);
+		});
+	}
 	for (const path of tokenPaths) fake.on(host, path, token);
 	return server;
 }
