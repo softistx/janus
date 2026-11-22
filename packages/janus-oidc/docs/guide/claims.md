@@ -67,7 +67,9 @@ discovery (`claims_supported`), the ID Token (`idToken.includeClaims`) and
 userinfo, so one tenant's scope never releases another's claims. It is called
 on every one of those requests: keep what it reads in a cache. A result that is
 not a table of claim-name lists is a `TypeError` that rejects the request
-(`scopeClaims.<scope> must be a list of claim names`), where a static table is
+(`scopeClaims must return a table of claim names per scope` for `undefined`,
+`null`, an array or a number; `scopeClaims.<scope> must be a list of claim names`
+for a scope mapped to a non-list), where a static table is
 checked once, at wiring.
 
 ## The issuer

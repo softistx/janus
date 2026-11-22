@@ -35,6 +35,10 @@ class of its own.
 
 **When:** a scope in `scopeClaims` maps to a string, not an array. With a `scopeClaims` function the same message rejects the discovery, userinfo or token request that called it (a 503 behind the handlers) instead of failing at wiring. **Fix:** `{ roles: ['roles'] }`.
 
+### `createOidcProvider: scopeClaims must return a table of claim names per scope`
+
+**When:** a `scopeClaims` function returned `undefined`, `null`, an array or a number. It rejects the discovery, userinfo or token request that called it (a 503 behind the handlers). **Fix:** return `{ roles: ['roles'] }`, or `{}` for a tenant with no custom scope.
+
 ### `createOidcProvider: acrValuesSupported must be a list of non-empty values without spaces`
 
 **When:** `acrValuesSupported` is a string, or an entry is empty or holds a space (`acr_values` is space-delimited, so an entry cannot). **Fix:** `acrValuesSupported: ['urn:example:pwd', 'urn:example:mfa']`.
