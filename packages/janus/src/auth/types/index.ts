@@ -18,7 +18,11 @@ export type {
 	UserApiKey,
 } from './api-keys';
 export type { AvatarApi } from './avatar';
-export type { AnyTypeChangeEmailApi, ChangeEmailApi } from './change-email';
+export type {
+	AnyTypeChangeEmailApi,
+	ChangeEmailApi,
+	ChangeEmailOptions,
+} from './change-email';
 export type { Checked } from './checks';
 export type {
 	IssuedCode,

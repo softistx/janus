@@ -242,7 +242,7 @@ A store that does not implement it keeps working: `auth.sessions.list` and
 
 **Upgrading a store, again.** `userId` is a fourth, optional argument of
 `consumeToken`. A store still on the three-argument signature compiles, and
-spends a token whichever user a `verifyEmail.confirm(token, { user })` names.
+spends a token whichever user a `verifyEmail.confirm(token, { user })` or `changeEmail.confirm(token, { user })` names.
 Honour it: put `userId` in the condition beside the hash and the kind, run
 `describeJanusStores` (`tokens.consumeBound`), and upgrade the adapters
 together with the core. The core refuses what such a store answers

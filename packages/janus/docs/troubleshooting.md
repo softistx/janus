@@ -1553,7 +1553,7 @@ janus({ ..., hasher: scryptHasher(), verifiers: [bcryptVerifier] }); // a Passwo
 `TokenError`: `<call>: no such token`, `<call>: the token was already used`, `<call>: the token has expired`.
 
 **When:** `verifyEmail.confirm`, `resetPassword.confirm`, `changeEmail.confirm`.
-**Why:** a token is spent by its first use, and an expired one is spent too. `TOKEN_UNKNOWN` also covers a token whose user was deleted, and a link confirmed through another user type's `verifyEmail`, `resetPassword` or `changeEmail` `confirm` (which spends it, so the right type then answers `TOKEN_SPENT`) or passed to another flow. `verifyEmail.confirm(token, { user })` also answers `TOKEN_UNKNOWN` for a link issued to a different user than `user`, and **does not spend it**: the right user can still confirm it. A `user` key that is present but `undefined` or `null` is refused the same way (nothing is confirmed unbound); it has no message of its own. The defaults are 24 h for `verifyEmail`, 1 h for `resetPassword` and for `changeEmail`. A change link is also spent by a newer `changeEmail.send` for the same user (only the last one works), and by an `update` that changes the user's e-mail.
+**Why:** a token is spent by its first use, and an expired one is spent too. `TOKEN_UNKNOWN` also covers a token whose user was deleted, and a link confirmed through another user type's `verifyEmail`, `resetPassword` or `changeEmail` `confirm` (which spends it, so the right type then answers `TOKEN_SPENT`) or passed to another flow. `verifyEmail.confirm(token, { user })` and `changeEmail.confirm(token, { user })` also answer `TOKEN_UNKNOWN` for a link issued to a different user than `user`, and **does not spend it**: the right user can still confirm it. A `user` key that is present but `undefined` or `null` is refused the same way (nothing is confirmed unbound); it has no message of its own. The defaults are 24 h for `verifyEmail`, 1 h for `resetPassword` and for `changeEmail`. A change link is also spent by a newer `changeEmail.send` for the same user (only the last one works), and by an `update` that changes the user's e-mail.
 A reset link answers `resetPassword.confirm: the token was already used` in
 two more cases: a newer `resetPassword.request` for the same user spent it —
 only the last link sent works, so a visitor who asked twice and clicked the
@@ -3244,7 +3244,7 @@ describeJanusStores({ name: 'my adapter', runner: { describe, it }, harness });
 
 A process warning, once per store, and `TOKEN_UNKNOWN` for the call.
 
-**When:** `verifyEmail.confirm(token, { user })` on a custom `TokenStore` written before `consumeToken` took `userId`.
+**When:** `verifyEmail.confirm(token, { user })` or `changeEmail.confirm(token, { user })` on a custom `TokenStore` written before `consumeToken` took `userId`.
 **Why:** the store ignores the fourth argument, so it spent and answered another user's token. The core refuses that answer, but the token is already spent and its owner's link is lost.
 **Fix:** put `userId` in the `consumeToken` condition, beside the hash and the kind, in the same conditional write (never a read followed by a write), and answer `null` when it does not match.
 

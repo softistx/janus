@@ -22,7 +22,12 @@ async function changeEmail() {
 	const email: string = user.email;
 	void email;
 
-	// @ts-expect-error confirm takes the token alone
+	// The caller's user binds the link: a user or an id, or nothing.
+	await one.changeEmail.confirm('token', { user: 'id' });
+	await one.changeEmail.confirm('token', { user: { id: 'id' } });
+	await one.changeEmail.confirm('token', {});
+
+	// @ts-expect-error the options are an object
 	await one.changeEmail.confirm('token', 'a@b.test');
 }
 
@@ -38,7 +43,9 @@ async function anyType() {
 	// @ts-expect-error the root confirms; sending needs the user's type
 	await clinic.changeEmail.send('id', 'a@b.test');
 
-	// @ts-expect-error confirm takes the token alone
+	await clinic.changeEmail.confirm('token', { user: 'id' });
+
+	// @ts-expect-error the options are an object
 	await clinic.changeEmail.confirm('token', 'a@b.test');
 
 	// Nothing at the root when no type has an e-mail.

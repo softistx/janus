@@ -147,6 +147,23 @@ is refused (`EMAIL_CHANGE_NEEDS_PROOF`) for a user who holds a second factor or 
 passkey: use `changeEmail`. The next sign-in by code or link then [drops the password and the second
 factor, and signs out every session](magic-link.md#an-account-someone-else-registered).
 
+**Bind the link to the signed-in user.** `confirm(token, { user })` takes the
+user in the shape `send` takes (a `User` or an id, on each type and at the
+root, as `verifyEmail.confirm` does). A token issued to another user is
+`TOKEN_UNKNOWN` — the same error and message as an unknown token — **and is
+not spent and nothing is written**, so its owner's link still works; the check
+is part of the store's atomic spend. Without it, whoever holds a link moves its
+owner's address from any session, and spends it. A `user` key that is present
+but `undefined` or `null` (`{ user: session?.user }` with no session) is
+refused as `TOKEN_UNKNOWN`: it never confirms unbound. A literal `{}` or no
+options confirms unbound, as before. There is no read-only `peek`: the bound
+`confirm` decides in the one atomic spend, so no check-then-spend window opens.
+
+```ts
+// the signed-in user's own confirm page
+await auth.changeEmail.confirm(token, { user: session.user });
+```
+
 **With several user types**, a type's own `confirm` answers `TOKEN_UNKNOWN`
 for a token issued to another type's user, and spends it. A page that does
 not know the type calls the root's `confirm`, which reads the user the token
@@ -311,7 +328,7 @@ means the next first sign-in by link or code applies the first proof again.
 ```ts
 readonly changeEmail: {
 	send(user: UserRef, email: string): Promise<IssuedToken>; // { token, email, expiresAt } — email is the NEW address
-	confirm(token: string): Promise<User>;
+	confirm(token: string, options?: { user?: UserRef }): Promise<User>;
 };
 ```
 
@@ -389,8 +406,11 @@ app.post('/email/change', async (c) => {
 
 // the confirm page POSTs the token back — never confirm on the GET
 app.post('/email/confirm', async (c) => {
+	const current = await auth.authenticate(c.req.raw);
+	if (current === null) return c.body(null, 401);
 	const { token } = await c.req.json<{ token: string }>();
-	await auth.changeEmail.confirm(token);
+	// signed in: bind the link to the caller, so another user's link is refused unspent
+	await auth.changeEmail.confirm(token, { user: current.user });
 	return c.body(null, 204);
 });
 ```

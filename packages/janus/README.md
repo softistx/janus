@@ -384,6 +384,7 @@ await auth.setEmailVerified(user, true);           // an admin vouches for the a
 // { token, email, expiresAt } — email is the NEW address; gate it behind a fresh sign-in
 await auth.changeEmail.send(user, newEmail);
 await auth.changeEmail.confirm(token); // the user, moved to the new address and verified
+await auth.changeEmail.confirm(token, { user: session.user }); // bound to the signed-in user: another's link is TOKEN_UNKNOWN, not spent
 await auth.resetPassword.request(email);           // … | null
 await auth.resetPassword.confirm(token, newPassword); // several types: also at the root, see Confirming a link at the root
 await auth.signInCode.request(email);              // { code, challenge, email, expiresAt, user } | null
@@ -938,6 +939,10 @@ await sendMail(issued.email, link); // the NEW address; say "ignore it if it was
 
 // the page's button POSTs the token back — never confirm on the link's GET
 const changed = await auth.changeEmail.confirm(token); // now at the new address, verified
+
+// from a signed-in session, bind the link to the caller (another user's link
+// is TOKEN_UNKNOWN and is not spent, so its owner can still use it)
+await auth.changeEmail.confirm(token, { user: session.user });
 ```
 
 A link sent to the **new** address moves the user there: nothing changes
@@ -1014,6 +1019,7 @@ await auth.admin.verifyEmail.send(admin);
 const verified = await auth.verifyEmail.confirm(token);              // AnyTypeVerifyEmailApi: a type has an e-mail
 const reset = await auth.resetPassword.confirm(token, newPassword);  // AnyTypeResetPasswordApi: a type has a login and an e-mail
 const changed = await auth.changeEmail.confirm(token);               // AnyTypeChangeEmailApi: a type has an e-mail
+// behind a session, bind each to the caller: confirm(token, { user: session.user }) — another user's link is TOKEN_UNKNOWN, unspent (see Traps)
 ```
 
 Each reads the user the token was issued to, whatever their type, and does
@@ -2348,7 +2354,8 @@ whose login is its e-mail field: with a username as the login, a taken
 username would reveal an account and mail a stranger.
 
 The third habit is to **confirm only behind a session, always passing
-`session.user`**: `verifyEmail.confirm(token, { user: session.user })`
+`session.user`**: `verifyEmail.confirm(token, { user: session.user })` and
+`changeEmail.confirm(token, { user: session.user })`
 (a `User` or an id, as `send` takes; on each type and at the root). A link
 issued to another user is `TOKEN_UNKNOWN` — the same error and message as an
 unknown token — **it is not spent and nothing is written**, so the real
