@@ -279,7 +279,7 @@
     },
     "packages/janus-social": {
       "name": "@softistx/janus-social",
-      "version": "0.10.3",
+      "version": "0.11.0",
       "dependencies": {
         "oauth4webapi": "^3.8.9",
       },
