@@ -56,6 +56,7 @@ need the standard table, for example to show or test what a scope releases:
 ```ts
 import { STANDARD_SCOPE_CLAIMS } from '@softistx/janus-oidc';
 
+// The table above, by scope.
 STANDARD_SCOPE_CLAIMS.email; // ['email', 'email_verified']
 ```
 
