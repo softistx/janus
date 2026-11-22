@@ -2,9 +2,7 @@
 
 import type { OidcProviderOptions, OidcScopeClaims } from '../types';
 
-export const STANDARD_SCOPE_CLAIMS: Readonly<
-	Record<string, readonly string[]>
-> = {
+const STANDARD: Record<string, readonly string[]> = {
 	profile: [
 		'name',
 		'family_name',
@@ -25,6 +23,13 @@ export const STANDARD_SCOPE_CLAIMS: Readonly<
 	address: ['address'],
 	phone: ['phone_number', 'phone_number_verified'],
 };
+
+for (const names of Object.values(STANDARD)) Object.freeze(names);
+
+/** The standard scopes and the claims each releases; frozen, so no consumer can change it. */
+export const STANDARD_SCOPE_CLAIMS: Readonly<
+	Record<string, readonly string[]>
+> = Object.freeze(STANDARD);
 
 /** Claims the provider writes itself: a `claims` function can never set them. */
 export const RESERVED_CLAIMS: readonly string[] = [
@@ -84,11 +89,20 @@ export function scopeClaimsOf(
 	return async () => merged;
 }
 
-/** The standard table with the application's own scopes added (theirs win for a scope both name). */
+/**
+ * The standard table with the application's own claims added: for a scope both
+ * name, the lists are joined (standard claims first, no duplicate).
+ */
 export function mergedScopeClaims(
 	own: Readonly<Record<string, readonly string[]>> | undefined,
 ): Readonly<Record<string, readonly string[]>> {
-	return { ...STANDARD_SCOPE_CLAIMS, ...own };
+	const merged: Record<string, readonly string[]> = {
+		...STANDARD_SCOPE_CLAIMS,
+	};
+	for (const [scope, names] of Object.entries(own ?? {})) {
+		merged[scope] = [...new Set([...(merged[scope] ?? []), ...names])];
+	}
+	return merged;
 }
 
 /** Every claim name any scope releases, sorted. */

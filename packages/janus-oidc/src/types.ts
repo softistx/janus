@@ -50,7 +50,9 @@ export interface OidcProviderOptions {
 	) => OidcClaims | Promise<OidcClaims>;
 	/**
 	 * Claims your own scopes release, by scope: `{ roles: ['roles'] }`. Added to
-	 * the standard `profile`, `email`, `address` and `phone` scopes.
+	 * the standard `profile`, `email`, `address` and `phone` scopes: a key naming
+	 * one of them adds its claims to the standard ones (no duplicates), it never
+	 * replaces them. `STANDARD_SCOPE_CLAIMS` is the standard table.
 	 *
 	 * A function `({ issuer }) => table` (sync or async) gives each issuer its
 	 * own table, for tenants that declare their own claims and the scope that

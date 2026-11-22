@@ -10,6 +10,7 @@
  * Guides: `docs/guide/getting-started.md`.
  */
 
+export { STANDARD_SCOPE_CLAIMS } from './claims/scopes';
 export type { OidcAddress, OidcStandardClaims } from './claims/types';
 export { createOidcProvider } from './create';
 export type {

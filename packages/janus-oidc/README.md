@@ -75,13 +75,14 @@ everything at `/.well-known/openid-configuration`.
 | `provider.tokenResponse({ issuer, keys })` | The `tokenResponse` hook for `createOAuthServer`: adds `id_token` when the granted scopes include `openid`, **except on the token-exchange grant** (RFC 8693, `@softistx/janus-oauth`'s `tokenExchange`), which gets none even with `openid`: the exchanging client never saw the user authenticate (to confirm, the exchange answer's `scope` can include `openid` and the answer still has no `id_token`). **Nor on the client credentials grant** (`clientCredentials`): a client-only token has no user to identify, and `userinfo` answers it 401 `invalid_token`. One per issuer. |
 | `provider.endpoints(oauth, endpoints, { resource })` | `{ discovery, userinfo, urls, routes }` for one server. |
 | `provider.issuers(issuers, { resource })` | `{ handle(request) }` for `createOAuthIssuers`: the response of the discovery or userinfo route, or `null` for any other request. |
+| `STANDARD_SCOPE_CLAIMS` | The standard scopes (`profile`, `email`, `address`, `phone`) and the claims each releases, read-only. A `scopeClaims` key naming one of them adds to its claims. |
 
 Options of `createOidcProvider`:
 
 | Option | Default | |
 | --- | --- | --- |
 | `claims(user, scopes, { issuer })` | required | `user` is `{ id }`; `issuer` is the issuer the request went through (with `issuers()`, the one `resolve` answered), to look the user up in that issuer's partition. A callback may take fewer arguments. Sync or async; returns the standard claims (typed) and any claim of your own. |
-| `scopeClaims` | none | Claims your own scopes release: `{ roles: ['roles'] }`, or a function `({ issuer }) => table` (sync or async) that gives each issuer its own table, for tenants that declare their claims at run time. See [Claims](docs/guide/claims.md#a-table-per-issuer). |
+| `scopeClaims` | none | Claims your own scopes release: `{ roles: ['roles'] }`. A key naming a standard scope (`profile`, `email`, `address`, `phone`) adds to its claims instead of replacing them (`STANDARD_SCOPE_CLAIMS` is exported, read-only). Also takes a function `({ issuer }) => table` (sync or async) that gives each issuer its own table, for tenants that declare their claims at run time. See [Claims](docs/guide/claims.md#a-table-per-issuer). |
 | `acrValuesSupported` | none | The ACR values your application can reach, published as `acr_values_supported` in discovery. |
 | `idToken.lifetime` | the access token's | A duration: `'10m'`. |
 | `idToken.includeClaims` | `false` | Put the released claims in the ID Token too (Core §5.4); by default they are at userinfo. |
