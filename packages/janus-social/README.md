@@ -247,8 +247,8 @@ code exchange: janus-social reads the ID token and drops the tokens, so nothing
 needs to persist, and there is no `dpop_jkt` at the authorization request and no
 refresh. A server that insists on `dpop_jkt` at PAR cannot be used.
 
-**`oidcProvider` reads ID-token claims only.** There is no userinfo call: the
-e-mail needs the `email` scope and a true `email_verified`, or it is `null` or
+**`oidcProvider` reads ID-token claims only.** There is no userinfo call (OIDC
+connections have the opt-in `userinfo` field, see below): the e-mail needs the `email` scope and a true `email_verified`, or it is `null` or
 unverified.
 
 **`oauth2Provider`: your `identity` is the only voucher for the e-mail.** Answer
@@ -268,7 +268,7 @@ and set `requireIssParameter: true` on a record whose provider sends `iss`
 **OIDC connections: userinfo is opt-in and only fills gaps.** `userinfo: true` on a record
 reads the issuer's `userinfo_endpoint` (through the guarded fetch) after the ID token is
 verified, and fills the mapped claims (`email`, `emailVerified`, `name`, `picture`) the ID
-token lacks. The answer's `sub` must equal the ID token's, or the sign-in is refused; a claim
+token lacks (the e-mail and its verified flag as one pair from one source). The answer's `sub` must equal the ID token's, or the sign-in is refused; a claim
 the ID token carries is never replaced; no other claim is read. A provider without a
 `userinfo_endpoint`, a DPoP-bound access token or a failing endpoint is `PROVIDER_ERROR`,
 never a silent skip ([guide](docs/guide/oidc-connections.md#userinfo-fallback)).
@@ -326,10 +326,6 @@ provider fills the other one itself.
 
 **OIDC connections: `picture` is any URL the provider sends**, `javascript:` included. Check
 the scheme (`https:`) before putting it in an `<img src>` or a link.
-
-**OIDC connections: no userinfo fallback in this version.** The e-mail must be in the ID token
-(the `email` scope, and the claim the provider sends); a follow-up with an opt-in field is
-planned ([roadmap](docs/roadmap.md)).
 
 **OIDC connections: records are read on every resolve, metadata is cached.** The provider is
 built again from the record each time, so an edit or a deletion takes effect at once. Discovery

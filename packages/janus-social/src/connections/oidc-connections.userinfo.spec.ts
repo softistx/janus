@@ -53,17 +53,64 @@ describe('the userinfo fallback', () => {
 
 	test('only the mapped claims are merged', async () => {
 		const r = start(true);
-		r.server('acme').claims = { email: undefined, email_verified: undefined };
+		r.table.set('acme', {
+			...(r.table.get('acme') as object),
+			claims: { name: 'display_name' },
+		});
+		r.server('acme').claims = { ...r.server('acme').claims, name: undefined };
+		r.server('acme').userinfo = { name: 'Unmapped Name' };
+		const result = (await signIn(r)) as unknown as { user: { name: string } };
+		expect(result.user.name).not.toBe('Unmapped Name');
+	});
+
+	test('A: an e-mail from the ID token is not vouched for by userinfo about another address', async () => {
+		const r = start(true);
+		r.table.set('acme', {
+			...(r.table.get('acme') as object),
+			emailTrust: 'claim',
+		});
+		r.server('acme').claims = {
+			email: 'victim@acme.test',
+			email_verified: undefined,
+		};
 		r.server('acme').userinfo = {
-			email: 'ada@acme.test',
+			email: 'attacker@acme.test',
 			email_verified: true,
-			phone_number: '+1555',
-			given_name: 'Ada',
 		};
-		const result = (await signIn(r)) as unknown as {
-			user: Record<string, unknown>;
+		const error = (await rejection(signIn(r))) as SocialError;
+		expect(error.code).toBe('EMAIL_UNVERIFIED');
+	});
+
+	test('B: a lone ID token flag does not vouch for the address userinfo supplies', async () => {
+		const r = start(true);
+		r.table.set('acme', {
+			...(r.table.get('acme') as object),
+			emailTrust: 'claim',
+		});
+		r.server('acme').claims = { email: undefined, email_verified: true };
+		r.server('acme').userinfo = {
+			email: 'other@acme.test',
+			email_verified: false,
 		};
-		expect(result.user['phone_number']).toBeUndefined();
+		const error = (await rejection(signIn(r))) as SocialError;
+		expect(error.code).toBe('EMAIL_UNVERIFIED');
+	});
+
+	test('userinfo vouches for the ID token address when it names the same one', async () => {
+		const r = start(true);
+		r.table.set('acme', {
+			...(r.table.get('acme') as object),
+			emailTrust: 'claim',
+		});
+		r.server('acme').claims = {
+			email: 'ada@acme.test',
+			email_verified: undefined,
+		};
+		r.server('acme').userinfo = {
+			email: 'ada@ACME.test',
+			email_verified: true,
+		};
+		expect((await signIn(r)).status).toBe('signedIn');
 	});
 
 	test('a sub that differs from the ID token is refused', async () => {
@@ -79,6 +126,7 @@ describe('the userinfo fallback', () => {
 		r.server('acme').userinfoAnswer = json({ email: 'ada@acme.test' });
 		const error = (await rejection(signIn(r))) as SocialError;
 		expect(error.code).toBe('PROVIDER_ERROR');
+		expect(error.reason).toBe('refused');
 	});
 
 	test('the endpoint is not called without the flag', async () => {

@@ -502,6 +502,14 @@ Records are checked by `checkConnection` (and by `createMemoryConnections`, whic
 **Why:** the field is mistyped (`'whenMissing'`, `'true'`).
 **Fix:** write a boolean, or leave it out. See the [userinfo fallback](guide/oidc-connections.md#userinfo-fallback).
 
+### `checkConnection: "userinfo" cannot be combined with "dpop"`
+
+`TypeError`.
+
+**When:** a record sets `userinfo: true` and `dpop`.
+**Why:** the userinfo request is sent with a bearer token only; a DPoP-bound access token would need a proof it does not make.
+**Fix:** drop one of the two. See the [userinfo fallback](guide/oidc-connections.md#userinfo-fallback).
+
 ### `createMemoryConnections: duplicate id "<id>"`
 
 `TypeError`.
@@ -647,7 +655,7 @@ await auth.social.complete({ callback: connections.callback(id, received), flow 
 `PROVIDER_ERROR`, `reason: 'refused'`, or `'unreachable'` when the endpoint could not be reached. Only for a record with `userinfo: true`.
 
 **When:** `social.complete`, after the ID token was accepted.
-**Why:** the discovery document has no `userinfo_endpoint`; the token response is not a bearer one (a DPoP-bound access token); the endpoint answered an error status (a 401 for a token it does not accept, a 5xx), something that is not a JSON object, or a `sub` that is missing or differs from the ID token's (nothing is merged then, by design); or the request was refused by the URL guard or timed out. The cause names only the class and code, never the access token or the answer.
+**Why:** the discovery document has no `userinfo_endpoint`; the token response is not a bearer one (a DPoP-bound access token); the endpoint answered an error status (a 401 for a token it does not accept, a 5xx), something that is not a JSON object (a signed `application/jwt` answer is not supported), or a `sub` that is missing or differs from the ID token's (nothing is merged then, by design); or the request was refused by the URL guard or timed out. The cause names only the class and code, never the access token or the answer.
 **Fix:** open `<issuer>/.well-known/openid-configuration` and check `userinfo_endpoint`; check the connection asks the scopes that endpoint needs (`openid` plus `email` or `profile`); for a provider with no userinfo endpoint, unset `userinfo` and map the claims the ID token carries. A `sub` mismatch that persists for one visitor is an attack or a misconfigured provider, not something to work around.
 
 ### `EMAIL_UNVERIFIED` or `EMAIL_NOT_VERIFIED_FOR_LINK` after an OIDC connection sign-in

@@ -21,4 +21,13 @@ describe('checkConnection: userinfo', () => {
 			'"userinfo" must be a boolean',
 		);
 	});
+
+	test('refuses userinfo with dpop', () => {
+		expect(() =>
+			checkConnection(record('acme', { userinfo: true, dpop: true })),
+		).toThrow('"userinfo" cannot be combined with "dpop"');
+		expect(
+			checkConnection(record('acme', { userinfo: false, dpop: true })).dpop,
+		).toBe(true);
+	});
 });

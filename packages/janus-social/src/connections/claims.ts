@@ -4,6 +4,7 @@ import type { SocialIdentity } from '@softistx/janus';
 import type { IDToken } from 'oauth4webapi';
 import { isTrue, text } from '../claims';
 import { providerError } from '../failure';
+import type { UserinfoNames } from '../userinfo';
 import { domainOfEmail } from './domain';
 import type { OidcConnection } from './types';
 
@@ -14,13 +15,13 @@ export type ClaimPolicy = Pick<
 >;
 
 /** The ID token claim names the identity reads: the ones userinfo may fill. */
-export function claimNames(names: OidcConnection['claims']): string[] {
-	return [
-		names?.email ?? 'email',
-		names?.emailVerified ?? 'email_verified',
-		names?.name ?? 'name',
-		names?.picture ?? 'picture',
-	];
+export function claimNames(names: OidcConnection['claims']): UserinfoNames {
+	return {
+		email: names?.email ?? 'email',
+		emailVerified: names?.emailVerified ?? 'email_verified',
+		name: names?.name ?? 'name',
+		picture: names?.picture ?? 'picture',
+	};
 }
 
 /** The canonical address (local part as sent, ASCII lowercase domain) of a well-formed one, or `null`. */
