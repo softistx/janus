@@ -52,10 +52,14 @@ describe('which claims a scope releases', () => {
 		expect(releasableClaims(own)).not.toContain('iss');
 	});
 
-	test('your scope replaces a standard one of the same name', () => {
-		const own = mergedScopeClaims({ email: ['email'] });
+	test('your scope adds to a standard one of the same name', () => {
+		const own = mergedScopeClaims({ email: ['backup_email'] });
 		expect(
-			releasedClaims({ email: 'a', email_verified: true }, ['email'], own),
-		).toEqual({ email: 'a' });
+			releasedClaims(
+				{ email: 'a', email_verified: true, backup_email: 'b' },
+				['email'],
+				own,
+			),
+		).toEqual({ email: 'a', email_verified: true, backup_email: 'b' });
 	});
 });

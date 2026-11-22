@@ -84,11 +84,20 @@ export function scopeClaimsOf(
 	return async () => merged;
 }
 
-/** The standard table with the application's own scopes added (theirs win for a scope both name). */
+/**
+ * The standard table with the application's own claims added: for a scope both
+ * name, the lists are joined (standard claims first, no duplicate).
+ */
 export function mergedScopeClaims(
 	own: Readonly<Record<string, readonly string[]>> | undefined,
 ): Readonly<Record<string, readonly string[]>> {
-	return { ...STANDARD_SCOPE_CLAIMS, ...own };
+	const merged: Record<string, readonly string[]> = {
+		...STANDARD_SCOPE_CLAIMS,
+	};
+	for (const [scope, names] of Object.entries(own ?? {})) {
+		merged[scope] = [...new Set([...(merged[scope] ?? []), ...names])];
+	}
+	return merged;
 }
 
 /** Every claim name any scope releases, sorted. */

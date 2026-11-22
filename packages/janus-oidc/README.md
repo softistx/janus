@@ -81,7 +81,7 @@ Options of `createOidcProvider`:
 | Option | Default | |
 | --- | --- | --- |
 | `claims(user, scopes, { issuer })` | required | `user` is `{ id }`; `issuer` is the issuer the request went through (with `issuers()`, the one `resolve` answered), to look the user up in that issuer's partition. A callback may take fewer arguments. Sync or async; returns the standard claims (typed) and any claim of your own. |
-| `scopeClaims` | none | Claims your own scopes release: `{ roles: ['roles'] }`, or a function `({ issuer }) => table` (sync or async) that gives each issuer its own table, for tenants that declare their claims at run time. See [Claims](docs/guide/claims.md#a-table-per-issuer). |
+| `scopeClaims` | none | Claims your own scopes release: `{ roles: ['roles'] }`. A key naming a standard scope (`profile`, `email`, `address`, `phone`) adds to its claims instead of replacing them (`STANDARD_SCOPE_CLAIMS` is exported, read-only). Also takes a function `({ issuer }) => table` (sync or async) that gives each issuer its own table, for tenants that declare their claims at run time. See [Claims](docs/guide/claims.md#a-table-per-issuer). |
 | `acrValuesSupported` | none | The ACR values your application can reach, published as `acr_values_supported` in discovery. |
 | `idToken.lifetime` | the access token's | A duration: `'10m'`. |
 | `idToken.includeClaims` | `false` | Put the released claims in the ID Token too (Core §5.4); by default they are at userinfo. |
