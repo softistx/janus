@@ -1,5 +1,13 @@
 # @softistx/janus-social
 
+## 0.11.0
+
+### Minor Changes
+
+- [#1042](https://github.com/softistx/janus/pull/1042) [`576fe80`](https://github.com/softistx/janus/commit/576fe8001372b09e5e6e7984946fcf0b41bc753b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - A connection record takes an optional `hostedDomain`: the verified ID token's `hd` claim (Google Workspace) must equal it, else the sign-in is refused with `PROVIDER_ERROR`, and `hd` is sent as the authorization hint. `google({ hostedDomain })` now uses the same check: the option is normalised (`Acme.com` works; it used to never match) and the `hd` claim is compared as lowercase ASCII. A `google()` `hostedDomain` that is not a bare domain is now a `TypeError` at wiring.
+
+- [#1041](https://github.com/softistx/janus/pull/1041) [`10e8c0f`](https://github.com/softistx/janus/commit/10e8c0fb14eb586c1e79427d0f14f0f066a1cc98) Thanks [@SteveGT96](https://github.com/SteveGT96)! - OIDC connections: add an opt-in `userinfo: true` record field. After the ID token is verified, the issuer's userinfo endpoint is called through the guarded fetch, its `sub` must equal the ID token's, and only the mapped claims the ID token lacks are filled (the ID token wins). A missing endpoint, a DPoP-bound access token or a failing endpoint is `PROVIDER_ERROR`.
+
 ## 0.10.3
 
 ### Patch Changes
