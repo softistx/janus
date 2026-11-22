@@ -5,6 +5,7 @@
  */
 
 import type { AnyUser, Context } from '../context';
+import type { ChangeEmailOptions } from '../types';
 import { confirmChange } from './change-email';
 
 /**
@@ -14,12 +15,14 @@ import { confirmChange } from './change-email';
  * user's type to validate the address.
  */
 export function anyTypeChangeEmail(context: Context): {
-	readonly changeEmail: { confirm(token: string): Promise<AnyUser> };
+	readonly changeEmail: {
+		confirm(token: string, options?: ChangeEmailOptions): Promise<AnyUser>;
+	};
 } {
 	return {
 		changeEmail: {
-			confirm: (secret) =>
-				confirmChange(context, null, secret, 'changeEmail.confirm'),
+			confirm: (secret, options) =>
+				confirmChange(context, null, secret, 'changeEmail.confirm', options),
 		},
 	};
 }

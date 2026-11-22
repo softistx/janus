@@ -8,6 +8,22 @@
 import type { IssuedToken } from './email-flows';
 import type { UserRef } from './user';
 
+/** Options of `changeEmail.confirm`. */
+export interface ChangeEmailOptions {
+	/**
+	 * Binds the confirmation to one user: the signed-in user, in the same
+	 * shape `send(user)` takes. A token issued to another user (or, at the
+	 * root, one that resolves to another user) is `TOKEN_UNKNOWN`, as an
+	 * unknown token is; **it is not spent and nothing is written**, so its
+	 * rightful owner can still use it. The check is part of the store's spend,
+	 * not a read before it. Left out, any holder of the link confirms. A `user`
+	 * key that is present but holds `undefined` or `null`
+	 * (`{ user: session?.user }` with no session) is refused as `TOKEN_UNKNOWN`
+	 * and **never confirms unbound**.
+	 */
+	readonly user?: UserRef;
+}
+
 /**
  * Changing a user's e-mail, proved: a link is sent to the **new** address,
  * and following it moves the user there.
@@ -51,8 +67,14 @@ export interface ChangeEmailApi<U> {
 		 * is `TOKEN_UNKNOWN` here, and it is spent. A page that does not know
 		 * the type — an anonymous confirmation page — calls the root's
 		 * `janus.changeEmail.confirm` instead.
+		 *
+		 * **From a signed-in session, bind the link to the caller**:
+		 * `confirm(token, { user: session.user })`. A token issued to another
+		 * user is then `TOKEN_UNKNOWN`, **not spent** and nothing is written, so
+		 * its rightful owner can still use it. Without `options.user`, any
+		 * holder of the link moves its owner's address.
 		 */
-		confirm(token: string): Promise<U>;
+		confirm(token: string, options?: ChangeEmailOptions): Promise<U>;
 	};
 }
 
@@ -77,8 +99,12 @@ export interface AnyTypeChangeEmailApi<U> {
 		 * holds is `LOGIN_TAKEN` — the token already spent; an inactive user
 		 * is `USER_INACTIVE`. A user written in between is `VERSION_CONFLICT`.
 		 *
+		 * `options.user` binds the link to that user, whatever the type, as on
+		 * each type's `confirm`: a token issued to another user is
+		 * `TOKEN_UNKNOWN`, not spent, and nothing is written.
+		 *
 		 * `send` stays on each type: `janus.admin.changeEmail.send(...)`.
 		 */
-		confirm(token: string): Promise<U>;
+		confirm(token: string, options?: ChangeEmailOptions): Promise<U>;
 	};
 }

@@ -9,6 +9,7 @@
  */
 
 import { TokenError, UserInvalidError } from '../../errors/janus-error';
+import type { Id } from '../../ids/id';
 import { normalizeEmail, type ResolvedType } from '../config';
 import { type Context, emailOf, validateFields } from '../context';
 import { issueOneTime, spendOneTime, unknownOneTime } from '../one-time';
@@ -120,12 +121,16 @@ export function refuseMoved(
  * With `type` null the user's own type answers — whichever it is, provided it
  * has an e-mail: a page that does not know the type confirms the link, and
  * `type` in the answer is the one the user has.
+ *
+ * With `userId`, a token issued to another user is `TOKEN_UNKNOWN` and is not
+ * spent (the store checks it in the spend itself).
  */
 export async function redeemChangeEmailToken(
 	context: Context,
 	type: ResolvedType | null,
 	secret: string,
 	where: string,
+	userId?: Id,
 ): Promise<{ token: TokenRecord; user: UserRecord; type: ResolvedType }> {
 	const token = await spendOneTime(
 		context,
@@ -133,6 +138,7 @@ export async function redeemChangeEmailToken(
 		'changeEmail',
 		where,
 		'token',
+		userId,
 	);
 	const { user, type: owner } = await ownerOf(context, type, token, where);
 	// A type with no e-mail field has no changeEmail: its users are as good as

@@ -4,6 +4,7 @@
  */
 
 import { UserInactiveError } from '../../errors/janus-error';
+import type { Id } from '../../ids/id';
 import type { At } from '../at';
 import type { ResolvedType } from '../config';
 import {
@@ -12,13 +13,14 @@ import {
 	emailOf,
 	getRecord,
 	idOf,
+	refId,
 	toUser,
 	writeUser,
 } from '../context';
 import { emit } from '../events';
 import { countMailByAddress, countMailByUser } from '../mail-requests';
 import type { UserRecord } from '../port/types';
-import type { ChangeEmailApi } from '../types';
+import type { ChangeEmailApi, ChangeEmailOptions } from '../types';
 import { emailChanged, fieldsPatch } from '../users/fields-patch';
 import {
 	issueChangeEmailToken,
@@ -62,28 +64,30 @@ export function changeEmailFlows(
 			return issueChangeEmailToken(context, type, record, address);
 		},
 
-		async confirm(secret) {
-			return confirmChange(context, type, secret, at('changeEmail.confirm'));
-		},
+		confirm: (secret, options) =>
+			confirmChange(context, type, secret, at('changeEmail.confirm'), options),
 	};
 }
 
 /**
  * Redeems a change's token: the write, then the events it earned. `asked` is
  * the type whose `confirm` was called, or null for the root's, where the
- * user's own type answers.
+ * user's own type answers. With `options.user`, only that user's token
+ * confirms: another's is `TOKEN_UNKNOWN`, not spent, and nothing is written.
  */
 export async function confirmChange(
 	context: Context,
 	asked: ResolvedType | null,
 	secret: string,
 	where: string,
+	options?: ChangeEmailOptions,
 ): Promise<AnyUser> {
 	const { token, user, type } = await redeemChangeEmailToken(
 		context,
 		asked,
 		secret,
 		where,
+		boundId(options),
 	);
 	if (!user.active) throw inactive(type, user, where);
 
@@ -127,4 +131,16 @@ export async function confirmChange(
 		await emit(context, 'user.emailVerified', written, written.updatedAt);
 	}
 	return toUser(written);
+}
+
+/**
+ * The id `options.user` binds the confirmation to, `undefined` when it is
+ * absent. A reference naming no user binds to an id no token has, so the
+ * store answers it unknown; the store is not asked to read it as "any".
+ */
+function boundId(options: ChangeEmailOptions | undefined): Id | undefined {
+	// A `user` key present but empty (`{ user: session?.user }` with no session)
+	// binds to nobody: it never falls back to an unbound confirmation.
+	if (options === undefined || !('user' in options)) return undefined;
+	return refId(options.user);
 }
