@@ -231,7 +231,7 @@ await oauth.grants.revokeForClient('reports-service'); // its delegated tokens s
 
 ## janus-oidc
 
-[`@softistx/janus-oidc`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oidc/README.md) adds **no `id_token`** to an exchange answer, even when the new token's scopes include `openid`: the exchanging client never saw the user authenticate, and an ID token would pass for a sign-in. Userinfo says nothing of the actor.
+[`@softistx/janus-oidc`](https://github.com/softistx/janus/blob/develop/packages/janus-oidc/README.md) adds **no `id_token`** to an exchange answer, even when the new token's scopes include `openid`: the exchanging client never saw the user authenticate, and an ID token would pass for a sign-in. Userinfo says nothing of the actor.
 
 ## Refusals
 

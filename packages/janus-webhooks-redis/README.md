@@ -1,6 +1,6 @@
 # @softistx/janus-webhooks-redis
 
-The Redis queue for [`@softistx/janus-webhooks`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-webhooks):
+The Redis queue for [`@softistx/janus-webhooks`](https://github.com/softistx/janus/tree/develop/packages/janus-webhooks):
 **deliveries wait in Redis**, on
 [`@softistx/redis`](https://github.com/softistx/nxgt-data/blob/develop/packages/redis/README.md)'s connection,
 shared by every process of your application. A retry waiting when a process
@@ -229,7 +229,7 @@ and how long it stays.
 - [Guides](docs/README.md): wiring the queue, the prefix, the caps per endpoint or per owner, what Redis must be configured with, what Redis holds and how each method stays atomic
 - [Troubleshooting](docs/troubleshooting.md): look up the error message you see
 - [Roadmap](docs/roadmap.md): what is next, and what is not planned
-- [`@softistx/janus-webhooks`'s queues guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-webhooks/docs/guide/queues.md): claims, leases, orphans, and what a queue must do
+- [`@softistx/janus-webhooks`'s queues guide](https://github.com/softistx/janus/blob/develop/packages/janus-webhooks/docs/guide/queues.md): claims, leases, orphans, and what a queue must do
 
 ## Type safety, counted
 

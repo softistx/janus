@@ -31,7 +31,7 @@ session.authenticatedAt; // now: the action goes through for the next ten minute
 ```
 
 `sendMail` stands for your own sending. With
-[`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail) 0.8,
+[`@softistx/janus-mail`](https://github.com/softistx/janus/tree/develop/packages/janus-mail) 0.8,
 `mail.stepUp(issued, { name, locale })` sends it — "Your confirmation code",
 in English or French — see [Sending the code with
 `@softistx/janus-mail`](#sending-the-code-with-nxgtjanus-mail).
@@ -159,7 +159,7 @@ return Response.json({ challenge: issued.challenge, via: issued.via });
 
 An un-narrowed answer is a compile error there, and a `via: 'secondFactor'`
 passed from JavaScript a `TypeError`: an app's step-up has nothing to send.
-See its [sending guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-mail/docs/guide/sending.md#stepupissued-to-options).
+See its [sending guide](https://github.com/softistx/janus/blob/develop/packages/janus-mail/docs/guide/sending.md#stepupissued-to-options).
 
 **One step-up is live per user**: a request spends every step-up issued
 before it. The challenge lapses after ten minutes by default —
@@ -259,5 +259,5 @@ calls are traced like every other flow.
 - [Signing in with an e-mailed code](sign-in-code.md) — the same six digits,
   to sign in.
 - [Errors](errors.md) — every code and its status.
-- [`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-mail/docs/guide/sending.md#stepupissued-to-options)
+- [`@softistx/janus-mail`](https://github.com/softistx/janus/blob/develop/packages/janus-mail/docs/guide/sending.md#stepupissued-to-options)
   — `mail.stepUp`, the step-up's e-mail.

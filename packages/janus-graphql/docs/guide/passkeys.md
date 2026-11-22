@@ -7,7 +7,7 @@ declared by `janusTypeDefs`, and a server without passkeys imports none of it.
 
 What a passkey is in Janus (a second factor beside TOTP, never instead of it),
 the wiring of `janus({ passkeys })`, the verifier and the counter rule are
-[`@softistx/janus`'s passkeys guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/passkeys.md).
+[`@softistx/janus`'s passkeys guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/passkeys.md).
 This package only puts `auth.passkeys` and `auth.secondFactor.confirmPasskey` in the schema.
 
 ## The schema
@@ -115,7 +115,7 @@ which reads `auth.staff.passkeys` and limits every field to that type's users.
 
 ## Passkey as the first factor
 
-With `janus({ passkeys: { firstFactor: true } })` (a `secondFactor` is optional then), a user registers a passkey without a TOTP and signs in with it alone: no password, no code. The core's rules are in [its passkeys guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/passkeys.md). Here it is the schema:
+With `janus({ passkeys: { firstFactor: true } })` (a `secondFactor` is optional then), a user registers a passkey without a TOTP and signs in with it alone: no password, no code. The core's rules are in [its passkeys guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/passkeys.md). Here it is the schema:
 
 ```ts
 createSchema({

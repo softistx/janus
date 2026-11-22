@@ -1,6 +1,6 @@
 # @softistx/janus-oauth
 
-An OAuth 2.1 authorization server for [`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus),
+An OAuth 2.1 authorization server for [`@softistx/janus`](https://github.com/softistx/janus/tree/develop/packages/janus),
 as an add-on package: `@softistx/janus` itself does not change. Your application
 keeps its sign-in and its consent screen; this package keeps what the
 protocol needs to remember.
@@ -200,7 +200,7 @@ createOAuthEndpoints(oauth, {
 ```
 
 Carry `nonce`, `authTime`, `amr` and `acr` through the flow, and add fields to
-the token answer (what [`@softistx/janus-oidc`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oidc/README.md) uses for `id_token`; [getting started](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oidc/docs/guide/getting-started.md)):
+the token answer (what [`@softistx/janus-oidc`](https://github.com/softistx/janus/blob/develop/packages/janus-oidc/README.md) uses for `id_token`; [getting started](https://github.com/softistx/janus/blob/develop/packages/janus-oidc/docs/guide/getting-started.md)):
 
 ```ts
 const oauth = createOAuthServer({
@@ -258,7 +258,7 @@ anyone when dynamic registration is on: rate-limit both. See
 
 `@softistx/janus-oauth/graphql` is the consent screen's and the "connected
 applications" screen's API, ready-made on
-[`@softistx/janus-graphql`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-graphql):
+[`@softistx/janus-graphql`](https://github.com/softistx/janus/tree/develop/packages/janus-graphql):
 include its type definitions and resolvers instead of writing your own.
 
 ```ts
@@ -887,7 +887,7 @@ replayable secret.
 - [Several issuers](docs/guide/issuers.md) — `createOAuthIssuers()`, the cache, versions and the traps
 - [Troubleshooting](docs/troubleshooting.md) — by the message you see
 - [Roadmap](docs/roadmap.md) — what is next, and what is not planned
-- Words: the words of [`@softistx/janus`'s vocabulary](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/vocabulary.md) keep their meaning; [docs](docs/README.md) lists the words this package adds. When a message surprises you, troubleshooting has an entry per message.
+- Words: the words of [`@softistx/janus`'s vocabulary](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/vocabulary.md) keep their meaning; [docs](docs/README.md) lists the words this package adds. When a message surprises you, troubleshooting has an entry per message.
 
 ## Type safety, counted
 

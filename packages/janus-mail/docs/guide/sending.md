@@ -139,8 +139,8 @@ nobody by name — and only its `locale` is read.
   every link in an e-mail; one that signs in on `GET` signs in for the
   scanner, and the user's click answers `TOKEN_SPENT`. The page's button
   posts the token to the route calling `auth.magicLink.confirm` —
-  [`@softistx/janus`'s sign-in link guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/magic-link.md)
-  has it, and [`@softistx/janus-hono`'s routes](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/docs/guide/routes.md#a-link-sent-by-e-mail)
+  [`@softistx/janus`'s sign-in link guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/magic-link.md)
+  has it, and [`@softistx/janus-hono`'s routes](https://github.com/softistx/janus/blob/develop/packages/janus-hono/docs/guide/routes.md#a-link-sent-by-e-mail)
   the same on Hono.
 - **A sign-in code is not a link.** Its answer has a `challenge`, the
   visitor's secret, and no `token`: the compiler refuses it here, and
@@ -189,7 +189,7 @@ return Response.json({ challenge: issued.challenge, via: issued.via }); // the c
 
 The code of a step-up — a signed-in user proving again who they are before
 a sensitive action, `@softistx/janus`'s
-[step-up guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/step-up.md) —
+[step-up guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/step-up.md) —
 sent to `issued.email`, greeting `to.name`: "Your confirmation code",
 "Votre code de confirmation", the code, how long it lasts — "This code
 expires in 10 minutes." — and a **Secure my account** button to
@@ -391,7 +391,7 @@ button to `links.secureAccount()`.
 
 ### `invitation(to, invitation, options?)`
 
-`@softistx/janus`' [invitations](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/invitations.md)
+`@softistx/janus`' [invitations](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/invitations.md)
 create the invitation and its code; this method sends the e-mail, from fields
 you hand it (see that guide's recipe for a `janus({ invitations })` instance).
 
@@ -826,7 +826,7 @@ export async function sendVerification(user: User): Promise<Response> {
 
 **Never fire and forget.** `void mail.signInCode(issued)` turns a failure
 into an unhandled rejection. The [sign-in code guide of
-`@softistx/janus`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/sign-in-code.md)
+`@softistx/janus`](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/sign-in-code.md)
 advises sending *after* answering, so the time an answer takes does not tell
 whether the address exists: hand the send to a queue that awaits it and
 retries a `MAIL_FAILED`, rather than to a promise nobody awaits.

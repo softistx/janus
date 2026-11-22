@@ -17,12 +17,12 @@ core calls; these pages give the detail, one per provider and one for connection
 
 The flow itself (`start`, `complete`, the flow cookie, linking, the cases a
 callback decides) is in
-[Social sign-in](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md)
+[Social sign-in](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/social.md)
 of `@softistx/janus`.
 
 ## Words
 
-The words of [`@softistx/janus`'s vocabulary](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/vocabulary.md)
+The words of [`@softistx/janus`'s vocabulary](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/vocabulary.md)
 keep their meaning. This package adds:
 
 | Word | Means | Not |

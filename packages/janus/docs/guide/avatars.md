@@ -263,7 +263,7 @@ const canViewAvatar = (viewer: { type: 'user'; id: string }, owner: { type: 'use
 outage: answer the outage 503, never 404.
 
 **And on the GraphQL field**, with
-[`@softistx/janus-graphql`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-graphql/docs/guide/avatars.md), either
+[`@softistx/janus-graphql`](https://github.com/softistx/janus/blob/develop/packages/janus-graphql/docs/guide/avatars.md), either
 the directive or `can()`:
 
 ```graphql
@@ -274,7 +274,7 @@ type Member {
 ```
 
 The directive's ids, loaders and the `null`-on-deny alternative are in
-[the GraphQL avatars guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-graphql/docs/guide/avatars.md#who-may-see-an-avatar).
+[the GraphQL avatars guide](https://github.com/softistx/janus/blob/develop/packages/janus-graphql/docs/guide/avatars.md#who-may-see-an-avatar).
 
 ## 5. Failure order and traps
 
@@ -313,7 +313,7 @@ The directive's ids, loaders and the `null`-on-deny alternative are in
   `syncMongoStores(db)` before the release that calls `avatar.set` or
   `avatar.remove`: until then only a write that sets an avatar fails, with
   `STORE_FAILED`. On PostgreSQL, run the
-  [drizzle migration](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-drizzle/docs/guide/migrations.md)
+  [drizzle migration](https://github.com/softistx/janus/blob/develop/packages/janus-drizzle/docs/guide/migrations.md)
   before the release at all: the columns are missing, so every query on
   `users` fails with `STORE_FAILED`, sign-in included.
 - **An avatar set before the address was proven is not cleared by the
@@ -331,4 +331,4 @@ The directive's ids, loaders and the `null`-on-deny alternative are in
 - [User events](events.md) — `user.avatarChanged`, `user.avatarRemoved` and `formerAvatarId`
 - [Users](users.md) — `user.avatar` and the reserved name
 - [Permissions](permissions.md) — `defineModel`, `fromField`, `grant`, `can`
-- [`@softistx/janus-graphql`'s avatar guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-graphql/docs/guide/avatars.md) — the `JanusAvatar` type and its `url(size:)`
+- [`@softistx/janus-graphql`'s avatar guide](https://github.com/softistx/janus/blob/develop/packages/janus-graphql/docs/guide/avatars.md) — the `JanusAvatar` type and its `url(size:)`

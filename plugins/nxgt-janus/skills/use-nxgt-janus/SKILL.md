@@ -90,22 +90,22 @@ Each rule is stated once, in the docs the package ships.
 Read the Traps section of every package the app uses before shipping. One
 pointer per package; the README is the only copy.
 
-- [janus](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/README.md#traps)
-- [janus-drizzle](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-drizzle/README.md#traps)
-- [janus-graphql](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-graphql/README.md#traps)
-- [janus-hono](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/README.md#traps)
-- [janus-kit](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-kit/README.md#traps)
-- [janus-mail](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-mail/README.md#traps)
-- [janus-mongo](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-mongo/README.md#traps)
-- [janus-oauth](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth/README.md#traps)
-- [janus-oauth-mongo](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth-mongo/README.md#traps)
-- [janus-oidc](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oidc/README.md#traps)
-- [janus-passkeys](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-passkeys/README.md#traps)
-- [janus-redis](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-redis/README.md#traps)
-- [janus-social](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-social/README.md#traps)
-- [janus-telemetry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-telemetry/README.md#traps)
-- [janus-webhooks](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-webhooks/README.md#traps)
-- [janus-webhooks-redis](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-webhooks-redis/README.md#traps)
+- [janus](https://github.com/softistx/janus/blob/develop/packages/janus/README.md#traps)
+- [janus-drizzle](https://github.com/softistx/janus/blob/develop/packages/janus-drizzle/README.md#traps)
+- [janus-graphql](https://github.com/softistx/janus/blob/develop/packages/janus-graphql/README.md#traps)
+- [janus-hono](https://github.com/softistx/janus/blob/develop/packages/janus-hono/README.md#traps)
+- [janus-kit](https://github.com/softistx/janus/blob/develop/packages/janus-kit/README.md#traps)
+- [janus-mail](https://github.com/softistx/janus/blob/develop/packages/janus-mail/README.md#traps)
+- [janus-mongo](https://github.com/softistx/janus/blob/develop/packages/janus-mongo/README.md#traps)
+- [janus-oauth](https://github.com/softistx/janus/blob/develop/packages/janus-oauth/README.md#traps)
+- [janus-oauth-mongo](https://github.com/softistx/janus/blob/develop/packages/janus-oauth-mongo/README.md#traps)
+- [janus-oidc](https://github.com/softistx/janus/blob/develop/packages/janus-oidc/README.md#traps)
+- [janus-passkeys](https://github.com/softistx/janus/blob/develop/packages/janus-passkeys/README.md#traps)
+- [janus-redis](https://github.com/softistx/janus/blob/develop/packages/janus-redis/README.md#traps)
+- [janus-social](https://github.com/softistx/janus/blob/develop/packages/janus-social/README.md#traps)
+- [janus-telemetry](https://github.com/softistx/janus/blob/develop/packages/janus-telemetry/README.md#traps)
+- [janus-webhooks](https://github.com/softistx/janus/blob/develop/packages/janus-webhooks/README.md#traps)
+- [janus-webhooks-redis](https://github.com/softistx/janus/blob/develop/packages/janus-webhooks-redis/README.md#traps)
 
 The links name the source repository (private: GitHub access needed); in the
 app, the same text is `node_modules/@softistx/<pkg>/README.md`, section Traps.
@@ -115,5 +115,5 @@ app, the same text is `node_modules/@softistx/<pkg>/README.md`, section Traps.
 The installed README and `docs/troubleshooting.md` win over this skill. Search
 `troubleshooting.md` of the package for the exact message first. A bug, a
 missing feature or a wrong doc in a janus package is an issue on the
-`softistx/nxgt-janus` repository, never a workaround built on parsing an error
+`softistx/janus` repository, never a workaround built on parsing an error
 message.

@@ -1,6 +1,6 @@
 # @softistx/janus-passkeys
 
-The WebAuthn verifier behind passkeys in [`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus),
+The WebAuthn verifier behind passkeys in [`@softistx/janus`](https://github.com/softistx/janus/tree/develop/packages/janus),
 on [@simplewebauthn/server](https://simplewebauthn.dev). `@softistx/janus` owns
 the ceremony (the challenge, its storage, the user, the counter rule); this
 package only shapes the JSON the browser needs and verifies what it answers.
@@ -113,7 +113,7 @@ Each has its symptom in [troubleshooting](docs/troubleshooting.md).
 - [Guides](docs/README.md) — what each refusal reason means
 - [Troubleshooting](docs/troubleshooting.md) — by the reason or the error you see
 - [Roadmap](docs/roadmap.md) — what is next, and what is not planned
-- [Passkeys in `@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus#readme) — the port, the store slot and the ceremony
+- [Passkeys in `@softistx/janus`](https://github.com/softistx/janus/tree/develop/packages/janus#readme) — the port, the store slot and the ceremony
 
 ## Type safety, counted
 

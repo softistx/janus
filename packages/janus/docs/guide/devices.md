@@ -178,7 +178,7 @@ The token is made of cookie-value characters — `d1.<key id>.<device id>.<mac>`
 `HttpOnly` and `Secure`, apart from the session cookie: it outlives every
 session, and signing out leaves it, so the device stays known.
 
-With Hono, [`@softistx/janus-hono`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/README.md)
+With Hono, [`@softistx/janus-hono`](https://github.com/softistx/janus/blob/develop/packages/janus-hono/README.md)
 reads it with `deviceOf(c)` and sets it in `sendSession` whenever the answer
 carries a `deviceToken`:
 
@@ -265,7 +265,7 @@ without it: a session id stays in the process.
 
 ## The e-mail: `@softistx/janus-mail`'s `newSignIn`
 
-[`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail) sends
+[`@softistx/janus-mail`](https://github.com/softistx/janus/tree/develop/packages/janus-mail) sends
 the notice, in English and French — "New sign-in to your account", the
 device, where, when, and a button to your security settings. Every value is
 your text, in the recipient's locale: **Janus sees no IP and no
@@ -436,6 +436,6 @@ a `secondFactor`, and `SignedIn<U>` everywhere else. `DevicesConfig`,
 - [User events](events.md) — `user.newDeviceSignedIn` among the twenty types, and when the listener runs
 - [The second factor](second-factor.md#confirming-the-code-at-sign-in) — the challenge the device is given again after
 - [Sessions](sessions.md) — the session cookie, beside the device cookie
-- [`@softistx/janus-hono`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/docs/guide/routes.md#the-device-cookie) — `deviceOf` and `sendSession`'s device cookie
-- [`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-mail/docs/guide/sending.md#newsigninto--device-time-location-) — `newSignIn`
+- [`@softistx/janus-hono`](https://github.com/softistx/janus/blob/develop/packages/janus-hono/docs/guide/routes.md#the-device-cookie) — `deviceOf` and `sendSession`'s device cookie
+- [`@softistx/janus-mail`](https://github.com/softistx/janus/blob/develop/packages/janus-mail/docs/guide/sending.md#newsigninto--device-time-location-) — `newSignIn`
 - [Troubleshooting](../troubleshooting.md#devices) — every sign-in reports a new device, and the messages above

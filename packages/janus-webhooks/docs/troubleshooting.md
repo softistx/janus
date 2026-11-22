@@ -1,7 +1,7 @@
 # Troubleshooting `@softistx/janus-webhooks`
 
 Installing `@softistx/janus*` fails with a 401 or 404? See
-[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages).
+[the install entry](https://github.com/softistx/janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages).
 
 Each entry is headed by the text you see: a message, a warning, a compiler
 error, or a symptom. Search this page for the words of your message.
@@ -849,7 +849,7 @@ onGivingUp: async (delivery, reason) => {
 The warning holds the event's type and `id`, not the user's id: to find what
 was lost, reconcile the receiver's copy against the users themselves, as in
 `@softistx/janus`'s
-[An event you expected never arrived](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#an-event-you-expected-never-arrived).
+[An event you expected never arrived](https://github.com/softistx/janus/blob/develop/packages/janus/docs/troubleshooting.md#an-event-you-expected-never-arrived).
 
 ### `[JANUS_WEBHOOK_RESOLVE_FAILED] Warning: webhooks: endpoints(event) failed on <type> <event id> (<Name>) — counted as a failed attempt`
 
@@ -987,7 +987,7 @@ does not answer the event as it was written. The deliveries given up are in
 ### `[JANUS_EVENT_FAILED] Warning: janus: the events listener failed on <type> <event id> for user <user id>: <name>`
 
 `@softistx/janus`'s warning, not this package's: its
-[entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#janus_event_failed-warning-janus-the-events-listener-failed-on-type-event-id-for-user-user-id-name)
+[entry](https://github.com/softistx/janus/blob/develop/packages/janus/docs/troubleshooting.md#janus_event_failed-warning-janus-the-events-listener-failed-on-type-event-id-for-user-user-id-name)
 has the general case. `<name>` is the failure's name — or its `typeof` when
 what was thrown is not an `Error` — never its message. From this package it
 is usually `StoreFailure`, what a well-behaved queue adapter throws when it
@@ -1041,7 +1041,7 @@ retry still waiting as `closed`, so it reaches `onGivingUp`. A crash (`SIGKILL`,
 **Fix:** pass a `queue` every process shares, and what one process leaves
 waiting — a retry, a request a crash cut short — the next one sends. On
 Redis, that queue is
-[`@softistx/janus-webhooks-redis`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-webhooks-redis);
+[`@softistx/janus-webhooks-redis`](https://github.com/softistx/janus/tree/develop/packages/janus-webhooks-redis);
 for another database, see [queues](guide/queues.md):
 
 ```ts
@@ -1115,7 +1115,7 @@ deliveries are meant to go: shorten `orphanGrace` to see them go sooner.
   or the endpoint's id changed, so what waits is not its any more — see
   [Deliveries wait for an endpoint no longer configured](#deliveries-wait-for-an-endpoint-no-longer-configured);
 - the flow wrote nothing, so no event was sent — see `@softistx/janus`'s
-  [An event you expected never arrived](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#an-event-you-expected-never-arrived).
+  [An event you expected never arrived](https://github.com/softistx/janus/blob/develop/packages/janus/docs/troubleshooting.md#an-event-you-expected-never-arrived).
 
 **Fix:** leave `types` out to receive every type, and hand the same
 `webhooks()` to every `janus()` that should send:

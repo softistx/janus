@@ -9,8 +9,8 @@ Nothing yet.
 
 ## Next
 
-- **Refresh tokens tied to `offline_access`** — OIDC Core §11: a refresh token only when the request asked for the `offline_access` scope, on top of the client's `grantTypes`. Today `@softistx/janus-oauth` decides from `grantTypes` alone. [#799](https://github.com/softistx/nxgt-janus/issues/799)
-- **An end-to-end guide** — a walkthrough with a client library, from discovery to userinfo. [#502](https://github.com/softistx/nxgt-janus/issues/502)
+- **Refresh tokens tied to `offline_access`** — OIDC Core §11: a refresh token only when the request asked for the `offline_access` scope, on top of the client's `grantTypes`. Today `@softistx/janus-oauth` decides from `grantTypes` alone. [#799](https://github.com/softistx/janus/issues/799)
+- **An end-to-end guide** — a walkthrough with a client library, from discovery to userinfo. [#502](https://github.com/softistx/janus/issues/502)
 
 ## Later
 
@@ -27,7 +27,7 @@ Nothing yet.
 ## Shipped
 
 - **No ID Token on a client credentials token** (next patch) — with `@softistx/janus-oauth`'s `clientCredentials` on, the `tokenResponse` hook adds no `id_token` to that grant's answer, even when the scopes include `openid`: the token has no user.
-- **`acr_values_supported`** — `createOidcProvider({ acrValuesSupported })` publishes the ACR values the application can reach in discovery. With `@softistx/janus-oauth`'s authentication hints (`AuthorizationView.acrValues`, `maxAge`, `prompt`, `loginHint`) the application sees what a client asked for and decides what proof to demand; nothing is enforced by the package. [#892](https://github.com/softistx/nxgt-janus/issues/892)
-- **No ID Token on a token exchange** (0.3.23) — with `@softistx/janus-oauth`'s `tokenExchange` on, the `tokenResponse` hook adds no `id_token` to an exchange answer, even when the new token's scopes include `openid`: the exchanging client never saw the user authenticate. [#507](https://github.com/softistx/nxgt-janus/issues/507)
-- **Userinfo accepts DPoP-bound tokens** (0.3.20) — with `@softistx/janus-oauth`'s `dpop` option on, the userinfo endpoint reads `Authorization: DPoP` with its proof and answers the `DPoP` challenges and `DPoP-Nonce`. [#506](https://github.com/softistx/nxgt-janus/issues/506)
-- **The provider package** (0.1.0, the first publish) — `createOidcProvider`: the ID Token (`nonce`, `at_hash`, `auth_time`, `amr`, `acr`), userinfo by scope, the discovery document, for one issuer or several. [#502](https://github.com/softistx/nxgt-janus/issues/502), [#557](https://github.com/softistx/nxgt-janus/issues/557), [#558](https://github.com/softistx/nxgt-janus/issues/558)
+- **`acr_values_supported`** — `createOidcProvider({ acrValuesSupported })` publishes the ACR values the application can reach in discovery. With `@softistx/janus-oauth`'s authentication hints (`AuthorizationView.acrValues`, `maxAge`, `prompt`, `loginHint`) the application sees what a client asked for and decides what proof to demand; nothing is enforced by the package. [#892](https://github.com/softistx/janus/issues/892)
+- **No ID Token on a token exchange** (0.3.23) — with `@softistx/janus-oauth`'s `tokenExchange` on, the `tokenResponse` hook adds no `id_token` to an exchange answer, even when the new token's scopes include `openid`: the exchanging client never saw the user authenticate. [#507](https://github.com/softistx/janus/issues/507)
+- **Userinfo accepts DPoP-bound tokens** (0.3.20) — with `@softistx/janus-oauth`'s `dpop` option on, the userinfo endpoint reads `Authorization: DPoP` with its proof and answers the `DPoP` challenges and `DPoP-Nonce`. [#506](https://github.com/softistx/janus/issues/506)
+- **The provider package** (0.1.0, the first publish) — `createOidcProvider`: the ID Token (`nonce`, `at_hash`, `auth_time`, `amr`, `acr`), userinfo by scope, the discovery document, for one issuer or several. [#502](https://github.com/softistx/janus/issues/502), [#557](https://github.com/softistx/janus/issues/557), [#558](https://github.com/softistx/janus/issues/558)

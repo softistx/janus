@@ -8,7 +8,7 @@ paging, the limits and the errors. It is opt-in: nothing here is declared by
 
 What a key is, how a request is signed by one, its prefix, `maxActive`,
 `freshWithin` and how binding works are
-[`@softistx/janus`'s API keys](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/README.md).
+[`@softistx/janus`'s API keys](https://github.com/softistx/janus/blob/develop/packages/janus/README.md).
 This package puts `auth.apiKeys.create`, `list`, `listBound` and `revoke` in the
 schema. Binding keys needs `@softistx/janus` with bound API keys
 (`apiKeys.listBound`) and a store that supports it.

@@ -45,7 +45,7 @@ describe('a redirect URI per connection', () => {
 	});
 
 	test("a response that arrives at globex's callback is never redeemed at acme's provider", async () => {
-		// The mix-up of softistx/nxgt-janus#975: the flow says acme, its state
+		// The mix-up of softistx/janus#975: the flow says acme, its state
 		// matches, no `iss` comes back, and the code was issued by globex.
 		const r = start(['acme', 'globex'], { redirectUri: perConnection });
 		const auth = core(r.connections);

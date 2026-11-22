@@ -175,7 +175,7 @@ one, the right password included, until the window ends — nothing locks.
 `janusErrors()` answers that refusal `401 { code: 'CREDENTIALS_INVALID',
 retryAfter }` with a `Retry-After` header, the seconds until the next
 window; the route needs no code of its own. `janus({ signIn: { throttle } })`
-changes the limit ([passwords](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/passwords.md#password-guessing-is-throttled)).
+changes the limit ([passwords](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/passwords.md#password-guessing-is-throttled)).
 
 **The requests that send an e-mail are throttled too.** Past five requests
 for one address (or one user, for `verifyEmail.send`, `changeEmail.send` —
@@ -188,7 +188,7 @@ wait `retryAfter` seconds. `janus({ mail: { throttle } })` changes the limit;
 keep its `window` no longer than the shortest `tokens.*` lifetime you use.
 `@softistx/janus` never sees IP addresses, so add a per-IP ceiling in front of
 these routes with `@softistx/redis` rate limits
-([example](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/email-flows.md#requests-that-send-e-mail-are-throttled)).
+([example](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/email-flows.md#requests-that-send-e-mail-are-throttled)).
 
 What the throttle does not see is one password tried against many logins:
 limit the route **per client address** as well, with the limiter you already
@@ -384,7 +384,7 @@ and no `retryAfter`, the challenge's own tries are spent — request a new one. 
 user — is still yours to add for load, never needed for the guesses.
 
 The key rotation, the attempts and the replay rules are
-[`@softistx/janus`'s second factor guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/second-factor.md).
+[`@softistx/janus`'s second factor guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/second-factor.md).
 
 ## A code sent by e-mail
 
@@ -501,7 +501,7 @@ app.post('/sign-in/email/code', async (c) => {
 
 A user type with no password has no second factor, so its `confirm` always
 answers a session. The attempts, the lifetime and every refusal are
-[`@softistx/janus`'s sign-in code guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/sign-in-code.md).
+[`@softistx/janus`'s sign-in code guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/sign-in-code.md).
 
 ## A link sent by e-mail
 
@@ -612,11 +612,11 @@ app.post('/sign-in/link', csrf({ origin: ORIGIN }), async (c) => {
 });
 ```
 
-[`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail) sends
+[`@softistx/janus-mail`](https://github.com/softistx/janus/tree/develop/packages/janus-mail) sends
 this e-mail with `mail.magicLink(issued)`, building its button with
 `links.magicLink(token)`. Point `links.magicLink` at the `GET` route above.
 For the lifetime and every refusal, see [`@softistx/janus`'s sign-in link
-guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/magic-link.md).
+guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/magic-link.md).
 
 ## Accepting an invitation
 
@@ -657,7 +657,7 @@ changed since the invitation was sent.
 Not `magicLink.request` then `confirm` at once: `request` counts against
 the mail throttle per address, so five anonymous requests for the invitee's
 address would answer this route 429. See [`@softistx/janus`'s
-sessions guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/sessions.md#signing-in-on-your-own-proof--signinproven).
+sessions guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/sessions.md#signing-in-on-your-own-proof--signinproven).
 
 ## The device cookie
 
@@ -752,9 +752,9 @@ app.post('/api/sign-in', async (c) => {
 ```
 
 The notice itself — which device, when — is
-[`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail)'s
+[`@softistx/janus-mail`](https://github.com/softistx/janus/tree/develop/packages/janus-mail)'s
 `newSignIn`, sent when `signedIn.newDevice` is `true`, and everything about
-the token is in [`@softistx/janus`'s devices guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/devices.md).
+the token is in [`@softistx/janus`'s devices guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/devices.md).
 
 ## A step-up
 
@@ -814,7 +814,7 @@ app
 `fresh()` reads `session.authenticatedAt` and nothing else: no store read.
 In a spec, pass `janus()`'s clock — `fresh('10m', { clock })` — so
 `clock.advance()` ages the session. Every refusal is in
-[`@softistx/janus`'s step-up guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/step-up.md).
+[`@softistx/janus`'s step-up guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/step-up.md).
 
 ## Sign-out
 
@@ -874,7 +874,7 @@ app.post('/reset-password/confirm', async (c) => {
 
 A script, a CI job or a partner calls your API without a browser: it presents
 an API key (`Authorization: Bearer sl_…`, made by `auth.apiKeys.create`, see
-[`@softistx/janus` — API keys](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/api-keys.md))
+[`@softistx/janus` — API keys](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/api-keys.md))
 and acts as its user. **Keys are opt-in per route group**: only a
 `session(auth, { apiKey: true })` accepts one. Everywhere else a key-shaped
 bearer is anonymous, and a key is accepted only from `Authorization: Bearer`:
@@ -952,7 +952,7 @@ Creating a key can refuse with `API_KEY_LIMIT` (409,
 ## Social sign-in
 
 `socialRoutes(auth, options)` is a Hono sub-app with the routes of
-[`@softistx/janus`'s social sign-in](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md):
+[`@softistx/janus`'s social sign-in](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/social.md):
 
 | Route | What it does |
 | --- | --- |
@@ -1033,7 +1033,7 @@ it, for example with `@softistx/redis`.
 for you besides the social ones: the bodies are the browser's WebAuthn JSON,
 which an application has no reason to reshape. It needs `janus({ secondFactor,
 passkeys })` (a passkey stands beside an active TOTP) and a verifier; the
-core's [passkeys guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/passkeys.md)
+core's [passkeys guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/passkeys.md)
 has the wiring.
 
 ```ts
@@ -1152,13 +1152,13 @@ as staff replaces the patient's cookie.
 
 ## See also
 
-- [`@softistx/janus` — sessions](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/sessions.md) — lifespans, renewal, the cookie's attributes
-- [`@softistx/janus` — API keys](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/api-keys.md) — creating, listing, revoking, lifetimes
-- [`@softistx/janus` — errors](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/errors.md) — every code
-- [`@softistx/janus` — the second factor](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/second-factor.md) — keys, states, attempts
-- [`@softistx/janus` — devices](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/devices.md) — the device token, the event, rotating the keys
-- [`@softistx/janus` — sign-in codes](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/sign-in-code.md) — requesting, the challenge, attempts, passwordless types
-- [`@softistx/janus` — passkeys](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/passkeys.md) — wiring, registering, the counter rule, the events
-- [`@softistx/janus` — social sign-in](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md) — the flow, every case `complete` decides, writing a provider
+- [`@softistx/janus` — sessions](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/sessions.md) — lifespans, renewal, the cookie's attributes
+- [`@softistx/janus` — API keys](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/api-keys.md) — creating, listing, revoking, lifetimes
+- [`@softistx/janus` — errors](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/errors.md) — every code
+- [`@softistx/janus` — the second factor](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/second-factor.md) — keys, states, attempts
+- [`@softistx/janus` — devices](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/devices.md) — the device token, the event, rotating the keys
+- [`@softistx/janus` — sign-in codes](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/sign-in-code.md) — requesting, the challenge, attempts, passwordless types
+- [`@softistx/janus` — passkeys](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/passkeys.md) — wiring, registering, the counter rule, the events
+- [`@softistx/janus` — social sign-in](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/social.md) — the flow, every case `complete` decides, writing a provider
 - [Guarded routes and writing tuples](permissions.md) — `permission()`, `provide()`
 - [Troubleshooting](../troubleshooting.md)

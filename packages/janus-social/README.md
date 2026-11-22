@@ -1,6 +1,6 @@
 # @softistx/janus-social
 
-Social sign-in providers for [`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus),
+Social sign-in providers for [`@softistx/janus`](https://github.com/softistx/janus/tree/develop/packages/janus),
 on [oauth4webapi](https://github.com/panva/oauth4webapi): presets for Google, GitHub,
 Microsoft and OpenID Connect with a step-up, and providers of your own for any OpenID Connect or OAuth 2.0
 identity provider. `@softistx/janus` owns the flow (the secret, the cookie, the
@@ -47,7 +47,7 @@ export const auth = janus({
 
 The glue is the core's two calls, one in the route that sends the visitor away,
 one in the callback (the cookie, the errors and the sessions are in the
-[core guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md)):
+[core guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/social.md)):
 
 ```ts
 const start = await auth.social.start({ provider: 'google', returnTo: '/dashboard' });
@@ -330,7 +330,7 @@ and the signing keys stay cached by issuer for up to 1 hour.
 **One social account is one link, per instance.** A link is unique per
 `(provider, accountId)`: the same Google account cannot be both a customer's and an
 admin's sign-in on one `janus()` instance. See the
-[core guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md)
+[core guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/social.md)
 for linking.
 
 Each has its symptom in [troubleshooting](docs/troubleshooting.md).
@@ -340,7 +340,7 @@ Each has its symptom in [troubleshooting](docs/troubleshooting.md).
 - [Guides](docs/README.md) — one page per provider, OIDC connections, and your own
 - [Troubleshooting](docs/troubleshooting.md) — by the message you see
 - [Roadmap](docs/roadmap.md) — what is next, and what is not planned
-- [Social sign-in in `@softistx/janus`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md) — the flow, the cookie, the cases `complete` decides, linking
+- [Social sign-in in `@softistx/janus`](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/social.md) — the flow, the cookie, the cases `complete` decides, linking
 
 ## Type safety, counted
 

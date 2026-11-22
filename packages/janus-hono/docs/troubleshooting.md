@@ -1,14 +1,14 @@
 # Troubleshooting `@softistx/janus-hono`
 
 Installing `@softistx/janus*` fails with a 401 or 404? See
-[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages).
+[the install entry](https://github.com/softistx/janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages).
 
 Each entry is headed by what you see: a compiler error, a thrown `TypeError`,
 or a status and its body. Search this page for its words.
 
 This package **defines no error class**. What reaches `app.onError` is one of
 `@softistx/janus`'s errors, and the codes are those of the core — see
-[`@softistx/janus`'s troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md)
+[`@softistx/janus`'s troubleshooting](https://github.com/softistx/janus/blob/develop/packages/janus/docs/troubleshooting.md)
 for what causes each.
 
 ## Index
@@ -447,7 +447,7 @@ changes the answer, so an outage is still a 503 and never a 500.
 wiring fault, not the user's: they cannot act on the 400.
 
 **Fix:** wire the hasher that wrote those hashes back as a verifier — see
-[`@softistx/janus`'s passwords guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/passwords.md).
+[`@softistx/janus`'s passwords guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/passwords.md).
 
 ```ts
 janus({ …, hasher: bunHasher(), verifiers: [scryptHasher()] }); // old hashes still verify
@@ -470,7 +470,7 @@ code sent by e-mail, with a code that does not match or is not six digits.
 at `0` it is spent, and the next call with it answers
 `400 {"code":"TOKEN_SPENT"}`. If the code is the one the app shows, the cause
 is a clock off by more than about 30 seconds, or a code used already — see
-[`@softistx/janus`'s troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#the-code-the-authenticator-app-shows-is-refused-with-code_invalid).
+[`@softistx/janus`'s troubleshooting](https://github.com/softistx/janus/blob/develop/packages/janus/docs/troubleshooting.md#the-code-the-authenticator-app-shows-is-refused-with-code_invalid).
 
 On `signInCode.confirm`, `attemptsLeft` counts the same five attempts, and
 at `0` the challenge is spent too: the right code no longer works with it.
@@ -650,7 +650,7 @@ already opened the session.
 "turn off"; after `SECOND_FACTOR_NOT_ENROLLED` on the code form or the recovery code
 route, send the
 visitor back to sign in. The causes of each are in
-[`@softistx/janus`'s troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#second-factor).
+[`@softistx/janus`'s troubleshooting](https://github.com/softistx/janus/blob/develop/packages/janus/docs/troubleshooting.md#second-factor).
 
 ```ts
 app.post('/me/second-factor', session(auth, { required: true }), async (c) => {
@@ -808,7 +808,7 @@ there. With this package, most often:
 - a confirmation route passes `{ device: null }` rather than
   `{ device: deviceOf(c) }`.
 
-`@softistx/janus`'s [troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#every-sign-in-reports-a-new-device)
+`@softistx/janus`'s [troubleshooting](https://github.com/softistx/janus/blob/develop/packages/janus/docs/troubleshooting.md#every-sign-in-reports-a-new-device)
 has the other causes: a device key removed, two people sharing a browser.
 **Fix:** one `DeviceCookieOptions`, passed to both:
 
@@ -854,7 +854,7 @@ than `'/'` or with a `domain`, or a `domain`, `path` or `sameSite` holding
 would drop the cookie, and a `;` or line break in an attribute could inject
 another one.
 **Fix:** meet the prefix's terms, or drop the prefix — `__Host-` asks `Secure`,
-`Path=/` and no `Domain`; [the core entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#typeerror-devicecookie--a-name-prefix-or-attribute-the-browser-would-refuse) has the list.
+`Path=/` and no `Domain`; [the core entry](https://github.com/softistx/janus/blob/develop/packages/janus/docs/troubleshooting.md#typeerror-devicecookie--a-name-prefix-or-attribute-the-browser-would-refuse) has the list.
 
 ```ts
 sendSession(c, auth, signedIn, { device: { name: '__Host-device' } }); // Secure, Path=/, no Domain
@@ -868,4 +868,4 @@ sendSession(c, auth, signedIn, { device: { name: '__Host-device' } }); // Secure
 mistake, not a refusal.
 **Fix:** give that `janus()` `devices: { keys }` — every instance that signs
 users in needs the same — or stop passing `device`. See
-[`@softistx/janus`'s devices guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/devices.md#wiring).
+[`@softistx/janus`'s devices guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/devices.md#wiring).

@@ -582,7 +582,7 @@ await auth.secondFactor.recoveryCodesLeft(user); // 9 — or null, with no activ
   `STORE_FAILED`. It writes nothing, and takes no key: it counts hashes.
 - **Read after the write**: in a `user.recoveryCodeUsed` listener it counts
   the code just spent out.
-  [`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail)'s
+  [`@softistx/janus-mail`](https://github.com/softistx/janus/tree/develop/packages/janus-mail)'s
   `recoveryCodeUsed` says it in the e-mail — see [User events](events.md#telling-the-user-a-recovery-code-was-used).
 
 ### Spending one outside a sign-in
@@ -936,7 +936,7 @@ JavaScript caller they throw the same `TypeError`.
 
 A fetch-style pair of handlers — the shape Bun and most frameworks hand you.
 The challenge travels in a cookie scoped to the sign-in routes;
-[`@softistx/janus-hono`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/docs/guide/routes.md#a-second-factor)
+[`@softistx/janus-hono`](https://github.com/softistx/janus/blob/develop/packages/janus-hono/docs/guide/routes.md#a-second-factor)
 has the same in Hono.
 
 ```ts
@@ -1123,5 +1123,5 @@ with `STORE_FAILED`.
 - [User events](events.md) — `user.secondFactorEnabled`, `user.secondFactorDisabled`, `user.recoveryCodesRegenerated` and `user.recoveryCodeUsed`
 - [Errors](errors.md) — `CODE_INVALID`, `SECOND_FACTOR_NOT_ENROLLED`, `SECOND_FACTOR_ACTIVE` and their statuses
 - [Writing an adapter](adapters.md#a-users-password-and-second-factor) — what a store keeps of a factor and its recovery codes
-- [`@softistx/janus-telemetry`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-telemetry/docs/guide/tracing.md) — the events a second factor writes
+- [`@softistx/janus-telemetry`](https://github.com/softistx/janus/blob/develop/packages/janus-telemetry/docs/guide/tracing.md) — the events a second factor writes
 - [Troubleshooting](../troubleshooting.md) — by the message you see

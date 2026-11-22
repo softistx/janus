@@ -50,7 +50,7 @@ Yoga reads `extensions.http.status` to answer the HTTP response, and strips
 | any other `JanusErrorCode` | its `statusOf(code)` | fixed per status: `Invalid request` 400, `Invalid credentials` 401 (`CREDENTIALS_INVALID`, `CODE_INVALID`), `Forbidden` 403, `Not found` 404, `Conflict` 409, `Internal server error` 500 and 501 | A `JanusError` a resolver let through — `CREDENTIALS_INVALID` 401, `LOGIN_TAKEN` 409, `TOKEN_EXPIRED` 400, … |
 
 The status of every `JanusErrorCode` is `@softistx/janus`'s
-[`statusOf`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/errors.md),
+[`statusOf`](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/errors.md),
 the table `@softistx/janus-hono` answers with too.
 
 What a refusal carries beyond `code` is only what the client can act on:
@@ -223,7 +223,7 @@ with a 401 and a `Retry-After: 840` header — `janusGraphQLError()` puts it
 in `extensions.http.headers`, which Yoga answers with and strips from the
 body. `retryAfter` is the seconds until the login's next window.
 `janus({ signIn: { throttle } })` changes the limit
-([passwords](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/passwords.md#password-guessing-is-throttled)).
+([passwords](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/passwords.md#password-guessing-is-throttled)).
 
 **The requests that send an e-mail are throttled too.** Past five requests
 for one address (one user, for `verifyEmail.send`, `changeEmail.send` — also
@@ -265,7 +265,7 @@ const resolvers = {
 ```
 
 `signInCode.prepare` and `resetPassword.prepare` work the same way; see
-[requests in two steps](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/email-flows.md#requests-in-two-steps).
+[requests in two steps](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/email-flows.md#requests-in-two-steps).
 
 What the throttle does not see is one password tried against many logins:
 limit a sign-in mutation **per client address** as well, in the resolver,

@@ -106,7 +106,7 @@ interface OAuth2Identity {
 For a provider that needs a signed JWT as its client secret, a form post, or
 anything else, write the two calls the core asks for. The contract (what the
 provider must check, how `emailVerified` is honest) is in the
-[core guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md#writing-a-provider).
+[core guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/social.md#writing-a-provider).
 Throw a `SocialError('PROVIDER_ERROR', ...)` with a `reason` to be logged the
 way this package's providers are.
 
@@ -135,7 +135,7 @@ export const provider: SocialProvider = {
 A provider that reports `acr` and `amr` (an array of strings) on its identity can set
 `federatedAmr: { acr: { 'urn:example:mfa': ['mfa'] }, amr: { otp: ['otp'] } }`: the session's `amr` then
 holds `fed` plus the mapped RFC 8176 methods, and nothing the mapping does not name. Set it only for an
-issuer you operate or trust; see the [core guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md).
+issuer you operate or trust; see the [core guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/social.md).
 
 ### Supporting a step-up
 

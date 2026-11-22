@@ -1,6 +1,6 @@
 # @softistx/janus-mail
 
-The e-mails of [`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus)'s
+The e-mails of [`@softistx/janus`](https://github.com/softistx/janus/tree/develop/packages/janus)'s
 flows, ready to send: **e-mail verification, password reset, sign-in code,
 sign-in link, a step-up's confirmation code, password changed, e-mail changed, two-factor authentication turned on or
 off, a recovery code used, a sign-in from a new device, a welcome to a new user, a sign-up attempted on an existing address, a social account linked or unlinked, and a passkey added or removed**, in English and
@@ -169,7 +169,7 @@ return new Response(null, { status: 202 }); // the same answer whether or not so
 `links.magicLink` should open **a page of yours that spends nothing**, whose
 button posts the token to the route calling `auth.magicLink.confirm`: mail
 scanners open every link in an e-mail, and one that signs in on `GET` signs
-in for the scanner. [`@softistx/janus`'s sign-in link guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/magic-link.md)
+in for the scanner. [`@softistx/janus`'s sign-in link guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/magic-link.md)
 has that page.
 
 ### Confirming a new address — `changeEmail`
@@ -202,7 +202,7 @@ A user whose second factor is active confirms with their app
 (`via: 'secondFactor'`): there is nothing to send. The e-mail names no
 action, and its **Secure my account** button links to
 `links.secureAccount()`, for a user who asked for nothing.
-[`@softistx/janus`'s step-up guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/step-up.md)
+[`@softistx/janus`'s step-up guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/step-up.md)
 has the confirming route.
 
 ### Saying the expiry yourself

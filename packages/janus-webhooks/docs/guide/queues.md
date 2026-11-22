@@ -6,7 +6,7 @@ testing an adapter of the `WebhookQueue` port. The words — queue, claim,
 lease, endpoint id, orphan — are defined in [the index](../README.md#words).
 
 A durable queue is an adapter of the port. One is published:
-[`@softistx/janus-webhooks-redis`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-webhooks-redis),
+[`@softistx/janus-webhooks-redis`](https://github.com/softistx/janus/tree/develop/packages/janus-webhooks-redis),
 whose `createRedisWebhookQueue(redis)` keeps the deliveries in Redis. For another database,
 [write an adapter](#writing-an-adapter).
 
@@ -327,10 +327,10 @@ hold a receiver's token) **and never a secret**.
 ## Writing an adapter
 
 On Redis, use
-[`@softistx/janus-webhooks-redis`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-webhooks-redis)
+[`@softistx/janus-webhooks-redis`](https://github.com/softistx/janus/tree/develop/packages/janus-webhooks-redis)
 rather than writing one: it passes this suite against a real Redis, outages
 included, and its
-[sources](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-webhooks-redis/src)
+[sources](https://github.com/softistx/janus/blob/develop/packages/janus-webhooks-redis/src)
 show a database adapter of this port — one Lua script per method.
 
 The memory reference, `createMemoryWebhookQueue()`, is the shortest correct
@@ -468,5 +468,5 @@ failure, and the second sends the retry.
 
 - [Sending webhooks](sending.md) — every option, giving up, `close()`
 - [Troubleshooting](../troubleshooting.md) — `JANUS_WEBHOOK_QUEUE_FAILED`, orphans, a webhook received twice
-- [`@softistx/janus-webhooks-redis`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-webhooks-redis) — the Redis queue, and its [wiring guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-webhooks-redis/docs/guide/wiring.md): the prefix, the connection's options, what Redis must be configured with
+- [`@softistx/janus-webhooks-redis`](https://github.com/softistx/janus/tree/develop/packages/janus-webhooks-redis) — the Redis queue, and its [wiring guide](https://github.com/softistx/janus/blob/develop/packages/janus-webhooks-redis/docs/guide/wiring.md): the prefix, the connection's options, what Redis must be configured with
 - [Roadmap](../roadmap.md) — what is coming, and what shipped

@@ -2,7 +2,7 @@
  * Runs every package's `test` script, one after the other and in the order
  * `bun run --filter './packages/*' test` uses (a package after the siblings it
  * needs), and re-runs a package that failed once before the job fails
- * (softistx/nxgt-janus#512: org runner load times the Mongo specs out).
+ * (softistx/janus#512: org runner load times the Mongo specs out).
  *
  *   bun scripts/test-retry.ts
  *

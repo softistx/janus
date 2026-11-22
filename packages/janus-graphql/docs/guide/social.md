@@ -7,7 +7,7 @@ opt-in: nothing here is declared by `janusTypeDefs`, and a server without
 social sign-in imports none of it.
 
 The flow, the configuration, what `complete` decides and the providers are
-[`@softistx/janus`'s social guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md).
+[`@softistx/janus`'s social guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/social.md).
 This package only puts the five calls of `auth.social` in the schema.
 
 ## The schema

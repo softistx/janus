@@ -1,7 +1,7 @@
 # Troubleshooting `@softistx/janus-kit`
 
 Installing `@softistx/janus*` fails with a 401 or 404? See
-[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages).
+[the install entry](https://github.com/softistx/janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages).
 
 Each entry is headed by the text you see: a compiler error or a message.
 Search this page for the words of your message.
@@ -11,7 +11,7 @@ The kit **defines no error class**. A configuration it refuses is a
 a database it cannot reach is an `Error` from `connectKit`, whose `cause` is
 what the driver threw. Once
 connected, every error is `@softistx/janus`'s, as documented in
-[`@softistx/janus`'s troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md)
+[`@softistx/janus`'s troubleshooting](https://github.com/softistx/janus/blob/develop/packages/janus/docs/troubleshooting.md)
 and its adapters'.
 
 ## Index
@@ -238,7 +238,7 @@ With `apiKeys: true`, `"api_keys"` is in the list too: apply the migration
 that holds it, or leave the option out.
 
 **Fix:** apply the migration to the database `postgres` names, or pass
-`postgres.tables`. [`@softistx/janus-drizzle`'s guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-drizzle/docs/guide/database.md)
+`postgres.tables`. [`@softistx/janus-drizzle`'s guide](https://github.com/softistx/janus/blob/develop/packages/janus-drizzle/docs/guide/database.md)
 has both setups.
 
 ```sh

@@ -1,4 +1,4 @@
-# nxgt-janus
+# janus
 
 An **embeddable alternative to the Ory suite**: identities and permissions as a
 TypeScript library your application runs in its own process, with the database

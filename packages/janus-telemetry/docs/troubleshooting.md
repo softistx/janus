@@ -1,7 +1,7 @@
 # Troubleshooting `@softistx/janus-telemetry`
 
 Installing `@softistx/janus*` fails with a 401 or 404? See
-[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages).
+[the install entry](https://github.com/softistx/janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages).
 
 Each entry is headed by what you see. This package defines no error class and
 throws nothing of its own: an error that reaches you is `@softistx/janus`'s, as it
@@ -104,7 +104,7 @@ must not become a list of addresses tried against your users.
 
 **Fix:** nothing, if the address is nobody's. For a user you expected to
 find, see
-[`signInCode.request` answers `null` for a user who exists](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#signincoderequest-answers-null-for-a-user-who-exists).
+[`signInCode.request` answers `null` for a user who exists](https://github.com/softistx/janus/blob/develop/packages/janus/docs/troubleshooting.md#signincoderequest-answers-null-for-a-user-who-exists).
 
 The same holds for a `janus.magicLink.request` span with no
 `janus.magicLink.sent` event: `magicLink.request` answered `null`, for the
@@ -123,7 +123,7 @@ the user's click the second.
 
 **Fix:** make the link's `GET` a page that spends nothing, and confirm from
 its button's `POST`; see
-[confirming from a `POST`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/magic-link.md#confirming-from-a-post-never-from-the-links-get).
+[confirming from a `POST`](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/magic-link.md#confirming-from-a-post-never-from-the-links-get).
 
 ### Every wrong password fails its span
 

@@ -85,7 +85,7 @@ step-up catches `SOCIAL_STEP_UP_UNMET` now.
 
 The fixed step-up above applies to every sign-in through that provider. To ask for more on **one**
 sign-in (a sensitive action, a recent re-authentication), pass `stepUp` to `social.start` or
-`social.link` (see the [core guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md)):
+`social.link` (see the [core guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/social.md)):
 
 ```ts
 const start = await auth.social.start({
@@ -119,7 +119,7 @@ oidcStepUp({ ...credentials, federatedAmr: { acr: { 'urn:example:mfa': ['mfa'] }
 
 The identity carries the token's `amr` (at most 16 short strings; a malformed
 claim is left out). Only the mapped values count, and only methods of RFC 8176;
-see the [core guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md).
+see the [core guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/social.md).
 Connections read from storage (`oidcConnections`'s `resolve`) take no mapping: a tenant's
 record never grants a method.
 
@@ -132,6 +132,6 @@ record never grants a method.
 - An empty `acrValues`, or a `maxAge` that is negative or fractional, is a
   `TypeError` at wiring; so is an `issuer` that is not `https`.
 - An account is one link per instance, like any provider: see the
-  [core guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md).
+  [core guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/social.md).
 
 More in [troubleshooting](../troubleshooting.md).

@@ -207,7 +207,7 @@ it.
 Send it to `issued.email`, not to what the visitor typed: it is the address
 the user's field holds, as they registered it.
 
-[`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail)
+[`@softistx/janus-mail`](https://github.com/softistx/janus/tree/develop/packages/janus-mail)
 sends this e-mail ready-made, in English and French, over any `@softistx/mail`
 transport. It takes the whole `IssuedCode` and reads only `code` and
 `email`: the challenge never reaches the e-mail, nor a template of yours.
@@ -508,7 +508,7 @@ five attempts; neither is configurable.
 
 A fetch-style pair of handlers — the shape Bun and most frameworks hand
 you. The challenge travels in a cookie scoped to the code route;
-[`@softistx/janus-hono`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/docs/guide/routes.md#a-code-sent-by-e-mail)
+[`@softistx/janus-hono`](https://github.com/softistx/janus/blob/develop/packages/janus-hono/docs/guide/routes.md#a-code-sent-by-e-mail)
 has the same in Hono.
 
 ```ts
@@ -627,5 +627,5 @@ instance given a `secondFactor`, and `SignedIn<U>` everywhere else. `IssuedCode`
 - [Sessions](sessions.md) — the cookie the session is sent in
 - [Devices](devices.md) — the `device` `confirm` takes, and the notice of a new one
 - [Errors](errors.md) — every code and its status
-- [`@softistx/janus-telemetry`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-telemetry/docs/guide/tracing.md#a-code-sent-by-e-mail) — the events a sign-in by code writes
+- [`@softistx/janus-telemetry`](https://github.com/softistx/janus/blob/develop/packages/janus-telemetry/docs/guide/tracing.md#a-code-sent-by-e-mail) — the events a sign-in by code writes
 - [Troubleshooting](../troubleshooting.md#sign-in-codes) — by the message you see

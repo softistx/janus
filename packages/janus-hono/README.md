@@ -1,6 +1,6 @@
 # @softistx/janus-hono
 
-[`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus) in a
+[`@softistx/janus`](https://github.com/softistx/janus/tree/develop/packages/janus) in a
 [Hono](https://hono.dev) app: the signed-in user on every request, the session
 cookie set and cleared, a route guarded by a permission, the instances on the
 context to grant and revoke through, and every error answered with the status
@@ -81,7 +81,7 @@ declarations import without extensions, so `nodenext` is not supported.
 | `BoundSession<typeof auth>` | `j.session`: `session(auth, options?)` with `auth` bound, typed as `session()` is — `{ required: true }` types `c.var.user` as never `null` |
 | `BoundPermission<C>` | `j.permission`: `permission(access, …)` with `access` bound, for `C` the model's config: `ConfigOf<typeof model>` from `@softistx/janus/permissions`, or take the whole type as `Bound<…>['permission']` |
 
-The whole status table is in [`@softistx/janus`'s errors guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/errors.md).
+The whole status table is in [`@softistx/janus`'s errors guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/errors.md).
 
 ### A wrapper of your own
 
@@ -309,7 +309,7 @@ passes `{ subject: (c) => … }` to `permission()`; one without permissions uses
 ## Social sign-in
 
 `socialRoutes()` mounts the four routes of a sign-in through Google, GitHub or
-any `SocialProvider` (see [`@softistx/janus-social`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-social/README.md)).
+any `SocialProvider` (see [`@softistx/janus-social`](https://github.com/softistx/janus/blob/develop/packages/janus-social/README.md)).
 Mount it under a prefix; the callback URL you register with the provider is
 `<origin>/auth/social/<provider>/callback`:
 
@@ -352,7 +352,7 @@ that is not theirs. See [the routes guide](docs/guide/routes.md#social-sign-in).
 ## Passkeys
 
 `passkeyRoutes()` mounts the JSON routes of a passkey as a second factor, beside
-a TOTP (see [`@softistx/janus`'s passkeys guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/passkeys.md)).
+a TOTP (see [`@softistx/janus`'s passkeys guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/passkeys.md)).
 Mount it under a prefix:
 
 ```ts

@@ -16,7 +16,7 @@ the detail.
 
 The words **user**, **one-time token**, **one-time code**, **challenge** and
 **e-mail flow** are
-[`@softistx/janus`'s vocabulary](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/vocabulary.md);
+[`@softistx/janus`'s vocabulary](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/vocabulary.md);
 **mailer**, **transport**, **rendered**, **placeholder** and **manifest** are
 [`@softistx/mail`'s](https://github.com/softistx/nxgt-mail/blob/develop/docs/vocabulary.md).
 They mean the same here. These pages add:

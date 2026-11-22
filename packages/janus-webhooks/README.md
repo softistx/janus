@@ -1,6 +1,6 @@
 # @softistx/janus-webhooks
 
-[`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus) user events,
+[`@softistx/janus`](https://github.com/softistx/janus/tree/develop/packages/janus) user events,
 delivered as signed webhooks by the
 [Standard Webhooks](https://www.standardwebhooks.com) specification: each
 user event — or an event of your own, of any type — is posted to your

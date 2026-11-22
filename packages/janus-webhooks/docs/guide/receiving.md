@@ -91,7 +91,7 @@ whose `formerEmail` `@softistx/janus` hands its own listener only, nor on
 two avatar events, whose `formerAvatarId` does, nor on the three passkey events, whose `passkey` does, nor on `user.apiKeyRevoked`, whose `count` does: a webhook never carries an
 address, a passkey, a revoke count, a session id, an image id or a provider's account id. Read the rest from where it is
 kept — an API of the sender's, `auth.get(event.userId)` when you share its
-store — if you may. [The twenty types](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/events.md#the-twenty-types)
+store — if you may. [The twenty types](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/events.md#the-twenty-types)
 are a closed union, so a `switch` on `event.type` is exhaustive.
 
 **`null`** when the request is not a user event these secrets signed:

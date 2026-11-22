@@ -10,7 +10,7 @@ This page covers:
 
 How a queue is used — inserts, claims, leases, orphans — is
 `@softistx/janus-webhooks`'s, in its
-[queues guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-webhooks/docs/guide/queues.md).
+[queues guide](https://github.com/softistx/janus/blob/develop/packages/janus-webhooks/docs/guide/queues.md).
 
 ## In every process
 
@@ -81,7 +81,7 @@ starts with `janus:webhooks:`.
 
 `maxInFlight`, `maxPending`, `groupOf` and `onRefused` are
 `@softistx/janus-webhooks`'s `WebhookQueueLimits`; its
-[queues guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-webhooks/docs/guide/queues.md#limits-per-endpoint-or-per-owner)
+[queues guide](https://github.com/softistx/janus/blob/develop/packages/janus-webhooks/docs/guide/queues.md#limits-per-endpoint-or-per-owner)
 says what each does. All are optional, and a queue given none writes and
 claims as before.
 

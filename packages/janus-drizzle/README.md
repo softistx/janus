@@ -1,6 +1,6 @@
 # @softistx/janus-drizzle
 
-The PostgreSQL adapter for [`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus):
+The PostgreSQL adapter for [`@softistx/janus`](https://github.com/softistx/janus/tree/develop/packages/janus):
 its identity stores (users, sessions and one-time tokens) and the relation
 store of `@softistx/janus/permissions`, over one database. It works through your
 [Drizzle](https://orm.drizzle.team) instance and uses
@@ -122,7 +122,7 @@ const auth = janus({
 
 `createDrizzleInvitations(db, { tables })` is the `InvitationStore` of the
 opt-in invitations port of `@softistx/janus` (the flows that use it are in the
-[invitations guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/invitations.md)).
+[invitations guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/invitations.md)).
 It connects to nothing and creates nothing: **your migration creates the
 `invitations` table**, and an application without invitations exports and
 migrates none. One pending invitation per scope and address is a **partial
@@ -133,7 +133,7 @@ TTL): schedule it if you want lapsed rows gone, as the core already refuses a
 lapsed code on every read. **It deletes every status**, accepted and revoked included: do not schedule
 it on a table that holds history imported with `auth.invitations.importHistory`
 (its records are long past `expiresAt`), or pass a `before` earlier than the
-oldest of them. See [Migrating invitations](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/migrating-invitations.md#what-keeps-the-history). A failure is a `StoreFailure` with
+oldest of them. See [Migrating invitations](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/migrating-invitations.md#what-keeps-the-history). A failure is a `StoreFailure` with
 `slot: 'invitations'`. The store honours the `lapsed` filter of `list` and
 `count` (`status = 'pending' and expires_at <= now`, negated for `'exclude'`);
 no schema change.
@@ -163,7 +163,7 @@ const auth = janus({
 
 `createDrizzleApiKeys(db, { tables })` is the `ApiKeyStore` of the opt-in API
 key port of `@softistx/janus` (the flows are in the
-[API keys guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/api-keys.md)).
+[API keys guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/api-keys.md)).
 **Your migration creates the `api_keys` table**; an application without API keys
 exports and migrates none. Every conditional write is one statement:
 `touchApiKey` carries its staleness test in the `where`, so of concurrent calls

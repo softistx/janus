@@ -1,7 +1,7 @@
 # Troubleshooting `@softistx/janus-oidc`
 
 Installing `@softistx/janus*` fails with a 401 or 404? See
-[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages).
+[the install entry](https://github.com/softistx/janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages).
 
 Each entry is headed by the text you see. A wiring mistake is a `TypeError`,
 thrown when the provider or its handlers are made. This package defines no error
@@ -95,7 +95,7 @@ class of its own.
 | 401 | `DPoP realm="userinfo", error="use_dpop_nonce", algs="…"` and a `DPoP-Nonce` header | The OAuth server uses nonces: sign a new proof that carries it |
 | 405 | | A method other than GET and POST |
 
-For a 401 with a valid token, check that the token's resource is the `resource` given to `endpoints()`. For a DPoP 401, the proof's `htu` must be the URL userinfo is reached at: behind a proxy the internal URL never matches, so rebuild the `Request` with the public one. The reasons are in the [DPoP guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth/docs/guide/dpop.md#what-a-proof-is-checked-for).
+For a 401 with a valid token, check that the token's resource is the `resource` given to `endpoints()`. For a DPoP 401, the proof's `htu` must be the URL userinfo is reached at: behind a proxy the internal URL never matches, so rebuild the `Request` with the public one. The reasons are in the [DPoP guide](https://github.com/softistx/janus/blob/develop/packages/janus-oauth/docs/guide/dpop.md#what-a-proof-is-checked-for).
 
 ### A client says the ID Token's `iss` or signature is wrong
 
