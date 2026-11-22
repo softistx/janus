@@ -153,6 +153,7 @@ export type {
 	Authenticated,
 	AvatarApi,
 	ChangeEmailApi,
+	ChangeEmailOptions,
 	Checked,
 	CreateApiKeyInput,
 	CreatedApiKey,

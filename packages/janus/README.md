@@ -1019,6 +1019,7 @@ await auth.admin.verifyEmail.send(admin);
 const verified = await auth.verifyEmail.confirm(token);              // AnyTypeVerifyEmailApi: a type has an e-mail
 const reset = await auth.resetPassword.confirm(token, newPassword);  // AnyTypeResetPasswordApi: a type has a login and an e-mail
 const changed = await auth.changeEmail.confirm(token);               // AnyTypeChangeEmailApi: a type has an e-mail
+// behind a session, bind each to the caller: confirm(token, { user: session.user }) — another user's link is TOKEN_UNKNOWN, unspent (see Traps)
 ```
 
 Each reads the user the token was issued to, whatever their type, and does
