@@ -1,5 +1,11 @@
 # @softistx/janus-oidc
 
+## 0.6.0
+
+### Minor Changes
+
+- [#1050](https://github.com/softistx/janus/pull/1050) [`f7eb475`](https://github.com/softistx/janus/commit/f7eb475799ce527657d30d1cefeeac3ba6834186) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `scopeClaims` now adds to the standard scopes instead of replacing them: a key naming `profile`, `email`, `address` or `phone` is joined to that scope's standard claims (no duplicates), so `{ profile: ['department'] }` still releases `name`, `picture` and the rest. Before, such a key dropped the standard claims of the scope. `STANDARD_SCOPE_CLAIMS` is exported (read-only) from the package entry ([#1049](https://github.com/softistx/janus/issues/1049)). To withhold a standard claim, leave it out of what `claims` returns: a scope's list can no longer be narrowed.
+
 ## 0.5.0
 
 ### Minor Changes
