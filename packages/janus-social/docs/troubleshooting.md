@@ -651,6 +651,7 @@ await auth.social.complete({ callback: connections.callback(id, received), flow 
 - **`iss`**: the token's issuer is not the record's. A tenant-specific issuer, or the wrong connection.
 - **`sub`**: absent, empty or over 255 characters.
 - **`hd`**: the record sets `hostedDomain` and the token's `hd` claim is missing (a personal Google account), not a string, or another domain. `hd` in the authorization URL is only a hint; this check is what enforces.
+  **Fix:** the visitor signs in with a Workspace account of that domain, or the record's `hostedDomain` is wrong (it must be the primary domain Google puts in `hd`, as written in lowercase ASCII).
 - **`azp`**: present and not the client id, or absent while `aud` lists several audiences.
 - **`iat`**: absent, or more than 30 seconds in the future: the server's clock is ahead of the provider's.
 - **`at_hash`**: present and not the hash of the access token.

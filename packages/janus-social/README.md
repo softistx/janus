@@ -279,7 +279,7 @@ chooser (the visitor can edit the URL), and, after the ID token is verified, ref
 (`PROVIDER_ERROR`, `reason: 'refused'`, cause `{ check: 'hd' }`) unless its `hd` claim is a string
 equal to the domain (compared in lowercase). `hd` is read from the ID token only, never from
 userinfo, and a token with no `hd` (a personal Google account) is refused
-([guide](docs/guide/oidc-connections.md#hosted-domain-google-workspace)).
+([guide](docs/guide/oidc-connections.md#hosted-domain-google-workspace)). `google({ hostedDomain })` uses the same check.
 
 **OIDC connections: the ID token's signature is mandatory, with asymmetric algorithms
 only.** It is checked against the issuer's published keys. `none` and the `HS*` family

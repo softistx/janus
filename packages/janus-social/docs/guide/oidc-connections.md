@@ -239,8 +239,9 @@ checkConnection({
 ```
 
 1. The authorization request carries `hd=acme.com`. This is only a hint that narrows Google's account chooser; the visitor can remove it from the URL.
-2. Once the ID token's signature and claims are verified, its `hd` claim must be a string equal to `hostedDomain` (both compared in lowercase). A missing `hd` (a personal Google account has none), another domain or a non-string refuses the sign-in with `PROVIDER_ERROR`, `reason: 'refused'`, cause `{ check: 'hd' }`. The message never carries the claim.
-3. `hd` is read from the ID token only. The [userinfo fallback](#userinfo-fallback) never fills it, and the check runs before userinfo is asked.
+2. Once the ID token's signature and claims are verified, its `hd` claim must be a string equal to `hostedDomain` (compared in lowercase ASCII, the punycode form: `checkConnection` stores a Unicode domain as punycode, and a Unicode `hd` is refused). A missing `hd` (a personal Google account has none), another domain or a non-string refuses the sign-in with `PROVIDER_ERROR`, `reason: 'refused'`, cause `{ check: 'hd' }`. The message never carries the claim.
+3. `google({ hostedDomain })` for a single Google sign-in uses this same check and hint (and the same normalisation).
+4. `hd` is read from the ID token only. The [userinfo fallback](#userinfo-fallback) never fills it, and the check runs before userinfo is asked.
 
 Without the field, nothing is added and `hd` is never read. `checkConnection` refuses a value that is not a domain (`"hostedDomain" must be a domain`). See [troubleshooting](../troubleshooting.md#the-id-token-the-identity-provider-refused-or-answered-something-unusable-with-check-in-the-cause-connections).
 

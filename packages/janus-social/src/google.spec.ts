@@ -85,6 +85,17 @@ describe('google', () => {
 		expect((missing as SocialError).code).toBe('PROVIDER_ERROR');
 	});
 
+	test('normalises a mixed-case hostedDomain', async () => {
+		const url = await provider('Example.TEST').authorizationUrl(FLOW);
+		expect(url.searchParams.get('hd')).toBe('example.test');
+		idp.claims = { hd: 'example.test' };
+		const ok = await provider('Example.TEST').exchange({
+			callback: approved(),
+			...FLOW,
+		});
+		expect(ok.accountId).toBe('account-1');
+	});
+
 	test('refuses credentials it cannot use', () => {
 		expect(() => google({ ...credentials, clientId: '' })).toThrow(TypeError);
 		expect(() => google({ ...credentials, hostedDomain: '' })).toThrow(

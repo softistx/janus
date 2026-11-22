@@ -4,6 +4,7 @@
  */
 
 import { checkScopes, checkSecurity, requireText } from '../check-options';
+import { checkHostedDomain } from '../hosted-domain';
 import { checkStepUp } from '../step-up';
 import { build, CLAIM_KEYS, CLIENT_KEYS } from './build';
 import { normalizeDomain } from './domain';
@@ -166,18 +167,6 @@ function checkStep(problems: string[], stepUp: unknown): void {
 	);
 }
 
-/** The lowercase domain of `hostedDomain`, or `undefined` when unset or refused. */
-function checkHostedDomain(
-	problems: string[],
-	value: unknown,
-): string | undefined {
-	if (value === undefined) return undefined;
-	const domain = normalizeDomain(value);
-	if (domain === null)
-		problems.push(`${WHERE}: "hostedDomain" must be a domain`);
-	return domain ?? undefined;
-}
-
 function checkRevision(problems: string[], revision: unknown): void {
 	if (revision === undefined) return;
 	const ok =
@@ -249,7 +238,7 @@ export function checkConnection(record: unknown): OidcConnection {
 			`${WHERE}: "userinfo" cannot be combined with "dpop" (userinfo is called with a bearer token only)`,
 		);
 	}
-	const hosted = checkHostedDomain(problems, record['hostedDomain']);
+	const hosted = checkHostedDomain(problems, WHERE, record['hostedDomain']);
 	if (problems.length > 0) throw new TypeError(problems.join('\n'));
 	return build(record, scopes, domains, trust as EmailTrust, hosted);
 }

@@ -10,6 +10,20 @@ describe('checkConnection: hostedDomain', () => {
 		).toBe('acme.com');
 	});
 
+	test('stores a Unicode domain as punycode', () => {
+		expect(
+			checkConnection(record('acme', { hostedDomain: 'bücher.example' }))
+				.hostedDomain,
+		).toBe('xn--bcher-kva.example');
+	});
+
+	test('drops one trailing dot', () => {
+		expect(
+			checkConnection(record('acme', { hostedDomain: 'acme.com.' }))
+				.hostedDomain,
+		).toBe('acme.com');
+	});
+
 	test('leaves the field out when it is not set', () => {
 		expect('hostedDomain' in checkConnection(record('acme'))).toBe(false);
 	});

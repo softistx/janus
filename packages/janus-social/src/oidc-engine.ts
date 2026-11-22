@@ -14,7 +14,7 @@ import { authorizationUrl } from './authorization-url';
 import { type IdTokenSteps, redeem } from './code-exchange';
 import { dpopAlgorithm } from './dpop';
 import { inStep, providerError } from './failure';
-import { requireHostedDomain } from './hosted-domain';
+import { hostedDomainParams, requireHostedDomain } from './hosted-domain';
 import type { OidcSecurityOptions, ProviderCredentials } from './options';
 import { push, shouldPush } from './pushed-authorization';
 import {
@@ -91,7 +91,7 @@ interface EngineBase {
 	readonly userinfo?: UserinfoNames;
 	/**
 	 * A connection's `hostedDomain`: the verified ID token's `hd` claim must
-	 * be this domain (lowercase), else the sign-in is refused before userinfo
+	 * be this domain (lowercase ASCII), and `hd` is sent as the request hint; else the sign-in is refused before userinfo
 	 * is asked. Absent: not consulted.
 	 */
 	readonly hostedDomain?: string;
@@ -120,6 +120,21 @@ async function identityFrom(
 	}));
 }
 
+/** The parameters the authorization URL carries beside the standard ones: the preset's, the `hd` hint and the step-up. */
+function requestParams(
+	engine: OidcEngine,
+	requested: Parameters<typeof combineStepUp>[1],
+): Readonly<Record<string, string>> {
+	const stepUp = engine.perRequestStepUp
+		? stepUpParams(combineStepUp(engine.fixedStepUp ?? {}, requested))
+		: {};
+	return {
+		...engine.authorizationParams,
+		...hostedDomainParams(engine.hostedDomain),
+		...stepUp,
+	};
+}
+
 /** Builds the `SocialProvider` of an OpenID Connect engine. */
 export function createOidcProvider(engine: OidcEngine): SocialProvider {
 	const { credentials } = engine;
@@ -144,10 +159,7 @@ export function createOidcProvider(engine: OidcEngine): SocialProvider {
 			if (endpoint === undefined) {
 				throw providerError('authorization URL', 'refused');
 			}
-			const stepUp = engine.perRequestStepUp
-				? stepUpParams(combineStepUp(engine.fixedStepUp ?? {}, flow.stepUp))
-				: {};
-			const extra = { ...engine.authorizationParams, ...stepUp };
+			const extra = requestParams(engine, flow.stepUp);
 			const url = await authorizationUrl(
 				{
 					endpoint,

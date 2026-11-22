@@ -33,6 +33,10 @@ describe('the hosted-domain check', () => {
 		['different', 'other.test'],
 		['a number', 42],
 		['an array', ['acme.test']],
+		['a subdomain', 'sub.acme.test'],
+		['a parent domain', 'test'],
+		['padded', ' acme.test'],
+		['dotted', 'acme.test.'],
 	])('refuses an hd that is %s', async (_name, hd) => {
 		const r = start({ hostedDomain: 'acme.test' });
 		r.server('acme').claims = { hd };
@@ -40,6 +44,13 @@ describe('the hosted-domain check', () => {
 		expect(error.code).toBe('PROVIDER_ERROR');
 		expect((error.cause as Error).cause).toEqual({ check: 'hd' });
 		expect(error.message).not.toContain('acme.test');
+	});
+
+	test('refuses a Kelvin-sign lookalike of the domain', async () => {
+		const r = start({ hostedDomain: 'kaiser.test' });
+		r.server('acme').claims = { hd: '\u212Aaiser.test' };
+		const error = (await rejection(signIn(r))) as SocialError;
+		expect(error.code).toBe('PROVIDER_ERROR');
 	});
 
 	test('is not consulted when the field is unset', async () => {
