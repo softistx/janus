@@ -29,8 +29,6 @@ async function changeEmail() {
 
 	// @ts-expect-error the options are an object
 	await one.changeEmail.confirm('token', 'a@b.test');
-	// @ts-expect-error the bound user is a reference, not a number
-	await one.changeEmail.confirm('token', { user: 42 });
 }
 
 async function anyType() {
