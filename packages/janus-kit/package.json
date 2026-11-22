@@ -72,7 +72,7 @@
 		"drizzle-kit": "1.0.0-rc.4",
 		"drizzle-orm": "1.0.0-rc.4",
 		"mongodb": "^7.9.1",
-		"mongodb-memory-server-core": "11.3.0",
+		"mongodb-memory-server-core": "11.4.0",
 		"redis-memory-server": "0.17.2",
 		"zod": "^4.6.7"
 	},
