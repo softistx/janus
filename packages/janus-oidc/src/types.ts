@@ -55,7 +55,8 @@ export interface OidcProviderOptions {
 	 * A function `({ issuer }) => table` (sync or async) gives each issuer its
 	 * own table, for tenants that declare their own claims and the scope that
 	 * releases them at run time. It is called for every discovery document,
-	 * userinfo request and ID Token, with the issuer the request went through,
+	 * userinfo request, and each ID Token when `idToken.includeClaims` is on,
+	 * with the issuer the request went through,
 	 * so cache what it reads; a result that is not a table of claim-name lists
 	 * is a `TypeError` that rejects the request (a 503 behind the handlers).
 	 */

@@ -1,6 +1,6 @@
 /** Which claims a scope releases (OpenID Connect Core §5.4), and the filter that applies it. */
 
-import type { OidcProviderOptions } from '../types';
+import type { OidcProviderOptions, OidcScopeClaims } from '../types';
 
 export const STANDARD_SCOPE_CLAIMS: Readonly<
 	Record<string, readonly string[]>
@@ -45,9 +45,7 @@ export const RESERVED_CLAIMS: readonly string[] = [
 ];
 
 /** Each issuer's table: the standard scopes with the application's own, read for one request. */
-export type ScopeClaimsOf = (
-	issuer: string,
-) => Promise<Readonly<Record<string, readonly string[]>>>;
+export type ScopeClaimsOf = (issuer: string) => Promise<OidcScopeClaims>;
 
 /** A `TypeError` unless every scope lists claim names. */
 function checkedTable(
@@ -72,6 +70,11 @@ export function scopeClaimsOf(
 	if (typeof option === 'function') {
 		return async (issuer) => {
 			const own = await option({ issuer });
+			if (typeof own !== 'object' || own === null || Array.isArray(own)) {
+				throw new TypeError(
+					'createOidcProvider: scopeClaims must return a table of claim names per scope',
+				);
+			}
 			checkedTable(own);
 			return mergedScopeClaims(own);
 		};

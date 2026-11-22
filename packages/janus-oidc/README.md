@@ -145,7 +145,8 @@ original `auth_time` and no `nonce`.
   `NoSigningKeyError` (from `@softistx/janus-oauth`, code
   `temporarily_unavailable`), which the token endpoint answers `503`.
 - **A failure rejects.** A `claims` or store failure is thrown for your
-  framework's error handling (answer 503), never turned into a 401.
+  framework's error handling (answer 503), never turned into a 401. The same holds for a `scopeClaims` function.
+- **A `scopeClaims` function runs on every discovery and userinfo request** (and each ID Token with `includeClaims`): cache what it reads.
 
 ## Documentation
 

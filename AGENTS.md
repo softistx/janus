@@ -238,6 +238,14 @@ Declared here so the review agent does not flag them on every pass.
   is a `TypeError` at call time (`packages/janus/src/auth/social/find-provider.ts`), and so is a resolved provider whose `federatedAmr` is malformed (a method outside RFC 8176, a non-object table).
   The resolver is the application's own code, never a value from a request,
   and a `SOCIAL_PROVIDER_UNKNOWN` would hide its bug as a visitor's mistake.
+  A tenth: a `scopeClaims` function (`@softistx/janus-oidc`) answering anything
+  but a table of claim-name lists per scope (`undefined`, `null`, an array, a
+  number, a scope mapped to a string) is a `TypeError` at call time
+  (`packages/janus-oidc/src/claims/scopes.ts`), because the function is the
+  application's own code, never a value from a request. The same package's ID
+  Token hook throws a `TypeError` when the provider was wired for another issuer
+  than the OAuth server's (`src/id-token/hook.ts`), a wiring mistake that would
+  otherwise sign a token with the wrong `iss`.
 - A message reports a **shape and never a value**, names the call the consumer
   wrote, and **never contains a URI** — a connection string holds a password.
 - `process.emitWarning` is the only logging channel. A library does not own

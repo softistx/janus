@@ -111,7 +111,7 @@ describe('scopeClaims as a function of the issuer', () => {
 
 	test("another issuer's scope releases nothing", async () => {
 		const env = await wired({ scopeClaims: perIssuer });
-		expect(await env.userinfo('a', 'openid read')).toEqual({});
+		expect(await env.userinfo('a', 'openid org')).toEqual({});
 	});
 
 	test('the ID Token carries the issuer own table', async () => {
@@ -159,6 +159,37 @@ describe('scopeClaims as a function of the issuer', () => {
 		await expect(env.userinfo('a', 'openid team')).rejects.toThrow(
 			'scopeClaims.team must be a list of claim names',
 		);
+	});
+
+	test.each([
+		['undefined', undefined],
+		['null', null],
+		['an array', ['team']],
+		['a number', 3],
+	])('a function answering %s rejects the request', async (_label, value) => {
+		const env = await wired({ scopeClaims: () => value as never });
+		await expect(env.userinfo('a', 'openid team')).rejects.toThrow(
+			'scopeClaims must return a table of claim names per scope',
+		);
+	});
+
+	test('a function that rejects with its own error rejects userinfo with it', async () => {
+		const boom = new Error('directory down');
+		const env = await wired({
+			scopeClaims: () => {
+				throw boom;
+			},
+		});
+		await expect(env.userinfo('a', 'openid team')).rejects.toBe(boom);
+	});
+
+	test('a function that rejects rejects the token request when the ID Token carries claims', async () => {
+		const boom = new Error('directory down');
+		const env = await wired({
+			scopeClaims: () => Promise.reject(boom),
+			idToken: { includeClaims: true },
+		});
+		await expect(env.signIn('a', 'openid team')).rejects.toBe(boom);
 	});
 
 	test('the static table keeps working for every issuer', async () => {

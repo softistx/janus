@@ -112,4 +112,6 @@ createOidcProvider({ claims, idToken: { includeClaims: true } });
 
 `claims` is on the path of every userinfo request. When it throws, the request
 rejects and nothing is stored: the framework answers 503. Cache in the function
-if your directory is slow.
+if your directory is slow. A `scopeClaims` function that throws or rejects
+rejects the request the same way (answered 503), and one that returns anything
+but a table of claim-name lists is a `TypeError`, also a 503.
