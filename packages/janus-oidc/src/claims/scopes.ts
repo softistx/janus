@@ -2,9 +2,7 @@
 
 import type { OidcProviderOptions, OidcScopeClaims } from '../types';
 
-export const STANDARD_SCOPE_CLAIMS: Readonly<
-	Record<string, readonly string[]>
-> = {
+const STANDARD: Record<string, readonly string[]> = {
 	profile: [
 		'name',
 		'family_name',
@@ -25,6 +23,13 @@ export const STANDARD_SCOPE_CLAIMS: Readonly<
 	address: ['address'],
 	phone: ['phone_number', 'phone_number_verified'],
 };
+
+for (const names of Object.values(STANDARD)) Object.freeze(names);
+
+/** The standard scopes and the claims each releases; frozen, so no consumer can change it. */
+export const STANDARD_SCOPE_CLAIMS: Readonly<
+	Record<string, readonly string[]>
+> = Object.freeze(STANDARD);
 
 /** Claims the provider writes itself: a `claims` function can never set them. */
 export const RESERVED_CLAIMS: readonly string[] = [

@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
+import * as entry from '../index';
 import {
 	mergedScopeClaims,
 	STANDARD_SCOPE_CLAIMS,
 	scopeClaimsOf,
-} from './claims/scopes';
-import * as entry from './index';
+} from './scopes';
 
 describe('scopeClaims adds to the standard scopes', () => {
 	test('a table naming `profile` keeps the standard profile claims', () => {
@@ -48,5 +48,10 @@ describe('scopeClaims adds to the standard scopes', () => {
 		mergedScopeClaims({ profile: ['x'] });
 		expect(JSON.stringify(STANDARD_SCOPE_CLAIMS)).toBe(before);
 		expect(STANDARD_SCOPE_CLAIMS['email']).toEqual(['email', 'email_verified']);
+	});
+
+	test('STANDARD_SCOPE_CLAIMS and its lists are frozen', () => {
+		expect(Object.isFrozen(STANDARD_SCOPE_CLAIMS)).toBe(true);
+		expect(Object.isFrozen(STANDARD_SCOPE_CLAIMS['email'])).toBe(true);
 	});
 });

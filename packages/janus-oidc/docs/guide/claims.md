@@ -48,9 +48,10 @@ A scope named in `scopeClaims` adds to the standard table: the claims you list
 are joined to the standard ones for that scope, without duplicates, so
 `{ profile: ['department'] }` releases `department` beside `name`, `picture`
 and the rest of `profile`. A scope still has to be offered by a resource of the
-server to be requested.
+server to be requested. To withhold one standard claim (say `email_verified`), drop
+it in your `claims` function: a scope's list can no longer be narrowed.
 
-`STANDARD_SCOPE_CLAIMS` (read-only) is exported from the package entry when you
+`STANDARD_SCOPE_CLAIMS` (frozen) is exported from the package entry when you
 need the standard table, for example to show or test what a scope releases:
 
 ```ts
