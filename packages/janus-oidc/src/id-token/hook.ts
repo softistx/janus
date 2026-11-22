@@ -7,7 +7,7 @@ import {
 	type SigningKeyStore,
 	TOKEN_EXCHANGE_GRANT,
 } from '@softistx/janus-oauth';
-import { releasedClaims } from '../claims/scopes';
+import { releasedClaims, type ScopeClaimsOf } from '../claims/scopes';
 import type { OidcClaims, OidcClaimsContext, OidcSubject } from '../types';
 import { atHash } from './at-hash';
 import { currentKey, signIdToken } from './sign';
@@ -19,7 +19,7 @@ export interface IdTokenContext {
 	/** `null`: the access token's `expires_in`. */
 	readonly lifetimeMs: number | null;
 	readonly includeClaims: boolean;
-	readonly scopeClaims: Readonly<Record<string, readonly string[]>>;
+	readonly scopeClaims: ScopeClaimsOf;
 	readonly claims: (
 		user: OidcSubject,
 		scopes: readonly string[],
@@ -63,7 +63,7 @@ export function idTokenHook(ctx: IdTokenContext): OAuthTokenResponseHook {
 						issuer: ctx.issuer,
 					}),
 					c.scopes,
-					ctx.scopeClaims,
+					await ctx.scopeClaims(ctx.issuer),
 				)
 			: {};
 		const lifetimeMs = ctx.lifetimeMs ?? c.tokens.expiresIn * 1000;

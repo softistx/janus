@@ -47,6 +47,29 @@ createOidcProvider({ claims, scopeClaims: { roles: ['roles'], 'read:orders': ['c
 A scope named in `scopeClaims` replaces the standard table for that scope. A
 scope still has to be offered by a resource of the server to be requested.
 
+### A table per issuer
+
+When tenants declare their own claims, and the scope that releases each one,
+at run time, give `scopeClaims` a function of the issuer instead. It is sync or
+async, receives `{ issuer }` (the issuer the request went through, as for
+`claims`) and returns the same `{ scope: claimNames }` table:
+
+```ts
+createOidcProvider({
+  claims,
+  // tenantOf: your own tenant lookup; claimScopes is e.g. { team: ['department'] }
+  scopeClaims: async ({ issuer }) => (await tenantOf(issuer)).claimScopes,
+});
+```
+
+The standard scopes are added to what it returns, and its answer is used by
+discovery (`claims_supported`), the ID Token (`idToken.includeClaims`) and
+userinfo, so one tenant's scope never releases another's claims. It is called
+on every one of those requests: keep what it reads in a cache. A result that is
+not a table of claim-name lists is a `TypeError` that rejects the request
+(`scopeClaims.<scope> must be a list of claim names`), where a static table is
+checked once, at wiring.
+
 ## The issuer
 
 The third argument is `{ issuer }`: the issuer identifier of the server that

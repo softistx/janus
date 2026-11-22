@@ -33,7 +33,7 @@ class of its own.
 
 ### `createOidcProvider: scopeClaims.<scope> must be a list of claim names`
 
-**When:** a scope in `scopeClaims` maps to a string, not an array. **Fix:** `{ roles: ['roles'] }`.
+**When:** a scope in `scopeClaims` maps to a string, not an array. With a `scopeClaims` function the same message rejects the discovery, userinfo or token request that called it (a 503 behind the handlers) instead of failing at wiring. **Fix:** `{ roles: ['roles'] }`.
 
 ### `createOidcProvider: acrValuesSupported must be a list of non-empty values without spaces`
 

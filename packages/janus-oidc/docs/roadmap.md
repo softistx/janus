@@ -26,6 +26,7 @@ Nothing yet.
 
 ## Shipped
 
+- **`scopeClaims` per issuer** (next minor) — `scopeClaims` also takes a function `({ issuer }) => table` (sync or async), so tenants that declare their own claims and the scope releasing each one at run time get them in the ID Token, at userinfo and in `claims_supported`. [#1046](https://github.com/softistx/janus/issues/1046)
 - **No ID Token on a client credentials token** (next patch) — with `@softistx/janus-oauth`'s `clientCredentials` on, the `tokenResponse` hook adds no `id_token` to that grant's answer, even when the scopes include `openid`: the token has no user.
 - **`acr_values_supported`** — `createOidcProvider({ acrValuesSupported })` publishes the ACR values the application can reach in discovery. With `@softistx/janus-oauth`'s authentication hints (`AuthorizationView.acrValues`, `maxAge`, `prompt`, `loginHint`) the application sees what a client asked for and decides what proof to demand; nothing is enforced by the package. [#892](https://github.com/softistx/janus/issues/892)
 - **No ID Token on a token exchange** (0.3.23) — with `@softistx/janus-oauth`'s `tokenExchange` on, the `tokenResponse` hook adds no `id_token` to an exchange answer, even when the new token's scopes include `openid`: the exchanging client never saw the user authenticate. [#507](https://github.com/softistx/janus/issues/507)

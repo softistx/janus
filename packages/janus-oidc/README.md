@@ -81,13 +81,13 @@ Options of `createOidcProvider`:
 | Option | Default | |
 | --- | --- | --- |
 | `claims(user, scopes, { issuer })` | required | `user` is `{ id }`; `issuer` is the issuer the request went through (with `issuers()`, the one `resolve` answered), to look the user up in that issuer's partition. A callback may take fewer arguments. Sync or async; returns the standard claims (typed) and any claim of your own. |
-| `scopeClaims` | none | Claims your own scopes release: `{ roles: ['roles'] }`. |
+| `scopeClaims` | none | Claims your own scopes release: `{ roles: ['roles'] }`, or a function `({ issuer }) => table` (sync or async) that gives each issuer its own table, for tenants that declare their claims at run time. See [Claims](docs/guide/claims.md#a-table-per-issuer). |
 | `acrValuesSupported` | none | The ACR values your application can reach, published as `acr_values_supported` in discovery. |
 | `idToken.lifetime` | the access token's | A duration: `'10m'`. |
 | `idToken.includeClaims` | `false` | Put the released claims in the ID Token too (Core §5.4); by default they are at userinfo. |
 | `paths.userinfo` | `<issuer>/userinfo` | A path from the origin or an absolute URL. |
 
-Types: `OidcClaims`, `OidcStandardClaims`, `OidcAddress`, `OidcSubject`, `OidcClaimsContext`,
+Types: `OidcClaims`, `OidcStandardClaims`, `OidcAddress`, `OidcSubject`, `OidcClaimsContext`, `OidcScopeClaims`,
 `OidcProviderOptions`, `OidcProvider`, `OidcEndpoints`, `OidcIssuers`,
 `OidcTokenSource`, `OidcEndpointOptions`, `OidcIssuersOptions`.
 
@@ -158,13 +158,13 @@ original `auth_time` and no `nonce`.
 
 ## Type safety, counted
 
-**Twenty-two plausible mistakes, twenty-two refused at compile time.**
+**Twenty-three plausible mistakes, twenty-three refused at compile time.**
 `test/types/refusals.ts` holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (claims sync or async with custom claims, the
 hook in `createOAuthServer`, `endpoints()` and `issuers()`): no `claims`,
 `claims` as an object, a standard claim of the wrong type (`email_verified`,
 `updated_at`, `address`), a `sub` in the claims, a `claims` that expects a user
-record, `scopeClaims` as a string, a non-boolean `includeClaims`, a bad
+record, `scopeClaims` as a string, or a function of the issuer returning a string per scope, a non-boolean `includeClaims`, a bad
 `lifetime`, a numeric `paths.userinfo`, the hook without its issuer or keys or
 with a JWKS for keys, `endpoints()` without a resource or with the endpoints'
 options, `issuers()` with a single server, without `endpoints` or a resource,

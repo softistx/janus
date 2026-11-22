@@ -21,6 +21,7 @@ export type {
 	OidcIssuersOptions,
 	OidcProvider,
 	OidcProviderOptions,
+	OidcScopeClaims,
 	OidcSubject,
 	OidcTokenSource,
 } from './types';

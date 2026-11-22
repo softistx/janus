@@ -1,5 +1,7 @@
 /** Which claims a scope releases (OpenID Connect Core §5.4), and the filter that applies it. */
 
+import type { OidcProviderOptions } from '../types';
+
 export const STANDARD_SCOPE_CLAIMS: Readonly<
 	Record<string, readonly string[]>
 > = {
@@ -41,6 +43,43 @@ export const RESERVED_CLAIMS: readonly string[] = [
 	'acr',
 	'azp',
 ];
+
+/** Each issuer's table: the standard scopes with the application's own, read for one request. */
+export type ScopeClaimsOf = (
+	issuer: string,
+) => Promise<Readonly<Record<string, readonly string[]>>>;
+
+/** A `TypeError` unless every scope lists claim names. */
+function checkedTable(
+	table: Readonly<Record<string, readonly string[]>> | undefined,
+): void {
+	for (const [scope, names] of Object.entries(table ?? {})) {
+		if (!Array.isArray(names) || names.some((n) => typeof n !== 'string')) {
+			throw new TypeError(
+				`createOidcProvider: scopeClaims.${scope} must be a list of claim names`,
+			);
+		}
+	}
+}
+
+/**
+ * The `scopeClaims` option as one function of the issuer. A static table is
+ * checked once, at wiring; a function's answer is checked each time it is read.
+ */
+export function scopeClaimsOf(
+	option: OidcProviderOptions['scopeClaims'],
+): ScopeClaimsOf {
+	if (typeof option === 'function') {
+		return async (issuer) => {
+			const own = await option({ issuer });
+			checkedTable(own);
+			return mergedScopeClaims(own);
+		};
+	}
+	checkedTable(option);
+	const merged = mergedScopeClaims(option);
+	return async () => merged;
+}
 
 /** The standard table with the application's own scopes added (theirs win for a scope both name). */
 export function mergedScopeClaims(

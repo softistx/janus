@@ -1,12 +1,12 @@
 /** The userinfo endpoint (OpenID Connect Core §5.3): a bearer or DPoP token in, the released claims out. */
 
 import type { OAuthRefusal, OAuthServer } from '@softistx/janus-oauth';
-import { releasedClaims } from '../claims/scopes';
+import { releasedClaims, type ScopeClaimsOf } from '../claims/scopes';
 import type { OidcClaims, OidcClaimsContext, OidcSubject } from '../types';
 import { methodNotAllowed, privateJson } from './respond';
 
 export interface UserinfoContext {
-	readonly scopeClaims: Readonly<Record<string, readonly string[]>>;
+	readonly scopeClaims: ScopeClaimsOf;
 	readonly claims: (
 		user: OidcSubject,
 		scopes: readonly string[],
@@ -61,7 +61,7 @@ function unauthorized(oauth: OAuthServer, refused: OAuthRefusal): Response {
  * `sub` and the claims the token's scopes release. A token for another
  * resource, a lapsed or revoked one, or a deactivated user is a 401; a client-only
  * token (`client_credentials`) is a 401 `invalid_token`, since `userinfo` does
- * not opt in; a token without `openid` is a 403 `insufficient_scope`. A store or `claims` failure
+ * not opt in; a token without `openid` is a 403 `insufficient_scope`. A store, `claims` or `scopeClaims` failure
  * rejects: answer 503, never 401.
  */
 export async function userinfo(
@@ -93,7 +93,11 @@ export async function userinfo(
 		issuer: oauth.issuer,
 	});
 	return privateJson({
-		...releasedClaims(claims, principal.scopes, ctx.scopeClaims),
+		...releasedClaims(
+			claims,
+			principal.scopes,
+			await ctx.scopeClaims(oauth.issuer),
+		),
 		sub: principal.userId,
 	});
 }

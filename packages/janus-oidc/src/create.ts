@@ -4,7 +4,7 @@ import {
 	type OAuthEndpoints,
 	type OAuthServer,
 } from '@softistx/janus-oauth';
-import { mergedScopeClaims } from './claims/scopes';
+import { scopeClaimsOf } from './claims/scopes';
 import {
 	discoveryHandler,
 	type HandlerContext,
@@ -35,13 +35,6 @@ function checkedOptions(options: OidcProviderOptions): void {
 		throw new TypeError(
 			'createOidcProvider: acrValuesSupported must be a list of non-empty values without spaces',
 		);
-	}
-	for (const [scope, names] of Object.entries(options.scopeClaims ?? {})) {
-		if (!Array.isArray(names) || names.some((n) => typeof n !== 'string')) {
-			throw new TypeError(
-				`createOidcProvider: scopeClaims.${scope} must be a list of claim names`,
-			);
-		}
 	}
 }
 
@@ -126,7 +119,7 @@ export function createOidcProvider(options: OidcProviderOptions): OidcProvider {
 		lifetime === undefined ? null : parseDuration(lifetime, 'idToken.lifetime');
 	const base = {
 		claims: options.claims,
-		scopeClaims: mergedScopeClaims(options.scopeClaims),
+		scopeClaims: scopeClaimsOf(options.scopeClaims),
 		userinfoPath: options.paths?.userinfo,
 		acrValuesSupported: [...new Set(options.acrValuesSupported ?? [])],
 		hooked: new Set<string>(),
