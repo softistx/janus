@@ -1,11 +1,11 @@
 /** The discovery document (OpenID Connect Discovery §3): the OAuth metadata plus what OpenID Connect adds. */
 
 import { DEFAULT_SIGNING_ALG, type OAuthServer } from '@softistx/janus-oauth';
-import { releasableClaims } from '../claims/scopes';
+import { releasableClaims, type ScopeClaimsOf } from '../claims/scopes';
 import { publicJson } from './respond';
 
 export interface DiscoveryContext {
-	readonly scopeClaims: Readonly<Record<string, readonly string[]>>;
+	readonly scopeClaims: ScopeClaimsOf;
 	readonly acrValuesSupported: readonly string[];
 }
 
@@ -64,7 +64,7 @@ export async function discoveryDocument(
 		request_uri_parameter_supported: false,
 		claims_supported: [
 			...ID_TOKEN_CLAIMS,
-			...releasableClaims(ctx.scopeClaims),
+			...releasableClaims(await ctx.scopeClaims(oauth.issuer)),
 		],
 	});
 }

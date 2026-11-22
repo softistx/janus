@@ -32,6 +32,9 @@ export interface OidcClaimsContext {
 	readonly issuer: string;
 }
 
+/** The claim names each scope releases: `{ roles: ['roles'] }`. */
+export type OidcScopeClaims = Readonly<Record<string, readonly string[]>>;
+
 export interface OidcProviderOptions {
 	/**
 	 * The user's claims, given every claim you know: the provider keeps only
@@ -48,8 +51,20 @@ export interface OidcProviderOptions {
 	/**
 	 * Claims your own scopes release, by scope: `{ roles: ['roles'] }`. Added to
 	 * the standard `profile`, `email`, `address` and `phone` scopes.
+	 *
+	 * A function `({ issuer }) => table` (sync or async) gives each issuer its
+	 * own table, for tenants that declare their own claims and the scope that
+	 * releases them at run time. It is called for every discovery document,
+	 * userinfo request, and each ID Token when `idToken.includeClaims` is on,
+	 * with the issuer the request went through,
+	 * so cache what it reads; a result that is not a table of claim-name lists
+	 * is a `TypeError` that rejects the request (a 503 behind the handlers).
 	 */
-	readonly scopeClaims?: Readonly<Record<string, readonly string[]>>;
+	readonly scopeClaims?:
+		| OidcScopeClaims
+		| ((
+				context: OidcClaimsContext,
+		  ) => OidcScopeClaims | Promise<OidcScopeClaims>);
 	/**
 	 * The Authentication Context Class References the application can reach,
 	 * published as `acr_values_supported` in discovery (Discovery §3). Unset

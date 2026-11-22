@@ -1,6 +1,7 @@
 /** The two handlers over a `ServerSource`; each is one function. */
 
 import type { OAuthHandler } from '@softistx/janus-oauth';
+import type { ScopeClaimsOf } from '../claims/scopes';
 import type { OidcClaims, OidcClaimsContext, OidcSubject } from '../types';
 import { discoveryDocument } from './discovery';
 import { methodNotAllowed, notFound } from './respond';
@@ -9,7 +10,7 @@ import { discoveryPath, userinfoUrl } from './urls';
 import { userinfo } from './userinfo';
 
 export interface HandlerContext {
-	readonly scopeClaims: Readonly<Record<string, readonly string[]>>;
+	readonly scopeClaims: ScopeClaimsOf;
 	readonly claims: (
 		user: OidcSubject,
 		scopes: readonly string[],

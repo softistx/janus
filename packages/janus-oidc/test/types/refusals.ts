@@ -156,3 +156,19 @@ provider.urls = { discovery: '', userinfo: '' };
 const sure: Promise<Response> = several.handle(new Request(issuer));
 
 export { claims, maybe, response, sure };
+
+// A function of the issuer is a valid scopeClaims, sync or async.
+createOidcProvider({
+	claims: () => ({}),
+	scopeClaims: ({ issuer }) => ({ [issuer]: ['roles'] }),
+});
+createOidcProvider({
+	claims: () => ({}),
+	scopeClaims: async () => ({ roles: ['roles'] }),
+});
+
+createOidcProvider({
+	claims: () => ({}),
+	// @ts-expect-error a scopeClaims function returns lists of claim names
+	scopeClaims: () => ({ roles: 'roles' }),
+});
