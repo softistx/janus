@@ -96,6 +96,21 @@ describe('the userinfo fallback', () => {
 		expect(error.code).toBe('EMAIL_UNVERIFIED');
 	});
 
+	test("B': a lone ID token flag is ignored when userinfo sends an address and no flag", async () => {
+		for (const emailTrust of ['claim', 'claimAndDomain']) {
+			const r = start(true);
+			r.table.set('acme', {
+				...(r.table.get('acme') as object),
+				emailTrust,
+			});
+			r.server('acme').claims = { email: undefined, email_verified: true };
+			r.server('acme').userinfo = { email: 'other@acme.test' };
+			const error = (await rejection(signIn(r))) as SocialError;
+			expect(error.code).toBe('EMAIL_UNVERIFIED');
+			r.close();
+		}
+	});
+
 	test('userinfo vouches for the ID token address when it names the same one', async () => {
 		const r = start(true);
 		r.table.set('acme', {

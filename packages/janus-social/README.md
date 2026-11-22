@@ -248,8 +248,8 @@ needs to persist, and there is no `dpop_jkt` at the authorization request and no
 refresh. A server that insists on `dpop_jkt` at PAR cannot be used.
 
 **`oidcProvider` reads ID-token claims only.** There is no userinfo call (OIDC
-connections have the opt-in `userinfo` field, see below): the e-mail needs the `email` scope and a true `email_verified`, or it is `null` or
-unverified.
+connections have the opt-in `userinfo` field, see below): the e-mail needs the
+`email` scope and a true `email_verified`, or it is `null` or unverified.
 
 **`oauth2Provider`: your `identity` is the only voucher for the e-mail.** Answer
 `emailVerified: true` only for an address the provider says the account holds;

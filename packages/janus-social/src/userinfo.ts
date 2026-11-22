@@ -5,6 +5,7 @@
 
 import * as oauth from 'oauth4webapi';
 import { clientOf } from './code-exchange';
+import { domainOfEmail } from './connections/domain';
 import { inStep, providerError } from './failure';
 import type { transport } from './transport';
 
@@ -28,12 +29,12 @@ export interface UserinfoNames {
 const text = (value: unknown): string | undefined =>
 	typeof value === 'string' && value !== '' ? value : undefined;
 
-/** The address with its domain lowercased, the local part as sent. */
-function canonical(address: string): string {
-	const at = address.lastIndexOf('@');
-	return at < 0
-		? address
-		: `${address.slice(0, at)}@${address.slice(at + 1).toLowerCase()}`;
+/** The address with its domain normalised as `connectionIdentity` does; `null` when malformed (never equal). */
+function canonical(address: string): string | null {
+	const domain = domainOfEmail(address);
+	return domain === null
+		? null
+		: `${address.slice(0, address.indexOf('@'))}@${domain}`;
 }
 
 /**
@@ -57,12 +58,14 @@ function gaps(
 	if (held === undefined) {
 		if (offered !== undefined) {
 			filled[names.email] = offered;
-			if (flag !== undefined) filled[names.emailVerified] = flag;
+			// The flag comes from userinfo or not at all: a lone ID token flag never vouches for it.
+			filled[names.emailVerified] = flag ?? false;
 		}
 	} else if (
 		claims[names.emailVerified] === undefined &&
 		offered !== undefined &&
 		flag !== undefined &&
+		canonical(offered) !== null &&
 		canonical(offered) === canonical(held)
 	) {
 		filled[names.emailVerified] = flag;

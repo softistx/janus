@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { AuthorizationServer } from 'oauth4webapi';
+import { type AuthorizationServer, customFetch } from 'oauth4webapi';
 import { fillFromUserinfo, withUserinfo } from './userinfo';
 
 const NAMES = {
@@ -25,6 +25,23 @@ describe('fillFromUserinfo', () => {
 			(failure: unknown) => failure as { code: string; reason: string },
 		);
 		expect(error).toMatchObject({ code: 'PROVIDER_ERROR', reason: 'refused' });
+	});
+
+	test('reads only the mapped claims from the answer', async () => {
+		const tokens = { access_token: 'a', token_type: 'bearer' as const };
+		const http = {
+			signal: () => new AbortController().signal,
+			[customFetch]: async () =>
+				Response.json({ sub: 's', phone_number: '+1555', name: 'Ada' }),
+		};
+		const filled = await fillFromUserinfo(
+			{ ...setup, http },
+			tokens,
+			claims,
+			NAMES,
+		);
+		expect(filled['phone_number']).toBeUndefined();
+		expect(filled['name']).toBe('Ada');
 	});
 
 	test('withUserinfo hands the claims back untouched when not enabled', () => {

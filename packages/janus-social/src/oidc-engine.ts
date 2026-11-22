@@ -23,7 +23,11 @@ import {
 	stepUpParams,
 } from './step-up';
 import { clientAuth, transport } from './transport';
-import { type UserinfoNames, withUserinfo } from './userinfo';
+import {
+	type UserinfoNames,
+	type UserinfoSetup,
+	withUserinfo,
+} from './userinfo';
 
 /**
  * What one exchange or authorization URL runs against: the server, the
@@ -93,6 +97,20 @@ function methodOf(server: oauth.AuthorizationServer): 'post' | 'basic' {
 	const listed = server.token_endpoint_auth_methods_supported;
 	if (listed === undefined) return 'basic';
 	return listed.includes('client_secret_post') ? 'post' : 'basic';
+}
+
+/** The identity of the validated ID token's claims, after the optional userinfo fill. */
+async function identityFrom(
+	engine: OidcEngine,
+	setup: UserinfoSetup,
+	tokens: oauth.TokenEndpointResponse,
+	claims: oauth.IDToken,
+): Promise<SocialIdentity> {
+	const known = await withUserinfo(engine.userinfo, setup, tokens, claims);
+	return inStep('the ID token', () => ({
+		...engine.identity(known),
+		...(engine.perRequestStepUp ? stepUpClaims(claims) : {}),
+	}));
 }
 
 /** Builds the `SocialProvider` of an OpenID Connect engine. */
@@ -168,16 +186,8 @@ export function createOidcProvider(engine: OidcEngine): SocialProvider {
 				flow,
 			);
 			if (claims === undefined) throw providerError('the ID token', 'refused');
-			const known = await withUserinfo(
-				engine.userinfo,
-				{ server, http, clientId: credentials.clientId },
-				tokens,
-				claims,
-			);
-			return inStep('the ID token', () => ({
-				...engine.identity(known),
-				...(engine.perRequestStepUp ? stepUpClaims(claims) : {}),
-			}));
+			const setup = { server, http, clientId: credentials.clientId };
+			return identityFrom(engine, setup, tokens, claims);
 		},
 	};
 }
