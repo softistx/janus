@@ -8,7 +8,7 @@ step-up. `@softistx/janus` issues and checks the code, and stamps the session.
 This page shows the whole flow as GraphQL. For the directive alone, see
 [directives](directives.md#freshmaxage-int); for the step-up itself, every
 error and the codes an app confirms, see
-[`@softistx/janus`'s step-up guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/step-up.md).
+[`@softistx/janus`'s step-up guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/step-up.md).
 
 The two step-up mutations and the second factor around them are also shipped
 as an opt-in schema: [second factor](second-factor.md#the-step-up).

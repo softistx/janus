@@ -682,5 +682,5 @@ function createMemoryWebhookQueue(limits?: WebhookQueueLimits): WebhookQueue;
 - [Multi-tenant, and events of any type](multi-tenant.md) — `endpoints` as a function, your own events, `onAttempt`
 - [Queues](queues.md) — deliveries that outlive the process, and writing an adapter
 - [Receiving webhooks](receiving.md) — the other side of the wire
-- [User events in `@softistx/janus`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/events.md) — the twenty types, and when the listener runs
+- [User events in `@softistx/janus`](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/events.md) — the twenty types, and when the listener runs
 - [Troubleshooting](../troubleshooting.md) — the wiring refusals and the warnings

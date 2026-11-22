@@ -1562,9 +1562,9 @@ token janus signs, and presents it at its next sign-in.
   signed with the first. **Removing a key is the only way to forget devices,
   and it forgets every device that key signed.**
 
-[`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail)'s
+[`@softistx/janus-mail`](https://github.com/softistx/janus/tree/develop/packages/janus-mail)'s
 `newSignIn` sends the notice, and
-[`@softistx/janus-hono`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-hono)'s
+[`@softistx/janus-hono`](https://github.com/softistx/janus/tree/develop/packages/janus-hono)'s
 `deviceOf` and `sendSession` keep the cookie.
 `@softistx/janus` itself exports the cookie they share: `deviceFromCookieHeader(header, options?)`
 answers the token a `Cookie` header holds (or `null`), `deviceCookie(token, options?)` the
@@ -1814,7 +1814,7 @@ await auth.signUp({ email, password }); // the listener has the event before thi
 To tell the user their password or e-mail changed, their second factor was
 turned on or off, that a recovery code was used, or that a new device signed
 in, send
-[`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail)'s notice
+[`@softistx/janus-mail`](https://github.com/softistx/janus/tree/develop/packages/janus-mail)'s notice
 from the listener — or from a queue it feeds:
 
 ```ts
@@ -1842,7 +1842,7 @@ async events(event) {
 ```
 
 To post them as signed webhooks:
-[`@softistx/janus-webhooks`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-webhooks).
+[`@softistx/janus-webhooks`](https://github.com/softistx/janus/tree/develop/packages/janus-webhooks).
 [The user events guide](docs/guide/events.md) has the listener, the twenty
 types, mail for a recovery code used or a password or e-mail changed, what a failure costs, and a test.
 

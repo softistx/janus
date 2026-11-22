@@ -1,7 +1,7 @@
 # Troubleshooting `@softistx/janus-oauth-mongo`
 
 Installing `@softistx/janus*` fails with a 401 or 404? See
-[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages).
+[the install entry](https://github.com/softistx/janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages).
 
 Each entry is headed by the text you see. This adapter defines no error class;
 it throws `@softistx/janus`'s `StoreFailure`, with `operation` the method and
@@ -216,7 +216,7 @@ await syncMongoOAuth(db); // or syncMongoOAuthPartitioned(db) with partitions
 await syncMongoOAuth(db); // or syncMongoOAuthPartitioned(db) with partitions
 ```
 
-A `source` other than `'registered'` or `'metadata'` is a `TypeError` (`source must be 'registered' or 'metadata'`), not a `StoreFailure`: see [`@softistx/janus-oauth`'s entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth/docs/troubleshooting.md#typeerror-the-store-has-no-countclients-method--source-must-be-registered-or-metadata).
+A `source` other than `'registered'` or `'metadata'` is a `TypeError` (`source must be 'registered' or 'metadata'`), not a `StoreFailure`: see [`@softistx/janus-oauth`'s entry](https://github.com/softistx/janus/blob/develop/packages/janus-oauth/docs/troubleshooting.md#typeerror-the-store-has-no-countclients-method--source-must-be-registered-or-metadata).
 
 ### A lapsed code or token is still found
 

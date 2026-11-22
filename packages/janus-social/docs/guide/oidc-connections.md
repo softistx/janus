@@ -44,7 +44,7 @@ export const auth = janus({
 });
 ```
 
-The visitor's provider name is the record's `id`: `auth.social.start({ provider: 'acme-corp', returnTo: '/' })` signs in through the connection `acme-corp`. With a string `redirectUri`, register the same URL with every identity provider; the flow cookie says which connection the callback belongs to. With customers who run their own identity provider, give each connection its own URL instead: see [identity provider mix-up](#identity-provider-mix-up). The core side of this is in [providers resolved at request time](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md#providers-resolved-at-request-time).
+The visitor's provider name is the record's `id`: `auth.social.start({ provider: 'acme-corp', returnTo: '/' })` signs in through the connection `acme-corp`. With a string `redirectUri`, register the same URL with every identity provider; the flow cookie says which connection the callback belongs to. With customers who run their own identity provider, give each connection its own URL instead: see [identity provider mix-up](#identity-provider-mix-up). The core side of this is in [providers resolved at request time](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/social.md#providers-resolved-at-request-time).
 
 | Option | Type | Default | Effect |
 | --- | --- | --- | --- |

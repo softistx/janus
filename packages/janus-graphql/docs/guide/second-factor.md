@@ -8,7 +8,7 @@ without a second factor imports none of it.
 
 What the factor is in Janus, the sealing keys, the states of a factor and
 the recovery codes are
-[`@softistx/janus`'s second-factor guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/second-factor.md).
+[`@softistx/janus`'s second-factor guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/second-factor.md).
 This package only puts `auth.secondFactor` and `auth.stepUp` in the schema.
 
 ## The schema

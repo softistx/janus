@@ -57,7 +57,7 @@ export interface TestDatabase {
  * one, up to four times. Docker Desktop's published port refuses or stalls a
  * connect now and then (a raw TCP connect to it measured 1-2 s, and
  * "connection refused" after ~7.8 s in a suite run, with the server's log
- * clean: softistx/nxgt-janus#418). Only the harness's own setup connects use
+ * clean: softistx/janus#418). Only the harness's own setup connects use
  * it; a spec's own queries are never retried.
  */
 export async function retried<T>(

@@ -166,7 +166,7 @@ migration creates is what the conformance suites ran on.
   it before the store sees it, so a dump of `users` cannot produce a code.
   Its key id is the second part of the value, so
   `where second_factor_secret like 'v1.<id>.%'` finds the secrets still sealed
-  with a key being [rotated out](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/second-factor.md#rotating-the-keys).
+  with a key being [rotated out](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/second-factor.md#rotating-the-keys).
 - **Recovery codes as a `text[]`, `null` read as `[]`.** Each element is a
   keyed hash the core wrote, never a code, kept in order. No codes — a
   factor with none left, or no factor at all — is `null`, never `{}`. A row

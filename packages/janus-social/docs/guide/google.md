@@ -93,7 +93,7 @@ at "the ID token". An empty `hostedDomain` is a `TypeError` at wiring.
 
 - A Google account is one link per instance. The same Google account cannot be a
   customer's and an admin's sign-in at once: see the
-  [core guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/social.md).
+  [core guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/social.md).
 - `redirect_uri_mismatch` on Google's own page is the registration and
   `redirectUri` differing: scheme, host, port, path, trailing slash.
 - An address without `email_verified` is not linked to a user that holds it, and

@@ -1,6 +1,6 @@
 # @softistx/janus-oauth-mongo
 
-The MongoDB store for [`@softistx/janus-oauth`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-oauth),
+The MongoDB store for [`@softistx/janus-oauth`](https://github.com/softistx/janus/tree/develop/packages/janus-oauth),
 on [`@softistx/mongo`](https://github.com/softistx/nxgt-data/blob/develop/packages/mongo/README.md): the clients,
 pending authorization requests, codes, grants and hashed tokens of your
 OAuth authorization server, in the database your application already runs.
@@ -52,11 +52,11 @@ For DPoP-bound tokens (RFC 9449), add the replay cache to the same database: `dp
 
 | Collection | Key (`_id`) | Dropped by the TTL monitor |
 | --- | --- | --- |
-| `oauthClients` | `client_id`; the optional string arrays `allowedScopes` and `defaultScopes` for the [client credentials grant](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth/docs/guide/client-credentials.md) (kept as written: the order, `[]` and absent apart) | 24 h after `expiresAt` (a registered client has none and stays) |
+| `oauthClients` | `client_id`; the optional string arrays `allowedScopes` and `defaultScopes` for the [client credentials grant](https://github.com/softistx/janus/blob/develop/packages/janus-oauth/docs/guide/client-credentials.md) (kept as written: the order, `[]` and absent apart) | 24 h after `expiresAt` (a registered client has none and stays) |
 | `oauthRequests` | request id (`par:` + hash for a pushed authorization request); an optional `authorizationDetails` (canonical JSON text, here and on codes, grants, tokens and device authorizations) | at `expiresAt` |
 | `oauthCodes` | `sha256(code)` | 24 h after `expiresAt`, so a replay is still told from an unknown code |
 | `oauthGrants` | grant id | never; unique on `(userId, clientId, resource)` |
-| `oauthAccessTokens` | `sha256(token)`; an optional `actor` (`{ sub, clientId? }`) for a token delegated by a [token exchange](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth/docs/guide/token-exchange.md) | at `expiresAt` |
+| `oauthAccessTokens` | `sha256(token)`; an optional `actor` (`{ sub, clientId? }`) for a token delegated by a [token exchange](https://github.com/softistx/janus/blob/develop/packages/janus-oauth/docs/guide/token-exchange.md) | at `expiresAt` |
 | `oauthRefreshTokens` | `sha256(token)` | at `absoluteExpiresAt`, the 90-day chain cap |
 | `oauthDeviceAuthorizations` | `sha256(device_code)` | 24 h after `expiresAt` (`DEVICE_GRACE_SECONDS`), so a replayed poll is still told from an unknown device code; unique on `userCodeHash`, indexed on `userId`, `clientId` and (sparse) `grantId` |
 | `oauthDpopReplay` | `replayKey(jkt, jti)`, a spent DPoP proof | at its `expiresAt`; storage hygiene only, a lapsed document counts as unused |
@@ -91,7 +91,7 @@ Pushed authorization requests (RFC 9126) add no collection or index: a pushed re
   second call changes nothing.
 - `upsertGrant` keeps the existing grant's `id` and `createdAt`.
 
-Details, the sync options and failures are in the [documentation](docs/README.md); an error message is looked up in [troubleshooting](docs/troubleshooting.md). The server it plugs into is wired end to end in [An MCP server, end to end](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth/docs/guide/oauth.md).
+Details, the sync options and failures are in the [documentation](docs/README.md); an error message is looked up in [troubleshooting](docs/troubleshooting.md). The server it plugs into is wired end to end in [An MCP server, end to end](https://github.com/softistx/janus/blob/develop/packages/janus-oauth/docs/guide/oauth.md).
 
 ## API
 

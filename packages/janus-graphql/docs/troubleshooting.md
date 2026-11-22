@@ -1,7 +1,7 @@
 # Troubleshooting `@softistx/janus-graphql`
 
 Installing `@softistx/janus*` fails with a 401 or 404? See
-[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages).
+[the install entry](https://github.com/softistx/janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages).
 
 Each entry is headed by what you see: a compiler error, a `TypeError` at
 start-up or in a response, a warning, or a code and its status. Search this page for its
@@ -9,7 +9,7 @@ words.
 
 This package **defines no error class**. A denial is a `GraphQLError`; any
 other code is one of `@softistx/janus`'s — see
-[`@softistx/janus`'s troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md)
+[`@softistx/janus`'s troubleshooting](https://github.com/softistx/janus/blob/develop/packages/janus/docs/troubleshooting.md)
 for what causes each.
 
 ## Index
@@ -527,7 +527,7 @@ than `'/'` or with a `domain`, or a `domain`, `path` or `sameSite` holding
 would drop the cookie, and a `;` or line break in an attribute could inject
 another one.
 **Fix:** meet the prefix's terms, or drop the prefix — `__Host-` asks `Secure`,
-`Path=/` and no `Domain`; [the core entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#typeerror-devicecookie--a-name-prefix-or-attribute-the-browser-would-refuse) has the list.
+`Path=/` and no `Domain`; [the core entry](https://github.com/softistx/janus/blob/develop/packages/janus/docs/troubleshooting.md#typeerror-devicecookie--a-name-prefix-or-attribute-the-browser-would-refuse) has the list.
 
 ```ts
 sendDevice(ctx.request, token, { name: '__Host-device' }); // Secure, Path=/, no Domain

@@ -404,7 +404,7 @@ Passkeys live in an optional fifth store slot, `passkeys`. Bring one:
 | --- | --- |
 | `createMemoryStores()` | Already there, for specs and local runs |
 | `@softistx/janus-mongo` | `createMongoStores(db)` (typed with `passkeys` present, so it needs no cast); run `syncMongoAdapter(db)` first so the `passkeys` collection and its unique `credentialId` index exist |
-| `@softistx/janus-drizzle` | Add `passkeys` to `defineJanusTables()` and migrate ([to 0.16](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-drizzle/docs/guide/migrations.md#to-016-passkeys-and-the-passkeyregistration-kind)) |
+| `@softistx/janus-drizzle` | Add `passkeys` to `defineJanusTables()` and migrate ([to 0.16](https://github.com/softistx/janus/blob/develop/packages/janus-drizzle/docs/guide/migrations.md#to-016-passkeys-and-the-passkeyregistration-kind)) |
 | `@softistx/janus-kit` | Wires whichever adapter you chose; it refuses to start on MongoDB until the collection exists |
 
 An adapter of your own implements the slot and runs the `passkeys` group of
@@ -414,15 +414,15 @@ An adapter of your own implements the slot and runs the `passkeys` group of
 
 `janus()` sends nothing. It emits `user.passkeyAdded` and `user.passkeyRemoved`
 (each with `passkey: { credentialId, name }`) and `user.passkeyCloneSuspected`.
-[`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-mail/docs/guide/sending.md#passkeyaddedto-added-and-passkeyremovedto-removed)
+[`@softistx/janus-mail`](https://github.com/softistx/janus/blob/develop/packages/janus-mail/docs/guide/sending.md#passkeyaddedto-added-and-passkeyremovedto-removed)
 has `passkeyAdded` and `passkeyRemoved` notices for the first two; the clone
 alarm has no mail, so route it in your listener. Removing a user's TOTP emits
 one `passkeyRemoved` per passkey, so debounce on `event.userId` if you mail.
 
 ## Over HTTP and GraphQL
 
-- [`passkeyRoutes(auth)`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/docs/guide/routes.md#passkeys) of `@softistx/janus-hono`: the routes for all of the above.
-- [`passkeyResolvers`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-graphql/docs/guide/passkeys.md) of `@softistx/janus-graphql`: the SDL and resolvers.
+- [`passkeyRoutes(auth)`](https://github.com/softistx/janus/blob/develop/packages/janus-hono/docs/guide/routes.md#passkeys) of `@softistx/janus-hono`: the routes for all of the above.
+- [`passkeyResolvers`](https://github.com/softistx/janus/blob/develop/packages/janus-graphql/docs/guide/passkeys.md) of `@softistx/janus-graphql`: the SDL and resolvers.
 
 ## Testing with a fake verifier
 

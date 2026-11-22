@@ -1,7 +1,7 @@
 # Troubleshooting `@softistx/janus-webhooks-redis`
 
 Installing `@softistx/janus*` fails with a 401 or 404? See
-[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages).
+[the install entry](https://github.com/softistx/janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages).
 
 Each entry is headed by the text you see: a compiler error, a message, or an
 error `code`. Search this page for the words of your message.
@@ -18,7 +18,7 @@ kinds of error, both built in or `@softistx/janus`'s:
 `@softistx/janus-webhooks` turns them into its own warnings —
 `JANUS_WEBHOOK_QUEUE_FAILED`, and `JANUS_EVENT_FAILED` for an insert — which
 are in
-[its troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-webhooks/docs/troubleshooting.md).
+[its troubleshooting](https://github.com/softistx/janus/blob/develop/packages/janus-webhooks/docs/troubleshooting.md).
 
 ## Index
 
@@ -273,7 +273,7 @@ receives more requests at once.
 - the processes pass different `groupOf`, so they count different groups;
 - a lease lapsed while its request was still running — `lease` shorter than
   the request really takes — so the delivery was claimed again, as for any
-  [delivery sent twice](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-webhooks/docs/troubleshooting.md#a-webhook-is-received-twice).
+  [delivery sent twice](https://github.com/softistx/janus/blob/develop/packages/janus-webhooks/docs/troubleshooting.md#a-webhook-is-received-twice).
 
 **Fix:** upgrade every process, and build the queue's options in one module
 every process imports:

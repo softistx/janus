@@ -282,7 +282,7 @@ Two listeners with one prefix share deliveries. With static `endpoints`, each
 gives up the other's endpoints as `endpointRemoved` after `orphanGrace`; with a
 function, a delivery whose id the other's function does not return is given
 up at its next attempt. The queue's keys and what a delivery holds are in
-[the Redis queue's wiring guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-webhooks-redis/docs/guide/wiring.md).
+[the Redis queue's wiring guide](https://github.com/softistx/janus/blob/develop/packages/janus-webhooks-redis/docs/guide/wiring.md).
 
 ## Trade-offs
 

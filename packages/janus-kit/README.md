@@ -1,10 +1,10 @@
 # @softistx/janus-kit
 
-[`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus) wired in one call:
+[`@softistx/janus`](https://github.com/softistx/janus/tree/develop/packages/janus) wired in one call:
 users and permissions in PostgreSQL through
-[`@softistx/janus-drizzle`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-drizzle) or in MongoDB through
-[`@softistx/janus-mongo`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mongo), sessions and one-time tokens in
-Redis through [`@softistx/janus-redis`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-redis), telemetry, a health check
+[`@softistx/janus-drizzle`](https://github.com/softistx/janus/tree/develop/packages/janus-drizzle) or in MongoDB through
+[`@softistx/janus-mongo`](https://github.com/softistx/janus/tree/develop/packages/janus-mongo), sessions and one-time tokens in
+Redis through [`@softistx/janus-redis`](https://github.com/softistx/janus/tree/develop/packages/janus-redis), telemetry, a health check
 and a close.
 
 ```ts
@@ -199,7 +199,7 @@ has each key in detail.
   exist, and `social_links` and `passkeys` too when `postgres.tables` defines
   them (both are opt-in), and refuses to start otherwise, naming them. Create them with
   drizzle-kit, from `defineJanusTables()`, as
-  [`@softistx/janus-drizzle`'s guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-drizzle/docs/guide/database.md)
+  [`@softistx/janus-drizzle`'s guide](https://github.com/softistx/janus/blob/develop/packages/janus-drizzle/docs/guide/database.md)
   shows.
 - **In a PostgreSQL schema of their own, pass `postgres.tables`.** Without it,
   the kit looks for, and the stores query, `users` in the connection's

@@ -1,6 +1,6 @@
 # @softistx/janus-graphql
 
-[`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus) in a GraphQL
+[`@softistx/janus`](https://github.com/softistx/janus/tree/develop/packages/janus) in a GraphQL
 server: the signed-in user on the context, authenticated only when a field
 asks, fields and types guarded by `@authenticated`, `@fresh` and
 `@permission`, the
@@ -476,7 +476,7 @@ every one carries a `code` and the HTTP status Yoga answers with:
 | `NOT_FOUND` | 404 | A `@permission` denied — its default — or a loader answered `null`; `denial('NOT_FOUND')` |
 | `SERVICE_UNAVAILABLE` | 503 | A store could not answer — `STORE_FAILED`. **Never a denial** |
 | `BAD_USER_INPUT` | 400 | an API key argument over its maximum, a `createApiKey(lifetimeDays:)` outside `lifetimes.days`, an `apiKeys` or `boundApiKeys` `limit` that is not a positive integer (`extensions.field`); `invitations(after:)` with a cursor issued for another list — the core's `CURSOR_FILTER_MISMATCH`, remapped; an invitation string argument over its maximum (`password` 1024, `code` 43, `email` 254, `name`, `role` and `ref` 100, …), with `extensions.field` |
-| any other `JanusErrorCode` | its [`statusOf`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/errors.md) | A `JanusError` a resolver let through: `CREDENTIALS_INVALID` 401, `MAIL_THROTTLED` 429, `LOGIN_TAKEN` 409, … |
+| any other `JanusErrorCode` | its [`statusOf`](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/errors.md) | A `JanusError` a resolver let through: `CREDENTIALS_INVALID` 401, `MAIL_THROTTLED` 429, `LOGIN_TAKEN` 409, … |
 
 The status sits in `extensions.http.status`, which Yoga reads to answer the
 HTTP response and strips from the body. `USER_INVALID` adds `issues`,

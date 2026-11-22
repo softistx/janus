@@ -620,4 +620,4 @@ in `@softistx/telemetry`; the span's own duration covers latency until then.
 ## See also
 
 - [`@softistx/telemetry`](https://github.com/softistx/nxgt-telemetry/blob/develop/packages/telemetry/README.md) — installing a telemetry, exporters, sampling
-- [`@softistx/janus-hono`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-hono) — the routes these flows run in
+- [`@softistx/janus-hono`](https://github.com/softistx/janus/tree/develop/packages/janus-hono) — the routes these flows run in

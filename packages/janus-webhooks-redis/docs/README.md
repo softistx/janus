@@ -3,7 +3,7 @@
 The [README](../README.md) shows the whole wiring in one example; these pages
 give the detail. The words — delivery, claim, lease, endpoint id, orphan —
 are `@softistx/janus-webhooks`'s, defined in
-[its index](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-webhooks/docs/README.md#words).
+[its index](https://github.com/softistx/janus/blob/develop/packages/janus-webhooks/docs/README.md#words).
 
 | Page | Read it when |
 | --- | --- |

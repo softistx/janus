@@ -1,7 +1,7 @@
 # @softistx/janus-oidc
 
 An OpenID Connect provider on top of
-[`@softistx/janus-oauth`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-oauth):
+[`@softistx/janus-oauth`](https://github.com/softistx/janus/tree/develop/packages/janus-oauth):
 the **ID Token** your authorization server adds to the token endpoint's answer, the
 **userinfo** endpoint and the **discovery** document, for one issuer or for
 several. Your OAuth server stays the one that signs in users, asks consent and
@@ -140,7 +140,7 @@ original `auth_time` and no `nonce`.
   The refusal answers `WWW-Authenticate: DPoP realm="userinfo",
   error="invalid_dpop_proof", error_description="…", algs="ES256 EdDSA"`
   (the failed check in a few words, also in the JSON body), and `DPoP-Nonce` for
-  `use_dpop_nonce` ([DPoP guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth/docs/guide/dpop.md)).
+  `use_dpop_nonce` ([DPoP guide](https://github.com/softistx/janus/blob/develop/packages/janus-oauth/docs/guide/dpop.md)).
 - **No `current` signing key is a 503.** The ID Token hook throws
   `NoSigningKeyError` (from `@softistx/janus-oauth`, code
   `temporarily_unavailable`), which the token endpoint answers `503`.

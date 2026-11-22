@@ -191,7 +191,7 @@ stored, like a session token's, so the store cannot give it back.
 Send it to `issued.email`, not to what the visitor typed: it is the address
 the user's field holds, as they registered it.
 
-[`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail)
+[`@softistx/janus-mail`](https://github.com/softistx/janus/tree/develop/packages/janus-mail)
 sends this e-mail ready-made, in English and French, over any `@softistx/mail`
 transport: its **Sign in** button is built by `links.magicLink(token)` —
 point it at the page below — and it says how long the link lasts, from
@@ -464,7 +464,7 @@ duration; …`.
 
 The page above, and a fetch-style pair beside it — the shape Bun and most
 frameworks hand you;
-[`@softistx/janus-hono`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/docs/guide/routes.md#a-link-sent-by-e-mail)
+[`@softistx/janus-hono`](https://github.com/softistx/janus/blob/develop/packages/janus-hono/docs/guide/routes.md#a-link-sent-by-e-mail)
 has the same in Hono, behind its `csrf()`:
 
 ```ts
@@ -577,4 +577,4 @@ holds that a link and a sign-in code are never redeemed as each other. See
 - [Devices](devices.md) — the `device` `confirm` takes, and the notice of a new one
 - [Errors](errors.md) — every code and its status
 - [Troubleshooting](../troubleshooting.md#sign-in-links) — by the message you see
-- [`@softistx/janus-telemetry`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-telemetry/docs/guide/tracing.md#a-link-sent-by-e-mail) — the events a sign-in by link writes
+- [`@softistx/janus-telemetry`](https://github.com/softistx/janus/blob/develop/packages/janus-telemetry/docs/guide/tracing.md#a-link-sent-by-e-mail) — the events a sign-in by link writes

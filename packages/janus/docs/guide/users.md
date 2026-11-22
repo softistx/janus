@@ -507,8 +507,8 @@ janus({ displayName: 'fullName', // … the rest of the config });
   filter, so pass the same `namePrefix` (and `emailPrefix`) on every page.
 - **Users written before `nameKey` existed** are found by name only after
   their next write that sets fields. Backfill them once:
-  [PostgreSQL](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-drizzle/docs/guide/migrations.md#to-024-a-name-key-on-users),
-  [MongoDB](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-mongo/docs/guide/sync.md#backfilling-name-keys).
+  [PostgreSQL](https://github.com/softistx/janus/blob/develop/packages/janus-drizzle/docs/guide/migrations.md#to-024-a-name-key-on-users),
+  [MongoDB](https://github.com/softistx/janus/blob/develop/packages/janus-mongo/docs/guide/sync.md#backfilling-name-keys).
 
 ### Across types
 

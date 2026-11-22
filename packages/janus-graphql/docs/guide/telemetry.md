@@ -2,7 +2,7 @@
 
 This page is for tracing what the GraphQL server asks of `@softistx/janus`: a span
 per authentication and per permission check, with
-[`@softistx/janus-telemetry`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-telemetry).
+[`@softistx/janus-telemetry`](https://github.com/softistx/janus/tree/develop/packages/janus-telemetry).
 
 `@softistx/janus-graphql` does not depend on it, and has nothing to configure for
 it: `useJanus()` takes the instances you give it, and an instrumented

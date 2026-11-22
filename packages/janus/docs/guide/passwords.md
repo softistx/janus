@@ -174,7 +174,7 @@ try {
 }
 ```
 
-[`janusErrors()`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-hono/docs/guide/routes.md#sign-up-and-sign-in) in
+[`janusErrors()`](https://github.com/softistx/janus/blob/develop/packages/janus-hono/docs/guide/routes.md#sign-up-and-sign-in) in
 `@softistx/janus-hono` and `janusGraphQLError()` in `@softistx/janus-graphql` do this
 for you, `Retry-After` header included.
 
@@ -235,7 +235,7 @@ tokens store's optional `deleteExpiredTokens`), and every login tried,
 registered or not, adds a row per window. Schedule `collectExpired()` on such
 a store: `@softistx/janus-drizzle` implements `deleteExpiredTokens` (since 0.9),
 with an index on `expires_at` that its
-[migration](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-drizzle/docs/guide/migrations.md#to-09-an-index-on-tokensexpires_at)
+[migration](https://github.com/softistx/janus/blob/develop/packages/janus-drizzle/docs/guide/migrations.md#to-09-an-index-on-tokensexpires_at)
 adds. A store of your own implements the method, or its rows stay.
 
 The key is your first `secondFactor` key: wiring

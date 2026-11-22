@@ -386,7 +386,7 @@ The [client credentials grant](client-credentials.md) takes the proof like the c
 
 A resource server that introspects, or verifies a JWT access token offline, checks the proof itself: an offline verification sees `cnf.jkt` in the token (a reserved claim, `accessTokens.claims` may not set it) but verifies no proof. Prefer `authenticateRequest` where the server is in reach.
 
-[`@softistx/janus-oidc`](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oidc/README.md)'s userinfo endpoint accepts `Authorization: DPoP` and answers refusals as the resource side does: `WWW-Authenticate: DPoP realm="userinfo", error="invalid_dpop_proof", algs="ES256 EdDSA"`, and `DPoP-Nonce` for `use_dpop_nonce`.
+[`@softistx/janus-oidc`](https://github.com/softistx/janus/blob/develop/packages/janus-oidc/README.md)'s userinfo endpoint accepts `Authorization: DPoP` and answers refusals as the resource side does: `WWW-Authenticate: DPoP realm="userinfo", error="invalid_dpop_proof", algs="ES256 EdDSA"`, and `DPoP-Nonce` for `use_dpop_nonce`.
 
 ## The MongoDB replay cache
 
@@ -406,7 +406,7 @@ const oauth = createOAuthServer({
 });
 ```
 
-`spend` is one atomic upsert on the unique `_id`, so of several simultaneous requests exactly one wins. **Run the sync before the first bound token**: four validators change (`oauthClients.dpopBoundAccessTokens`, `dpopJkt` on `oauthRequests` and `oauthCodes`, `jkt` on both token collections), and a database whose validators were not updated rejects the new fields. See the [wiring guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth-mongo/docs/guide/wiring.md).
+`spend` is one atomic upsert on the unique `_id`, so of several simultaneous requests exactly one wins. **Run the sync before the first bound token**: four validators change (`oauthClients.dpopBoundAccessTokens`, `dpopJkt` on `oauthRequests` and `oauthCodes`, `jkt` on both token collections), and a database whose validators were not updated rejects the new fields. See the [wiring guide](https://github.com/softistx/janus/blob/develop/packages/janus-oauth-mongo/docs/guide/wiring.md).
 
 ## For an adapter
 

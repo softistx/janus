@@ -6,7 +6,7 @@ turned on or off, recovery codes regenerated or one used, a sign-in from a
 new device, a social account linked or unlinked, deleted. Another service can then follow
 without polling. `janus` hands each event to one function you give it;
 **delivering it is yours** — or
-[`@softistx/janus-webhooks`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-webhooks)'s:
+[`@softistx/janus-webhooks`](https://github.com/softistx/janus/tree/develop/packages/janus-webhooks)'s:
 `webhooks({ endpoints })` signs and posts each event.
 
 ```ts
@@ -121,7 +121,7 @@ A recovery code used by someone else is a sign-in without the user's phone,
 so tell the user each time — and how many codes they have left, which the
 event does not carry: `secondFactor.recoveryCodesLeft` reads it, after the
 write, so the code just spent is already out of the count.
-[`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail)'s
+[`@softistx/janus-mail`](https://github.com/softistx/janus/tree/develop/packages/janus-mail)'s
 `recoveryCodeUsed` is the e-mail, in English and French:
 
 ```ts
@@ -155,7 +155,7 @@ With several user types, the count is the type's:
 
 A sign-in from a device the user had not signed in from is how a stolen
 password shows, so tell the user.
-[`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail)'s
+[`@softistx/janus-mail`](https://github.com/softistx/janus/tree/develop/packages/janus-mail)'s
 `newSignIn` is the e-mail — the device, the time and, when you know it, the
 place, each your text in the user's locale:
 

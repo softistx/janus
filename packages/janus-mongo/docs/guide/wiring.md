@@ -78,7 +78,7 @@ function createMongoApiKeys(db: Db): ApiKeyStore;
 ```
 
 The `ApiKeyStore` of `@softistx/janus`' opt-in API key port (the flows that use
-it are in the [API keys guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/api-keys.md)). It is **not** part of
+it are in the [API keys guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/api-keys.md)). It is **not** part of
 `createMongoAdapter` or `createMongoStores`:
 
 ```ts
@@ -117,7 +117,7 @@ function createMongoInvitations(db: Db): InvitationStore;
 ```
 
 The `InvitationStore` of `@softistx/janus`' opt-in invitations port (the flows
-that use it are in the [invitations guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/invitations.md)).
+that use it are in the [invitations guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/invitations.md)).
 It honours the `lapsed` filter of `list` and `count`, with no new index. Like
 the API key store it is **not** part of `createMongoAdapter` or
 `createMongoStores`:
@@ -235,4 +235,4 @@ await server.stop();
 ## See also
 
 - [Collections and indexes](sync.md) — `syncMongoAdapter`, `syncMongoStores`, `syncMongoRelations`, `syncMongoApiKeys`, and what the database holds
-- [`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus) — its `docs/guide/` covers users, sessions and permissions
+- [`@softistx/janus`](https://github.com/softistx/janus/tree/develop/packages/janus) — its `docs/guide/` covers users, sessions and permissions

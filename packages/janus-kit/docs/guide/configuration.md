@@ -48,7 +48,7 @@ must be a `postgres://` or `postgresql://` URL: Bun's `SQL` would open
 `mysql://` or `sqlite://` as another database, so `defineConfig` refuses
 them, naming the scheme and never the URL. The
 recommended URL is **a database of Janus's own**, which is backed up and
-restored alone: [`@softistx/janus-drizzle`'s guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-drizzle/docs/guide/database.md)
+restored alone: [`@softistx/janus-drizzle`'s guide](https://github.com/softistx/janus/blob/develop/packages/janus-drizzle/docs/guide/database.md)
 shows how to create it, and its tables.
 
 With `db`, any Drizzle PostgreSQL instance works: node-postgres, postgres.js,
@@ -201,7 +201,7 @@ Absent, sessions and tokens stay in the database. On PostgreSQL, schedule
 lapsed sessions and lapsed tokens — the sign-in throttle's counts, one per
 login tried and per window, and the mail throttle's — in one statement each.
 Both tables are indexed on `expires_at` once the
-[To 0.9](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-drizzle/docs/guide/migrations.md#to-09-an-index-on-tokensexpires_at)
+[To 0.9](https://github.com/softistx/janus/blob/develop/packages/janus-drizzle/docs/guide/migrations.md#to-09-an-index-on-tokensexpires_at)
 migration is applied. On MongoDB, a TTL index removes them,
 and `collectExpired()` answers `UNSUPPORTED`.
 

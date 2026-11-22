@@ -113,7 +113,7 @@ deletes expired invitations deletes them too.
   `keepAccepted` keeps accepted records, `keepRevoked` revoked ones and
   `keepLapsed` lapsed pending ones; an import sets all three. The index sees only the stored status, so a native
   pending invitation that lapsed is kept too. See
-  [the sync page](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-mongo/docs/guide/sync.md#keeping-history).
+  [the sync page](https://github.com/softistx/janus/blob/develop/packages/janus-mongo/docs/guide/sync.md#keeping-history).
 - **Drizzle** (`@softistx/janus-drizzle`): nothing expires on its own, but
   `deleteExpiredInvitations(before)` deletes **every status** whose `expiresAt`
   is at or before `before`. Do not schedule it on a table holding history, or

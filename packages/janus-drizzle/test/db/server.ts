@@ -10,7 +10,7 @@ let opened = 0;
  * One admin connection per spec file, opened on first use and closed after
  * it. A connection per case added a TCP connect and a close per case, and
  * Docker Desktop's published port stalls or refuses connects under that
- * churn (softistx/nxgt-janus#418).
+ * churn (softistx/janus#418).
  */
 let shared: SQL | undefined;
 

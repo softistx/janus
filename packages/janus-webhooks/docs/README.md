@@ -15,7 +15,7 @@ give the detail.
 ## Words
 
 The words **user event** and **listener** are
-[`@softistx/janus`'s vocabulary](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/vocabulary.md),
+[`@softistx/janus`'s vocabulary](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/vocabulary.md),
 and mean the same here. These pages add:
 
 | Word | Means | Not |

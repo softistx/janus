@@ -1,7 +1,7 @@
 # Troubleshooting `@softistx/janus-redis`
 
 Installing `@softistx/janus*` fails with a 401 or 404? See
-[the install entry](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages).
+[the install entry](https://github.com/softistx/janus/blob/develop/packages/janus/docs/troubleshooting.md#installing-softistx-packages).
 
 Each entry is headed by the text you see: a compiler error, a message, or an
 error `code`. Search this page for the words of your message.
@@ -10,7 +10,7 @@ This adapter **defines no error class**. Every error it throws is
 `@softistx/janus`'s `StoreFailure`, with what Bun's Redis client threw as its
 `cause`. The errors the core raises itself (`CREDENTIALS_INVALID`,
 `TOKEN_EXPIRED`, …) are in
-[`@softistx/janus`'s troubleshooting](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/troubleshooting.md).
+[`@softistx/janus`'s troubleshooting](https://github.com/softistx/janus/blob/develop/packages/janus/docs/troubleshooting.md).
 
 ## Index
 

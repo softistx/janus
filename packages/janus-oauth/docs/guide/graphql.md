@@ -4,7 +4,7 @@
 server needs: the **consent screen** (what is being asked, then allow or
 refuse) and the **connected applications** screen (what the user allowed,
 and taking it back). It is built on
-[`@softistx/janus-graphql`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-graphql): the
+[`@softistx/janus-graphql`](https://github.com/softistx/janus/tree/develop/packages/janus-graphql): the
 signed-in user comes from `useJanus()`, and the refusals are its `denial()`
 codes.
 

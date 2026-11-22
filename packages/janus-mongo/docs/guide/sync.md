@@ -118,7 +118,7 @@ encoded: a document read in a shell reads like the record in the code.
   with your application's key, kept byte for byte. Its key id is the second
   part of the value, so `{ 'secondFactor.secret': { $regex: '^v1\\.<id>\\.' } }`
   finds the secrets still sealed with a key being
-  [rotated out](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/second-factor.md#rotating-the-keys).
+  [rotated out](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/second-factor.md#rotating-the-keys).
 - **Documents written by an earlier version need no migration.** A user
   without `secondFactor` reads as having none, and one without `avatar` as
   having no avatar, `null`; a second factor without

@@ -1,6 +1,6 @@
 # @softistx/janus-telemetry
 
-[`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus) on
+[`@softistx/janus`](https://github.com/softistx/janus/tree/develop/packages/janus) on
 [`@softistx/telemetry`](https://github.com/softistx/nxgt-telemetry/blob/develop/packages/telemetry/README.md): a span per
 flow, per permission check and per OAuth endpoint, and the security events an audit reads — who
 signed up, in and out, who was sent a sign-in code or link, why a sign-in was

@@ -3,7 +3,7 @@
 	"changelog": [
 		"@changesets/changelog-github",
 		{
-			"repo": "softistx/nxgt-janus"
+			"repo": "softistx/janus"
 		}
 	],
 	"commit": false,

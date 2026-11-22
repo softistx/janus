@@ -4,7 +4,7 @@ The permissions side of `@softistx/janus` in Hono routes. A **guarded route** ru
 only when its subject holds a permission on the object it serves:
 `permission()` makes it one. `provide()` puts the instances on the context, for
 the routes that grant and revoke. The model, `can` and the tuples are
-[`@softistx/janus`'s permissions guide](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/docs/guide/permissions.md);
+[`@softistx/janus`'s permissions guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/permissions.md);
 this page is only about the routes.
 
 The examples use this model, and one loader for its records:

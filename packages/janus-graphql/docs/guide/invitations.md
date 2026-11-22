@@ -8,7 +8,7 @@ invitations imports none of it.
 
 What an invitation is, its lifetime, the limits and what accepting does to an
 existing account are
-[`@softistx/janus`'s invitations](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus/README.md).
+[`@softistx/janus`'s invitations](https://github.com/softistx/janus/blob/develop/packages/janus/README.md).
 This package puts the six calls of `auth.invitations` in the schema.
 
 ## The schema

@@ -183,7 +183,7 @@ the browser to `redirectTo`. `scopes` may be narrowed, never emptied (`BAD_USER_
 - **Refresh rotation needs a Mongo replica set.** The rotation is a
   transaction. On a standalone `mongod` the first refresh fails with a
   `StoreFailure`; a single-node replica set is enough for development
-  ([wiring](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth-mongo/docs/guide/wiring.md#what-mongodb-must-be)).
+  ([wiring](https://github.com/softistx/janus/blob/develop/packages/janus-oauth-mongo/docs/guide/wiring.md#what-mongodb-must-be)).
 
 When something answers an error, the [troubleshooting page](../troubleshooting.md)
 has one entry per message.

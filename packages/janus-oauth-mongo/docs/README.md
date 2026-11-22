@@ -3,7 +3,7 @@
 The [README](../README.md) shows the wiring in one example; these pages give
 the detail. The words — grant, code, rotation, replay, reuse — are
 `@softistx/janus-oauth`'s, defined in
-[its index](https://github.com/softistx/nxgt-janus/blob/develop/packages/janus-oauth/docs/README.md#words).
+[its index](https://github.com/softistx/janus/blob/develop/packages/janus-oauth/docs/README.md#words).
 
 | Page | Read it when |
 | --- | --- |

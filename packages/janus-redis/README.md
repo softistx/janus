@@ -1,6 +1,6 @@
 # @softistx/janus-redis
 
-The Redis adapter for [`@softistx/janus`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus):
+The Redis adapter for [`@softistx/janus`](https://github.com/softistx/janus/tree/develop/packages/janus):
 its **sessions** and **one-time tokens**, over one Redis, on
 [`@softistx/redis`](https://github.com/softistx/nxgt-data/blob/develop/packages/redis/README.md)'s connection.
 

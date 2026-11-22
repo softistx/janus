@@ -32,7 +32,7 @@ verified.emailVerified; // true
 ## Ready-made e-mails — `@softistx/janus-mail`
 
 `sendMail` above is yours to write, or
-[`@softistx/janus-mail`](https://github.com/softistx/nxgt-janus/tree/develop/packages/janus-mail)
+[`@softistx/janus-mail`](https://github.com/softistx/janus/tree/develop/packages/janus-mail)
 writes it: it takes what `send` and `request` answer, as they answer it, and
 sends the verification, reset, sign-in code and sign-in link e-mails — with the notices
 of a password, an e-mail or a second factor changed, and a welcome on
