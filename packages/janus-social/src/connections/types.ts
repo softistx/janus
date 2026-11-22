@@ -104,6 +104,17 @@ export interface OidcConnection extends OidcSecurityOptions {
 	 */
 	readonly userinfo?: boolean;
 	/**
+	 * A bare domain (`acme.com`) the verified ID token's `hd` claim (Google
+	 * Workspace's hosted domain) must equal, compared in its lowercase ASCII
+	 * (punycode) form: a token with no `hd`, another one, a non-string or a
+	 * Unicode one is refused with
+	 * `PROVIDER_ERROR`. Also sent as the authorization request's `hd` hint,
+	 * which only filters the account chooser: the check is what enforces.
+	 * `hd` is read from the ID token only, never from userinfo. Absent: not
+	 * consulted. Lowercased by `checkConnection`.
+	 */
+	readonly hostedDomain?: string;
+	/**
 	 * For your own bookkeeping (a version of the stored row, say);
 	 * `janus-social` does not read it, since a record is read again on every
 	 * resolve. A non-empty string or a non-negative integer when given.

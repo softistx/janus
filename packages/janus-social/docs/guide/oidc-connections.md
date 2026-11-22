@@ -89,6 +89,7 @@ export const acme: OidcConnection = {
 | `stepUp` | `{ acrValues?, maxAge? }` | absent | Held on every sign-in through this connection, as [`oidcStepUp`](oidc-step-up.md) |
 | `requireIssParameter` | `boolean` | `false` | `true` refuses an authorization response without the `iss` parameter (RFC 9207), whatever the metadata advertises. See [identity provider mix-up](#identity-provider-mix-up) |
 | `userinfo` | `boolean` | `false` | `true` fills the mapped claims the ID token lacks from the userinfo endpoint. See [userinfo fallback](#userinfo-fallback) |
+| `hostedDomain` | `string` | absent | A bare domain (`acme.com`, lowercased by the check) the ID token's `hd` claim must equal. See [hosted domain](#hosted-domain-google-workspace) |
 | `pushedAuthorization`, `dpop` | as [PAR and DPoP](par-dpop.md) | as there | Per connection |
 | `revision` | `string \| number` | absent | Optional, for your own bookkeeping; `janus-social` does not read it |
 
@@ -222,6 +223,27 @@ await save(checkConnection({ ...input, requireIssParameter: advertised }));
 ```
 
 `advertisesIssParameter({ issuer })` reads the discovery document through the same guard and cache as a sign-in, and answers whether it sets `authorization_response_iss_parameter_supported`. An issuer that cannot be read is `PROVIDER_ERROR`, never `false`. Without the field, `iss` is still required when the metadata advertises it, and compared with the connection's issuer whenever it is present; the field pins that requirement in your record, so a provider that later drops the line from its metadata cannot lift it. A refusal by the visitor (`error=access_denied`) stays `denied` with or without `iss`.
+
+## Hosted domain (Google Workspace)
+
+A Google Workspace connection can accept only the accounts of one Workspace domain. Set `hostedDomain` to the bare domain:
+
+```ts
+checkConnection({
+	id: 'acme',
+	issuer: 'https://accounts.google.com',
+	client: { id: '…', secret: '…' },
+	domains: ['acme.com'],
+	hostedDomain: 'acme.com',
+});
+```
+
+1. The authorization request carries `hd=acme.com`. This is only a hint that narrows Google's account chooser; the visitor can remove it from the URL.
+2. Once the ID token's signature and claims are verified, its `hd` claim must be a string equal to `hostedDomain` (compared in lowercase ASCII, the punycode form: `checkConnection` stores a Unicode domain as punycode, and a Unicode `hd` is refused). A missing `hd` (a personal Google account has none), another domain or a non-string refuses the sign-in with `PROVIDER_ERROR`, `reason: 'refused'`, cause `{ check: 'hd' }`. The message never carries the claim.
+3. `google({ hostedDomain })` for a single Google sign-in uses this same check and hint (and the same normalisation).
+4. `hd` is read from the ID token only. The [userinfo fallback](#userinfo-fallback) never fills it, and the check runs before userinfo is asked.
+
+Without the field, nothing is added and `hd` is never read. `checkConnection` refuses a value that is not a domain (`"hostedDomain" must be a domain`). See [troubleshooting](../troubleshooting.md#the-id-token-the-identity-provider-refused-or-answered-something-unusable-with-check-in-the-cause-connections).
 
 ## Userinfo fallback
 

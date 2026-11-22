@@ -87,7 +87,7 @@ export const clinicStaff = google({
 narrows Google's account chooser: the visitor can edit it. What is trusted is
 the ID token's `hd` claim, and a sign-in whose `hd` is another domain (or
 absent, as for a personal `@gmail.com` account) is refused with `PROVIDER_ERROR`
-at "the ID token". An empty `hostedDomain` is a `TypeError` at wiring.
+at "the ID token". An empty `hostedDomain`, or a value that is not a bare domain (`acme`, an e-mail address, a URL), is a `TypeError` at wiring.
 
 ## Traps
 

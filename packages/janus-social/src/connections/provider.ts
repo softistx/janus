@@ -98,6 +98,9 @@ export function connectionProvider(
 			? {}
 			: { authentication: connection.client.authentication }),
 		perRequestStepUp: true,
+		...(connection.hostedDomain === undefined
+			? {}
+			: { hostedDomain: connection.hostedDomain }),
 		...(connection.stepUp === undefined
 			? {}
 			: { fixedStepUp: connection.stepUp }),

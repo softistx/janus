@@ -4,6 +4,7 @@
  */
 
 import { checkScopes, checkSecurity, requireText } from '../check-options';
+import { checkHostedDomain } from '../hosted-domain';
 import { checkStepUp } from '../step-up';
 import { build, CLAIM_KEYS, CLIENT_KEYS } from './build';
 import { normalizeDomain } from './domain';
@@ -30,6 +31,7 @@ const RECORD_KEYS = [
 	'stepUp',
 	'requireIssParameter',
 	'userinfo',
+	'hostedDomain',
 	'pushedAuthorization',
 	'dpop',
 ];
@@ -236,6 +238,7 @@ export function checkConnection(record: unknown): OidcConnection {
 			`${WHERE}: "userinfo" cannot be combined with "dpop" (userinfo is called with a bearer token only)`,
 		);
 	}
+	const hosted = checkHostedDomain(problems, WHERE, record['hostedDomain']);
 	if (problems.length > 0) throw new TypeError(problems.join('\n'));
-	return build(record, scopes, domains, trust as EmailTrust);
+	return build(record, scopes, domains, trust as EmailTrust, hosted);
 }
