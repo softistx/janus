@@ -14,6 +14,7 @@ import { authorizationUrl } from './authorization-url';
 import { type IdTokenSteps, redeem } from './code-exchange';
 import { dpopAlgorithm } from './dpop';
 import { inStep, providerError } from './failure';
+import { requireHostedDomain } from './hosted-domain';
 import type { OidcSecurityOptions, ProviderCredentials } from './options';
 import { push, shouldPush } from './pushed-authorization';
 import {
@@ -88,6 +89,12 @@ interface EngineBase {
 	 * verified (a connection with `userinfo: true`). Absent: never called.
 	 */
 	readonly userinfo?: UserinfoNames;
+	/**
+	 * A connection's `hostedDomain`: the verified ID token's `hd` claim must
+	 * be this domain (lowercase), else the sign-in is refused before userinfo
+	 * is asked. Absent: not consulted.
+	 */
+	readonly hostedDomain?: string;
 	/** The account the validated ID token's claims describe. */
 	readonly identity: (claims: oauth.IDToken) => SocialIdentity;
 }
@@ -186,6 +193,7 @@ export function createOidcProvider(engine: OidcEngine): SocialProvider {
 				flow,
 			);
 			if (claims === undefined) throw providerError('the ID token', 'refused');
+			requireHostedDomain(claims, engine.hostedDomain);
 			const setup = { server, http, clientId: credentials.clientId };
 			return identityFrom(engine, setup, tokens, claims);
 		},

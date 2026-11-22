@@ -2,6 +2,7 @@
 
 import type { SocialProvider } from '@softistx/janus';
 import { providerError } from '../failure';
+import { hostedDomainParams } from '../hosted-domain';
 import { createOidcProvider } from '../oidc-engine';
 import { connectionOf } from './callback';
 import { DEFAULT_SCOPES } from './check';
@@ -98,6 +99,12 @@ export function connectionProvider(
 			? {}
 			: { authentication: connection.client.authentication }),
 		perRequestStepUp: true,
+		...(connection.hostedDomain === undefined
+			? {}
+			: {
+					hostedDomain: connection.hostedDomain,
+					authorizationParams: hostedDomainParams(connection.hostedDomain),
+				}),
 		...(connection.stepUp === undefined
 			? {}
 			: { fixedStepUp: connection.stepUp }),

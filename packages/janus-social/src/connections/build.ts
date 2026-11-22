@@ -22,6 +22,7 @@ export function build(
 	scopes: readonly string[],
 	domains: readonly string[],
 	emailTrust: EmailTrust,
+	hostedDomain?: string,
 ): OidcConnection {
 	const client = record['client'] as Record<string, unknown>;
 	const claims = record['claims'] as Record<string, unknown> | undefined;
@@ -48,6 +49,7 @@ export function build(
 		out['requireIssParameter'] = record['requireIssParameter'];
 	}
 	if (record['userinfo'] !== undefined) out['userinfo'] = record['userinfo'];
+	if (hostedDomain !== undefined) out['hostedDomain'] = hostedDomain;
 	if (record['pushedAuthorization'] !== undefined) {
 		out['pushedAuthorization'] = record['pushedAuthorization'];
 	}
