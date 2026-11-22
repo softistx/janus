@@ -28,6 +28,7 @@
 				"test/jwt.ts",
 				"src/connections/server.jwks.spec.ts",
 				"src/connections/server.size.spec.ts",
+				"src/connections/oidc-connections.userinfo.spec.ts",
 				"test/oidc-server.ts"
 			],
 			"linter": {

@@ -23,6 +23,7 @@ import {
 	stepUpParams,
 } from './step-up';
 import { clientAuth, transport } from './transport';
+import { fillFromUserinfo } from './userinfo';
 
 /**
  * What one exchange or authorization URL runs against: the server, the
@@ -78,6 +79,11 @@ interface EngineBase {
 	readonly perRequestStepUp: boolean;
 	/** The mapping of the ID token's `acr` / `amr` into the session's `amr`. */
 	readonly federatedAmr?: FederatedAmr;
+	/**
+	 * The claim names to fill from the userinfo endpoint once the ID token is
+	 * verified (a connection with `userinfo: true`). Absent: never called.
+	 */
+	readonly userinfo?: readonly string[];
 	/** The account the validated ID token's claims describe. */
 	readonly identity: (claims: oauth.IDToken) => SocialIdentity;
 }
@@ -145,7 +151,7 @@ export function createOidcProvider(engine: OidcEngine): SocialProvider {
 		async exchange(flow) {
 			const { server, http, idToken } = await open();
 			const { serverForTokens } = engine;
-			const { claims } = await redeem(
+			const { claims, tokens } = await redeem(
 				{
 					clientId: credentials.clientId,
 					auth: clientAuth(credentials.clientSecret, methodFor(server)),
@@ -162,8 +168,17 @@ export function createOidcProvider(engine: OidcEngine): SocialProvider {
 				flow,
 			);
 			if (claims === undefined) throw providerError('the ID token', 'refused');
+			const known =
+				engine.userinfo === undefined
+					? claims
+					: await fillFromUserinfo(
+							{ server, http, clientId: credentials.clientId },
+							tokens,
+							claims,
+							engine.userinfo,
+						);
 			return inStep('the ID token', () => ({
-				...engine.identity(claims),
+				...engine.identity(known),
 				...(engine.perRequestStepUp ? stepUpClaims(claims) : {}),
 			}));
 		},

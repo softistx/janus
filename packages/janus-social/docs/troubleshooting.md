@@ -15,7 +15,7 @@ defines no error class. The refusals the core itself decides (`EMAIL_UNVERIFIED`
 
 - Wiring: [`"<name>" must be a non-empty string`](#where-name-must-be-a-non-empty-string), [`"<name>" must be an https URL`](#where-name-must-be-an-https-url), [`"redirectUri" must be an https URL (http only on localhost)`](#where-redirecturi-must-be-an-https-url-http-only-on-localhost), [`"scopes" must be an array of scope names with no spaces`](#where-scopes-must-be-an-array-of-scope-names-with-no-spaces), [`"fetch" must be a function`](#where-fetch-must-be-a-function), [`oauth2Provider: "identity" must be a function`](#oauth2provider-identity-must-be-a-function), [`oauth2Provider: "clientAuthentication" must be 'post' or 'basic'`](#oauth2provider-clientauthentication-must-be-post-or-basic), [`oidcStepUp: "acrValues" must be a non-empty array of values with no spaces`](#oidcstepup-acrvalues-must-be-a-non-empty-array-of-values-with-no-spaces), [`oidcStepUp: "maxAge" must be a non-negative integer (seconds)`](#oidcstepup-maxage-must-be-a-non-negative-integer-seconds), [`"pushedAuthorization" must be 'auto' or 'always'`](#where-pushedauthorization-must-be-auto-or-always), [`"dpop" must be true or …`](#where-dpop-must-be-true-or--algorithm-es256--eddsa-), [`microsoft: "tenant" must be common, organizations, …`](#microsoft-tenant-must-be-common-organizations-consumers-a-tenant-id-or-a-domain)
 - Flow: [`<step>: the visitor refused the authorization`](#step-the-visitor-refused-the-authorization), [`the authorization response: the identity provider refused …`](#the-authorization-response-the-identity-provider-refused-or-answered-something-unusable), [`the token request: …`](#the-token-request-the-identity-provider-refused-or-answered-something-unusable), [`the token response: …`](#the-token-response-the-identity-provider-refused-or-answered-something-unusable), [`the ID token: …`](#the-id-token-the-identity-provider-refused-or-answered-something-unusable), [`the account request: …` / `GitHub /user…`](#the-account-request--github-user--github-useremails-the-identity-provider-refused-or-answered-something-unusable), [`discovery: …` / `authorization URL: …`](#discovery--authorization-url-the-identity-provider-refused-or-answered-something-unusable), [`the pushed authorization request: …`](#the-pushed-authorization-request-the-identity-provider-refused-or-answered-something-unusable), [`the token response: …` with `use_dpop_nonce`](#the-token-response--with-use_dpop_nonce-in-the-cause), [`the token response: …` with a Bearer token](#the-token-response--with-a-bearer-token-while-dpop-is-on), [`this runtime cannot generate a "EdDSA" DPoP key`](#this-runtime-cannot-generate-a-eddsa-dpop-key), [`<step>: the identity provider could not be reached`](#step-the-identity-provider-could-not-be-reached)
-- OIDC connections: [the record's `TypeError`s](#checkconnection-the-record-must-be-an-object), [`"claims" must be an object`](#checkconnection-claims-must-be-an-object), [the options'](#oidcconnections-the-options-must-be-an-object), [the stored connection is refused](#oidcconnections-the-stored-connection-id-is-malformed-and-is-refused), [a callback that is not the connection's](#the-authorization-response-the-identity-provider-refused-or-answered-something-unusable-with-no-cause-connections), [`callback`'s `TypeError`s](#oidcconnectionscallback-the-id-must-be-a-provider-name), [`"requireIssParameter" must be a boolean`](#checkconnection-requireissparameter-must-be-a-boolean), [discovery](#discovery-the-identity-provider-refused-or-answered-something-unusable-connections), [the ID token `check`](#the-id-token-the-identity-provider-refused-or-answered-something-unusable-with-check-in-the-cause-connections), [e-mail not vouched for](#email_unverified-or-email_not_verified_for_link-after-an-oidc-connection-sign-in)
+- OIDC connections: [the record's `TypeError`s](#checkconnection-the-record-must-be-an-object), [`"claims" must be an object`](#checkconnection-claims-must-be-an-object), [the options'](#oidcconnections-the-options-must-be-an-object), [the stored connection is refused](#oidcconnections-the-stored-connection-id-is-malformed-and-is-refused), [a callback that is not the connection's](#the-authorization-response-the-identity-provider-refused-or-answered-something-unusable-with-no-cause-connections), [`callback`'s `TypeError`s](#oidcconnectionscallback-the-id-must-be-a-provider-name), [`"requireIssParameter" must be a boolean`](#checkconnection-requireissparameter-must-be-a-boolean), [discovery](#discovery-the-identity-provider-refused-or-answered-something-unusable-connections), [the ID token `check`](#the-id-token-the-identity-provider-refused-or-answered-something-unusable-with-check-in-the-cause-connections), [the userinfo request](#the-userinfo-request-the-identity-provider-refused-or-answered-something-unusable-connections), [`"userinfo" must be a boolean`](#checkconnection-userinfo-must-be-a-boolean), [e-mail not vouched for](#email_unverified-or-email_not_verified_for_link-after-an-oidc-connection-sign-in)
 - At the provider's page: [`redirect_uri_mismatch`](#redirect_uri_mismatch-or-the-providers-own-words)
 - After the sign-in: [`EMAIL_UNVERIFIED` after a Microsoft sign-up](#email_unverified-after-a-microsoft-sign-up), [`EMAIL_UNVERIFIED` after a GitHub sign-up](#email_unverified-after-a-github-sign-up), [every Microsoft user signs up again](#every-microsoft-user-is-a-new-account-after-a-new-app-registration)
 
@@ -348,7 +348,7 @@ Records are checked by `checkConnection` (and by `createMemoryConnections`, whic
 
 **When:** `checkConnection`, for a top-level key (`"foo"`) or one of `client` (`"client.foo"`).
 **Why:** an unknown key is refused so that a typo does not silently disable a setting (`emailtrust`, `domain`, `idTokenAlg`).
-**Fix:** fix the spelling; the keys are `id`, `issuer`, `client`, `domains`, `revision`, `emailTrust`, `scopes`, `claims`, `stepUp`, `requireIssParameter`, `pushedAuthorization`, `dpop`.
+**Fix:** fix the spelling; the keys are `id`, `issuer`, `client`, `domains`, `revision`, `emailTrust`, `scopes`, `claims`, `stepUp`, `requireIssParameter`, `userinfo`, `pushedAuthorization`, `dpop`.
 
 ### `checkConnection: "issuer" must be an https URL`
 
@@ -494,6 +494,14 @@ Records are checked by `checkConnection` (and by `createMemoryConnections`, whic
 **Why:** the field is mistyped (`'true'`, `1`).
 **Fix:** write a boolean, or leave it out. See [requiring the `iss` response parameter](guide/oidc-connections.md#requiring-the-iss-response-parameter).
 
+### `checkConnection: "userinfo" must be a boolean`
+
+`TypeError`.
+
+**When:** `userinfo` is present and is not `true` or `false`.
+**Why:** the field is mistyped (`'whenMissing'`, `'true'`).
+**Fix:** write a boolean, or leave it out. See the [userinfo fallback](guide/oidc-connections.md#userinfo-fallback).
+
 ### `createMemoryConnections: duplicate id "<id>"`
 
 `TypeError`.
@@ -633,6 +641,14 @@ await auth.social.complete({ callback: connections.callback(id, received), flow 
 - A fixed `stepUp` the token does not prove is [`SOCIAL_STEP_UP_UNMET`](#social_step_up_unmet-from-oidcstepup).
 
 **Fix:** check `iss` against the record, sync the server's clock (NTP), retry after a rotation, and pin `client.idTokenSignedResponseAlg` to what the provider signs with.
+
+### `the userinfo request: the identity provider refused or answered something unusable` (connections)
+
+`PROVIDER_ERROR`, `reason: 'refused'`, or `'unreachable'` when the endpoint could not be reached. Only for a record with `userinfo: true`.
+
+**When:** `social.complete`, after the ID token was accepted.
+**Why:** the discovery document has no `userinfo_endpoint`; the token response is not a bearer one (a DPoP-bound access token); the endpoint answered an error status (a 401 for a token it does not accept, a 5xx), something that is not a JSON object, or a `sub` that is missing or differs from the ID token's (nothing is merged then, by design); or the request was refused by the URL guard or timed out. The cause names only the class and code, never the access token or the answer.
+**Fix:** open `<issuer>/.well-known/openid-configuration` and check `userinfo_endpoint`; check the connection asks the scopes that endpoint needs (`openid` plus `email` or `profile`); for a provider with no userinfo endpoint, unset `userinfo` and map the claims the ID token carries. A `sub` mismatch that persists for one visitor is an attack or a misconfigured provider, not something to work around.
 
 ### `EMAIL_UNVERIFIED` or `EMAIL_NOT_VERIFIED_FOR_LINK` after an OIDC connection sign-in
 

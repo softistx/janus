@@ -126,7 +126,7 @@ describe('checkConnection', () => {
 		expect(refusal({ claims: { email: '' } })).toContain('"claims.email"');
 		expect(refusal({ stepUp: { acrValues: [] } })).toContain('"acrValues"');
 		expect(refusal({ userinfo: 'whenMissing' })).toContain(
-			'"userinfo" is not a known field',
+			'"userinfo" must be a boolean',
 		);
 		expect(refusal({ scopes: ['a b'] })).toContain('"scopes"');
 		expect(refusal({ dpop: false })).toContain('"dpop"');

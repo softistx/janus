@@ -13,6 +13,16 @@ export type ClaimPolicy = Pick<
 	'domains' | 'emailTrust' | 'claims'
 >;
 
+/** The ID token claim names the identity reads: the ones userinfo may fill. */
+export function claimNames(names: OidcConnection['claims']): string[] {
+	return [
+		names?.email ?? 'email',
+		names?.emailVerified ?? 'email_verified',
+		names?.name ?? 'name',
+		names?.picture ?? 'picture',
+	];
+}
+
 /** The canonical address (local part as sent, ASCII lowercase domain) of a well-formed one, or `null`. */
 function canonical(address: string): { email: string; domain: string } | null {
 	const domain = domainOfEmail(address);

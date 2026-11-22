@@ -5,7 +5,7 @@ import { providerError } from '../failure';
 import { createOidcProvider } from '../oidc-engine';
 import { connectionOf } from './callback';
 import { DEFAULT_SCOPES } from './check';
-import { connectionIdentity } from './claims';
+import { claimNames, connectionIdentity } from './claims';
 import type { IdTokenPolicy } from './id-token';
 import { idTokenSteps } from './id-token-steps';
 import type { ConnectionServers } from './server';
@@ -109,6 +109,9 @@ export function connectionProvider(
 				idToken: idTokenSteps(policy, found.verifySignature),
 			};
 		},
+		...(connection.userinfo === true
+			? { userinfo: claimNames(connection.claims) }
+			: {}),
 		identity: (claims) =>
 			connectionIdentity(connection, claims, 'the ID token'),
 	});
