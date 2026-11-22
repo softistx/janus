@@ -1,5 +1,11 @@
 # @softistx/janus-oidc
 
+## 0.5.0
+
+### Minor Changes
+
+- [#1047](https://github.com/softistx/janus/pull/1047) [`63bcb87`](https://github.com/softistx/janus/commit/63bcb87ca72dfc5fadfd081dfbc1a0f435d051cb) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `scopeClaims` also accepts a function `({ issuer }) => table` (sync or async), so a multi-tenant issuer whose tenants declare their own claims, and the scope that releases each one, at run time can release them. Discovery's `claims_supported`, the ID Token and userinfo read the table of the issuer the request went through; the standard scopes are still added, and a result that is not a table of claim-name lists rejects the request with a `TypeError`. The static table works unchanged. `OidcProviderOptions['scopeClaims']` is now a union of the table and the function. New type export: `OidcScopeClaims` ([#1046](https://github.com/softistx/janus/issues/1046)).
+
 ## 0.4.15
 
 ### Patch Changes
