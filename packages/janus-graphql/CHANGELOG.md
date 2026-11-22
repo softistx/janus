@@ -1,5 +1,11 @@
 # @nxgt/janus-graphql
 
+## 0.38.1
+
+### Patch Changes
+
+- [#1044](https://github.com/softistx/janus/pull/1044) [`35736c4`](https://github.com/softistx/janus/commit/35736c4607633f835b9c3c4e9c8de38264f2d668) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accept `@softistx/graxia` 0.16 as a peer (`^0.15.0 || ^0.16.0`); the graxia plugin already sets results through `setResult`, so nothing changes for consumers.
+
 ## 0.38.0
 
 ### Minor Changes
