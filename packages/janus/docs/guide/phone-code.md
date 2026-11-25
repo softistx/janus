@@ -93,10 +93,13 @@ and a `TypeError` at `janus()` for a JavaScript caller
 ### The number is a login
 
 A user's number is a login of its type, like their e-mail: **unique per
-type**, and looked up as [E.164](#the-number-is-normalised) — `create` or
-`update` with `'+237 600 000 001'` and a user holding `+237600000001` collide
-with `LOGIN_TAKEN`. A number in no international form on a user you create or
-update is `USER_INVALID`, the same way a request's is.
+type**, and **stored in [E.164](#the-number-is-normalised)** — `create` and
+`update` write `'+237 600 000 001'` as `+237600000001`, so `user.phone` is
+always the form it is looked up and sent to, and a second user given the
+same number written otherwise collides with `LOGIN_TAKEN`. Writing the same
+number in another form is no change: the phone stays verified. A number in
+no international form on a user you create or update is `USER_INVALID`, the
+same way a request's is.
 
 ### Users carry `phoneVerified`
 
