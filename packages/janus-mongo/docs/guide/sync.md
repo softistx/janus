@@ -149,7 +149,7 @@ token kind `changeEmail`, which the previous validator's `kind` enum refuses;
 from 0.9 to 0.10, `avatar` on a write that sets one, and from 0.14 to 0.15, the token kind
 `socialFlow` and the `socialLinks` collection with its unique index, and in the
 0.17 release the token kind `passkeyRegistration` and the `passkeys`
-collection with its unique `credentialIdUnique` index, and from 0.21 `revokedBy`, `resentBy` and `type` on every invitation write, and from 0.26 `device` and `lastUsedAt` on every session write (sign-in and renewal), and from 0.30 `amr` on every session write that carries one and on a second-factor challenge token. Run the sync
+collection with its unique `credentialIdUnique` index, and from 0.21 `revokedBy`, `resentBy` and `type` on every invitation write, and from 0.26 `device` and `lastUsedAt` on every session write (sign-in and renewal), and from 0.30 `amr` on every session write that carries one and on a second-factor challenge token, and from 0.34 `phoneVerifiedAt` on the write that proves a phone number (a user type with a `phone`). Run the sync
 with the new version **before** the code that writes them:
 
 ```ts
@@ -172,6 +172,15 @@ while a link written before the collection's index exists is not unique; in the
 0.17 release, the first write of a `passkeyRegistration` token only, while a
 passkey written before the collection's index exists is not unique; from 0.21, every invitation write that carries the three fields, the insert of `issue` included (it writes `revokedBy` and `resentBy` as `null` and `type` as given). No document is
 rewritten either way.
+
+**0.34 adds `phoneVerifiedAt`, written only for a user type with a `phone`**
+([codes sent to a phone](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/phone-code.md)).
+An application without one writes nothing new and needs no sync for it. With
+one, run the sync before deploying: until then the first `phoneCode.confirm`
+of each user — the write that proves the number, or the sign-up that creates
+the user with it proved — fails with `STORE_FAILED`, caused by `Document
+failed validation`. A document without the field reads as a number never
+proved.
 
 **A system invitation (`invitedBy: null`) needs the sync too.** The stored
 validator the previous sync wrote types `invitedBy` as a string, so inserting

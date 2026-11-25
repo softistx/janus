@@ -667,6 +667,43 @@ alter table api_keys add column details jsonb;
 `defineJanusTables()`. Rows already there are untouched. An application
 without API keys has no `api_keys` table and needs nothing.
 
+### To 0.29: the proof of a phone, opt-in
+
+Nothing to migrate unless a user type of yours has a `phone`
+([codes sent to a phone](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/phone-code.md)).
+`defineJanusTables()` defines the same tables as before, and `janus()` refuses
+a type with a `phone` over them:
+
+```
+janus: the user type "member" configures phone and store.users does not keep phoneVerifiedAt (store.users.phoneProof is not true) — …
+```
+
+To turn the phone on, define the tables with `{ phone: true }`. Their `users`
+gains the nullable `phone_verified_at` (`timestamp(3) with time zone`), when
+the user proved their number, and the stores keep it (`users.phoneProof`):
+
+```ts
+// src/janus/schema.ts
+export const { users, logins, sessions, tokens } = defineJanusTables({ phone: true });
+```
+
+```sql
+ALTER TABLE "users" ADD COLUMN "phone_verified_at" timestamp(3) with time zone;
+```
+
+That is what drizzle-kit writes from the previous tables. Additive: no row is
+rewritten, and a row with `null` reads as a phone never proved. Apply it
+before deploying the code that passes `{ phone: true }`: until then, every
+query on `users` fails with `STORE_FAILED`, caused by `column
+"phone_verified_at" does not exist`. Pass the same tables to
+`createDrizzleStores(db, { tables })` (or `connectKit`'s `postgres.tables`),
+or the stores read the tables without the column and the wiring refusal
+stays.
+
+The phone number itself is in `fields` and in `logins`, normalised to E.164
+by the core, so no other column is needed. A code sent to a phone is a
+`signInCode` token whose `address` is the number: no `tokens` change.
+
 ## Collecting lapsed sessions and tokens
 
 PostgreSQL has no TTL. A lapsed session is refused on every read, but it stays

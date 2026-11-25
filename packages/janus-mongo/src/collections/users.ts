@@ -41,6 +41,14 @@ export const users = defineCollection({
 		 * needed to read; a user is found by name once written again.
 		 */
 		nameKey: z.string().nullable().optional(),
+		/**
+		 * When the user proved their phone number, for a type with a `phone`.
+		 * Absent (or `null`, once removed) on every other user, and on a user
+		 * written before 0.34 — read as absent, so no migration is needed to
+		 * read; `syncMongoStores` brings the validator up to date before a
+		 * phone is first proved.
+		 */
+		phoneVerifiedAt: at.nullable().optional(),
 		version: z.int().nonnegative(),
 		createdAt: at,
 		updatedAt: at,

@@ -8,7 +8,7 @@ import { relationsTable } from './relations';
 import { sessionsTable } from './sessions';
 import { socialLinksTable } from './social-links';
 import { tokensTable } from './tokens';
-import { usersTable } from './users';
+import { phoneUsersTable, usersTable } from './users';
 
 /**
  * The nine tables, as Drizzle definitions: **your migrations create them**.
@@ -45,6 +45,14 @@ export interface JanusTablesOptions {
 	 * default: the database of their own.
 	 */
 	readonly schema?: PgSchema;
+	/**
+	 * `true` for an application with a user type identified by a phone
+	 * (`janus({ users: { member: { phone } } })`): `users` gets the nullable
+	 * `phone_verified_at` column, and the stores keep the proof of a number
+	 * (`users.phoneProof`). Absent, no column — and `janus()` refuses a type
+	 * with a `phone` over these stores.
+	 */
+	readonly phone?: boolean;
 }
 
 /**
@@ -62,10 +70,26 @@ export interface JanusTablesOptions {
  * Pass what the schema file exports to `createDrizzleAdapter` as `{ tables }`,
  * so the stores query the very tables your migration created.
  */
+export function defineJanusTables(
+	options: JanusTablesOptions & { readonly phone: true },
+): Omit<JanusTables, 'users'> & {
+	readonly users: ReturnType<typeof phoneUsersTable>;
+};
+export function defineJanusTables(options?: JanusTablesOptions): JanusTables;
 export function defineJanusTables(options: JanusTablesOptions = {}) {
 	const { schema } = options;
 	const table = (schema === undefined ? pgTable : schema.table) as TableFactory;
-	const users = usersTable(table);
+	return janusTables(
+		table,
+		options.phone === true ? phoneUsersTable(table) : usersTable(table),
+	);
+}
+
+/** The nine tables around `users`, which `logins` references. */
+function janusTables<U extends ReturnType<typeof usersTable>>(
+	table: TableFactory,
+	users: U,
+) {
 	const logins = loginsTable(table, users);
 	const sessions = sessionsTable(table);
 	const tokens = tokensTable(table);
@@ -87,8 +111,8 @@ export function defineJanusTables(options: JanusTablesOptions = {}) {
 	};
 }
 
-/** The nine tables `defineJanusTables` answers. */
-export type JanusTables = ReturnType<typeof defineJanusTables>;
+/** The nine tables `defineJanusTables` answers; `users` without the phone's column. */
+export type JanusTables = ReturnType<typeof janusTables>;
 
 /**
  * Which tables the stores query: **the ones your schema file exports**, so

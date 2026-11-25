@@ -5,13 +5,14 @@ import { and, asc, count, eq, gt, inArray, sql } from 'drizzle-orm';
 import { run } from '../translate';
 import type { IdentityTables } from './identity-tables';
 import { claimLogins } from './logins';
-import { toUser, toUserRow, toUserSet } from './records';
+import { keepsPhoneProof, toUser, toUserRow, toUserSet } from './records';
 
 export function userStore(db: PgDatabase, tables: IdentityTables): UserStore {
 	const run$ = <T>(operation: string, body: () => Promise<T>) =>
 		run('users', operation, body);
 
 	return {
+		...(keepsPhoneProof(tables) ? { phoneProof: true as const } : {}),
 		insertUser: (record) =>
 			run$('insertUser', () => insertUser(db, tables, record)),
 
@@ -119,7 +120,7 @@ async function insertUser(
 	const inserted = await withTransaction(db, async (tx) => {
 		const [row] = await tx
 			.insert(tables.users)
-			.values(toUserRow(record))
+			.values(toUserRow(record, keepsPhoneProof(tables)))
 			.onConflictDoNothing({ target: tables.users.id })
 			.returning();
 		if (row === undefined) return null;
@@ -149,7 +150,7 @@ async function updateUser(
 	const [row] = await tx
 		.update(tables.users)
 		.set({
-			...toUserSet(patch),
+			...toUserSet(patch, keepsPhoneProof(tables)),
 			version: sql`${tables.users.version} + 1`,
 		})
 		.where(and(eq(tables.users.id, id), eq(tables.users.version, ifVersion)))

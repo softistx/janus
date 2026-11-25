@@ -41,6 +41,9 @@ export function toUserDocument(record: UserRecord): UserDocument {
 		emailVerifiedAt: record.emailVerifiedAt,
 		// Left out when absent, as the avatar is.
 		...(record.nameKey === undefined ? {} : { nameKey: record.nameKey }),
+		...(record.phoneVerifiedAt === undefined
+			? {}
+			: { phoneVerifiedAt: record.phoneVerifiedAt }),
 		version: record.version,
 		createdAt: record.createdAt,
 		updatedAt: record.updatedAt,
@@ -66,6 +69,7 @@ export function toUserSet(patch: UserPatch): Record<string, unknown> {
 		'emailVerifiedAt',
 		// `null` is stored, and read back as absent.
 		'nameKey',
+		'phoneVerifiedAt',
 	] as const) {
 		if (patch[field] !== undefined) set[field] = patch[field];
 	}
@@ -102,6 +106,9 @@ export function toUser(document: UserDocument): UserRecord {
 			avatar === null ? null : { id: avatar.id, updatedAt: avatar.updatedAt },
 		emailVerifiedAt: document.emailVerifiedAt,
 		...(document.nameKey == null ? {} : { nameKey: document.nameKey }),
+		...(document.phoneVerifiedAt == null
+			? {}
+			: { phoneVerifiedAt: document.phoneVerifiedAt }),
 		version: document.version,
 		createdAt: document.createdAt,
 		updatedAt: document.updatedAt,

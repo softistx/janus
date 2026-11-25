@@ -41,6 +41,8 @@ How PostgreSQL's errors become the port's:
 - [`STORE_FAILED` caused by `column "second_factor_recovery_codes" does not exist`](#store_failed-caused-by-column-second_factor_recovery_codes-does-not-exist)
 - [`STORE_FAILED` caused by `column "avatar_id" does not exist`](#store_failed-caused-by-column-avatar_id-does-not-exist)
 - [`STORE_FAILED` caused by `column "name_key" does not exist`](#store_failed-caused-by-column-name_key-does-not-exist)
+- [`STORE_FAILED` caused by `column "phone_verified_at" does not exist`](#store_failed-caused-by-column-phone_verified_at-does-not-exist)
+- [`janus: the user type "…" configures phone and store.users does not keep phoneVerifiedAt`](#janus-the-user-type--configures-phone-and-storeusers-does-not-keep-phoneverifiedat)
 - [`STORE_FAILED` caused by `null value in column "invited_by"`](#store_failed-caused-by-null-value-in-column-invited_by--violates-not-null-constraint)
 - [`STORE_FAILED` caused by `column "ref" does not exist`](#store_failed-caused-by-column-ref-does-not-exist)
 - [`STORE_FAILED` caused by `column "revoked_by" does not exist`](#store_failed-caused-by-column-revoked_by-does-not-exist)
@@ -308,6 +310,44 @@ the users written before.
 ```sh
 bunx drizzle-kit generate --config drizzle.janus.config.ts
 bunx drizzle-kit migrate --config drizzle.janus.config.ts
+```
+
+### `STORE_FAILED` caused by `column "phone_verified_at" does not exist`
+
+The code is `42703`.
+
+**When:** after passing tables defined with `defineJanusTables({ phone: true })`
+to the stores (0.29), on the first query that reads or writes a user.
+
+**Why:** those tables' `users` has the `phone_verified_at` column, and the
+migration that adds it was not generated, or not applied.
+
+**Fix:** generate and apply it before the new code serves requests; see
+[To 0.29](guide/migrations.md#to-029-the-proof-of-a-phone-opt-in).
+
+```sql
+ALTER TABLE "users" ADD COLUMN "phone_verified_at" timestamp(3) with time zone;
+```
+
+### `janus: the user type "…" configures phone and store.users does not keep phoneVerifiedAt`
+
+The full message ends `(store.users.phoneProof is not true) — …`. A
+`TypeError` from `janus()`, at wiring.
+
+**When:** a user type has a `phone` and the stores were made over tables
+defined without `{ phone: true }` — `createDrizzleStores(db)` with no
+`tables`, or with the default `defineJanusTables()`.
+
+**Why:** only the `users` of `defineJanusTables({ phone: true })` has the
+column that keeps the proof of a phone, so only its stores say
+`users.phoneProof: true`.
+
+**Fix:** define the tables with `{ phone: true }` in the schema file, migrate,
+and pass the same tables to the stores:
+
+```ts
+export const tables = defineJanusTables({ phone: true });
+const store = createDrizzleStores(db, { tables });
 ```
 
 ### `STORE_FAILED` caused by `relation "social_links" does not exist`

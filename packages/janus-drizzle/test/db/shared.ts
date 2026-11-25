@@ -19,11 +19,11 @@ async function migration(options: JanusTablesOptions): Promise<string> {
 	return (await generateMigration(empty, current)).join(';\n');
 }
 
-/** The DDL of each layout, generated once: `''` is the unprefixed one. */
+/** The DDL of each layout, generated once: `''` is the unprefixed one, `+phone` with the phone's column. */
 const ddls = new Map<string, Promise<string>>();
 
 export function ddlOf(options: JanusTablesOptions): Promise<string> {
-	const key = options.schema?.schemaName ?? '';
+	const key = `${options.schema?.schemaName ?? ''}${options.phone === true ? '+phone' : ''}`;
 	let ddl = ddls.get(key);
 	if (ddl === undefined) {
 		ddl = migration(options);
