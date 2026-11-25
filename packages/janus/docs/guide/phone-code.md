@@ -443,6 +443,11 @@ what happens to the other, so a squatter keeps no way in:
 | the phone | **proved** | **refused with `PHONE_CHANGE_NEEDS_PROOF`**, and the account keeps everything — password, factor, sessions. The unproved number is detached from it when the schema lets the field go, so its holder can have an account of their own |
 | the e-mail | unproved, or proved | the e-mail's first proof — a code, a link, a password reset, a verification — runs as always, and the same write removes the phone |
 
+Only the first proofs that purge — a code, a link, a reset,
+`verifyEmail.confirm(token, { firstProof: true })` — also end the sessions; a
+plain `verifyEmail.confirm` removes the phone and leaves sessions as they are,
+as it always has. On a type with both channels, verify with `firstProof: true`.
+
 So a user whose e-mail is proved never loses their password or their sessions
 to a phone code, and somebody who signed up with your number beside their own
 e-mail cannot keep it: your first code detaches it. The other way, the e-mail

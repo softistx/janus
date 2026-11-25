@@ -170,7 +170,7 @@ How the messages are shaped:
 - [`janus: the user type "<name>" configures phone and store.users does not keep phoneVerifiedAt …`](#janus-the-user-type-name-configures-phone-and-storeusers-does-not-keep-phoneverifiedat-)
 - [`phoneCode.confirm` answers `USER_INVALID` for a number that signs up](#phonecodeconfirm-answers-user_invalid-for-a-number-that-signs-up)
 - [`TS2339: Property 'phoneCode' does not exist on type 'TypeApi<…>'.`](#ts2339-property-phonecode-does-not-exist-on-type-typeapi)
-- [A `phone` option the compiler refuses: `phone.signUp needs a schema the phone number alone satisfies …`, or `"phoneVerified" is a field janus sets itself …`](#a-phone-option-the-compiler-refuses)
+- [A `phone` option the compiler refuses: `phone.signUp needs a schema the phone number alone satisfies …`, `"phoneVerified" is a field janus sets itself …`, or `beside an e-mail the phone field must be optional …`](#a-phone-option-the-compiler-refuses)
 - `CODE_INVALID`, `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED` and `USER_INACTIVE` from `phoneCode.confirm`: in the entries of the sign-in codes above, with `phoneCode.confirm` for `signInCode.confirm`.
 
 **Sign-in links**
@@ -2351,6 +2351,7 @@ janus({
 - **`phone.signUp needs a schema the phone number alone satisfies: make its other fields optional`** — `signUp: true` creates the user from the number alone.
 - **`"phoneVerified" is a field janus sets itself on a type with a phone; rename it`** — the schema of a phone type may not declare `phoneVerified`; it is the proof `janus` sets. Other types' schemas may use the name. At run time it is `USER_INVALID` (`set by janus, not by a request`).
 - **`"<name>" is not a string field; name one of`** — the phone field must be a string field of the schema (optional allowed), and the error lists the fields that are.
+- **`beside an e-mail the phone field must be optional: an unproved number is detached by the e-mail's first proof`** — on a type with an e-mail, write the phone `z.string().optional()`: the first proof of either channel removes the other's unproved identifier, which a required field forbids. A `password: { login: 'phone' }` beside an e-mail is refused the same way, since a login is required.
 
 **Fix:** change the schema or the name; the message names it.
 
