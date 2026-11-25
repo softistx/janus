@@ -77,6 +77,11 @@ export const WRITTEN: Readonly<
 	'signInCode.prepare': mailRequest(),
 	'signInCode.prepare.send': issued(events.signInCodeSent),
 	'signInCode.confirm': markedSignIn('janus.signIn.code'),
+	// Counted per number, with the mail throttle's numbers: never the number.
+	'phoneCode.request': mailRequest(issued(events.phoneCodeSent)),
+	'phoneCode.prepare': mailRequest(),
+	'phoneCode.prepare.send': issued(events.phoneCodeSent),
+	'phoneCode.confirm': markedSignIn('janus.signIn.phoneCode'),
 	'magicLink.request': mailRequest(issued(events.magicLinkSent)),
 	'magicLink.prepare': mailRequest(),
 	'magicLink.prepare.send': issued(events.magicLinkSent),

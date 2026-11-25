@@ -37,6 +37,7 @@ function answered(scope: SpanScope, call: Call, outcome: Outcome): void {
 const SIGN_INS = new Set([
 	'signIn',
 	'signInCode.confirm',
+	'phoneCode.confirm',
 	'magicLink.confirm',
 	'signInProven',
 	'social.complete',

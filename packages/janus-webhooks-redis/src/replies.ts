@@ -133,6 +133,7 @@ function toDelivery(reply: unknown, operation: Method): QueuedDelivery {
 const TYPES = {
 	'user.created': true,
 	'user.emailVerified': true,
+	'user.phoneVerified': true,
 	'user.passwordReset': true,
 	'user.passwordChanged': true,
 	'user.emailChanged': true,

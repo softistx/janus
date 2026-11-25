@@ -9,6 +9,7 @@ const group = 'queue';
 const TYPES: readonly UserEventType[] = [
 	'user.created',
 	'user.emailVerified',
+	'user.phoneVerified',
 	'user.passwordReset',
 	'user.passwordChanged',
 	'user.emailChanged',

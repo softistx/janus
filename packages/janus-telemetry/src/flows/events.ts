@@ -19,6 +19,7 @@ export const events = {
 	signInThrottled: event('janus.signIn.throttled'),
 	secondFactorAsked: event('janus.signIn.secondFactor'),
 	signInCodeSent: event('janus.signInCode.sent'),
+	phoneCodeSent: event('janus.phoneCode.sent'),
 	magicLinkSent: event('janus.magicLink.sent'),
 	stepUpAsked: event('janus.stepUp.asked'),
 	stepUpConfirmed: event('janus.stepUp.confirmed'),
@@ -82,7 +83,8 @@ export function markedSignIn(
 
 /**
  * What a sign-in code or link issued writes: `sent`, with its user — only
- * when one was issued, since `null` is nobody and says nothing.
+ * when one was issued, since `null` is nobody and says nothing. A code sent
+ * to a number that signs up has no user yet: its type alone.
  */
 export function issued(
 	sent: typeof events.signInCodeSent,
