@@ -4,6 +4,7 @@ import { userDeletionCases } from './deletion';
 import { userInsertCases } from './inserts';
 import { userListingCases } from './listing';
 import { userPatchCases } from './patches';
+import { userPhoneCases } from './phone';
 import { userReadCases } from './reads';
 import { userVersionCases } from './versions';
 
@@ -14,6 +15,7 @@ export const userStoreCases: readonly ConformanceCase[] = [
 	...userInsertCases,
 	...userVersionCases,
 	...userPatchCases,
+	...userPhoneCases,
 	...userListingCases,
 	...userDeletionCases,
 ];

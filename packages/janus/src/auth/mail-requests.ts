@@ -17,7 +17,8 @@
  *
  * - **per address**, for the requests anybody can make with an e-mail —
  *   `magicLink.request`, `signInCode.request`, `resetPassword.request`,
- *   `signUp.prepare` and `verifyEmail.prepare`.
+ *   `signUp.prepare` and `verifyEmail.prepare` — and `phoneCode.request`,
+ *   whose address is a phone number in E.164, in a bucket of its own;
  *   Counted **before anything is looked up**, the address normalised, and
  *   whatever the user type: an address nobody holds is counted, and refused
  *   past the limit, as a registered one is, so being throttled never tells
@@ -58,7 +59,8 @@ export type MailFlow =
 	| 'verifyEmail'
 	| 'signUp'
 	| 'stepUp'
-	| 'changeEmail';
+	| 'changeEmail'
+	| 'phoneCode';
 
 /**
  * Who a request is counted for: the address it names (and, when the request
@@ -92,6 +94,20 @@ export async function countMailByAddress(
 		},
 		where,
 	);
+}
+
+/**
+ * Counts one code asked for `phone` — already in E.164, before it is looked
+ * up — with the mail throttle's numbers, under a flow of its own: a loop on
+ * the e-mailed code never shuts the phone's, nor the other way round.
+ */
+export async function countCodeByPhone(
+	context: Context,
+	type: ResolvedType,
+	phone: string,
+	where: string,
+): Promise<void> {
+	await countMail(context, type, 'phoneCode', { address: phone }, where);
 }
 
 /** Counts one request of `flow` for the user `userId`, and refuses past the last one. */
@@ -136,11 +152,17 @@ async function countMail(
 
 	const now = context.clock.now().getTime();
 	throw new MailThrottledError(
-		`${where}: too many e-mails asked for this ${'address' in counted ? 'address' : 'user'} — the last one sent still works; use it, or wait for the next window`,
+		`${where}: ${tooMany(flow, counted)} — the last one sent still works; use it, or wait for the next window`,
 		{
 			userType: type.name,
 			...(counted.userId === undefined ? {} : { userId: counted.userId }),
 			retryAfter: Math.max(1, Math.ceil((endsAt - now) / 1000)),
 		},
 	);
+}
+
+/** What the refusal says was asked for too often. */
+function tooMany(flow: MailFlow, counted: Counted): string {
+	if (flow === 'phoneCode') return 'too many codes asked for this phone number';
+	return `too many e-mails asked for this ${'address' in counted ? 'address' : 'user'}`;
 }

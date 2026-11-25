@@ -71,11 +71,16 @@ export function updateStored(
  * `undefined` is absent, never an erasure.
  */
 function applyPatch(stored: UserRecord, patch: UserPatch): UserRecord {
-	const { nameKey: _kept, ...unnamed } = stored;
+	const { nameKey: _kept, phoneVerifiedAt: _proved, ...unnamed } = stored;
 	const nameKey = patch.nameKey === undefined ? _kept : patch.nameKey;
+	const phoneVerifiedAt =
+		patch.phoneVerifiedAt === undefined ? _proved : patch.phoneVerifiedAt;
 	return {
 		...unnamed,
 		...(nameKey === undefined || nameKey === null ? {} : { nameKey }),
+		...(phoneVerifiedAt === undefined || phoneVerifiedAt === null
+			? {}
+			: { phoneVerifiedAt }),
 		schemaVersion: patch.schemaVersion ?? stored.schemaVersion,
 		active: patch.active ?? stored.active,
 		fields: patch.fields ?? stored.fields,

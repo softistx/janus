@@ -81,7 +81,7 @@ export async function authenticateKey(
 	const apiKey = (await touch(settings, keys, record, now)) as UserApiKey;
 	return {
 		via: 'apiKey',
-		user: toUser(user),
+		user: toUser(context, user),
 		apiKey,
 		scopes: apiKey.scopes,
 		bound: apiKey.bound,

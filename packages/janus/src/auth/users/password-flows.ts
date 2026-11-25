@@ -67,7 +67,7 @@ export function passwordFlows(
 		async findByLogin(login) {
 			const rule = passwordRule(type, at('findByLogin'));
 			const record = await byLogin(context, type, rule.normalize(login));
-			return record === null ? null : toUser(record);
+			return record === null ? null : toUser(context, record);
 		},
 
 		async setPassword(user, password, options) {
@@ -89,12 +89,13 @@ export function passwordFlows(
 				},
 			);
 			await passwordChanged(context, written, first);
-			return toUser(written);
+			return toUser(context, written);
 		},
 
 		async changePassword(user, change, options) {
 			const where = at('changePassword');
 			return toUser(
+				context,
 				await changePassword(context, type, user, change, options, where),
 			);
 		},

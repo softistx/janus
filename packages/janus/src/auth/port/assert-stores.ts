@@ -116,6 +116,7 @@ export function assertStores(
 			where,
 		),
 		findUsers: optional(slots, 'users', 'findUsers', where),
+		phoneProof: slots.users['phoneProof'] === true,
 	};
 }
 

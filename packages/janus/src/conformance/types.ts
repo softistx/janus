@@ -61,7 +61,8 @@ export type CaseNeed =
 	| 'findToken'
 	| 'findUsers'
 	| 'socialLinks'
-	| 'passkeys';
+	| 'passkeys'
+	| 'phoneProof';
 
 /** What a case runs against. */
 export interface CaseContext {

@@ -32,5 +32,5 @@ export async function removeAvatar(
 			formerAvatarId: outcome.former,
 		});
 	}
-	return toUser(written);
+	return toUser(context, written);
 }

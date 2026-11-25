@@ -89,7 +89,7 @@ export async function confirmVerify(
 	if (options?.firstProof === true && user.emailVerifiedAt === null) {
 		// The token was checked against this very record; the proof is
 		// written under its version, so an address changed since conflicts.
-		return toUser(await proveFirstEmail(context, type, user, where));
+		return toUser(context, await proveFirstEmail(context, type, user, where));
 	}
 	let newlyVerified = false;
 	const written = await writeUser(
@@ -109,7 +109,7 @@ export async function confirmVerify(
 	if (newlyVerified) {
 		await emit(context, 'user.emailVerified', written, written.updatedAt);
 	}
-	return toUser(written);
+	return toUser(context, written);
 }
 
 /**
@@ -151,7 +151,7 @@ async function prepareVerify(
 				record,
 				where,
 			);
-			return { ...issued, user: toUser(record) };
+			return { ...issued, user: toUser(context, record) };
 		}),
 	});
 }

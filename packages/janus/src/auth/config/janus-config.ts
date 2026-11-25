@@ -236,6 +236,7 @@ export interface MultiTypeConfig extends SharedConfig {
 	readonly user?: never;
 	readonly password?: never;
 	readonly email?: never;
+	readonly phone?: never;
 	readonly displayName?: never;
 	readonly session?: never;
 	readonly schemaVersion?: never;

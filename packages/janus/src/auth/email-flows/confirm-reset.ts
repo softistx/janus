@@ -105,7 +105,7 @@ export async function confirmReset(
 			await emit(context, 'user.emailVerified', written, written.updatedAt);
 		}
 	}
-	return toUser(written);
+	return toUser(context, written);
 }
 
 /**

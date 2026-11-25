@@ -71,6 +71,15 @@ export interface UserRecord {
 	 */
 	readonly emailVerifiedAt: Date | null;
 	/**
+	 * When the user proved they hold their current phone number — a code sent
+	 * to it was confirmed — or absent when they never did. Written only for a
+	 * user type with a `phone`, and only to a store whose
+	 * {@link UserStore.phoneProof} is `true`; such a store keeps it verbatim,
+	 * and reads a record written without it as absent. The core removes it in
+	 * the same write that changes the number.
+	 */
+	readonly phoneVerifiedAt?: Date;
+	/**
 	 * The user's display name as a search key, **already folded** by the core
 	 * (NFKC, lowercased, trimmed, runs of white space reduced to one space, cut
 	 * to 128 characters), or absent when the user has no name to search. What
@@ -121,6 +130,8 @@ export interface UserPatch {
 	readonly secondFactor?: SecondFactorRecord | null;
 	readonly avatar?: AvatarRecord | null;
 	readonly emailVerifiedAt?: Date | null;
+	/** When the phone was proved, or `null` to remove it; absent leaves it as it is. */
+	readonly phoneVerifiedAt?: Date | null;
 	/** A new search key, or `null` for none; absent leaves it as it is. */
 	readonly nameKey?: string | null;
 }
@@ -175,6 +186,16 @@ export interface UserPageRequest extends UserFilter {
 
 /** Users and their passwords: one unit of atomicity. */
 export interface UserStore {
+	/**
+	 * **Optional capability.** `true` when the store keeps
+	 * {@link UserRecord.phoneVerifiedAt}: a user type with a `phone` needs it,
+	 * and `janus()` refuses one with a store that does not say so.
+	 * `createMemoryStores()` and `@softistx/janus-mongo` keep it;
+	 * `@softistx/janus-drizzle` keeps it over `defineJanusTables({ phone: true })`,
+	 * whose `users` table has the column.
+	 */
+	readonly phoneProof?: true;
+
 	/**
 	 * Stores a new user, verbatim, and answers what is stored.
 	 *

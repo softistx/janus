@@ -3,7 +3,14 @@ import type { ChangeEmailApi } from './change-email';
 import type { ResetPasswordApi, SignInCodeApi } from './email-flows';
 import type { FindByEmailApi } from './find-by-email';
 import type { FindOrCreateApi } from './find-or-create';
-import type { EmailOf, FieldsInput, LoginOf, UserOfType } from './inference';
+import type {
+	EmailOf,
+	FieldsInput,
+	LoginOf,
+	PhoneOf,
+	PhoneSignsUp,
+	UserOfType,
+} from './inference';
 import type { MagicLinkApi } from './magic-link';
 import type {
 	PasskeyFirstFactorApi,
@@ -11,6 +18,7 @@ import type {
 	PasskeysApi,
 } from './passkeys';
 import type { PasswordApi, SignUpPrepareApi } from './password';
+import type { PhoneCodeApi } from './phone-code';
 import type { ProvenSignInApi } from './proven-sign-in';
 import type { SecondFactorApi } from './second-factor';
 import type { SignedIn, SignInResult } from './sign-in';
@@ -128,6 +136,17 @@ export type TypeApi<
 		: [EmailOf<Def>] extends [never]
 			? unknown
 			: ResetPasswordApi<UserOfType<Name, Def>>) &
+	// A phone, beside or without an e-mail: its own code, the e-mailed one
+	// untouched.
+	([PhoneOf<Def>] extends [never]
+		? unknown
+		: PhoneCodeApi<
+				UserOfType<Name, Def>,
+				SignInAnswer<Name, Def, TwoFactor>,
+				PhoneSignsUp<Def> extends true
+					? UserOfType<Name, Def> | null
+					: UserOfType<Name, Def>
+			>) &
 	// First-factor passkeys stand without a TOTP: nothing is sealed. Their
 	// `passkeys` surface is typed above, whatever the login.
 	([LoginOf<Def>] extends [never]

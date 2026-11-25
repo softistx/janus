@@ -1,5 +1,5 @@
 import type { At } from './at';
-import type { ResolvedType } from './config';
+import { isPhoneAddress, type ResolvedType } from './config';
 import { type AnyUser, type Context, findRecord, toUser } from './context';
 import { deviceHint } from './devices';
 import {
@@ -125,7 +125,7 @@ async function issueSignInCode(
 		challenge: secret,
 		email: address,
 		expiresAt,
-		user: toUser(record),
+		user: toUser(context, record),
 	};
 }
 
@@ -155,8 +155,11 @@ async function confirmCode(
 
 	// A user gone since, or of another type, is as good as no challenge:
 	// another type's API compares nothing — though the attempt, counted
-	// before the type is known, is gone, and the last one spends it.
-	const user = await findRecord(context, token.userId, type.name);
+	// before the type is known, is gone, and the last one spends it. So is a
+	// code sent to a phone (`phoneCode`), which shares this kind.
+	const user = isPhoneAddress(token.address)
+		? null
+		: await findRecord(context, token.userId, type.name);
 	if (user === null) {
 		throw await unknownChallenge(context, token, secret, where);
 	}

@@ -9,6 +9,7 @@ import type {
 	PasskeySignInApi,
 	PasskeysApi,
 	PasswordApi,
+	PhoneCodeApi,
 	ProvenSignInApi,
 	ResetPasswordApi,
 	SecondFactorApi,
@@ -36,6 +37,7 @@ export type AnyTypeApi = UserTypeApi<AnyUser, Input> &
 	ProvenSignInApi<AnyUser, SignInResult<AnyUser>> &
 	SignInCodeApi<AnyUser, SignInResult<AnyUser>> &
 	MagicLinkApi<AnyUser, SignInResult<AnyUser>> &
+	PhoneCodeApi<AnyUser, SignInResult<AnyUser>, AnyUser | null> &
 	StepUpApi<AnyUser, StepUpByEmail<AnyUser> | StepUpByApp<AnyUser>> &
 	StepUpPasskeyApi<AnyUser> &
 	VerifyEmailApi<AnyUser> &

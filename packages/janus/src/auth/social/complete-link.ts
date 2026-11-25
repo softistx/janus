@@ -48,7 +48,7 @@ export async function completeLink(
 	if (attached.taken) throw accountTaken(ending, provider);
 	return {
 		status: 'linked' as const,
-		user: toUser(record),
+		user: toUser(context, record),
 		link: toSocialLink(attached.link),
 		returnTo,
 		stepUp,

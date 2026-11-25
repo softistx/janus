@@ -32,12 +32,15 @@ export function recordFlows(
 
 	return {
 		async create(input) {
-			return toUser(await insert(context, type, input as Input, at('create')));
+			return toUser(
+				context,
+				await insert(context, type, input as Input, at('create')),
+			);
 		},
 
 		async find(id) {
 			const record = await findRecord(context, id, type.name);
-			return record === null ? null : toUser(record);
+			return record === null ? null : toUser(context, record);
 		},
 
 		async findMany(ids) {
@@ -47,11 +50,14 @@ export function recordFlows(
 				type.name,
 				at('findMany'),
 			);
-			return records.map(toUser);
+			return records.map((record) => toUser(context, record));
 		},
 
 		async get(id) {
-			return toUser(await getRecord(context, id, type.name, at('get')));
+			return toUser(
+				context,
+				await getRecord(context, id, type.name, at('get')),
+			);
 		},
 
 		async list(page) {
@@ -75,7 +81,10 @@ export function recordFlows(
 				after,
 				limit: pageLimit(page?.limit, at('list')),
 			});
-			return { items: answer.items.map(toUser), nextCursor: answer.nextCursor };
+			return {
+				items: answer.items.map((record) => toUser(context, record)),
+				nextCursor: answer.nextCursor,
+			};
 		},
 
 		async count(filter) {
@@ -92,6 +101,7 @@ export function recordFlows(
 
 		async update(user, patch, options) {
 			return toUser(
+				context,
 				await update(
 					context,
 					type,
@@ -105,6 +115,7 @@ export function recordFlows(
 
 		async setActive(user, active, options) {
 			return toUser(
+				context,
 				await writeUser(context, user, type, options, at('setActive'), () => ({
 					active: active === true,
 				})),

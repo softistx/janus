@@ -35,6 +35,7 @@ export type { FindOrCreateApi } from './find-or-create';
 export type {
 	EmailOf,
 	LoginOf,
+	PhoneOf,
 	RequiredStringKeys,
 	TypesOf,
 	UserOf,
@@ -63,6 +64,12 @@ export type {
 	PasskeysApi,
 } from './passkeys';
 export type { PasswordApi, SignUpPrepareApi } from './password';
+export type {
+	IssuedPhoneCode,
+	PhoneCodeApi,
+	PhoneProof,
+	PreparedPhoneCode,
+} from './phone-code';
 export type {
 	PreparedCode,
 	PreparedRequest,

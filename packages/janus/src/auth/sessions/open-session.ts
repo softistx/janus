@@ -56,7 +56,7 @@ export async function openSession(
 	await context.store.sessions.insertSession(record);
 	return {
 		status: 'signedIn',
-		user: toUser(user),
+		user: toUser(context, user),
 		session: toSession(record),
 		token,
 		...deviceOutcome(context, user.id, device, signUp),

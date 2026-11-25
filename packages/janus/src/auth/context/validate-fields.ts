@@ -5,7 +5,7 @@
 
 import { type Issue, UserInvalidError } from '../../errors/janus-error';
 import { isStorable, UNSTORABLE } from '../../stores/storable';
-import { RESERVED_FIELDS, type ResolvedType } from '../config';
+import { PHONE_VERIFIED, RESERVED_FIELDS, type ResolvedType } from '../config';
 import type { Json, JsonObject } from '../port/types';
 import type { StandardSchemaV1 } from '../standard-schema';
 
@@ -37,6 +37,12 @@ export async function validateFields(
 			if (Object.hasOwn(value, key)) {
 				issues.push({ path: [key], message: 'set by janus, not by a request' });
 			}
+		}
+		if (type.phone !== null && Object.hasOwn(value, PHONE_VERIFIED)) {
+			issues.push({
+				path: [PHONE_VERIFIED],
+				message: 'set by janus, not by a request',
+			});
 		}
 		unstorableIn(value, [], issues);
 	}

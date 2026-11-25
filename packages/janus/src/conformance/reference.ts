@@ -37,6 +37,11 @@ function withFaults(
 	const wrap = <S extends object>(slot: string, store: S): S => {
 		const wrapped: Record<string, unknown> = {};
 		for (const [method, fn] of Object.entries(store)) {
+			// A capability (`users.phoneProof`) is a value, not a method: kept as is.
+			if (typeof fn !== 'function') {
+				wrapped[method] = fn;
+				continue;
+			}
 			wrapped[method] = (...args: unknown[]) => {
 				if (failing.has(`${slot}.${method}`)) {
 					return Promise.reject(

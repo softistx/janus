@@ -43,5 +43,5 @@ export async function disableFactor(
 	if (context.config.passkeys?.firstFactor !== true) {
 		await removeAllPasskeys(context, written, written.updatedAt);
 	}
-	return toUser(written);
+	return toUser(context, written);
 }

@@ -24,6 +24,13 @@ export const RESERVED_FIELDS = [
 	'password',
 ] as const;
 
+/**
+ * The key `janus` sets on every user of a type with a `phone`, so such a
+ * type's schema may not declare it. Any other type's schema may: there, the
+ * field is the application's.
+ */
+export const PHONE_VERIFIED = 'phoneVerified';
+
 /** Names on `janus()`'s answer, so a user type may not take one. */
 export const RESERVED_TYPES = [
 	'authenticate',

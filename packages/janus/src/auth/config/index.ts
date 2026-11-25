@@ -29,7 +29,13 @@ export type { MagicLinkConfig } from './magic-link-config';
 export { foldName, type Normalize, normalizeEmail } from './normalize';
 export type { PasskeysConfig } from './passkeys-config';
 export type { PasswordConfig } from './password-config';
-export { RESERVED_FIELDS, RESERVED_TYPES, SINGLE_TYPE } from './reserved';
+export { isPhoneAddress, NOT_E164, normalizePhone } from './phone';
+export {
+	PHONE_VERIFIED,
+	RESERVED_FIELDS,
+	RESERVED_TYPES,
+	SINGLE_TYPE,
+} from './reserved';
 export { resolveConfig } from './resolve-config';
 export type {
 	ResolvedConfig,
@@ -48,6 +54,7 @@ export type {
 } from './social-config';
 export type {
 	FieldsJson,
+	PhoneConfig,
 	SessionConfig,
 	UserSchema,
 	UserTypeConfig,

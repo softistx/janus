@@ -42,5 +42,5 @@ export async function setAvatar(
 			formerAvatarId: outcome.former,
 		});
 	}
-	return toUser(written);
+	return toUser(context, written);
 }

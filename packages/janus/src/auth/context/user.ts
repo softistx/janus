@@ -2,6 +2,7 @@
 
 import type { UserRecord } from '../port/types';
 import type { User, UserRef } from '../types';
+import type { Context } from './create-context';
 
 /** A user of any type, as the degenericised core handles them. */
 export type AnyUser = User<string, Record<string, unknown>>;
@@ -9,14 +10,22 @@ export type AnyUser = User<string, Record<string, unknown>>;
 /**
  * A user as application code sees it: their fields at the top level, then
  * what `janus` sets — written last, so no stored key can shadow it. No password
- * hash, ever.
+ * hash, ever. `phoneVerified` only on a user of a type with a `phone`: on
+ * any other, a field of that name is the application's.
  */
-export function toUser(record: UserRecord): AnyUser {
+export function toUser(
+	context: Pick<Context, 'config'>,
+	record: UserRecord,
+): AnyUser {
+	const phone = context.config.types.get(record.type)?.phone ?? null;
 	return {
 		...record.fields,
 		id: record.id,
 		type: record.type,
 		emailVerified: record.emailVerifiedAt !== null,
+		...(phone === null
+			? {}
+			: { phoneVerified: record.phoneVerifiedAt !== undefined }),
 		active: record.active,
 		hasPassword: record.password !== null,
 		hasSecondFactor: record.secondFactor?.confirmedAt != null,

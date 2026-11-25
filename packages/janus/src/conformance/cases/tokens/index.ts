@@ -5,6 +5,7 @@ import { tokenDeletionCases } from './deletion';
 import { tokenFindCases } from './find';
 import { tokenInsertCases } from './inserts';
 import { tokenKindCases } from './kinds';
+import { tokenPhoneCases } from './phone';
 import { tokenRedemptionCases } from './redemption';
 import { tokenSocialFlowCases } from './social-flow';
 import { tokenSpendingCases } from './spending';
@@ -19,5 +20,6 @@ export const tokenStoreCases: readonly ConformanceCase[] = [
 	...tokenKindCases,
 	...tokenChangeEmailCases,
 	...tokenSocialFlowCases,
+	...tokenPhoneCases,
 	...tokenDeletionCases,
 ];

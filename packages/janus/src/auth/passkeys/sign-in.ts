@@ -89,7 +89,7 @@ export async function signInWithPasskey(
 			beforeRecord: async () => {
 				refuseAfterPassword(type, record, where);
 				// Your policy, with nothing opened or recorded yet.
-				await guard?.(toUser(record));
+				await guard?.(toUser(context, record));
 			},
 		},
 		where,

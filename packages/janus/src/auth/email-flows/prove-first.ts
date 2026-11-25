@@ -112,10 +112,10 @@ async function proveOrAnswer(
 	where: string,
 ): Promise<{ user: AnyUser; proved: boolean }> {
 	if (record.emailVerifiedAt !== null) {
-		return { user: toUser(record), proved: false };
+		return { user: toUser(context, record), proved: false };
 	}
 	const proved = await proveFirstEmail(context, type, record, where);
-	return { user: toUser(proved), proved: true };
+	return { user: toUser(context, proved), proved: true };
 }
 
 /** Whether both records hold one address, compared as e-mails are. */

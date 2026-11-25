@@ -83,5 +83,5 @@ export async function activateFactor(
 	);
 	// After the write, the flow's last step: the factor is asked for from now.
 	await emit(context, 'user.secondFactorEnabled', written, written.updatedAt);
-	return { user: toUser(written), recoveryCodes };
+	return { user: toUser(context, written), recoveryCodes };
 }

@@ -78,7 +78,7 @@ async function createOrFindTaken(
 			(await holderOfEmail(context, type, email));
 		// Gone since the conflict: nothing to say about it.
 		if (holder === null) throw written;
-		return { status: 'taken', user: toUser(holder) };
+		return { status: 'taken', user: toUser(context, holder) };
 	}
 	const record = written;
 	const issued = await issueEmailToken(
@@ -88,5 +88,5 @@ async function createOrFindTaken(
 		record,
 		where,
 	);
-	return { status: 'created', user: toUser(record), issued };
+	return { status: 'created', user: toUser(context, record), issued };
 }

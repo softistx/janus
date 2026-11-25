@@ -7,6 +7,7 @@
 
 import type {
 	MultiTypeConfig,
+	PHONE_VERIFIED,
 	RESERVED_FIELDS,
 	RESERVED_TYPES,
 	UserSchema,
@@ -88,8 +89,58 @@ type CheckSignUp<Def, SchemaKey extends string, R> = ([LoginOf<Def>] extends [
 				};
 			});
 
-/** The checks on one user type: its login, its e-mail, its field names and its social block. */
+/**
+ * A type's `phone`: it names a required string field, its schema declares no
+ * `phoneVerified`, and a `signUp` needs a schema the number alone satisfies.
+ */
+type CheckPhone<Def, SchemaKey extends string> = (Def extends {
+	readonly phone: infer P extends string;
+}
+	? {
+			readonly phone: CheckName<
+				P,
+				RequiredStringKeys<OutputOf<SchemaOf<Def, SchemaKey>>>,
+				'a required string field'
+			>;
+		}
+	: Def extends { readonly phone: { readonly field: infer F } }
+		? {
+				readonly phone: {
+					readonly field: CheckName<
+						F,
+						RequiredStringKeys<OutputOf<SchemaOf<Def, SchemaKey>>>,
+						'a required string field'
+					>;
+				};
+			} & (Def extends {
+				readonly phone: { readonly signUp: true };
+			}
+				? [{ readonly [K in F & string]: string }] extends [
+						InputOf<SchemaOf<Def, SchemaKey>>,
+					]
+					? unknown
+					: {
+							readonly phone: {
+								readonly signUp: {
+									readonly [M in 'phone.signUp needs a schema the phone number alone satisfies: make its other fields optional']: never;
+								};
+							};
+						}
+				: unknown)
+		: unknown) &
+	(Def extends { readonly phone: string | { readonly field: string } }
+		? typeof PHONE_VERIFIED extends keyof OutputOf<SchemaOf<Def, SchemaKey>>
+			? {
+					readonly [K in SchemaKey]: {
+						readonly [M in '"phoneVerified" is a field janus sets itself on a type with a phone; rename it']: never;
+					};
+				}
+			: unknown
+		: unknown);
+
+/** The checks on one user type: its login, its e-mail, its phone, its field names and its social block. */
 type CheckType<Def, SchemaKey extends string> = CheckSocial<Def, SchemaKey> &
+	CheckPhone<Def, SchemaKey> &
 	(Def extends {
 		readonly password: { readonly login: infer L };
 	}

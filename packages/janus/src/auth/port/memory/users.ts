@@ -20,6 +20,8 @@ export function memoryUserStore(): UserStore {
 	const { byId, byLogin } = index;
 
 	return {
+		phoneProof: true,
+
 		async insertUser(record) {
 			const stored = byId.get(record.id);
 			if (stored !== undefined) return copy(stored);
