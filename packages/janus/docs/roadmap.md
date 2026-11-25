@@ -80,6 +80,8 @@ Nothing yet.
 - **Zanzibar's infrastructure** — no consistency tokens, no distributed
   cache. The tuples live in your own database, so a read already follows a
   write.
+- **Parsing national phone numbers** — `phoneCode` reads E.164 only (separators stripped, a leading `00` read as `+`). Which country a `06…` belongs to is the application's to know, and a guess would send a code to the wrong person.
+- **Sending the SMS** — `janus` issues and checks a phone code, as it does the e-mailed one; the application sends it, over its own provider and its own rate limits.
 - **Deciding between 404 and 403** — `can()` answers one question; what a
   route reveals about an object it refuses is the application's decision.
 
@@ -88,6 +90,7 @@ Nothing yet.
 The last ten, newest first, each with the version it came in. Everything
 before is in the [CHANGELOG](../CHANGELOG.md).
 
+- **Sign-in by a code sent to a phone** — 0.82.0. A user type opts in with `phone: 'phone'` or `phone: { field, signUp }` and gains `phoneCode.request`, `prepare` and `confirm`: `janus` issues and checks a six-digit code, the application sends it by SMS or any channel. Numbers are E.164 and a login of the type; `signUp: true` creates the user on the first code; users carry `phoneVerified`, whose first proof drops the password and second factor like an e-mail's and sends `user.phoneVerified`. The users store keeps `phoneVerifiedAt` (`users.phoneProof`; Drizzle: `defineJanusTables({ phone: true })`). [#1063](https://github.com/softistx/janus/issues/1063) · [Guide](guide/phone-code.md)
 - **A policy for an unverified account that holds a social sign-in's e-mail** — 0.79.0. `social.unverifiedHolder` (`'refuse'` by default, `'replace'`, or a function per provider and address) lets a provider that vouches for the e-mail take over a user who never proved it: their password, factors, passkeys, API keys, links and sessions go first, and the answer carries `replaced: true`. [#978](https://github.com/softistx/janus/issues/978)
 - **Service keys** — 0.78.0. `apiKeys.createService` makes a key that belongs to an object, has no user, survives its creator and may never expire (`lifetimes: ['…', 'never']`), with scopes, `details`, `listOwned` and `revokeOwned`; `authenticate(request, { apiKey: true, service: true })` answers it as `via: 'serviceKey'`, and `bearerCaller` as `kind: 'service-key'`. [#964](https://github.com/softistx/janus/issues/964)
 - **Signed tokens** — 0.78.0. `signToken` and `verifyToken`: HMAC-signed, expiring links (download, unsubscribe) with a rotatable key list and a derived key per purpose. [#967](https://github.com/softistx/janus/issues/967)

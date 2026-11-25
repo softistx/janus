@@ -161,6 +161,17 @@ How the messages are shaped:
 - [`TS2339: Property 'signInCode' does not exist on type 'TypeApi<…>'.`](#ts2339-property-signincode-does-not-exist-on-type-typeapi)
 - `CODE_INVALID`, `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED`, `USER_INACTIVE` and `VERSION_CONFLICT` from `signInCode.confirm`, and `TS2339` on its `token`: in their entries above.
 
+**Sign-in codes by phone**
+- [`phoneCode.request: too many codes asked for this phone number — …`](#phonecoderequest-too-many-codes-asked-for-this-phone-number--the-last-one-sent-still-works-use-it-or-wait-for-the-next-window)
+- [`<call>: the phone number is in no international form (E.164)`](#call-the-phone-number-is-in-no-international-form-e164)
+- [`phoneCode.confirm: the code was sent to a phone number the user no longer has`](#phonecodeconfirm-the-code-was-sent-to-a-phone-number-the-user-no-longer-has)
+- [An e-mailed code and a phone code cancel each other](#an-e-mailed-code-and-a-phone-code-cancel-each-other)
+- [`janus: the user type "<name>" configures phone and store.users does not keep phoneVerifiedAt …`](#janus-the-user-type-name-configures-phone-and-storeusers-does-not-keep-phoneverifiedat-)
+- [`phoneCode.confirm` answers `USER_INVALID` for a number that signs up](#phonecodeconfirm-answers-user_invalid-for-a-number-that-signs-up)
+- [`TS2339: Property 'phoneCode' does not exist on type 'TypeApi<…>'.`](#ts2339-property-phonecode-does-not-exist-on-type-typeapi)
+- [A `phone` option the compiler refuses: `phone.signUp needs a schema the phone number alone satisfies …`, or `"phoneVerified" is a field janus sets itself …`](#a-phone-option-the-compiler-refuses)
+- `CODE_INVALID`, `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED` and `USER_INACTIVE` from `phoneCode.confirm`: in the entries of the sign-in codes above, with `phoneCode.confirm` for `signInCode.confirm`.
+
 **Sign-in links**
 - [A sign-in link answers `TOKEN_SPENT` on the user's first click](#a-sign-in-link-answers-token_spent-on-the-users-first-click)
 - [The link's own button answers `403`](#the-links-own-button-answers-403)
@@ -1347,7 +1358,7 @@ if (auth.magicLink.enabled) showMagicLinkButton();
 it, or wait for the next window` and carry `userId`.
 
 **When:** `magicLink.request`, `signInCode.request` or
-`resetPassword.request` (per address), or `verifyEmail.send`,
+`resetPassword.request` (per address; `phoneCode.request` has [its own entry](#phonecoderequest-too-many-codes-asked-for-this-phone-number--the-last-one-sent-still-works-use-it-or-wait-for-the-next-window), per number), or `verifyEmail.send`,
 `changeEmail.send` (per user, and per new address) and an e-mailed
 `stepUp.request` (per user), past five requests of that flow in the current
 10-minute window — whether or not anybody holds the address. `<call>` is the
@@ -2192,6 +2203,144 @@ janus({
 ```
 
 ---
+
+## Sign-in codes by phone
+
+The messages start with `phoneCode.request` or `phoneCode.confirm` — prefixed
+by the type with several user types: `member.phoneCode.confirm: …`.
+`phoneCode.confirm` refuses with the e-mailed code's `CODE_INVALID`,
+`TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED` and `USER_INACTIVE`, read as
+[those entries](#sign-in-codes) say with `phoneCode` for `signInCode`.
+[The phone code guide](guide/phone-code.md) has the whole flow.
+
+### `phoneCode.request: too many codes asked for this phone number — the last one sent still works; use it, or wait for the next window`
+
+`MailThrottledError` (`MAIL_THROTTLED`), with `retryAfter` and `userType`.
+
+**When:** `phoneCode.request` (or `prepare`) for one number, past five requests
+in the current 10-minute window — whether or not anybody holds the number.
+**Why:** the mail throttle counts codes asked for a number, in a count of its
+own: a loop on `signInCode.request` never shuts `phoneCode`. A refused request
+issues and spends nothing, and the last code sent still works.
+**Fix:** answer 429 with a `Retry-After` header, and tell the visitor to use
+the last message they received or to wait `retryAfter` seconds. `janus` never
+sees IP addresses and an SMS costs money: rate-limit the route per client
+yourself. In tests, advance the clock past `retryAfter`, or wire
+`mail: { throttle: false }`.
+
+```ts
+import { MailThrottledError } from '@softistx/janus';
+
+try {
+  await auth.member.phoneCode.request(phone);
+} catch (error) {
+  if (error instanceof MailThrottledError) {
+    return new Response(null, { status: 429, headers: { 'retry-after': String(error.retryAfter) } });
+  }
+  throw error;
+}
+```
+
+### `<call>: the phone number is in no international form (E.164)`
+
+`UserInvalidError` (`USER_INVALID`), whose `issues` hold
+`{ path: ['phone'], message: 'is not a phone number in international form (E.164)' }`
+(the field is the one `phone` names). On `create` and `update` the message is
+`<call>: the fields do not match the <type> schema (1 issue, at phone)`.
+
+**When:** `phoneCode.request` or `prepare` with a value that is not a number in
+E.164, before anything is counted — or `create`, `update` or `signUp` of a user
+of a phone type whose number is not.
+**Why:** `janus` reads separators (spaces, hyphens, dots, parentheses) away and a
+leading `00` as `+`, then wants `+` and 8 to 15 digits, the first not a zero. A
+national number such as `0612345678` is **not** read: which country it belongs
+to is the application's to know.
+**Fix:** convert it before the call, and answer the form 400:
+
+```ts
+const international = `+33${national.replace(/^0/, '')}`; // from the country the visitor chose
+await auth.member.phoneCode.request(international);
+```
+
+### `phoneCode.confirm: the code was sent to a phone number the user no longer has`
+
+`TokenError` (`TOKEN_STALE`), carrying the `userId`.
+
+**When:** `phoneCode.confirm`, after the user's number was changed — by
+`update` — since the code was sent.
+**Why:** the code proves a number, and signing in with it would mark as verified
+one the user no longer holds. The challenge is spent.
+**Fix:** answer 400 and request a new code: it goes to the current number.
+
+### An e-mailed code and a phone code cancel each other
+
+**When:** a visitor on a type with both an e-mail and a `phone` asked for a code
+by SMS, then by e-mail (or the reverse), and typed the first one: `TOKEN_SPENT`.
+Or the challenge of one channel was given to the other's `confirm`:
+`TOKEN_UNKNOWN`, which costs an attempt.
+**Why:** both codes are of one kind and **one is live per user**: a `request` on
+either spends the other's. Each `confirm` also refuses the other channel's
+challenge as unknown.
+**Fix:** keep one cookie per flow, offer one channel at a time, and tell the
+visitor only the last code sent works. Their throttles count apart: a loop on
+one never shuts the other.
+
+### `janus: the user type "<name>" configures phone and store.users does not keep phoneVerifiedAt …`
+
+A `TypeError`, the full message: `janus: the user type "<name>" configures phone
+and store.users does not keep phoneVerifiedAt (store.users.phoneProof is not
+true) — createMemoryStores() and @softistx/janus-mongo's stores keep it;
+@softistx/janus-drizzle's need defineJanusTables({ phone: true })`.
+
+**When:** `janus()`, with a type that has `phone` over a users store that does not
+say it keeps the phone proof.
+**Why:** a store that drops `phoneVerifiedAt` would answer every proved number
+as unproved and run the first proof — which drops the password and the second
+factor — on every code.
+**Fix:** over Drizzle, `defineJanusTables({ phone: true })` and run the migration
+that adds the nullable `phone_verified_at` column; a store of your own keeps
+`UserRecord.phoneVerifiedAt` and sets `phoneProof: true`
+([the conformance cases](guide/adapters.md) `users.phoneVerifiedAtSlot` and
+`users.phoneVerifiedAtAbsent` check it).
+
+```ts
+export const tables = defineJanusTables({ phone: true });
+```
+
+### `phoneCode.confirm` answers `USER_INVALID` for a number that signs up
+
+`UserInvalidError`, from the first `confirm` of a type with `phone: { signUp: true }`.
+
+**When:** the code was right, the number is new, and the user could not be created.
+**Why:** the user is created from `{ [field]: phone }` alone, and the schema
+refuses it — another field is required. The challenge is spent.
+**Fix:** make the other fields optional and collect them after the sign-in, with
+`update`. The compiler says so beforehand: see below.
+
+### `TS2339: Property 'phoneCode' does not exist on type 'TypeApi<…>'.`
+
+**When:** `tsc`, on `auth.phoneCode` or `clinic.<type>.phoneCode`.
+**Why:** the type did not opt in. A field called `phone` is not enough, and
+`phone` beside `users` (outside any type) is a compile error of its own.
+**Fix:** name the field on the type:
+
+```ts
+janus({
+  users: { member: { schema: z.object({ phone: z.string() }), phone: 'phone' } },
+  store: createMemoryStores(),
+});
+```
+
+### A `phone` option the compiler refuses
+
+**When:** `tsc`, on a `phone` of a type.
+**Why**, by what the error says:
+
+- **`phone.signUp needs a schema the phone number alone satisfies: make its other fields optional`** — `signUp: true` creates the user from the number alone.
+- **`"phoneVerified" is a field janus sets itself on a type with a phone; rename it`** — the schema of a phone type may not declare `phoneVerified`; it is the proof `janus` sets. Other types' schemas may use the name. At run time it is `USER_INVALID` (`set by janus, not by a request`).
+- **`"<name>" is not a required string field; name one of`** — the phone field must be a required string of the schema, and the error lists the fields that are.
+
+**Fix:** change the schema or the name; the message names it.
 
 ## Sign-in links
 

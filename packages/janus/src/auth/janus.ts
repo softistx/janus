@@ -58,7 +58,8 @@ import { typeApi } from './users';
  * a store slot missing or incomplete; a password type with no hasher — there
  * is no silent fallback; two hashers claiming the same prefix, which would make
  * verification depend on the order they were listed in; a type with `social`
- * and no `store.socialLinks`.
+ * and no `store.socialLinks`; a type with `phone` over a users store that does
+ * not keep `phoneVerifiedAt` (`store.users.phoneProof`).
  */
 export function janus<const C extends JanusConfig>(
 	config: C & Checked<C>,

@@ -59,7 +59,7 @@ export interface SessionConfig {
  * whether a number nobody holds yet signs up on its first code.
  */
 export interface PhoneConfig {
-	/** The field holding the number: a required string, kept in E.164. */
+	/** The field holding the number: a required string, stored as given and looked up in E.164. */
 	readonly field: string;
 	/**
 	 * `true`: `phoneCode.request` issues a code for a number nobody of this
@@ -85,7 +85,7 @@ export interface UserTypeConfig {
 	 * The field holding the user's phone number, or a {@link PhoneConfig}: the
 	 * type then has `phoneCode`, a sign-in by a code the application sends to
 	 * the number, and its users a `phoneVerified`. The number is a login of the
-	 * type, unique, and kept in E.164; a user whose number is in no
+	 * type, unique, compared in E.164; a user whose number is in no
 	 * international form is `USER_INVALID`. Needs a users store that keeps the
 	 * proof (`store.users.phoneProof`). Absent, the type has no phone flows —
 	 * a field called `phone` is not enough.

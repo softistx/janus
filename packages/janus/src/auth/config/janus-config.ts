@@ -121,7 +121,7 @@ interface SharedConfig {
 	 */
 	readonly invitations?: InvitationsConfig;
 	/**
-	 * Called with every user event — `user.created`, `user.emailVerified`,
+	 * Called with every user event — `user.created`, `user.emailVerified`, `user.phoneVerified`,
 	 * `user.passwordReset`, `user.passwordChanged`, `user.emailChanged`,
 	 * `user.secondFactorEnabled`, `user.secondFactorDisabled`,
 	 * `user.recoveryCodesRegenerated`, `user.recoveryCodeUsed`,

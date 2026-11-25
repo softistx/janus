@@ -483,6 +483,20 @@ A user of a type **with** a password can sign in by code too, whether or not
 they ever set one: `create` a user with no password, and the code is how
 they get in until `setPassword`.
 
+## A code by phone
+
+A type that names a phone field has `phoneCode` beside `signInCode`: the same
+six digits, five attempts and ten minutes, sent to a phone number by your own
+SMS provider — and the number, not the e-mail, is what the code proves.
+
+```ts
+const issued = await auth.phoneCode.request('+237 600 000 001'); // IssuedPhoneCode | null
+```
+
+**One code is live per user across both channels**: a `request` on either
+spends the other's, and a challenge from one is `TOKEN_UNKNOWN` on the other's
+`confirm`. [The phone code guide](phone-code.md) has the rest.
+
 ## Options
 
 | Option | Type | Default | Effect |
@@ -621,6 +635,7 @@ instance given a `secondFactor`, and `SignedIn<U>` everywhere else. `IssuedCode`
 
 ## See also
 
+- [Codes sent to a phone](phone-code.md) — the same sign-in on a phone number, sent by SMS or any channel
 - [The second factor](second-factor.md) — the challenge `confirm` answers for a user whose factor is active
 - [Sign-in links](magic-link.md) — the same sign-in with a link instead of a code: nothing to type, on whichever device opens it
 - [E-mail verification and password reset](email-flows.md) — the other flows that send an e-mail, and `TOKEN_STALE`

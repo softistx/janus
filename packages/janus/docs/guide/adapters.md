@@ -55,6 +55,7 @@ record, a session is derived state, a token is ephemeral.
 
 ```ts
 interface UserStore {
+	readonly phoneProof?: true; // optional: the store keeps phoneVerifiedAt
 	insertUser(record: UserRecord): Promise<UserRecord>;
 	findUser(id: Id): Promise<UserRecord | null>;
 	findUsers?(ids: readonly Id[]): Promise<readonly UserRecord[]>; // optional: one query for many ids
@@ -134,6 +135,31 @@ a `findUsers` that is there but not a function with a `TypeError`: a value in
 the wrong place is a wiring mistake, not an absent capability. The suite's
 `users.findUsers`, `users.findUsersNone` and `outage.findUsers` cases check it,
 and are skipped with their reason for a store that leaves it out.
+
+#### `UserStore.phoneProof` (optional)
+
+What a user type with a `phone` needs
+([codes sent to a phone](phone-code.md)): **`UserRecord.phoneVerifiedAt`**,
+when the user proved their number, kept verbatim. Set `phoneProof: true` on
+the users store once it does; `janus()` refuses a type with a `phone` over a
+store that does not say so, with a `TypeError`, so a store that would drop the
+field never runs the first proof of a number again on every code.
+
+- Store it as written, and **absent when the record has none**: a patch's
+  `phoneVerifiedAt: null` removes it, an absent one leaves it — `nameKey`'s
+  rule. A record written before the field existed reads without it.
+- The number itself is in `fields` and among the `logins`, already in E.164
+  (`+237600000001`): no index of its own.
+- A code sent to a phone is a `signInCode` token whose `address` is the number;
+  before its user exists, its `userId` is a keyed hash of the type and the
+  number, not a user id. Keep both verbatim, as for any token.
+
+`janus()` reads it once (`StoreCapabilities.phoneProof`). The suite's
+`users.phoneVerifiedAtSlot` and `users.phoneVerifiedAtAbsent` cases need it,
+and are skipped with their reason without it; `users.phoneLogin` and
+`tokens.phoneAddress` run on every store. `createMemoryStores()` and
+`@softistx/janus-mongo` set it; `@softistx/janus-drizzle` sets it over
+`defineJanusTables({ phone: true })`, whose `users` has the column.
 
 #### A user's password and second factor
 
