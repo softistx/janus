@@ -7,6 +7,7 @@ import type { RecoveryCodesIssued, UserRef, WriteOptions } from '../types';
 import {
 	acceptCode,
 	assertEmailProved,
+	assertPhoneProved,
 	isActive,
 	requireSettings,
 } from './factor';
@@ -42,6 +43,7 @@ export async function activateFactor(
 		where,
 		(record, now) => {
 			assertEmailProved(type, record, where, 'a second factor is activated');
+			assertPhoneProved(type, record, where, 'a second factor is activated');
 			const factor = record.secondFactor;
 			if (factor === null) {
 				throw refusal(
@@ -83,5 +85,5 @@ export async function activateFactor(
 	);
 	// After the write, the flow's last step: the factor is asked for from now.
 	await emit(context, 'user.secondFactorEnabled', written, written.updatedAt);
-	return { user: toUser(written), recoveryCodes };
+	return { user: toUser(context, written), recoveryCodes };
 }

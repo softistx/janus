@@ -1,20 +1,22 @@
 import type { ResolvedType } from '../config';
-import { type Context, emailOf, writeUser } from '../context';
+import { type Context, emailOf, phoneOf, writeUser } from '../context';
 import { emit } from '../events';
 import type { UserRecord } from '../port/types';
 import type { UserRef, WriteOptions } from '../types';
-import { assertCanMoveEmail } from './email-move-guard';
-import { emailChanged, fieldsPatch } from './fields-patch';
+import { emailChanged, fieldsPatch, phoneChanged } from './fields-patch';
 import type { Input } from './flow-types';
+import { assertCanMoveEmail, assertCanMovePhone } from './move-guards';
 
 /**
  * `update`: the patch written over the stored fields — refused with
  * `EMAIL_CHANGE_NEEDS_PROOF` when it would move the e-mail of a user who holds
- * a second factor or a passkey, since `changeEmail` proves the new address —
+ * a second factor or a passkey, since `changeEmail` proves the new address,
+ * and with `PHONE_CHANGE_NEEDS_PROOF` when it would set or move their phone —
  * then — when it changed
  * the e-mail — `user.emailChanged`, carrying the address the write replaced,
  * which nothing keeps once it landed, and the user's pending `changeEmail`
- * links spent.
+ * links spent; and, when it moved the phone number, the user's sign-in codes
+ * spent, so a move back to the number cannot revive one sent to it.
  */
 export async function update(
 	context: Context,
@@ -50,6 +52,13 @@ export async function update(
 					where,
 				);
 			}
+			// The same for a number set or moved; clearing it is allowed.
+			if (
+				phoneOf(type, patched.fields) !== null &&
+				phoneChanged(type, record.fields, patched.fields)
+			) {
+				await assertCanMovePhone(context, type, record, where);
+			}
 			return patched;
 		},
 	);
@@ -72,6 +81,17 @@ export async function update(
 				formerEmail: emailOf(type, replaced.fields),
 			});
 		}
+	}
+	if (
+		replaced !== null &&
+		phoneChanged(type, replaced.fields, written.fields)
+	) {
+		// One live code per user: the e-mailed one goes too, as on a request.
+		await context.store.tokens.spendUserTokens(
+			written.id,
+			'signInCode',
+			context.clock.now(),
+		);
 	}
 	return written;
 }

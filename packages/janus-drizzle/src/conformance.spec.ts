@@ -36,8 +36,9 @@ const TABLE_OF: Record<
 };
 
 /**
- * Both layouts: the tables in a database of their own, unprefixed, and in a
- * PostgreSQL schema of their own beside an application's tables.
+ * The layouts: the tables in a database of their own, unprefixed, in a
+ * PostgreSQL schema of their own beside an application's tables, and with
+ * the phone's column (`{ phone: true }`), whose stores keep `phoneVerifiedAt`.
  */
 const LAYOUTS: readonly {
 	readonly name: string;
@@ -48,6 +49,7 @@ const LAYOUTS: readonly {
 		name: "@softistx/janus-drizzle, schema 'janus'",
 		options: { schema: pgSchema('janus') },
 	},
+	{ name: '@softistx/janus-drizzle, phone: true', options: { phone: true } },
 ];
 
 // The kit opens and closes a database inside each case (create, then drop), so
@@ -84,6 +86,9 @@ for (const { name, options } of LAYOUTS) {
 			},
 		},
 	});
+	// The phone's column changes the users table only: the other ports' suites
+	// run on the first two layouts.
+	if (options.phone === true) continue;
 
 	describeRelationStores({
 		name,

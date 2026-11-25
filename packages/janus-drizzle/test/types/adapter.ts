@@ -88,3 +88,11 @@ defineJanusTables({ schema: 'janus' });
 createDrizzleAdapter(drizzle({ client }), { schema: janus });
 // @ts-expect-error 6. the tables bare, not as `{ tables }`
 createDrizzleAdapter(drizzle({ client }), tables);
+
+// The phone's column is on the users table of `{ phone: true }` alone, and
+// those tables wire the stores like any others.
+const phoneTables = defineJanusTables({ phone: true });
+void phoneTables.users.phoneVerifiedAt;
+createDrizzleStores(drizzle({ client }), { tables: phoneTables });
+// @ts-expect-error 10. the phone's column read off tables defined without `phone: true`
+void tables.users.phoneVerifiedAt;

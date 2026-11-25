@@ -44,6 +44,11 @@ export interface ResolvedType {
 		readonly requireVerifiedEmail: boolean;
 	} | null;
 	readonly email: string;
+	/** The phone field and whether a new number signs up, or `null`: no phone flows. */
+	readonly phone: {
+		readonly field: string;
+		readonly signUp: boolean;
+	} | null;
 	/** The field `namePrefix` searches. */
 	readonly displayName: string;
 	readonly lifespanMs: number;

@@ -233,7 +233,7 @@ the price of storing nothing.
 ## The event: `user.newDeviceSignedIn`
 
 A sign-in from a new device sends
-[`user.newDeviceSignedIn`](events.md#the-twenty-types) to `janus({ events })`:
+[`user.newDeviceSignedIn`](events.md#the-twenty-one-types) to `janus({ events })`:
 
 ```ts
 {

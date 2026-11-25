@@ -92,7 +92,7 @@ declarations import without extensions, so `nodenext` is not supported.
 | `createDrizzleRelations(db, options?)` | The `RelationStore` that `permissions()` takes as `store`, and `janus()` takes as `relations`. |
 | `createDrizzleInvitations(db, { tables })` | The `InvitationStore` of `janus({ invitations })`, over the opt-in `invitations` table (unique `code_hash`; a partial unique index on `(scope, email)` where `status = 'pending'`: one pending invitation per scope and address). A nullable `ref` column with an `(scope, ref, id)` index holds the application's opaque reference: **a migration is needed since 0.18** ([To 0.18](docs/guide/migrations.md#to-018-a-ref-on-invitations)), and since 0.19 for the nullable `revoked_by`, `resent_by` (who revoked and who last resent the invitation) and `type` (the user type it is for) columns ( [To 0.19](docs/guide/migrations.md#to-019-who-acted-on-an-invitation-and-its-user-type)) and for `invited_by` becoming nullable (an invitation issued with `invitedBy: null`, same section). Implements `findPendingInvitation` (served by the partial unique index, no migration) and `deleteExpiredInvitations`. An application without invitations exports and migrates no `invitations` table. |
 | `createDrizzleApiKeys(db, { tables })` | The `ApiKeyStore` of `janus({ apiKeys })`, over the opt-in `api_keys` table, with the `bound`, `userBound` and `expiryNotice` capabilities and `deleteExpiredApiKeys`. Every conditional write is one statement. See [API keys](#api-keys). |
-| `defineJanusTables(options?)` | The nine tables, `{ users, logins, sessions, tokens, socialLinks, passkeys, relations, invitations, apiKeys }`, as Drizzle tables. Export each from a schema file so your migrations create them. |
+| `defineJanusTables(options?)` | The nine tables, `{ users, logins, sessions, tokens, socialLinks, passkeys, relations, invitations, apiKeys }`, as Drizzle tables. Export each from a schema file so your migrations create them. `{ phone: true }` adds the nullable `phone_verified_at` to `users`, for a user type with a `phone`: the stores over those tables keep `phoneVerifiedAt` (`users.phoneProof`), and `janus()` refuses a phone type over any others ([To 0.29](docs/guide/migrations.md#to-029-the-proof-of-a-phone-opt-in)). |
 | `JanusTablesOptions` | `{ schema? }`: a `pgSchema(…)` to put the tables in. Absent, they are in the connection's `search_path`, `public` by default. |
 | `DrizzleAdapterOptions` | `{ tables? }`: the tables the stores query. Absent, `defineJanusTables()`. Pass it whenever the tables are in a schema of their own. `socialLinks`, `passkeys`, `invitations` and `apiKeys` may be left out of it (`createDrizzleInvitations` alone requires `invitations`, `createDrizzleApiKeys` alone `apiKeys`). |
 | `JanusTables` | The type of what `defineJanusTables` returns. |
@@ -224,6 +224,14 @@ a code, in the order written; no codes are `null`, read as `[]`.
 
 ## Traps
 
+- **A user type with a `phone` needs `defineJanusTables({ phone: true })`,
+  passed to the stores, and its migration.** The default tables have no
+  `phone_verified_at`, so their stores say they cannot keep the proof of a
+  phone and `janus()` refuses the type at wiring. Defining the tables with
+  `{ phone: true }` in the schema file but not passing them to
+  `createDrizzleStores` keeps that refusal; passing them before the
+  migration ran fails every `users` query with `STORE_FAILED`
+  ([To 0.29](docs/guide/migrations.md#to-029-the-proof-of-a-phone-opt-in)).
 - **Hand the adapter the primary, never a read replica.** `@softistx/janus`
   counts on a read seeing every write that completed before it: a sign-in
   re-reads the user to catch a password written while it ran. A replica
@@ -342,7 +350,7 @@ a code, in the order written; no codes are `null`, read as `[]`.
 
 ## Type safety, counted
 
-Nine plausible mistakes are refused by the compiler, each with a
+Ten plausible mistakes are refused by the compiler, each with a
 `@ts-expect-error` case in `test/types/adapter.ts`:
 - a connection string instead of a Drizzle instance;
 - the driver's client instead of the Drizzle instance over it;
@@ -353,7 +361,8 @@ Nine plausible mistakes are refused by the compiler, each with a
 - the tables given bare, instead of as `{ tables }`;
 - a `tables` missing a required table (only `socialLinks`, `passkeys`, `invitations` and `apiKeys` may be left out);
 - `createDrizzleInvitations` given `tables` without `invitations`, since the store requires its table;
-- `createDrizzleApiKeys` given `tables` without `apiKeys`, for the same reason.
+- `createDrizzleApiKeys` given `tables` without `apiKeys`, for the same reason;
+- the `phone_verified_at` column read off tables defined without `{ phone: true }`.
 
 ## Licence
 

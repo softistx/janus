@@ -198,3 +198,33 @@ describe('the optional passkeys slot a store lacks', () => {
 		}
 	});
 });
+
+/** The reference store with a users store that does not say it keeps phoneVerifiedAt. */
+function withoutPhoneProof(): ConformanceHarness {
+	const reference = referenceHarness();
+	return {
+		async open() {
+			const opened = await reference.open();
+			const { phoneProof: _, ...users } = opened.stores.users;
+			return { ...opened, stores: { ...opened.stores, users } };
+		},
+	};
+}
+
+describe('a users store that does not keep the proof of a phone', () => {
+	it('skips the cases that need phoneProof, with the reason', async () => {
+		const needing = allCases.filter((c) =>
+			[c.needs].flat().includes('phoneProof'),
+		);
+
+		expect(needing.map((c) => c.id)).toEqual([
+			'users.phoneVerifiedAtSlot',
+			'users.phoneVerifiedAtAbsent',
+		]);
+		for (const conformanceCase of needing) {
+			expect(await runCase(conformanceCase, withoutPhoneProof())).toEqual({
+				skipped: SKIP_REASONS.phoneProof,
+			});
+		}
+	});
+});

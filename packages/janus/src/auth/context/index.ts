@@ -10,7 +10,14 @@
  */
 
 export { type Context, createContext } from './create-context';
-export { emailOf, holderOfEmail, loginsOf, nameKeyOf } from './logins';
+export {
+	emailOf,
+	holderOfEmail,
+	holderOfPhone,
+	loginsOf,
+	nameKeyOf,
+	phoneOf,
+} from './logins';
 export {
 	checkPassword,
 	passwordMatches,

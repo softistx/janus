@@ -1,7 +1,8 @@
 /**
- * The first proof of an e-mail by a sign-in code or a sign-in link: the
- * address reached an inbox no one had proved before, so whatever was set on
- * the account before that proof is not the inbox holder's to keep.
+ * The first proof of an e-mail by a sign-in code or a sign-in link — or of a
+ * phone number, by a code sent to it: the address reached an inbox (or a
+ * phone) no one had proved before, so whatever was set on the account before
+ * that proof is not its holder's to keep.
  *
  * Anybody can sign up with somebody else's e-mail and a password of their
  * own. Enrolling a factor or a passkey is refused until the e-mail is proved,
@@ -26,6 +27,7 @@ import { type Context, writeUser } from './context';
 import { emit } from './events';
 import { removeAllPasskeys } from './passkeys/remove-all';
 import { endEach, endWhatThePasswordOpened } from './password-written';
+import { otherChannelPatch } from './phone/channels';
 import type { UserRecord } from './port/types';
 import { isActive } from './second-factor/factor';
 
@@ -62,6 +64,36 @@ export async function proveFirstEmail(
 		readonly onWritten?: () => void;
 	} = {},
 ): Promise<UserRecord> {
+	return proveFirst(context, type, user, where, 'email', options);
+}
+
+/**
+ * Proves `user`'s phone number, never proved before, as
+ * {@link proveFirstEmail} proves an e-mail: the same write drops the
+ * password, the avatar and the second factor, the same sweeps run before and
+ * after it, and `user.phoneVerified` is sent where the e-mail's sends
+ * `user.emailVerified`. The e-mail's own proof is left as it was.
+ */
+export async function proveFirstPhone(
+	context: Context,
+	type: ResolvedType,
+	user: UserRecord,
+	where: string,
+): Promise<UserRecord> {
+	return proveFirst(context, type, user, where, 'phone', {});
+}
+
+async function proveFirst(
+	context: Context,
+	type: ResolvedType,
+	user: UserRecord,
+	where: string,
+	channel: 'email' | 'phone',
+	options: {
+		readonly revokeFirst?: boolean;
+		readonly onWritten?: () => void;
+	},
+): Promise<UserRecord> {
 	// `revokeFirst: false` (a provider's proof, `social.unverifiedHolder`): the
 	// versioned write comes first, so a `VERSION_CONFLICT` — the owner proved
 	// the address meanwhile — revokes nothing of theirs.
@@ -77,12 +109,16 @@ export async function proveFirstEmail(
 		type,
 		{ ifVersion: user.version },
 		where,
-		(record, now) => {
+		async (record, now) => {
+			const other = await otherChannelPatch(type, record, channel, where);
 			dropped = record.password !== null;
 			disabled = isActive(record.secondFactor);
 			formerAvatarId = record.avatar?.id ?? null;
 			return {
-				emailVerifiedAt: now,
+				...other,
+				...(channel === 'email'
+					? { emailVerifiedAt: now }
+					: { phoneVerifiedAt: now }),
 				...(dropped ? { password: null } : {}),
 				...(record.secondFactor === null ? {} : { secondFactor: null }),
 				...(formerAvatarId === null ? {} : { avatar: null }),
@@ -96,7 +132,12 @@ export async function proveFirstEmail(
 		// be finished — before the new session opens.
 		await endWhatTheSquatterOpened(context, proved);
 	} finally {
-		await emit(context, 'user.emailVerified', proved, proved.updatedAt);
+		await emit(
+			context,
+			channel === 'email' ? 'user.emailVerified' : 'user.phoneVerified',
+			proved,
+			proved.updatedAt,
+		);
 		if (dropped) {
 			await emit(context, 'user.passwordChanged', proved, proved.updatedAt, {
 				first: false,

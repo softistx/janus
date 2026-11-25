@@ -27,6 +27,7 @@ Embeddable, type-safe identities and permissions: bring your own database
   - `node_modules/@softistx/janus/docs/guide/passkeys.md`: Passkeys: second factor, or first
   - `node_modules/@softistx/janus/docs/guide/passwords.md`: Password hashing
   - `node_modules/@softistx/janus/docs/guide/permissions.md`: Permissions — `@softistx/janus/permissions`
+  - `node_modules/@softistx/janus/docs/guide/phone-code.md`: Signing in with a code sent to a phone
   - `node_modules/@softistx/janus/docs/guide/second-factor.md`: The second factor
   - `node_modules/@softistx/janus/docs/guide/sessions.md`: Sessions
   - `node_modules/@softistx/janus/docs/guide/sign-in-code.md`: Signing in with an e-mailed code

@@ -25,7 +25,7 @@ export const auth = janus({
 	password: { login: 'email' },
 	store: createMemoryStores(),
 	hasher: scryptHasher(),
-	events: listener, // every user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.socialLinked, user.socialUnlinked, user.passkeyAdded, user.passkeyRemoved, user.passkeyCloneSuspected, user.apiKeyCreated, user.apiKeyRevoked, user.deleted
+	events: listener, // every user.created, user.emailVerified, user.phoneVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.socialLinked, user.socialUnlinked, user.passkeyAdded, user.passkeyRemoved, user.passkeyCloneSuspected, user.apiKeyCreated, user.apiKeyRevoked, user.deleted
 });
 
 process.on('SIGTERM', async () => {
@@ -90,7 +90,7 @@ and what fails it.
 
 `webhooks({ endpoints })` answers the listener `janus({ events })` takes,
 with a `close()` for shutdown. It posts each user event to every endpoint
-whose `types` include it — all twenty types when `types` is absent:
+whose `types` include it — all twenty-one types when `types` is absent:
 
 ```ts
 import { webhooks } from '@softistx/janus-webhooks';
@@ -383,7 +383,8 @@ before 0.7.0 not `user.newDeviceSignedIn`, and before 0.8.0 neither
 `user.avatarChanged` nor `user.avatarRemoved`, and before 0.10.0 neither
 `user.socialLinked` nor `user.socialUnlinked`, and before 0.11.0 none of
 `user.passkeyAdded`, `user.passkeyRemoved` and `user.passkeyCloneSuspected`, and before 0.12.0 neither
-`user.apiKeyCreated` nor `user.apiKeyRevoked`. Until every receiver is upgraded,
+`user.apiKeyCreated` nor `user.apiKeyRevoked`, and before 0.17.0 not
+`user.phoneVerified`. Until every receiver is upgraded,
 give its endpoint the `types` it knows:
 
 ```ts

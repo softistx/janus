@@ -7,13 +7,13 @@
  * at run time: a user who can never sign in, a field read off the wrong kind
  * of user, a password hash handed to a request handler.
  *
- * **Two hundred and thirteen plausible mistakes, two hundred and thirteen refused**, numbered across the
+ * **Two hundred and twenty-three plausible mistakes, two hundred and twenty-three refused**, numbered across the
  * folder, one file per behaviour: `wiring.ts`, `sign-up-and-in.ts`,
  * `users.ts`, `second-factor.ts`, `sign-in-codes.ts`, `events.ts`,
  * `step-up.ts`, `sign-in-throttle.ts`, `magic-links.ts`, `devices.ts`,
  * `mail-throttle.ts`, `second-factor-throttle.ts`, `prepared.ts`, `proven-sign-in.ts`,
  * `find-by-email.ts`, `prove-first.ts`, `change-email.ts`,
- * `root-confirm.ts`, `find-or-create.ts`, `avatar.ts`, `signed-token.ts`, `verified-sign-up.ts`, `sign-out.ts`, `api-keys.ts`, `invitations.ts`, `invitation-types.ts`, `invitations-history.ts` and `magic-link-switch.ts`,
+ * `root-confirm.ts`, `find-or-create.ts`, `avatar.ts`, `signed-token.ts`, `verified-sign-up.ts`, `sign-out.ts`, `api-keys.ts`, `invitations.ts`, `invitation-types.ts`, `invitations-history.ts`, `magic-link-switch.ts` and `phone-code.ts`,
  * with the shapes that must keep compiling in `allowed.ts` and
  * `allowed-sign-in.ts` — the event
  * listener's, the step-up's, the throttles' and the devices' beside their
@@ -67,4 +67,22 @@ export const twoFactor = janus({
 	store,
 	hasher,
 	secondFactor: { issuer: 'Clinic', keys: [{ id: 'k1', key: 'a'.repeat(43) }] },
+});
+
+export const Member = z.object({
+	phone: z.string(),
+	name: z.string().optional(),
+});
+
+export const phones = janus({
+	users: {
+		member: { schema: Member, phone: { field: 'phone', signUp: true } },
+		patient: {
+			schema: z.object({ email: z.email(), phone: z.string().optional() }),
+			password: { login: 'email' },
+			phone: 'phone',
+		},
+	},
+	store,
+	hasher,
 });

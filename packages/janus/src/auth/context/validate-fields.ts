@@ -5,7 +5,13 @@
 
 import { type Issue, UserInvalidError } from '../../errors/janus-error';
 import { isStorable, UNSTORABLE } from '../../stores/storable';
-import { RESERVED_FIELDS, type ResolvedType } from '../config';
+import {
+	NOT_E164,
+	normalizePhone,
+	PHONE_VERIFIED,
+	RESERVED_FIELDS,
+	type ResolvedType,
+} from '../config';
 import type { Json, JsonObject } from '../port/types';
 import type { StandardSchemaV1 } from '../standard-schema';
 
@@ -38,6 +44,12 @@ export async function validateFields(
 				issues.push({ path: [key], message: 'set by janus, not by a request' });
 			}
 		}
+		if (type.phone !== null && Object.hasOwn(value, PHONE_VERIFIED)) {
+			issues.push({
+				path: [PHONE_VERIFIED],
+				message: 'set by janus, not by a request',
+			});
+		}
 		unstorableIn(value, [], issues);
 	}
 
@@ -51,7 +63,42 @@ export async function validateFields(
 		);
 	}
 
-	return withoutUndefined((result as { value: unknown }).value) as JsonObject;
+	return inE164(
+		type,
+		withoutUndefined((result as { value: unknown }).value) as JsonObject,
+		where,
+	);
+}
+
+/**
+ * The fields with the phone number in E.164 — the form it is looked up and
+ * sent to — so a stored number always matches its login; one in no
+ * international form is refused on its field.
+ */
+function inE164(
+	type: ResolvedType,
+	fields: JsonObject,
+	where: string,
+): JsonObject {
+	if (type.phone === null) return fields;
+	const { field } = type.phone;
+	const phone = fields[field];
+	if (typeof phone !== 'string') return fields;
+	const e164 = normalizePhone(phone);
+	if (e164 === null) throw notE164(type, field, where);
+	return e164 === phone ? fields : { ...fields, [field]: e164 };
+}
+
+/** `USER_INVALID` on the phone field: a number in no international form. */
+export function notE164(
+	type: ResolvedType,
+	field: string,
+	where: string,
+): UserInvalidError {
+	return new UserInvalidError(
+		`${where}: the fields do not match the ${type.name} schema (1 issue, at ${field})`,
+		{ issues: [{ path: [field], message: NOT_E164 }], userType: type.name },
+	);
 }
 
 /** Pushes an issue for every key and every string no store can keep. */

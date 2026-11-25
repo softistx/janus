@@ -91,7 +91,7 @@ own: one endpoint down never delays another.
 `secrets` is a non-empty tuple, so `secrets: []` does not compile, nor does
 `secrets: [process.env.WEBHOOK_SECRET]` — a `string | undefined`. Check the
 variable first, as the first example does. For the user events `janus` sends,
-`types` takes the twenty `UserEventType`s — `'user.created'`, `'user.emailVerified'`,
+`types` takes the twenty-one `UserEventType`s — `'user.created'`, `'user.emailVerified'`, `'user.phoneVerified'`,
 `'user.passwordReset'`, `'user.passwordChanged'`, `'user.emailChanged'`,
 `'user.secondFactorEnabled'`,
 `'user.secondFactorDisabled'`, `'user.recoveryCodesRegenerated'`,
@@ -682,5 +682,5 @@ function createMemoryWebhookQueue(limits?: WebhookQueueLimits): WebhookQueue;
 - [Multi-tenant, and events of any type](multi-tenant.md) — `endpoints` as a function, your own events, `onAttempt`
 - [Queues](queues.md) — deliveries that outlive the process, and writing an adapter
 - [Receiving webhooks](receiving.md) — the other side of the wire
-- [User events in `@softistx/janus`](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/events.md) — the twenty types, and when the listener runs
+- [User events in `@softistx/janus`](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/events.md) — the twenty-one types, and when the listener runs
 - [Troubleshooting](../troubleshooting.md) — the wiring refusals and the warnings

@@ -38,6 +38,7 @@ export {
 	PasskeyLimitError,
 	PasswordRequiredError,
 	PermissionDepthError,
+	PhoneChangeNeedsProofError,
 	SecondFactorError,
 	SocialError,
 	StepUpRequiredError,

@@ -5,6 +5,7 @@ import type { Context } from '../context';
 import { emailFlows } from '../email-flows';
 import { magicLinkFlows } from '../magic-link';
 import { passkeyFlows } from '../passkeys';
+import { phoneCodeFlows } from '../phone';
 import { provenSignInFlows } from '../proven-sign-in';
 import { secondFactorFlows } from '../second-factor/flows';
 import { signInCodeFlows } from '../sign-in-code';
@@ -18,7 +19,7 @@ import { recordFlows } from './record-flows';
 /**
  * Everything one user type answers, gathered from its flows: its records,
  * its password, its sign-in on the application's proof, its second factor,
- * its sign-in code and link, its step-up, its e-mails, the lookup by e-mail and the lookup that creates.
+ * its sign-in code and link, its code by phone, its step-up, its e-mails, the lookup by e-mail and the lookup that creates.
  */
 export function typeApi(context: Context, type: ResolvedType): AnyTypeApi {
 	const at: At = (operation) =>
@@ -36,6 +37,7 @@ export function typeApi(context: Context, type: ResolvedType): AnyTypeApi {
 		passkeys: passkeyFlows(context, type, at),
 		signInCode,
 		magicLink: magicLinkFlows(context, type, at, secondFactor.finish),
+		phoneCode: phoneCodeFlows(context, type, at, secondFactor.finish),
 		stepUp: stepUpFlows(context, type, at),
 
 		...findByEmailFlows(context, type),

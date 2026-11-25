@@ -117,7 +117,12 @@ async function issueLink(
 	});
 	// One live link per user: the ones sent before stop working.
 	await keepOnlyLatest(context, record.id, 'magicLink', secret);
-	return { token: secret, email: address, expiresAt, user: toUser(record) };
+	return {
+		token: secret,
+		email: address,
+		expiresAt,
+		user: toUser(context, record),
+	};
 }
 
 /** Spends a link's token, proves the e-mail, and finishes the sign-in. */

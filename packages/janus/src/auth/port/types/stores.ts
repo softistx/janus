@@ -47,4 +47,6 @@ export interface StoreCapabilities {
 	 * when it is, and with `findUser`, a few ids at a time, when it is not.
 	 */
 	readonly findUsers: boolean;
+	/** Whether `users.phoneProof` is `true`: the store keeps `phoneVerifiedAt`. */
+	readonly phoneProof: boolean;
 }

@@ -38,7 +38,7 @@ Install the core and one package per need. Every package below peers
 
 | Need | Package |
 | --- | --- |
-| Users, sessions, sign-in, password, e-mail flows, second factor, API keys, invitations, permissions (`@softistx/janus/permissions`) | `@softistx/janus` |
+| Users, sessions, sign-in, password, e-mail flows, a sign-in code sent to a phone (`phoneCode`, the app sends the SMS), second factor, API keys, invitations, permissions (`@softistx/janus/permissions`) | `@softistx/janus` |
 | Persistence: PostgreSQL | `@softistx/janus-drizzle` |
 | Persistence: MongoDB | `@softistx/janus-mongo` |
 | Sessions and one-time tokens in Redis | `@softistx/janus-redis` |

@@ -8,7 +8,7 @@ import {
 import type { ResolvedType } from '../config';
 import { type Context, emailOf, getRecord, idOf } from '../context';
 import { issueOneTime } from '../one-time';
-import { isActive } from '../second-factor/factor';
+import { assertPhoneProved, isActive } from '../second-factor/factor';
 import { hashSecret } from '../secrets';
 import type { PasskeyRegistrationOptions, UserRef } from '../types';
 import { requirePasskeys } from './wiring';
@@ -27,6 +27,7 @@ export function assertCanHold(
 		readonly active: boolean;
 		readonly fields: Parameters<typeof emailOf>[1];
 		readonly emailVerifiedAt: Date | null;
+		readonly phoneVerifiedAt?: Date;
 		readonly secondFactor: Parameters<typeof isActive>[0];
 	},
 	type: ResolvedType,
@@ -49,6 +50,8 @@ export function assertCanHold(
 			{ userId: record.id, userType: type.name },
 		);
 	}
+	// And so does the first proof of a phone number.
+	assertPhoneProved(type, record, where, 'a passkey is registered');
 	if (!firstFactor && !isActive(record.secondFactor)) {
 		throw new SecondFactorError(
 			'SECOND_FACTOR_NOT_ENROLLED',

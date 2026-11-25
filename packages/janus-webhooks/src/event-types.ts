@@ -8,6 +8,7 @@ import type { UserEvent, UserEventType } from '@softistx/janus';
 const EVENT_TYPES = {
 	'user.created': true,
 	'user.emailVerified': true,
+	'user.phoneVerified': true,
 	'user.passwordReset': true,
 	'user.passwordChanged': true,
 	'user.emailChanged': true,

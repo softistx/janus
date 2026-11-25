@@ -17,7 +17,7 @@ export function findByEmailFlows(
 			// From JavaScript, or a value a request carried: nobody's, never a throw.
 			if (typeof email !== 'string' || email.trim() === '') return null;
 			const record = await holderOfEmail(context, type, email);
-			return record === null ? null : toUser(record);
+			return record === null ? null : toUser(context, record);
 		},
 	};
 }

@@ -40,6 +40,8 @@ export const SKIP_REASONS = {
 		'stores.socialLinks is not provided: the slot is optional, needed only for social sign-in',
 	passkeys:
 		'stores.passkeys is not provided: the slot is optional, needed only for passkeys',
+	phoneProof:
+		'stores.users.phoneProof is not true: the store does not keep phoneVerifiedAt, needed only by a user type with a phone',
 	apiKeysBound:
 		'the API key store does not implement the optional listBoundApiKeys and revokeBoundApiKeys: keys cannot be scoped or bound',
 	apiKeysUserBound:
@@ -102,6 +104,8 @@ function provides(opened: OpenedStores, need: CaseNeed): boolean {
 			return opened.stores.socialLinks !== undefined;
 		case 'passkeys':
 			return opened.stores.passkeys !== undefined;
+		case 'phoneProof':
+			return opened.stores.users.phoneProof === true;
 	}
 }
 

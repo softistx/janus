@@ -34,6 +34,7 @@ Nothing yet.
 
 Newest first; the [CHANGELOG](../CHANGELOG.md) holds every release.
 
+- **Codes sent to a phone, v0.21.0** — `phoneCode.request` and its `prepare` write `janus.phoneCode.sent` with the user (none for a number that signs up on that code), `phoneCode.confirm` marks its sign-in and its refusals `janus.signIn.phoneCode`, and a request past the limit warns `janus.mail.throttled` with `janus.mail.flow: phoneCode.request`. Never the number, the code or the challenge. [#1063](https://github.com/softistx/janus/issues/1063)
 - **A take-over is logged** — `janus.social.signIn` carries `janus.social.replaced`: `true` when the sign-in took over an unverified user who held the e-mail (`social.unverifiedHolder`). [#978](https://github.com/softistx/janus/issues/978)
 - **The OAuth server** — `instrumentOAuth(server)`: a span per endpoint with `oauth.client.id`, `oauth.grant_type`, `oauth.resource`, `oauth.error`, `oauth.dpop` and `oauth.par`, and warnings for a refused client or DPoP proof. [#894](https://github.com/softistx/janus/issues/894)
 - **API keys** (0.18.0) — `janus.auth.via` and `janus.apiKey.id` on the span of a key's authentication, `janus.apiKey.created` and `janus.apiKey.revoked` events with the revoke's count, and never the token, its secret or its hash. [#743](https://github.com/softistx/janus/issues/743)

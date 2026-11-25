@@ -39,12 +39,13 @@ received[0];
 The words — **user event**, **listener** — are defined in
 [the vocabulary](vocabulary.md#identities).
 
-## The twenty types
+## The twenty-one types
 
 | `type` | Sent by | Not sent |
 | --- | --- | --- |
 | `user.created` | `create`, `signUp` — once the user is inserted, even if `signUp`'s session then fails to open | for a sign-up refused (`LOGIN_TAKEN`, `USER_INVALID`, `PASSWORD_TOO_SHORT`) |
 | `user.emailVerified` | `verifyEmail.confirm`, `verifyEmail.proveFirst` and `setEmailVerified` (turning the flag on; clearing it sends no event); `changeEmail.confirm`, whose link reached the new address; `resetPassword.confirm` and `magicLink.confirm`, whose link proves the e-mail; `signInCode.confirm`, whose code does; `social.complete` replacing an unverified holder ([`social.unverifiedHolder`](social.md#an-unverified-user-holds-the-e-mail)), with the other events of a first proof | for an e-mail already verified — `changeEmail.confirm` to the same address in another case included — or a refused confirm |
+| `user.phoneVerified` | `phoneCode.confirm`, the first time a code sent to the user's current number is confirmed, with the other events of a first proof (`user.passwordChanged`, `user.secondFactorDisabled`, `user.avatarRemoved`, `user.apiKeyRevoked`). See [codes sent to a phone](phone-code.md) | for a number already verified; for a user signed up by the code (`user.created` alone: the user is created with the number proved) |
 | `user.passwordReset` | `resetPassword.confirm` | for `setPassword` or `changePassword` — they are not resets |
 | `user.passwordChanged` | `changePassword` and `setPassword` — a first password set on a user created without one included, which carries `first: true` — once the password is written — even if spending the reset links and second-factor challenges it ends then fails; `signInCode.confirm`, `magicLink.confirm`, `verifyEmail.proveFirst`, `verifyEmail.confirm(token, { firstProof: true })` and `social.complete` replacing an unverified holder ([`social.unverifiedHolder`](social.md#an-unverified-user-holds-the-e-mail)) when their first proof of the e-mail dropped a password, after `user.emailVerified` | for a reset, which is `user.passwordReset` alone; for a `changePassword` refused (`CREDENTIALS_INVALID`) |
 | `user.emailChanged` | `update` and `changeEmail.confirm`, when they changed the e-mail — added, replaced or removed. It carries `formerEmail`, the address before | for an update that leaves the e-mail alone, or changes only its case (`Ada@…` for `ada@…`): compared normalised, the same test that makes the new address unverified; for a type with no e-mail; for an update refused |
@@ -75,11 +76,11 @@ A reset whose link verifies the e-mail sends both, `user.passwordReset`
 first. **A reset does not also send `user.passwordChanged`**: a listener that
 cares about every new password handles both types, as the `switch` below
 does — one event per write, rather than two a listener would have to tell
-apart. Switch on `type`: the twenty are a closed set, and TypeScript refuses a
-twenty-first. A new type is a compile error in a `switch` that exhausts them — the
+apart. Switch on `type`: the twenty-one are a closed set, and TypeScript refuses a
+twenty-second. A new type is a compile error in a `switch` that exhausts them — the
 two recovery-code types, added in 0.10, the two change types, added in
 0.14, `user.newDeviceSignedIn`, added in 0.17, the two avatar types, added in 0.29,
-and the two social types, added in 0.38, each broke such a `switch` until it handled them.
+the two social types, added in 0.38, and `user.phoneVerified`, added in 0.82, each broke such a `switch` until it handled them.
 
 ```ts
 function onUserEvent(event: UserEvent): void {
@@ -87,6 +88,7 @@ function onUserEvent(event: UserEvent): void {
 		case 'user.created':
 			return welcomeTheUser(event.userId); // reads the user, then @softistx/janus-mail's mail.welcome
 		case 'user.emailVerified':
+		case 'user.phoneVerified':
 			return unlockFeatures(event.userId);
 		case 'user.passwordReset':
 		case 'user.passwordChanged':

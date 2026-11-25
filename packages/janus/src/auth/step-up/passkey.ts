@@ -79,7 +79,7 @@ export async function byPasskey(
 		challenge: secret,
 		options,
 		expiresAt,
-		user: toUser(record),
+		user: toUser(context, record),
 	};
 }
 

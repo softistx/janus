@@ -31,6 +31,8 @@ export function resolveType(
 	const renewAfter = type.session?.renewAfter ?? '1d';
 	const email = fieldName(type.email ?? 'email', `${at}: email`);
 
+	const phone = resolvePhone(type.phone, at);
+
 	const displayName = fieldName(
 		type.displayName ?? 'name',
 		`${at}: displayName`,
@@ -42,6 +44,7 @@ export function resolveType(
 		schemaVersion: type.schemaVersion ?? '1',
 		password,
 		email,
+		phone,
 		displayName,
 		lifespanMs: parseDuration(
 			type.session?.lifespan ?? '7d',
@@ -61,6 +64,24 @@ export function resolveType(
 			at,
 		),
 	};
+}
+
+function resolvePhone(
+	phone: UserTypeConfig['phone'],
+	at: string,
+): ResolvedType['phone'] {
+	if (phone === undefined) return null;
+	const given = typeof phone === 'string' ? { field: phone } : phone;
+	if (typeof given !== 'object' || given === null) {
+		throw new TypeError(
+			`${at}: phone must name the phone field, or be { field, signUp }`,
+		);
+	}
+	const signUp = given.signUp ?? false;
+	if (typeof signUp !== 'boolean') {
+		throw new TypeError(`${at}: phone.signUp must be a boolean`);
+	}
+	return { field: fieldName(given.field, `${at}: phone`), signUp };
 }
 
 function resolvePassword(

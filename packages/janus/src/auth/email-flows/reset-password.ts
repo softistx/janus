@@ -99,5 +99,5 @@ async function issueReset(
 		context.clock.now(),
 		hashSecret(issued.token),
 	);
-	return { ...issued, user: toUser(record) };
+	return { ...issued, user: toUser(context, record) };
 }

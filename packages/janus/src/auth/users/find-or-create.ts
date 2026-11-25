@@ -79,19 +79,20 @@ export function findOrCreateFlows(
 				});
 			}
 			const found = await holder(context, type, key);
-			if (found !== null) return { user: toUser(found), created: false };
+			if (found !== null)
+				return { user: toUser(context, found), created: false };
 
 			const record = await input();
 			const written = await unlessLoginTaken(
 				insert(context, type, record, where, mustNameKey(type, key, where)),
 			);
 			if (!(written instanceof StoreConflict)) {
-				return { user: toUser(written), created: true };
+				return { user: toUser(context, written), created: true };
 			}
 			// Lost a race, or another of the new user's logins is taken: read the key again.
 			const winner = await holder(context, type, key);
 			if (winner === null) throw written;
-			return { user: toUser(winner), created: false };
+			return { user: toUser(context, winner), created: false };
 		},
 	};
 }

@@ -80,5 +80,5 @@ export async function regenerateRecoveryCodes(
 		written,
 		written.updatedAt,
 	);
-	return { user: toUser(written), recoveryCodes };
+	return { user: toUser(context, written), recoveryCodes };
 }

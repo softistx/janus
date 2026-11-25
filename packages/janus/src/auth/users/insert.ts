@@ -17,7 +17,8 @@ import type { Input } from './flow-types';
  * share. `accept` sees the validated fields and may throw to refuse before
  * anything is written; it is `findOrCreate`'s check that the input names the
  * key it was asked for. `emailVerified` writes the user with their e-mail
- * proved — the provider of a social sign-up vouched for it.
+ * proved — the provider of a social sign-up vouched for it — and
+ * `phoneVerified` with their phone proved, by the code that signs them up.
  */
 export async function insert(
 	context: Context,
@@ -25,7 +26,10 @@ export async function insert(
 	input: Input,
 	where: string,
 	accept?: (fields: JsonObject) => void,
-	options: { readonly emailVerified?: boolean } = {},
+	options: {
+		readonly emailVerified?: boolean;
+		readonly phoneVerified?: boolean;
+	} = {},
 ): Promise<UserRecord> {
 	const { store, clock } = context;
 	const { password, active, ...rest } = input ?? {};
@@ -54,6 +58,7 @@ export async function insert(
 		secondFactor: null,
 		avatar: null,
 		emailVerifiedAt: options.emailVerified === true ? now : null,
+		...(options.phoneVerified === true ? { phoneVerifiedAt: now } : {}),
 		...(nameKey === null ? {} : { nameKey }),
 		version: 0,
 		createdAt: now,

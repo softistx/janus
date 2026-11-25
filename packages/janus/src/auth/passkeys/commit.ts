@@ -4,10 +4,11 @@ import {
 	EmailUnverifiedError,
 	PasskeyError,
 	PasskeyLimitError,
+	PhoneChangeNeedsProofError,
 	SecondFactorError,
 } from '../../errors/janus-error';
 import type { ResolvedType } from '../config';
-import { type Context, emailOf, getRecord } from '../context';
+import { type Context, emailOf, getRecord, phoneOf } from '../context';
 import type { PasskeyRecord, UserRecord } from '../port/types';
 import { isActive } from '../second-factor/factor';
 import type { PasskeyRegistration } from './verifier';
@@ -109,6 +110,17 @@ async function assertStillHeld(
 		throw new SecondFactorError(
 			'SECOND_FACTOR_NOT_ENROLLED',
 			`${where}: the TOTP was disabled while the passkey was registered — nothing was kept`,
+			refusal,
+		);
+	}
+
+	if (
+		phoneOf(type, after.fields) !== null &&
+		after.phoneVerifiedAt === undefined
+	) {
+		await store.deletePasskey(user.id, credentialId);
+		throw new PhoneChangeNeedsProofError(
+			`${where}: the phone number stopped being verified while the passkey was registered — nothing was kept`,
 			refusal,
 		);
 	}

@@ -58,6 +58,6 @@ export function setEmailVerifiedFlow(
 		if (turnedOn) {
 			await emit(context, 'user.emailVerified', written, written.updatedAt);
 		}
-		return toUser(written);
+		return toUser(context, written);
 	};
 }

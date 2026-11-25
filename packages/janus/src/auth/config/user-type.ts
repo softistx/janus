@@ -54,6 +54,22 @@ export interface SessionConfig {
 	readonly absolute?: Duration;
 }
 
+/**
+ * A user type identified by a phone number: the field that holds it, and
+ * whether a number nobody holds yet signs up on its first code.
+ */
+export interface PhoneConfig {
+	/** The field holding the number: a required string, stored, looked up and sent to in E.164. */
+	readonly field: string;
+	/**
+	 * `true`: `phoneCode.request` issues a code for a number nobody of this
+	 * type holds, and `phoneCode.confirm` creates its user from
+	 * `{ [field]: phone }` — the schema must accept the number alone. `false`
+	 * when absent: `request` answers `null` for nobody.
+	 */
+	readonly signUp?: boolean;
+}
+
 /** One user type: its schema, and how it signs in. */
 export interface UserTypeConfig {
 	readonly schema: UserSchema;
@@ -65,6 +81,16 @@ export interface UserTypeConfig {
 	 * type.
 	 */
 	readonly email?: string;
+	/**
+	 * The field holding the user's phone number, or a {@link PhoneConfig}: the
+	 * type then has `phoneCode`, a sign-in by a code the application sends to
+	 * the number, and its users a `phoneVerified`. The number is a login of the
+	 * type, unique, and kept in E.164 — `create` and `update` write it so; a user whose number is in no
+	 * international form is `USER_INVALID`. Needs a users store that keeps the
+	 * proof (`store.users.phoneProof`). Absent, the type has no phone flows —
+	 * a field called `phone` is not enough.
+	 */
+	readonly phone?: string | PhoneConfig;
 	/**
 	 * The field holding the user's display name, which `list` and `count`
 	 * search with `namePrefix`. `'name'` when absent. A user whose schema leaves

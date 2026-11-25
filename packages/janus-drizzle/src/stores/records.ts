@@ -11,8 +11,18 @@ type UserRow = JanusTables['users']['$inferSelect'];
 type UserInsert = JanusTables['users']['$inferInsert'];
 type SessionRow = JanusTables['sessions']['$inferSelect'];
 
-export function toUserRow(record: UserRecord): UserInsert {
-	return {
+/** What a row of `defineJanusTables({ phone: true })`'s `users` carries beside. */
+interface PhoneColumns {
+	phoneVerifiedAt?: Date | null;
+}
+
+/** Whether these tables' `users` has `phone_verified_at`: `defineJanusTables({ phone: true })`. */
+export const keepsPhoneProof = (tables: Pick<JanusTables, 'users'>): boolean =>
+	'phoneVerifiedAt' in tables.users;
+
+/** The row of `record`; `phone` when the table has `phone_verified_at`. */
+export function toUserRow(record: UserRecord, phone: boolean): UserInsert {
+	const row: UserInsert & PhoneColumns = {
 		id: record.id,
 		type: record.type,
 		schemaVersion: record.schemaVersion,
@@ -29,6 +39,8 @@ export function toUserRow(record: UserRecord): UserInsert {
 		createdAt: record.createdAt,
 		updatedAt: record.updatedAt,
 	};
+	if (phone) row.phoneVerifiedAt = record.phoneVerifiedAt ?? null;
+	return row;
 }
 
 /**
@@ -36,8 +48,11 @@ export function toUserRow(record: UserRecord): UserInsert {
  * port says — never an erasure. `password: null` is named, and removes the
  * password.
  */
-export function toUserSet(patch: UserPatch): Partial<UserInsert> {
-	const set: Partial<UserInsert> = {
+export function toUserSet(
+	patch: UserPatch,
+	phone: boolean,
+): Partial<UserInsert> {
+	const set: Partial<UserInsert> & PhoneColumns = {
 		updatedAt: patch.updatedAt,
 	};
 	if (patch.schemaVersion !== undefined)
@@ -48,6 +63,8 @@ export function toUserSet(patch: UserPatch): Partial<UserInsert> {
 	if (patch.emailVerifiedAt !== undefined)
 		set.emailVerifiedAt = patch.emailVerifiedAt;
 	if (patch.nameKey !== undefined) set.nameKey = patch.nameKey;
+	if (phone && patch.phoneVerifiedAt !== undefined)
+		set.phoneVerifiedAt = patch.phoneVerifiedAt;
 	if (patch.password !== undefined) {
 		set.passwordHash = patch.password?.hash ?? null;
 		set.passwordUpdatedAt = patch.password?.updatedAt ?? null;
@@ -86,7 +103,7 @@ function toSecondFactorColumns(secondFactor: UserRecord['secondFactor']) {
 	};
 }
 
-export function toUser(row: UserRow): UserRecord {
+export function toUser(row: UserRow & PhoneColumns): UserRecord {
 	return {
 		id: row.id as Id,
 		type: row.type,
@@ -114,6 +131,10 @@ export function toUser(row: UserRow): UserRecord {
 				: { id: row.avatarId, updatedAt: row.avatarUpdatedAt },
 		emailVerifiedAt: row.emailVerifiedAt,
 		...(row.nameKey === null ? {} : { nameKey: row.nameKey }),
+		// Absent from a table without the column, and `null` for nobody proved.
+		...(row.phoneVerifiedAt == null
+			? {}
+			: { phoneVerifiedAt: row.phoneVerifiedAt }),
 		version: row.version,
 		createdAt: row.createdAt,
 		updatedAt: row.updatedAt,

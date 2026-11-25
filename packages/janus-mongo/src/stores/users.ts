@@ -21,6 +21,7 @@ export function userStore(db: Db, partition: Partition = null): UserStore {
 		run('users', operation, body);
 
 	return {
+		phoneProof: true,
 		insertUser: (record) =>
 			run$('insertUser', () => insertUser(collection, partition, record)),
 

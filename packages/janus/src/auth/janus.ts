@@ -15,6 +15,7 @@ import { anyTypeVerifyEmail } from './email-flows/any-type-verify-email';
 import { resolveEvents } from './events';
 import { guardStores } from './outage';
 import { refusePasskeysWithoutSlot } from './passkeys';
+import { refusePhoneWithoutProof } from './phone';
 import { assertApiKeyStore } from './port/assert-api-keys';
 import { assertInvitationStore } from './port/assert-invitations';
 import { assertStores } from './port/assert-stores';
@@ -57,7 +58,8 @@ import { typeApi } from './users';
  * a store slot missing or incomplete; a password type with no hasher — there
  * is no silent fallback; two hashers claiming the same prefix, which would make
  * verification depend on the order they were listed in; a type with `social`
- * and no `store.socialLinks`.
+ * and no `store.socialLinks`; a type with `phone` over a users store that does
+ * not keep `phoneVerifiedAt` (`store.users.phoneProof`).
  */
 export function janus<const C extends JanusConfig>(
 	config: C & Checked<C>,
@@ -68,6 +70,7 @@ export function janus<const C extends JanusConfig>(
 	const capabilities = assertStores(config.store, where);
 	refuseSocialWithoutSlot(resolved, config.store, where);
 	refusePasskeysWithoutSlot(resolved, config.store, where);
+	refusePhoneWithoutProof(resolved, capabilities, where);
 
 	const hasher = config.hasher ?? null;
 	const verifiers = [

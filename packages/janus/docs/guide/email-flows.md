@@ -580,6 +580,7 @@ try {
 | --- | --- | --- |
 | `magicLink.request(email)` | address | Anybody can call it with any address. Counted before the address is looked up, so an address nobody holds is refused like a registered one |
 | `signInCode.request(email)` | address | The same |
+| `phoneCode.request(phone)` | phone number, in E.164 | The same, with the same numbers, **in a bucket of its own**: a loop on `signInCode.request` never shuts `phoneCode`, nor the reverse. It sends no e-mail — the application's SMS — and is counted all the same. See [codes sent to a phone](phone-code.md#request-is-throttled-per-number) |
 | `resetPassword.request(email)` | address | The same |
 | `changeEmail.send(user, email)` | user, and new address | Counted twice (the user, then the new address), five per window each, before anything is issued — a refusal carries the user's id: a loop on one user cannot fill an inbox, and one address cannot be flooded from many users |
 | `verifyEmail.send(user)` | user | The application calls it for a user it knows: an unauthenticated loop on the address cannot spend this count, so it never blocks the user's own verification, and a user changing e-mail buys no extra sends |

@@ -18,6 +18,7 @@ import type {
 	RequiredStringKeys,
 } from './inference';
 import type { InvitedNames } from './invitations-of';
+import type { CheckPhone } from './phone-checks';
 
 /**
  * Makes a value that names no key of `Keys` unassignable, and says why on that
@@ -29,7 +30,9 @@ import type { InvitedNames } from './invitations-of';
  * while writing `from` in the first surface. A string intersected with an
  * object does not reduce, so the compiler prints both.
  */
-type CheckName<V, Keys extends string, What extends string> = [V] extends [Keys]
+export type CheckName<V, Keys extends string, What extends string> = [
+	V,
+] extends [Keys]
 	? unknown
 	: {
 			readonly [K in `"${V & string}" is not ${What}; name one of`]: Keys;
@@ -38,7 +41,7 @@ type CheckName<V, Keys extends string, What extends string> = [V] extends [Keys]
 type Reserved<S> = Extract<keyof OutputOf<S>, (typeof RESERVED_FIELDS)[number]>;
 
 /** The e-mail field of a type being checked: the one `email` names, or `'email'` when the schema has it. */
-type EmailKeyOf<Def, SchemaKey extends string> = Def extends {
+export type EmailKeyOf<Def, SchemaKey extends string> = Def extends {
 	readonly email: infer E extends string;
 }
 	? E
@@ -88,8 +91,9 @@ type CheckSignUp<Def, SchemaKey extends string, R> = ([LoginOf<Def>] extends [
 				};
 			});
 
-/** The checks on one user type: its login, its e-mail, its field names and its social block. */
+/** The checks on one user type: its login, its e-mail, its phone, its field names and its social block. */
 type CheckType<Def, SchemaKey extends string> = CheckSocial<Def, SchemaKey> &
+	CheckPhone<Def, SchemaKey> &
 	(Def extends {
 		readonly password: { readonly login: infer L };
 	}
@@ -133,7 +137,7 @@ type CheckType<Def, SchemaKey extends string> = CheckSocial<Def, SchemaKey> &
 				};
 			});
 
-type SchemaOf<Def, SchemaKey extends string> = Def extends {
+export type SchemaOf<Def, SchemaKey extends string> = Def extends {
 	readonly [K in SchemaKey]: infer S extends UserSchema;
 }
 	? S

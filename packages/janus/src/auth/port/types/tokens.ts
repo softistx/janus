@@ -53,10 +53,16 @@ export interface TokenRecord {
 	/** `sha256` of the token's secret, hex. Unique across the store. */
 	readonly tokenHash: string;
 	readonly kind: TokenKind;
+	/**
+	 * Who the token is for: a user's id — or, for a count of attempts stored
+	 * under no user and for a `signInCode` sent to a number that signs up on
+	 * it, a keyed hash (base64url) that is no user id. Kept verbatim either way.
+	 */
 	readonly userId: Id;
 	/**
 	 * The e-mail the token was sent to — the one a verification marks
-	 * verified; for `changeEmail`, the new address the user will hold.
+	 * verified; for `changeEmail`, the new address the user will hold; for a
+	 * `signInCode` sent to a phone, the number in E.164 (`+237600000001`).
 	 */
 	readonly address: string;
 	/**

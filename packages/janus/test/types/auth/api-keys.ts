@@ -2,7 +2,7 @@
  * API keys: no `auth.apiKeys` without the block, a lifetime the block does not
  * list, and a hand-built `Authenticated` with no `via` (cases 115–118), and
  * the scopes, bound object and expiry notices (cases 186–193 and 207–211) of the
- * two hundred and thirteen — see `fixtures.ts`. The shapes that must keep
+ * two hundred and twenty-three — see `fixtures.ts`. The shapes that must keep
  * compiling are at the end.
  */
 

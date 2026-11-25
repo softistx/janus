@@ -71,5 +71,5 @@ export async function spendRecoveryCode(
 			return { secondFactor: { ...factor, recoveryCodes } };
 		},
 	);
-	return { user: toUser(written), recoveryCodesLeft: left };
+	return { user: toUser(context, written), recoveryCodesLeft: left };
 }

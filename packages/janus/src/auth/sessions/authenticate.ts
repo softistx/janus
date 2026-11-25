@@ -65,7 +65,7 @@ export async function authenticate(
 	if (type === undefined || !renewalDue(type, session, now)) {
 		return {
 			via: 'session',
-			user: toUser(user),
+			user: toUser(context, user),
 			session: toSession(session),
 			token,
 			renewed: false,
@@ -82,7 +82,7 @@ export async function authenticate(
 	if (renewedTo <= session.expiresAt.getTime()) {
 		return {
 			via: 'session',
-			user: toUser(user),
+			user: toUser(context, user),
 			session: toSession(session),
 			token,
 			renewed: false,
@@ -99,7 +99,7 @@ export async function authenticate(
 	if (extended === null) return null;
 	return {
 		via: 'session',
-		user: toUser(user),
+		user: toUser(context, user),
 		session: toSession(extended),
 		token,
 		renewed: true,

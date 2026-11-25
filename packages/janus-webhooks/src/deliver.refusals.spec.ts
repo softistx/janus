@@ -25,7 +25,7 @@ describe('an event whose body cannot be built', () => {
 			{ userType: 42 },
 		]) {
 			expect(() => listener({ ...event, ...wrong } as never)).toThrow(
-				'webhooks: the listener takes a user event — an id, one of user.created, user.emailVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.socialLinked, user.socialUnlinked, user.passkeyAdded, user.passkeyRemoved, user.passkeyCloneSuspected, user.apiKeyCreated, user.apiKeyRevoked, user.deleted, a userId and a userType — or an event with a type, an id, an occurredAt and a data',
+				'webhooks: the listener takes a user event — an id, one of user.created, user.emailVerified, user.phoneVerified, user.passwordReset, user.passwordChanged, user.emailChanged, user.secondFactorEnabled, user.secondFactorDisabled, user.recoveryCodesRegenerated, user.recoveryCodeUsed, user.newDeviceSignedIn, user.avatarChanged, user.avatarRemoved, user.socialLinked, user.socialUnlinked, user.passkeyAdded, user.passkeyRemoved, user.passkeyCloneSuspected, user.apiKeyCreated, user.apiKeyRevoked, user.deleted, a userId and a userType — or an event with a type, an id, an occurredAt and a data',
 			);
 		}
 		await new Promise((resolve) => setTimeout(resolve, 20));

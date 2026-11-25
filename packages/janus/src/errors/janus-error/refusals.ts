@@ -51,6 +51,16 @@ export class EmailChangeNeedsProofError extends JanusError {
 }
 
 /**
+ * A phone number that needs proving first (`PHONE_CHANGE_NEEDS_PROOF`, 409):
+ * set or moved on a user who holds a second factor or a passkey, unproved
+ * while one is enrolled, or confirmed by code on an account whose e-mail is proved.
+ */
+export class PhoneChangeNeedsProofError extends JanusError {
+	override name = 'PhoneChangeNeedsProofError';
+	override readonly code = 'PHONE_CHANGE_NEEDS_PROOF' as const;
+}
+
+/**
  * A one-time token that is unknown, already spent, lapsed, or sent to an
  * e-mail the user no longer has — or a one-time code that does not match.
  */

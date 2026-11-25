@@ -19,6 +19,7 @@ describe('statusOf()', () => {
 			'NOT_FOUND',
 			'LOGIN_TAKEN',
 			'EMAIL_CHANGE_NEEDS_PROOF',
+			'PHONE_CHANGE_NEEDS_PROOF',
 			'VERSION_CONFLICT',
 			'USER_INVALID',
 			'AVATAR_ID_INVALID',

@@ -129,11 +129,11 @@ export function sharedApi(context: Context): InternalSharedApi {
 
 		async findUser(id) {
 			const record = await findRecord(context, id, null);
-			return record === null ? null : toUser(record);
+			return record === null ? null : toUser(context, record);
 		},
 
 		async getUser(id) {
-			return toUser(await getRecord(context, id, null, 'getUser'));
+			return toUser(context, await getRecord(context, id, null, 'getUser'));
 		},
 
 		cookie: cookieOf(context),

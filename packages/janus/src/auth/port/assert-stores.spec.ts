@@ -8,6 +8,7 @@ describe('assertStores', () => {
 			collectExpired: true,
 			collectExpiredTokens: true,
 			findUsers: true,
+			phoneProof: true,
 		});
 	});
 
@@ -19,6 +20,7 @@ describe('assertStores', () => {
 			collectExpired: false,
 			collectExpiredTokens: true,
 			findUsers: true,
+			phoneProof: true,
 		});
 	});
 
@@ -30,6 +32,7 @@ describe('assertStores', () => {
 			collectExpired: true,
 			collectExpiredTokens: false,
 			findUsers: true,
+			phoneProof: true,
 		});
 	});
 
@@ -41,6 +44,7 @@ describe('assertStores', () => {
 			collectExpired: true,
 			collectExpiredTokens: true,
 			findUsers: false,
+			phoneProof: true,
 		});
 	});
 

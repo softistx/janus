@@ -11,6 +11,7 @@
 
 import type { MultiTypeConfig, SingleTypeConfig } from '../config';
 import type { StandardSchemaV1 } from '../standard-schema';
+import type { PhoneProof } from './phone-code';
 import type { User } from './user';
 
 export type OutputOf<S> = S extends StandardSchemaV1
@@ -25,6 +26,7 @@ export type SingleAsType<C extends SingleTypeConfig> = {
 	readonly schema: C['user'];
 	readonly password: C['password'];
 	readonly email: C['email'];
+	readonly phone: C['phone'];
 	readonly social: C['social'];
 };
 
@@ -70,10 +72,32 @@ export type EmailOf<Def> = Def extends {
 			: never
 		: never;
 
+/**
+ * The phone field of one user type: the one `phone` names, as a string or as
+ * `{ field }` — or `never`, and then the phone flows do not exist on it. A
+ * field called `phone` is not enough.
+ */
+export type PhoneOf<Def> = Def extends {
+	readonly phone: infer P extends string;
+}
+	? P
+	: Def extends { readonly phone: { readonly field: infer F extends string } }
+		? F
+		: never;
+
+/** Whether a number nobody holds signs up on its first code: `phone: { signUp: true }`. */
+export type PhoneSignsUp<Def> = Def extends {
+	readonly phone: { readonly signUp: true };
+}
+	? true
+	: false;
+
 export type UserOfType<Name extends string, Def> = Def extends {
 	readonly schema: infer S;
 }
-	? User<Name, OutputOf<S>>
+	? [PhoneOf<Def>] extends [never]
+		? User<Name, OutputOf<S>>
+		: User<Name, OutputOf<S>> & PhoneProof
 	: never;
 
 /** Every user of a configuration: a union discriminated by `type`. */

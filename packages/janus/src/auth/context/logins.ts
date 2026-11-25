@@ -1,13 +1,19 @@
 /**
- * What a user signs in with, and is found by: the login field and the e-mail,
- * each normalised by its own rule.
+ * What a user signs in with, and is found by: the login field, the e-mail
+ * and the phone number, each normalised by its own rule.
  */
 
 import { UserInvalidError } from '../../errors/janus-error';
 import { isStorable, UNSTORABLE } from '../../stores/storable';
-import { foldName, normalizeEmail, type ResolvedType } from '../config';
+import {
+	foldName,
+	normalizeEmail,
+	normalizePhone,
+	type ResolvedType,
+} from '../config';
 import type { JsonObject, UserRecord } from '../port/types';
 import type { Context } from './create-context';
+import { notE164 } from './validate-fields';
 
 /** The user's e-mail, as stored, or `null` when the schema let it be absent. */
 export function emailOf(type: ResolvedType, fields: JsonObject): string | null {
@@ -56,7 +62,49 @@ export function loginsOf(
 	const email = emailOf(type, fields);
 	if (email !== null) logins.add(normalizeEmail(email));
 
+	const phone = phoneLoginOf(type, fields, where);
+	if (phone !== null) logins.add(phone);
+
 	return [...logins];
+}
+
+/** The user's phone number as stored, or `null`: no phone on the type, or none in the fields. */
+export function phoneOf(type: ResolvedType, fields: JsonObject): string | null {
+	if (type.phone === null) return null;
+	const value = fields[type.phone.field];
+	return typeof value === 'string' ? value : null;
+}
+
+/**
+ * The phone number in E.164, as a login, or `null` when the type has none.
+ * `validateFields` already stored it so; a number in no international form
+ * is still `USER_INVALID` here, for fields that did not pass through it.
+ */
+function phoneLoginOf(
+	type: ResolvedType,
+	fields: JsonObject,
+	where: string,
+): string | null {
+	const phone = phoneOf(type, fields);
+	if (phone === null || type.phone === null) return null;
+	const normalized = normalizePhone(phone);
+	if (normalized === null) throw notE164(type, type.phone.field, where);
+	return normalized;
+}
+
+/**
+ * The user of this type whose phone number this is — `phone` already in
+ * E.164 — or `null`. Looked up as a login, then compared, so a username that
+ * only looks like a number is nobody's.
+ */
+export async function holderOfPhone(
+	context: Context,
+	type: ResolvedType,
+	phone: string,
+): Promise<UserRecord | null> {
+	const record = await context.store.users.findUserByLogin(type.name, phone);
+	const held = record === null ? null : phoneOf(type, record.fields);
+	return held !== null && normalizePhone(held) === phone ? record : null;
 }
 
 /**

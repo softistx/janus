@@ -85,7 +85,7 @@ async function byApp(
 		via: 'secondFactor',
 		challenge: secret,
 		expiresAt,
-		user: toUser(record),
+		user: toUser(context, record),
 	};
 }
 
@@ -119,7 +119,7 @@ async function byEmail(
 		challenge: secret,
 		email,
 		expiresAt,
-		user: toUser(record),
+		user: toUser(context, record),
 	};
 }
 

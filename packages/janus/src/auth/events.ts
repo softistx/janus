@@ -9,10 +9,15 @@ import type { Context } from './context';
  *   `resetPassword.confirm`, `magicLink.confirm` or `changeEmail.confirm`, or the code of
  *   `signInCode.confirm`, which prove the e-mail too; never for an e-mail
  *   already verified;
+ * - `user.phoneVerified` — by `phoneCode.confirm`, the first time a code sent
+ *   to the user's current number is confirmed; never for a user signed up by
+ *   that code, whose `user.created` already carries a proved number;
  * - `user.passwordReset` — by `resetPassword.confirm`;
  * - `user.passwordChanged` — by `changePassword` and `setPassword`, and by
  *   `signInCode.confirm` and `magicLink.confirm` when their first proof of
- *   the e-mail dropped a password, after `user.emailVerified`; never by a
+ *   the e-mail dropped a password, after `user.emailVerified` — and by
+ *   `phoneCode.confirm` when its first proof of the phone did, after
+ *   `user.phoneVerified`; never by a
  *   reset, which is `user.passwordReset` alone. Carries `first`: `true` when
  *   the user had no password before (a `setPassword` on an account created
  *   without a credential), so a "your password was changed" notice can skip it;
@@ -25,7 +30,8 @@ import type { Context } from './context';
  * - `user.secondFactorDisabled` — by `secondFactor.disable`, when it removed
  *   an active factor, and by `signInCode.confirm` and `magicLink.confirm`
  *   when their first proof of the e-mail removed one, after
- *   `user.emailVerified` and any `user.passwordChanged`; never for a user who
+ *   `user.emailVerified` and any `user.passwordChanged` (`phoneCode.confirm`
+ *   likewise, after `user.phoneVerified`); never for a user who
  *   had none, or one still waiting;
  * - `user.recoveryCodesRegenerated` — by `secondFactor.regenerateRecoveryCodes`:
  *   the codes the user held stopped working. Not by `activate`, whose codes
@@ -71,6 +77,7 @@ import type { Context } from './context';
 export type UserEventType =
 	| 'user.created'
 	| 'user.emailVerified'
+	| 'user.phoneVerified'
 	| 'user.passwordReset'
 	| 'user.passwordChanged'
 	| 'user.emailChanged'

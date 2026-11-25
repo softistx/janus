@@ -21,6 +21,7 @@ import { emit } from '../events';
 import { proveFirstEmail } from '../first-proof';
 import { countMailByAddress, countMailByUser } from '../mail-requests';
 import { refuseStale } from '../one-time';
+import { otherChannelPatch } from '../phone/channels';
 import { sendOnce } from '../prepared';
 import type {
 	IssuedToken,
@@ -89,7 +90,7 @@ export async function confirmVerify(
 	if (options?.firstProof === true && user.emailVerifiedAt === null) {
 		// The token was checked against this very record; the proof is
 		// written under its version, so an address changed since conflicts.
-		return toUser(await proveFirstEmail(context, type, user, where));
+		return toUser(context, await proveFirstEmail(context, type, user, where));
 	}
 	let newlyVerified = false;
 	const written = await writeUser(
@@ -98,18 +99,24 @@ export async function confirmVerify(
 		type,
 		undefined,
 		where,
-		(record, now) => {
+		async (record, now) => {
 			// Checked again on the record written: an e-mail changed
 			// since the read above is not the one the link proved.
 			refuseStale(type, record, token, where, 'token');
 			newlyVerified = record.emailVerifiedAt === null;
-			return { emailVerifiedAt: now };
+			return {
+				// A first proof of the e-mail settles the phone too (`phone/channels.ts`).
+				...(newlyVerified
+					? await otherChannelPatch(type, record, 'email', where)
+					: {}),
+				emailVerifiedAt: now,
+			};
 		},
 	);
 	if (newlyVerified) {
 		await emit(context, 'user.emailVerified', written, written.updatedAt);
 	}
-	return toUser(written);
+	return toUser(context, written);
 }
 
 /**
@@ -151,7 +158,7 @@ async function prepareVerify(
 				record,
 				where,
 			);
-			return { ...issued, user: toUser(record) };
+			return { ...issued, user: toUser(context, record) };
 		}),
 	});
 }
