@@ -891,6 +891,8 @@ tells nobody who exists, the challenge in a cookie, every error, and a test.
 import { z } from 'zod';
 import { createMemoryStores, janus } from '@softistx/janus';
 
+declare function sendSms(to: string, text: string): Promise<void>; // your SMS provider
+
 const auth = janus({
 	users: {
 		member: {
@@ -907,6 +909,8 @@ if (issued !== null) {
 }
 // answer the same page either way; keep issued.challenge with the visitor — a cookie, never a URL
 
+// on the visitor's next request, with the challenge you kept and the code they typed:
+declare const challenge: string, code: string;
 const signedIn = await auth.member.phoneCode.confirm(challenge, code); // { status: 'signedIn', user, session, token }
 ```
 
