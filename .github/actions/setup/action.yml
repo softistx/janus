@@ -17,11 +17,12 @@ runs:
       with:
         node-version: '24'
     # The runners carry no Bun, and the version must match the one
-    # the lockfile was written with.
+    # the lockfile was written with: read from package.json's
+    # packageManager, so a Bun bump moves one pin, not two.
     - name: Setup Bun
       uses: oven-sh/setup-bun@v2
       with:
-        bun-version: 1.4.5
+        bun-version-file: package.json
     # Bun's download cache, keyed on the lockfile: an unchanged bun.lock
     # installs from disk, not from the registry.
     - name: Cache Bun's install cache
