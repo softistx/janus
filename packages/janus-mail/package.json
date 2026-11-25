@@ -52,7 +52,7 @@
 	},
 	"devDependencies": {
 		"@formatjs/icu-messageformat-parser": "3.5.23",
-		"@maizzle/framework": "6.4.0",
+		"@maizzle/framework": "6.4.1",
 		"@maizzle/tailwindcss": "1.5.6",
 		"@softistx/mail": "1.6.1",
 		"@softistx/mail-config": "1.2.1",
