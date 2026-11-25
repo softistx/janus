@@ -1,5 +1,13 @@
 # @nxgt/janus-graphql
 
+## 0.38.2
+
+### Patch Changes
+
+- [#1053](https://github.com/softistx/janus/pull/1053) [`09fd454`](https://github.com/softistx/janus/commit/09fd454011d5036e821fdddd0c0c1daa29f0d2a0) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accept `@softistx/graxia` 0.17 (peer `^0.15.0 || ^0.16.0 || ^0.17.0`).
+- Updated dependencies [[`85d4a44`](https://github.com/softistx/janus/commit/85d4a4466a67c3368acced541af9113d0d4fbc8e)]:
+  - @softistx/janus@0.81.0
+
 ## 0.38.1
 
 ### Patch Changes
