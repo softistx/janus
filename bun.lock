@@ -229,7 +229,7 @@
     },
     "packages/janus-oidc": {
       "name": "@softistx/janus-oidc",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "dependencies": {
         "jose": "^6.2.18",
       },
