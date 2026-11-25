@@ -7,13 +7,13 @@ import { UserInvalidError } from '../../errors/janus-error';
 import { isStorable, UNSTORABLE } from '../../stores/storable';
 import {
 	foldName,
-	NOT_E164,
 	normalizeEmail,
 	normalizePhone,
 	type ResolvedType,
 } from '../config';
 import type { JsonObject, UserRecord } from '../port/types';
 import type { Context } from './create-context';
+import { notE164 } from './validate-fields';
 
 /** The user's e-mail, as stored, or `null` when the schema let it be absent. */
 export function emailOf(type: ResolvedType, fields: JsonObject): string | null {
@@ -76,9 +76,9 @@ export function phoneOf(type: ResolvedType, fields: JsonObject): string | null {
 }
 
 /**
- * The phone number in E.164, as a login, or `null` when the type has none;
- * a number in no international form is `USER_INVALID` on its field — it
- * could never be looked up, nor sent a code.
+ * The phone number in E.164, as a login, or `null` when the type has none.
+ * `validateFields` already stored it so; a number in no international form
+ * is still `USER_INVALID` here, for fields that did not pass through it.
  */
 function phoneLoginOf(
 	type: ResolvedType,
@@ -88,13 +88,7 @@ function phoneLoginOf(
 	const phone = phoneOf(type, fields);
 	if (phone === null || type.phone === null) return null;
 	const normalized = normalizePhone(phone);
-	if (normalized === null) {
-		const path = [type.phone.field];
-		throw new UserInvalidError(
-			`${where}: the fields do not match the ${type.name} schema (1 issue, at ${path.join('.')})`,
-			{ issues: [{ path, message: NOT_E164 }], userType: type.name },
-		);
-	}
+	if (normalized === null) throw notE164(type, type.phone.field, where);
 	return normalized;
 }
 

@@ -85,13 +85,20 @@ function inE164(
 	const phone = fields[field];
 	if (typeof phone !== 'string') return fields;
 	const e164 = normalizePhone(phone);
-	if (e164 === null) {
-		throw new UserInvalidError(
-			`${where}: the fields do not match the ${type.name} schema (1 issue, at ${field})`,
-			{ issues: [{ path: [field], message: NOT_E164 }], userType: type.name },
-		);
-	}
+	if (e164 === null) throw notE164(type, field, where);
 	return e164 === phone ? fields : { ...fields, [field]: e164 };
+}
+
+/** `USER_INVALID` on the phone field: a number in no international form. */
+export function notE164(
+	type: ResolvedType,
+	field: string,
+	where: string,
+): UserInvalidError {
+	return new UserInvalidError(
+		`${where}: the fields do not match the ${type.name} schema (1 issue, at ${field})`,
+		{ issues: [{ path: [field], message: NOT_E164 }], userType: type.name },
+	);
 }
 
 /** Pushes an issue for every key and every string no store can keep. */

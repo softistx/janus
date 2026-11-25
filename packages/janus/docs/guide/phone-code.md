@@ -450,7 +450,8 @@ third argument, as `signIn` does.
 | `TOKEN_UNKNOWN` | no such challenge — a typo, another user type's, **an e-mailed code's**, or a decoy's. It still costs an attempt | request a new code |
 | `TOKEN_SPENT` | the challenge already signed someone in, its attempts ran out, or a newer `request` — on either channel — spent it | request a new code, and use the latest message |
 | `TOKEN_EXPIRED` | `expiresAt` has passed | request a new code |
-| `TOKEN_STALE` | the user changed their number since the code was sent. The challenge is spent | request a new code, to the current number |
+| `TOKEN_SPENT` after a move | `update` moved the user's number since the code was sent: it spends their sign-in codes, so moving back revives none | request a new code, to the current number |
+| `TOKEN_STALE` | the number changed between the code's check and the sign-in (a write that raced it). The challenge is spent | request a new code, to the current number |
 | `USER_INACTIVE` | the user was deactivated since the code was sent. The challenge is spent | answer 403 |
 | `USER_INVALID` | a sign-up whose schema refuses `{ [field]: phone }` alone, see below | make the other fields optional |
 | `STORE_FAILED` | the store did not answer | your 503, never a 401 |

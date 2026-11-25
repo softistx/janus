@@ -112,6 +112,21 @@ describe('phoneCode with signUp', () => {
 		).toMatchObject({ code: 'USER_INVALID' });
 	});
 
+	it('creates nobody from the code of a user deleted since: TOKEN_UNKNOWN', async () => {
+		const { auth, store } = phoneApp();
+		const member = await auth.member.create({ phone: adaPhone });
+		const issued = await auth.member.phoneCode.request(adaPhone);
+		if (issued === null) throw new Error('expected a code');
+		await auth.member.delete(member);
+
+		expect(
+			await rejection(
+				auth.member.phoneCode.confirm(issued.challenge, issued.code),
+			),
+		).toMatchObject({ code: 'TOKEN_UNKNOWN' });
+		expect(await store.users.findUserByLogin('member', adaPhone)).toBeNull();
+	});
+
 	it('answers null without signUp for a number nobody holds', async () => {
 		const { auth } = phoneApp();
 		expect(await auth.patient.phoneCode.request(adaPhone)).toBeNull();

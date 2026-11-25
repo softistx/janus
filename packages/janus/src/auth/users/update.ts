@@ -4,7 +4,7 @@ import { emit } from '../events';
 import type { UserRecord } from '../port/types';
 import type { UserRef, WriteOptions } from '../types';
 import { assertCanMoveEmail } from './email-move-guard';
-import { emailChanged, fieldsPatch } from './fields-patch';
+import { emailChanged, fieldsPatch, phoneChanged } from './fields-patch';
 import type { Input } from './flow-types';
 
 /**
@@ -14,7 +14,8 @@ import type { Input } from './flow-types';
  * then — when it changed
  * the e-mail — `user.emailChanged`, carrying the address the write replaced,
  * which nothing keeps once it landed, and the user's pending `changeEmail`
- * links spent.
+ * links spent; and, when it moved the phone number, the user's sign-in codes
+ * spent, so a move back to the number cannot revive one sent to it.
  */
 export async function update(
 	context: Context,
@@ -72,6 +73,17 @@ export async function update(
 				formerEmail: emailOf(type, replaced.fields),
 			});
 		}
+	}
+	if (
+		replaced !== null &&
+		phoneChanged(type, replaced.fields, written.fields)
+	) {
+		// One live code per user: the e-mailed one goes too, as on a request.
+		await context.store.tokens.spendUserTokens(
+			written.id,
+			'signInCode',
+			context.clock.now(),
+		);
 	}
 	return written;
 }

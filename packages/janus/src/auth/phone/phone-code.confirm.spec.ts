@@ -128,7 +128,7 @@ describe('phoneCode.confirm', () => {
 		).toMatchObject({ code: 'TOKEN_UNKNOWN' });
 	});
 
-	it('refuses a code sent to a number the user no longer holds, and a new number is unproved', async () => {
+	it('spends a code sent to a number the user no longer holds, and a new number is unproved', async () => {
 		const { auth } = phoneApp();
 		const patient = await auth.patient.create(ada);
 		const first = await auth.patient.phoneCode.request(adaPhone);
@@ -146,7 +146,22 @@ describe('phoneCode.confirm', () => {
 			await rejection(
 				auth.patient.phoneCode.confirm(issued.challenge, issued.code),
 			),
-		).toMatchObject({ code: 'TOKEN_STALE' });
+		).toMatchObject({ code: 'TOKEN_SPENT' });
+	});
+
+	it('spends the codes sent to a number the user moved away from, so moving back revives none', async () => {
+		const { auth } = phoneApp();
+		const patient = await auth.patient.create(ada);
+		const issued = await auth.patient.phoneCode.request(adaPhone);
+		if (issued === null) throw new Error('expected a code');
+		await auth.patient.update(patient, { phone: '+237600000009' });
+		await auth.patient.update(patient, { phone: adaPhone });
+
+		expect(
+			await rejection(
+				auth.patient.phoneCode.confirm(issued.challenge, issued.code),
+			),
+		).toMatchObject({ code: 'TOKEN_SPENT' });
 	});
 
 	it('refuses an inactive user', async () => {

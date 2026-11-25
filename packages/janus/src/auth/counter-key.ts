@@ -8,6 +8,13 @@
  * out of plain sight — safe because a `secondFactor` token is redeemed only
  * by the second factor's flows, which do not exist without the keys (a
  * first-factor passkey sign-in does not use this hash for a secret).
+ *
+ * It also names the holder of a phone sign-up code (`phone/request.ts`,
+ * `signUpHolder`): a public function of the type and the number when the
+ * key is the fixed one. That is safe because the name is no secret — the
+ * code is checked against the challenge only the visitor holds — and
+ * `phoneCode.confirm` signs up under it only when no user has that id,
+ * which the core never mints.
  */
 
 import type { Context } from './context';

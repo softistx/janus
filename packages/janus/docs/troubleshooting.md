@@ -2266,8 +2266,10 @@ await auth.member.phoneCode.request(international);
 
 `TokenError` (`TOKEN_STALE`), carrying the `userId`.
 
-**When:** `phoneCode.confirm`, after the user's number was changed — by
-`update` — since the code was sent.
+**When:** `phoneCode.confirm`, when the user's number changed while the code
+was being confirmed — a write that raced it. A move by `update` before the
+confirmation spends the user's sign-in codes instead, so that code is
+`TOKEN_SPENT`, and moving back to the number revives none.
 **Why:** the code proves a number, and signing in with it would mark as verified
 one the user no longer holds. The challenge is spent.
 **Fix:** answer 400 and request a new code: it goes to the current number.

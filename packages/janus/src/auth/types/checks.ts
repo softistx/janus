@@ -7,7 +7,6 @@
 
 import type {
 	MultiTypeConfig,
-	PHONE_VERIFIED,
 	RESERVED_FIELDS,
 	RESERVED_TYPES,
 	UserSchema,
@@ -19,6 +18,7 @@ import type {
 	RequiredStringKeys,
 } from './inference';
 import type { InvitedNames } from './invitations-of';
+import type { CheckPhone } from './phone-checks';
 
 /**
  * Makes a value that names no key of `Keys` unassignable, and says why on that
@@ -30,7 +30,9 @@ import type { InvitedNames } from './invitations-of';
  * while writing `from` in the first surface. A string intersected with an
  * object does not reduce, so the compiler prints both.
  */
-type CheckName<V, Keys extends string, What extends string> = [V] extends [Keys]
+export type CheckName<V, Keys extends string, What extends string> = [
+	V,
+] extends [Keys]
 	? unknown
 	: {
 			readonly [K in `"${V & string}" is not ${What}; name one of`]: Keys;
@@ -89,55 +91,6 @@ type CheckSignUp<Def, SchemaKey extends string, R> = ([LoginOf<Def>] extends [
 				};
 			});
 
-/**
- * A type's `phone`: it names a required string field, its schema declares no
- * `phoneVerified`, and a `signUp` needs a schema the number alone satisfies.
- */
-type CheckPhone<Def, SchemaKey extends string> = (Def extends {
-	readonly phone: infer P extends string;
-}
-	? {
-			readonly phone: CheckName<
-				P,
-				RequiredStringKeys<OutputOf<SchemaOf<Def, SchemaKey>>>,
-				'a required string field'
-			>;
-		}
-	: Def extends { readonly phone: { readonly field: infer F } }
-		? {
-				readonly phone: {
-					readonly field: CheckName<
-						F,
-						RequiredStringKeys<OutputOf<SchemaOf<Def, SchemaKey>>>,
-						'a required string field'
-					>;
-				};
-			} & (Def extends {
-				readonly phone: { readonly signUp: true };
-			}
-				? [{ readonly [K in F & string]: string }] extends [
-						InputOf<SchemaOf<Def, SchemaKey>>,
-					]
-					? unknown
-					: {
-							readonly phone: {
-								readonly signUp: {
-									readonly [M in 'phone.signUp needs a schema the phone number alone satisfies: make its other fields optional']: never;
-								};
-							};
-						}
-				: unknown)
-		: unknown) &
-	(Def extends { readonly phone: string | { readonly field: string } }
-		? typeof PHONE_VERIFIED extends keyof OutputOf<SchemaOf<Def, SchemaKey>>
-			? {
-					readonly [K in SchemaKey]: {
-						readonly [M in '"phoneVerified" is a field janus sets itself on a type with a phone; rename it']: never;
-					};
-				}
-			: unknown
-		: unknown);
-
 /** The checks on one user type: its login, its e-mail, its phone, its field names and its social block. */
 type CheckType<Def, SchemaKey extends string> = CheckSocial<Def, SchemaKey> &
 	CheckPhone<Def, SchemaKey> &
@@ -184,7 +137,7 @@ type CheckType<Def, SchemaKey extends string> = CheckSocial<Def, SchemaKey> &
 				};
 			});
 
-type SchemaOf<Def, SchemaKey extends string> = Def extends {
+export type SchemaOf<Def, SchemaKey extends string> = Def extends {
 	readonly [K in SchemaKey]: infer S extends UserSchema;
 }
 	? S

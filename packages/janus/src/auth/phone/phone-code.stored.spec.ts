@@ -32,7 +32,10 @@ describe('a phone number as the user holds it', () => {
 		const moved = await auth.member.update(member, {
 			phone: '(+33) 6 12 34 56 78',
 		});
-		expect(moved).toMatchObject({ phone: '+33612345678', phoneVerified: false });
+		expect(moved).toMatchObject({
+			phone: '+33612345678',
+			phoneVerified: false,
+		});
 	});
 
 	it('is refused on its field when it is in no international form', async () => {
