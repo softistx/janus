@@ -148,7 +148,7 @@
         "@softistx/janus": "workspace:^",
         "@softistx/mail": "1.6.1",
         "@softistx/mail-config": "1.2.1",
-        "@softistx/mail-i18n": "1.3.1",
+        "@softistx/mail-i18n": "1.3.2",
         "@softistx/mail-presets": "1.8.1",
         "@softistx/mail-ui": "1.5.1",
         "@types/bun": "^1.4.5",
@@ -723,7 +723,7 @@
 
     "@softistx/mail-config": ["@softistx/mail-config@1.2.1", "", { "dependencies": { "defu": "^6.1.4" }, "peerDependencies": { "@maizzle/framework": "^6.1.7", "@maizzle/tailwindcss": "^1.5.6", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-t+ppxMrmJ1ctJ3eqz7Een3LQtmIRYm5bCzfmtCqJS3YPOPUtxJJ9CYKpiaxS4BFFkVnHOS30z3a3BIqv2QcnIw=="],
 
-    "@softistx/mail-i18n": ["@softistx/mail-i18n@1.3.1", "", { "dependencies": { "@formatjs/icu-messageformat-parser": "3.5.20", "@softistx/i18n-vue": "^0.5.1" }, "peerDependencies": { "@maizzle/framework": "^6.1.7", "@softistx/mail-config": "^1.2.1", "typescript": "^6.0.3", "vue": "^3.5.0" }, "optionalPeers": ["vue"] }, "sha512-ZhfdCsgzTp0q6KlVNy8/Zpc/jC2UHHmnL/rifmmYtscoGRPpEkJN8PzLntVLDhVHA/Ho3naK1CSMU3TUmZL0kw=="],
+    "@softistx/mail-i18n": ["@softistx/mail-i18n@1.3.2", "", { "dependencies": { "@formatjs/icu-messageformat-parser": "3.5.23", "@softistx/i18n-vue": "^0.5.1" }, "peerDependencies": { "@maizzle/framework": "^6.1.7", "@softistx/mail-config": "^1.2.1", "typescript": "^6.0.3", "vue": "^3.5.0" }, "optionalPeers": ["vue"] }, "sha512-hmNxaasNtMHS/x98V81pnsyqiFFoBPWhoE7BcdMCSgwKAUUEQ0UQm/bIF2CLWRzLYnzdVIpnanJq6mgDGZ8Omg=="],
 
     "@softistx/mail-presets": ["@softistx/mail-presets@1.8.1", "", { "peerDependencies": { "@maizzle/framework": "^6.1.7", "@softistx/mail": "^1.6.1", "@softistx/mail-i18n": "^1.3.1", "@softistx/mail-ui": "^1.5.1", "typescript": "^6.0.3", "vue": "^3.5.0" } }, "sha512-nwv6W4vJuz02kJoo8UEKLAZNJHcu98t9RhISfCgfa4amYSlOebiDtDaMuR+XZQBL50JFtkIp/WrkDLx1zEpMTQ=="],
 
@@ -1659,8 +1659,6 @@
 
     "@softistx/i18n-vue/@formatjs/icu-messageformat-parser": ["@formatjs/icu-messageformat-parser@3.5.20", "", { "dependencies": { "@formatjs/icu-skeleton-parser": "2.1.12" } }, "sha512-DUzCb2iskGDKvLU7P+nz/rjpmN59luoTRbWHFFNYNnZTxWCKvwPI94rNll99TGZaI6XoTbDF0QGegk21GFrQZQ=="],
 
-    "@softistx/mail-i18n/@formatjs/icu-messageformat-parser": ["@formatjs/icu-messageformat-parser@3.5.20", "", { "dependencies": { "@formatjs/icu-skeleton-parser": "2.1.12" } }, "sha512-DUzCb2iskGDKvLU7P+nz/rjpmN59luoTRbWHFFNYNnZTxWCKvwPI94rNll99TGZaI6XoTbDF0QGegk21GFrQZQ=="],
-
     "@swc/helpers/tslib": ["tslib@2.8.1", "", {}, "sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w=="],
 
     "@tailwindcss/node/lightningcss": ["lightningcss@1.32.0", "", { "dependencies": { "detect-libc": "^2.0.3" }, "optionalDependencies": { "lightningcss-android-arm64": "1.32.0", "lightningcss-darwin-arm64": "1.32.0", "lightningcss-darwin-x64": "1.32.0", "lightningcss-freebsd-x64": "1.32.0", "lightningcss-linux-arm-gnueabihf": "1.32.0", "lightningcss-linux-arm64-gnu": "1.32.0", "lightningcss-linux-arm64-musl": "1.32.0", "lightningcss-linux-x64-gnu": "1.32.0", "lightningcss-linux-x64-musl": "1.32.0", "lightningcss-win32-arm64-msvc": "1.32.0", "lightningcss-win32-x64-msvc": "1.32.0" } }, "sha512-NXYBzinNrblfraPGyrbPoD19C1h9lfI/1mzgWYvXUTe414Gz/X1FD2XBZSZM7rRTrMA8JL3OtAaGifrIKhQ5yQ=="],
@@ -1780,8 +1778,6 @@
     "@babel/parser/@babel/types/@babel/helper-validator-identifier": ["@babel/helper-validator-identifier@7.29.7", "", {}, "sha512-qehxGkRj55h/ff8EMaJ+cYhyaKlHIxqYDn682wQD7RNp9UujOQsHog2uS0r2vzr4pW+sXf90NeeayjcNaX3fFg=="],
 
     "@softistx/i18n-vue/@formatjs/icu-messageformat-parser/@formatjs/icu-skeleton-parser": ["@formatjs/icu-skeleton-parser@2.1.12", "", {}, "sha512-ca7tZMLpfHX3sUD7hP6gE/qr6Iq89EDd3ZLeRhbsB7r0UD55DGJq+tmFLzrGrnx5StahUevQmQQVtbDRHsfDHA=="],
-
-    "@softistx/mail-i18n/@formatjs/icu-messageformat-parser/@formatjs/icu-skeleton-parser": ["@formatjs/icu-skeleton-parser@2.1.12", "", {}, "sha512-ca7tZMLpfHX3sUD7hP6gE/qr6Iq89EDd3ZLeRhbsB7r0UD55DGJq+tmFLzrGrnx5StahUevQmQQVtbDRHsfDHA=="],
 
     "@tailwindcss/node/lightningcss/lightningcss-android-arm64": ["lightningcss-android-arm64@1.32.0", "", { "os": "android", "cpu": "arm64" }, "sha512-YK7/ClTt4kAK0vo6w3X+Pnm0D2cf2vPHbhOXdoNti1Ga0al1P4TBZhwjATvjNwLEBCnKvjJc2jQgHXH0NEwlAg=="],
 
