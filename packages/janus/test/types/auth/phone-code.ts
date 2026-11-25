@@ -2,8 +2,8 @@
  * Codes sent to a phone: a `phone` that names no string field, a
  * schema declaring the `phoneVerified` janus sets, a sign-up the number alone
  * cannot satisfy, the flow on a type with no phone, the proof read off a user
- * who has none, and an issued code read before its `null`s. Cases 214–222 of
- * the two hundred and twenty-two — see `fixtures.ts`. The shapes that must
+ * who has none, and an issued code read before its `null`s. Cases 214–223 of
+ * the two hundred and twenty-three — see `fixtures.ts`. The shapes that must
  * keep compiling are at the end.
  */
 
@@ -62,6 +62,26 @@ function wiring() {
 	});
 }
 
+function besideAnEmail() {
+	// ── 223. A required phone beside an e-mail ────────────────────────────
+	janus({
+		user: z.object({ email: z.email(), phone: z.string() }),
+		password: { login: 'email' },
+		// @ts-expect-error beside an e-mail an unproved number must be detachable
+		phone: 'phone',
+		store,
+		hasher,
+	});
+	// Optional, it compiles.
+	janus({
+		user: z.object({ email: z.email(), phone: z.string().optional() }),
+		password: { login: 'email' },
+		phone: 'phone',
+		store,
+		hasher,
+	});
+}
+
 async function flows() {
 	// ── 220. A phone code on a type with no phone ─────────────────────────
 	// @ts-expect-error patients of this instance have no phone configured
@@ -103,4 +123,4 @@ async function allowed() {
 	void [token, proved];
 }
 
-export const checked = { wiring, flows, allowed };
+export const checked = { wiring, besideAnEmail, flows, allowed };

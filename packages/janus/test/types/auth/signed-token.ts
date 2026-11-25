@@ -1,6 +1,6 @@
 /**
  * Signed, expiring tokens: what `signToken` and `verifyToken` refuse at compile
- * time. Cases 199 to 206 of the two hundred and twenty-two — see `fixtures.ts`. The
+ * time. Cases 199 to 206 of the two hundred and twenty-three — see `fixtures.ts`. The
  * shapes that must keep compiling follow.
  */
 

@@ -12,7 +12,10 @@ function twoFactorPhones() {
 	const auth = janus({
 		users: {
 			patient: {
-				schema: z.strictObject({ email: z.email(), phone: z.string() }),
+				schema: z.strictObject({
+					email: z.email(),
+					phone: z.string().optional(),
+				}),
 				password: { login: 'email' },
 				phone: 'phone',
 			},

@@ -12,11 +12,12 @@ import { fixedClock } from '../../time/clock';
 import type { UserEvent } from '../events';
 import { janus } from '../janus';
 import { createMemoryStores } from '../port/memory';
-import { adaPhone } from './phone-code.fixtures';
 
 export const victimEmail = 'ada@example.test';
 export const squatterEmail = 'mallory@example.test';
 export const squatterPhone = '+237600000666';
+/** The victim's number: `adaPhone` of `phone-code.fixtures.ts`, which a fixtures file may not import. */
+const adaPhone = '+237600000001';
 
 export function channels() {
 	const clock = fixedClock(Date.UTC(2026, 10, 25));

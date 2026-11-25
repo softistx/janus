@@ -441,18 +441,18 @@ what happens to the other, so a squatter keeps no way in:
 | --- | --- | --- |
 | the phone | absent, or unproved | the purge above runs; the e-mail (required wherever it is a channel) stays, unproved |
 | the phone | **proved** | **refused with `PHONE_CHANGE_NEEDS_PROOF`**, and the account keeps everything — password, factor, sessions. The unproved number is detached from it when the schema lets the field go, so its holder can have an account of their own |
-| the e-mail | unproved, or proved | the e-mail's first proof runs as always, and the phone is removed when the schema lets it go — else its proof is cleared |
+| the e-mail | unproved, or proved | the e-mail's first proof — a code, a link, a password reset, a verification — runs as always, and the same write removes the phone |
 
 So a user whose e-mail is proved never loses their password or their sessions
 to a phone code, and somebody who signed up with your number beside their own
 e-mail cannot keep it: your first code detaches it. The other way, the e-mail
 wins, because it is the password login and refusing its proof would lock its
-holder out. **Make the phone field optional on such a type**, or a number can
-be neither detached nor removed.
+holder out. **Beside an e-mail the phone field must be optional** — a required
+one is a compile error — so a number can always be detached or removed.
 
 The consequence: on an account whose e-mail is proved, the number is not
-proved by signing in with it. A proof from the account — the phone's
-`changeEmail` — is [next on the roadmap](../roadmap.md#next).
+proved by signing in with it. A proof from the account, `changePhone`
+(the phone's `changeEmail`), is [next on the roadmap](../roadmap.md#next).
 
 ### A second factor is still asked for
 
@@ -536,8 +536,7 @@ signedIn.user.phoneVerified; // true
 ## The e-mail fallback
 
 A type with **both** `phone` and an e-mail has `phoneCode` and the unchanged
-`signInCode`. The application offers either, and a visitor whose phone is out
-of reach falls back to their inbox:
+`signInCode`, and a visitor can sign in by either:
 
 ```ts
 const auth = janus({
@@ -552,10 +551,16 @@ await auth.phoneCode.request(phone); // an SMS
 await auth.signInCode.request(email); // or an e-mail: spends the code sent by phone
 ```
 
-Each proves its own channel: `phoneCode.confirm` sets `phoneVerified`,
-`signInCode.confirm` sets `emailVerified`. Their throttles count apart, and
+Once a channel is proved, the other's first proof is settled by
+[two channels on one account](#two-channels-on-one-account): the **first
+proof of the e-mail removes the phone**, and the first proof of a phone on an
+account whose e-mail is proved is refused. So the codes never leave both
+proved on one account: a phone-first account signs in by phone until its
+e-mail is first proved, and then by e-mail, its number gone. Their throttles count apart, and
 their challenges are not interchangeable — see
-[keeping the challenge](#keeping-the-challenge-with-the-visitor).
+[keeping the challenge](#keeping-the-challenge-with-the-visitor). An account
+that proved its e-mail first gets a proved phone from
+[`changePhone`](../roadmap.md#next), once it ships.
 
 ## Options
 

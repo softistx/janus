@@ -192,7 +192,7 @@ if (error instanceof JanusError) {
 | `NOT_FOUND` | 404 |
 | `LOGIN_TAKEN`, `VERSION_CONFLICT` | 409 |
 | `EMAIL_CHANGE_NEEDS_PROOF` | 409 — `update` would move the e-mail of a user who holds a second factor (active or waiting) or a passkey: nothing is written. Use `changeEmail`, which proves the new address and keeps them. `userId`, `userType` |
-| `PHONE_CHANGE_NEEDS_PROOF` | 409 — a phone number that needs proving first: `update` would set or move the phone of a user who holds a factor or a passkey, a factor or passkey would be enrolled beside an unproved number, or `phoneCode.confirm` proved a number on an account whose e-mail is proved (the number is detached). `userId`, `userType` ([guide](docs/guide/phone-code.md#a-factor-a-passkey-and-an-unproved-number)) |
+| `PHONE_CHANGE_NEEDS_PROOF` | 409 — a phone number that needs proving first: `update` would set or move the phone of a user who holds a factor or a passkey, a factor or passkey would be enrolled beside an unproved number, or `phoneCode.confirm` was given a code for an unproved number on an account whose e-mail is proved (the number is detached). `userId`, `userType` ([guide](docs/guide/phone-code.md#a-factor-a-passkey-and-an-unproved-number)) |
 | `USER_INVALID` | 400, field by field from `issues` |
 | `AVATAR_ID_INVALID` | 400 — the id given to `avatar.set` is not a non-empty string of at most 512 characters that every store can keep |
 | `PASSWORD_TOO_SHORT`, `HASH_UNSUPPORTED` | 400 |
@@ -944,9 +944,10 @@ The e-mailed code, on a phone number: six digits, five attempts, `'10m'`
   session and revokes every API key**, as an e-mail's does, and sends
   `user.phoneVerified`. It does not prove the e-mail. An active second factor
   is still asked for: narrow `confirm`'s answer on `status` there.
-- **On a type with both channels**, a phone's first proof on an account whose
-  e-mail is proved is refused (`PHONE_CHANGE_NEEDS_PROOF`) and the account
-  keeps everything, the unproved number detached; an e-mail's first proof
+- **On a type with both channels** the phone field must be optional. A phone's
+  first proof on an account whose e-mail is proved is refused
+  (`PHONE_CHANGE_NEEDS_PROOF`) and the account keeps everything, the unproved
+  number detached; an e-mail's first proof (code, link, reset, verification)
   removes the phone. A factor or passkey never stands beside an unproved
   number: `update` and enrolment refuse with the same code
   ([guide](docs/guide/phone-code.md#two-channels-on-one-account)).
@@ -3018,7 +3019,7 @@ international number — `+33612345678`, not `0612345678`, which is
 code per user**: asking for either stops the other working. `phoneVerified` is
 set by `janus` and exists only on a type with `phone`, which may not declare
 it; over Drizzle, `defineJanusTables({ phone: true })` and its migration come
-first. On a type with an e-mail too, make the phone field optional: an
+first. On a type with an e-mail too, the phone field must be optional: an
 unproved number is detached by the other channel's proof, and an e-mail-proved
 account cannot prove its phone by signing in with it. See [the phone code
 guide](docs/guide/phone-code.md).
@@ -3039,7 +3040,7 @@ guide](docs/guide/phone-code.md).
 
 ## Type safety, counted
 
-**Three hundred and seventy-five plausible mistakes, three hundred and seventy-five refused at compile time — and
+**Three hundred and seventy-six plausible mistakes, three hundred and seventy-six refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
@@ -3047,10 +3048,10 @@ mistake beside the shapes that must keep compiling. Two are single files:
 `test/types/refusals.ts` (sixteen, on the shared vocabulary) and `test/types/issuers.ts` (four, on `createJanusIssuers`: no `resolve`, no `build`, a numeric `version`, an instance read without its `null`). The other four
 are folders with one file per behaviour: `test/types/port/` (fifty, on
 the identity stores' port, from the point of view of the person implementing
-it), `test/types/auth/` (two hundred and twenty-two, on `janus()`, from the point of view of
+it), `test/types/auth/` (two hundred and twenty-three, on `janus()`, from the point of view of
 the application — thirteen of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, three on the second-factor throttle, four on
-sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, sixteen on confirming a link at the root of several types and binding it to a user, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, nine on API keys (five on scopes, bound objects and expiry notices), thirty-two on invitations — a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — twenty-three on passkeys, four on the magic-link switch and nine on codes sent to a phone — a `phone` naming no string field, a schema declaring `phoneVerified`, a sign-up the number alone cannot satisfy, a `signUp` that is no boolean, a `phone` beside `users`, `phoneCode` on a type with no phone, `phoneVerified` read off a user who has none, and a sign-up code's `user` read before its `null`) `test/types/social/` (twenty-three, on `auth.social`: a `social` block with neither providers nor a resolver, an `unverifiedHolder` that is an unknown word or a function answering a boolean, a `resolveProvider` that answers a name or undefined, or is not async, a step-up whose `acrValues` is a string, whose `maxAge` is no number, that asks for nothing or that has a third key, a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
+sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, sixteen on confirming a link at the root of several types and binding it to a user, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, nine on API keys (five on scopes, bound objects and expiry notices), thirty-two on invitations — a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — twenty-three on passkeys, four on the magic-link switch and ten on codes sent to a phone — a `phone` naming no string field, a required phone beside an e-mail, a schema declaring `phoneVerified`, a sign-up the number alone cannot satisfy, a `signUp` that is no boolean, a `phone` beside `users`, `phoneCode` on a type with no phone, `phoneVerified` read off a user who has none, and a sign-up code's `user` read before its `null`) `test/types/social/` (twenty-three, on `auth.social`: a `social` block with neither providers nor a resolver, an `unverifiedHolder` that is an unknown word or a function answering a boolean, a `resolveProvider` that answers a name or undefined, or is not async, a step-up whose `acrValues` is a string, whose `maxAge` is no number, that asks for nothing or that has a third key, a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:
 when it was last measured on `@softistx/mongo`, *seven of twelve plausible

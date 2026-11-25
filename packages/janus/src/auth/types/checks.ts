@@ -41,7 +41,7 @@ export type CheckName<V, Keys extends string, What extends string> = [
 type Reserved<S> = Extract<keyof OutputOf<S>, (typeof RESERVED_FIELDS)[number]>;
 
 /** The e-mail field of a type being checked: the one `email` names, or `'email'` when the schema has it. */
-type EmailKeyOf<Def, SchemaKey extends string> = Def extends {
+export type EmailKeyOf<Def, SchemaKey extends string> = Def extends {
 	readonly email: infer E extends string;
 }
 	? E

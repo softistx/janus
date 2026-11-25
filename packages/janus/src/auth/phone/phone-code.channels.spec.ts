@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { bearer } from '../../../test/auth';
 import { rejection } from '../../../test/rejection';
+import { passkeyRecord } from '../../conformance/fixtures';
+import { totpCode } from '../../testing';
 import {
 	channels,
 	squatterEmail,
@@ -34,6 +36,48 @@ describe('the second factor and an unproved phone (D6)', () => {
 
 		expect(
 			await rejection(app.auth.patient.update(user, { phone: adaPhone })),
+		).toMatchObject({ code: 'PHONE_CHANGE_NEEDS_PROOF' });
+	});
+
+	it('refuses update setting a phone on a user who holds a passkey', async () => {
+		const app = channels();
+		const user = await app.auth.patient.create({ email: victimEmail });
+		await app.byEmail(victimEmail);
+		await app.store.passkeys?.insertPasskey(passkeyRecord({ userId: user.id }));
+
+		expect(
+			await rejection(app.auth.patient.update(user, { phone: adaPhone })),
+		).toMatchObject({
+			code: 'PHONE_CHANGE_NEEDS_PROOF',
+			message: expect.stringContaining('holds a passkey'),
+		});
+	});
+
+	it('refuses activating a factor enrolled before an unproved number was stored', async () => {
+		const app = channels();
+		const user = await app.auth.patient.create({ email: victimEmail });
+		await app.byEmail(victimEmail);
+		const { secret } = await app.auth.patient.secondFactor.enroll(user);
+		// A number written beside the waiting factor by a store write.
+		const record = await app.store.users.findUser(user.id);
+		if (record === null) throw new Error('expected the user');
+		await app.store.users.updateUser(
+			user.id,
+			{
+				updatedAt: new Date(record.updatedAt.getTime() + 1),
+				fields: { ...record.fields, phone: adaPhone },
+				logins: [...record.logins, adaPhone],
+			},
+			record.version,
+		);
+
+		expect(
+			await rejection(
+				app.auth.patient.secondFactor.activate(
+					user,
+					totpCode(secret, app.clock.now()),
+				),
+			),
 		).toMatchObject({ code: 'PHONE_CHANGE_NEEDS_PROOF' });
 	});
 
@@ -126,6 +170,27 @@ describe('the first proof of a channel on a type with both (D7)', () => {
 		});
 		expect(victim.user.phone).toBeUndefined();
 		expect(await app.auth.authenticate(bearer(squatter.token))).toBeNull();
+		expect(await app.auth.patient.phoneCode.request(squatterPhone)).toBeNull();
+	});
+
+	it('of the e-mail by a password reset, with a squatter’s proved phone: the phone is removed too', async () => {
+		const app = channels();
+		await app.auth.patient.create({
+			email: victimEmail,
+			phone: squatterPhone,
+			password: app.password,
+		});
+		await app.byPhone(squatterPhone);
+
+		const link = await app.auth.patient.resetPassword.request(victimEmail);
+		if (link === null) throw new Error('expected a reset link');
+		const reset = await app.auth.patient.resetPassword.confirm(
+			link.token,
+			'a new password of hers',
+		);
+
+		expect(reset).toMatchObject({ emailVerified: true, phoneVerified: false });
+		expect(reset.phone).toBeUndefined();
 		expect(await app.auth.patient.phoneCode.request(squatterPhone)).toBeNull();
 	});
 

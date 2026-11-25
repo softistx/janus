@@ -3,9 +3,9 @@ import { type Context, emailOf, phoneOf, writeUser } from '../context';
 import { emit } from '../events';
 import type { UserRecord } from '../port/types';
 import type { UserRef, WriteOptions } from '../types';
-import { assertCanMoveEmail, assertCanMovePhone } from './move-guards';
 import { emailChanged, fieldsPatch, phoneChanged } from './fields-patch';
 import type { Input } from './flow-types';
+import { assertCanMoveEmail, assertCanMovePhone } from './move-guards';
 
 /**
  * `update`: the patch written over the stored fields — refused with

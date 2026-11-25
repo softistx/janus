@@ -20,7 +20,7 @@ export const Member = z.strictObject({
 
 export const Patient = z.strictObject({
 	email: z.email(),
-	phone: z.string(),
+	phone: z.string().optional(),
 });
 
 export const adaPhone = '+237600000001';

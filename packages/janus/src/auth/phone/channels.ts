@@ -23,6 +23,7 @@ import {
 	type Context,
 	emailOf,
 	loginsOf,
+	nameKeyOf,
 	phoneOf,
 	writeUser,
 } from '../context';
@@ -36,11 +37,20 @@ async function withoutField(
 	type: ResolvedType,
 	fields: JsonObject,
 	field: string,
-): Promise<JsonObject | null> {
-	if (!Object.hasOwn(fields, field)) return fields;
+	where: string,
+): Promise<Omit<UserPatch, 'updatedAt'> | null> {
 	const { [field]: _removed, ...rest } = fields;
 	const result = await type.schema['~standard'].validate(rest);
-	return result.issues === undefined ? rest : null;
+	if (result.issues !== undefined) return null;
+	// Written as `update` writes fields: the schema's output, its logins, its
+	// name key and the schema version it was validated against.
+	const kept = result.value as JsonObject;
+	return {
+		fields: kept,
+		logins: loginsOf(type, kept, where),
+		nameKey: nameKeyOf(type, kept),
+		schemaVersion: type.schemaVersion,
+	};
 }
 
 /**
@@ -58,13 +68,13 @@ export async function otherChannelPatch(
 	if (type.phone === null || emailOf(type, record.fields) === null) return {};
 	if (channel === 'email') {
 		if (phoneOf(type, record.fields) === null) return {};
-		const fields = await withoutField(type, record.fields, type.phone.field);
-		return {
-			phoneVerifiedAt: null,
-			...(fields === null
-				? {}
-				: { fields, logins: loginsOf(type, fields, where) }),
-		};
+		const removed = await withoutField(
+			type,
+			record.fields,
+			type.phone.field,
+			where,
+		);
+		return { phoneVerifiedAt: null, ...(removed ?? {}) };
 	}
 	// The e-mail is required wherever it is a channel: it stays, unproved.
 	return {};
@@ -89,19 +99,19 @@ export async function detachUnprovedPhone(
 	where: string,
 ): Promise<never> {
 	const field = type.phone?.field ?? '';
-	const fields = await withoutField(type, record.fields, field);
-	if (fields !== null) {
+	const removed = await withoutField(type, record.fields, field, where);
+	if (removed !== null) {
 		await writeUser(
 			context,
 			record.id,
 			type,
 			{ ifVersion: record.version },
 			where,
-			() => ({ fields, logins: loginsOf(type, fields, where) }),
+			() => removed,
 		);
 	}
 	throw new PhoneChangeNeedsProofError(
-		`${where}: the account's e-mail is proved and its phone number is not — the number is proved from the account, never by signing in with it${fields === null ? '' : '; it was detached from the account'}`,
+		`${where}: the account's e-mail is proved and its phone number is not — the number is proved from the account, never by signing in with it${removed === null ? '' : '; it was detached from the account'}`,
 		{ userId: record.id, userType: type.name },
 	);
 }

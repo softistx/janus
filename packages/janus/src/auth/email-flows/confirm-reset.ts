@@ -19,6 +19,7 @@ import {
 import { emit } from '../events';
 import { refuseStale, unknownOneTime } from '../one-time';
 import { endEach, endWhatThePasswordOpened } from '../password-written';
+import { otherChannelPatch } from '../phone/channels';
 import { redeemEmailToken } from './email-token';
 
 /**
@@ -84,11 +85,15 @@ export async function confirmReset(
 		type,
 		undefined,
 		where,
-		(record, now) => {
+		async (record, now) => {
 			// Checked again on the record written, as for verifyEmail.
 			refuseStale(type, record, token, where, 'token');
 			newlyVerified = record.emailVerifiedAt === null;
 			return {
+				// A first proof of the e-mail settles the phone too (`phone/channels.ts`).
+				...(newlyVerified
+					? await otherChannelPatch(type, record, 'email', where)
+					: {}),
 				password: { hash, updatedAt: now },
 				// The link reached the inbox: that proves the e-mail.
 				...(record.emailVerifiedAt === null ? { emailVerifiedAt: now } : {}),

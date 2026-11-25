@@ -21,6 +21,7 @@ import { emit } from '../events';
 import { proveFirstEmail } from '../first-proof';
 import { countMailByAddress, countMailByUser } from '../mail-requests';
 import { refuseStale } from '../one-time';
+import { otherChannelPatch } from '../phone/channels';
 import { sendOnce } from '../prepared';
 import type {
 	IssuedToken,
@@ -98,12 +99,18 @@ export async function confirmVerify(
 		type,
 		undefined,
 		where,
-		(record, now) => {
+		async (record, now) => {
 			// Checked again on the record written: an e-mail changed
 			// since the read above is not the one the link proved.
 			refuseStale(type, record, token, where, 'token');
 			newlyVerified = record.emailVerifiedAt === null;
-			return { emailVerifiedAt: now };
+			return {
+				// A first proof of the e-mail settles the phone too (`phone/channels.ts`).
+				...(newlyVerified
+					? await otherChannelPatch(type, record, 'email', where)
+					: {}),
+				emailVerifiedAt: now,
+			};
 		},
 	);
 	if (newlyVerified) {
