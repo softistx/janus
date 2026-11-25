@@ -93,7 +93,7 @@ export interface PhoneCodeApi<U, Answer = SignedIn<U>, Holder = U> {
 		 * Five attempts per challenge: a wrong code is `CODE_INVALID` with
 		 * `attemptsLeft`. `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED` as for
 		 * the e-mailed code — an e-mailed code's challenge is `TOKEN_UNKNOWN`
-		 * here —, `TOKEN_STALE` for a number the user no longer holds,
+		 * here —, `TOKEN_SPENT` once `update` moved the number (`TOKEN_STALE` when a write raced the confirmation),
 		 * `USER_INACTIVE`, and `USER_INVALID` for a sign-up the schema refuses.
 		 */
 		confirm(
