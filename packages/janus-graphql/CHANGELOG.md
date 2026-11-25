@@ -1,5 +1,11 @@
 # @nxgt/janus-graphql
 
+## 0.38.3
+
+### Patch Changes
+
+- [#1066](https://github.com/softistx/janus/pull/1066) [`27614eb`](https://github.com/softistx/janus/commit/27614eb3790b71714c689e3ec2039576dd74b8a1) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The optional peer `@softistx/graxia` now accepts `^0.18.0` beside `^0.15.0 || ^0.16.0 || ^0.17.0`; the `/graxia` entry point is unchanged.
+
 ## 0.38.2
 
 ### Patch Changes
