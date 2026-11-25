@@ -7,6 +7,7 @@ import type { RecoveryCodesIssued, UserRef, WriteOptions } from '../types';
 import {
 	acceptCode,
 	assertEmailProved,
+	assertPhoneProved,
 	isActive,
 	requireSettings,
 } from './factor';
@@ -42,6 +43,7 @@ export async function activateFactor(
 		where,
 		(record, now) => {
 			assertEmailProved(type, record, where, 'a second factor is activated');
+			assertPhoneProved(type, record, where, 'a second factor is activated');
 			const factor = record.secondFactor;
 			if (factor === null) {
 				throw refusal(

@@ -1,6 +1,9 @@
-import { EmailUnverifiedError } from '../../errors/janus-error';
+import {
+	EmailUnverifiedError,
+	PhoneChangeNeedsProofError,
+} from '../../errors/janus-error';
 import type { ResolvedConfig, ResolvedType } from '../config';
-import { type Context, emailOf } from '../context';
+import { type Context, emailOf, phoneOf } from '../context';
 import type { SecondFactorRecord, UserRecord } from '../port/types';
 import { seal, unseal } from '../sealing';
 import { fromBase32, matchStep } from '../totp';
@@ -39,6 +42,28 @@ export function assertEmailProved(
 	) {
 		throw new EmailUnverifiedError(
 			`${where}: the e-mail is not verified — ${what} after it is proved`,
+			{ userId: record.id, userType: type.name },
+		);
+	}
+}
+
+/**
+ * Refuses a factor or a passkey on an account whose phone number is set and
+ * unproved: its first proof would drop whatever stands, as an e-mail's does.
+ * A type without a phone, or a user without a number, has nothing to prove.
+ */
+export function assertPhoneProved(
+	type: ResolvedType,
+	record: Pick<UserRecord, 'id' | 'fields' | 'phoneVerifiedAt'>,
+	where: string,
+	what: string,
+): void {
+	if (
+		phoneOf(type, record.fields) !== null &&
+		record.phoneVerifiedAt === undefined
+	) {
+		throw new PhoneChangeNeedsProofError(
+			`${where}: the phone number is not verified — ${what} after it is proved, or once it is removed`,
 			{ userId: record.id, userType: type.name },
 		);
 	}

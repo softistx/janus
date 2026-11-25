@@ -75,17 +75,17 @@ puts `phoneCode` on `auth` itself.
 
 | `phone` | Type | Effect |
 | --- | --- | --- |
-| `'phone'` | a field name | The field holds the number: a required string field of the schema |
+| `'phone'` | a field name | The field holds the number: a string field of the schema, optional allowed — a user may have none |
 | `{ field, signUp? }` | `PhoneConfig` | The same, and `signUp: true` lets a number nobody holds sign up on its first code, see [Signing up on the first code](#signing-up-on-the-first-code) |
 
 ```ts
 interface PhoneConfig {
-	readonly field: string; // a required string field of the schema
+	readonly field: string; // a string field of the schema, optional allowed
 	readonly signUp?: boolean; // false when absent
 }
 ```
 
-A field that is not a required string field of the schema is a compile error,
+A field that is not a string field of the schema is a compile error,
 and a `TypeError` at `janus()` for a JavaScript caller
 (`janus: phone: "<name>" …`); a `signUp` that is not a boolean is
 `janus: phone.signUp must be a boolean`.
@@ -414,7 +414,45 @@ The reasoning is in
 [the sign-in link guide](magic-link.md#an-account-someone-else-registered).
 
 **Proving the phone does not prove the e-mail.** `emailVerified` is left as it
-was; a type with both proves each by its own code.
+was; a type with both proves each by its own code — under the rules of
+[two channels](#two-channels-on-one-account), below.
+
+### A factor, a passkey and an unproved number
+
+Since the first proof of a number drops the second factor and the passkeys, a
+user never holds one beside a number nobody proved. `PHONE_CHANGE_NEEDS_PROOF`
+(`PhoneChangeNeedsProofError`, 409) refuses, with nothing written:
+
+- `update` setting or moving the phone of a user who holds a second factor
+  (active or waiting) or a passkey — clearing it is allowed: remove the factor
+  and the passkeys first, or keep the number;
+- `secondFactor.enroll`, `secondFactor.activate` and passkey registration
+  while the user's number is set and unproved: prove it first, or remove it.
+
+Without these, a number mistyped onto an account with a factor would let its
+holder sign in by code and drop the factor on the way.
+
+### Two channels on one account
+
+On a type with an e-mail **and** a phone, each channel's first proof decides
+what happens to the other, so a squatter keeps no way in:
+
+| First proof of | The other channel | What happens |
+| --- | --- | --- |
+| the phone | absent, or unproved | the purge above runs; the e-mail (required wherever it is a channel) stays, unproved |
+| the phone | **proved** | **refused with `PHONE_CHANGE_NEEDS_PROOF`**, and the account keeps everything — password, factor, sessions. The unproved number is detached from it when the schema lets the field go, so its holder can have an account of their own |
+| the e-mail | unproved, or proved | the e-mail's first proof runs as always, and the phone is removed when the schema lets it go — else its proof is cleared |
+
+So a user whose e-mail is proved never loses their password or their sessions
+to a phone code, and somebody who signed up with your number beside their own
+e-mail cannot keep it: your first code detaches it. The other way, the e-mail
+wins, because it is the password login and refusing its proof would lock its
+holder out. **Make the phone field optional on such a type**, or a number can
+be neither detached nor removed.
+
+The consequence: on an account whose e-mail is proved, the number is not
+proved by signing in with it. A proof from the account — the phone's
+`changeEmail` — is [next on the roadmap](../roadmap.md#next).
 
 ### A second factor is still asked for
 
@@ -503,7 +541,7 @@ of reach falls back to their inbox:
 
 ```ts
 const auth = janus({
-	user: z.object({ email: z.email(), phone: z.string() }),
+	user: z.object({ email: z.email(), phone: z.string().optional() }),
 	password: { login: 'email' },
 	phone: 'phone',
 	store: createMemoryStores(),

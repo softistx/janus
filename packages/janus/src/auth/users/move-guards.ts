@@ -1,4 +1,7 @@
-import { EmailChangeNeedsProofError } from '../../errors/janus-error';
+import {
+	EmailChangeNeedsProofError,
+	PhoneChangeNeedsProofError,
+} from '../../errors/janus-error';
 import type { ResolvedType } from '../config';
 import type { Context } from '../context';
 import type { UserRecord } from '../port/types';
@@ -25,17 +28,43 @@ export async function assertCanMoveEmail(
 	hadEmail: boolean,
 	where: string,
 ): Promise<void> {
-	const holdsFactor = record.secondFactor !== null;
-	const holdsPasskey =
-		!holdsFactor &&
-		((await context.store.passkeys?.listUserPasskeys(record.id))?.length ?? 0) >
-			0;
-	if (!holdsFactor && !holdsPasskey) return;
-	const what = holdsFactor ? 'second factor' : 'passkey';
+	const what = await heldCredential(context, record);
+	if (what === null) return;
 	throw new EmailChangeNeedsProofError(
 		hadEmail
 			? `${where}: the user holds a ${what} — moving the e-mail with update would leave the new address unproved and the first proof would drop it; use changeEmail, which proves the new address`
 			: `${where}: the user holds a ${what} and has no e-mail — setting one with update would leave it unproved and the first proof would drop it; remove the second factor and the passkeys first`,
 		{ userId: record.id, userType: type.name },
 	);
+}
+
+/**
+ * Refuses an `update` that sets or moves the phone number of a user who
+ * holds a second factor (active or waiting) or a passkey, before anything is
+ * written: the new number is unproved, and its first proof would drop them.
+ * Clearing the number is allowed. The phone's counterpart of
+ * {@link assertCanMoveEmail}, called from the same place.
+ */
+export async function assertCanMovePhone(
+	context: Context,
+	type: ResolvedType,
+	record: UserRecord,
+	where: string,
+): Promise<void> {
+	const what = await heldCredential(context, record);
+	if (what === null) return;
+	throw new PhoneChangeNeedsProofError(
+		`${where}: the user holds a ${what} — setting or moving the phone number with update would leave it unproved and its first proof would drop it; remove the second factor and the passkeys first`,
+		{ userId: record.id, userType: type.name },
+	);
+}
+
+/** What a first proof would drop that the user holds: a second factor, a passkey, or nothing. */
+async function heldCredential(
+	context: Context,
+	record: UserRecord,
+): Promise<'second factor' | 'passkey' | null> {
+	if (record.secondFactor !== null) return 'second factor';
+	const passkeys = await context.store.passkeys?.listUserPasskeys(record.id);
+	return (passkeys?.length ?? 0) > 0 ? 'passkey' : null;
 }

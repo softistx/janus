@@ -27,6 +27,7 @@ import { type Context, writeUser } from './context';
 import { emit } from './events';
 import { removeAllPasskeys } from './passkeys/remove-all';
 import { endEach, endWhatThePasswordOpened } from './password-written';
+import { otherChannelPatch } from './phone/channels';
 import type { UserRecord } from './port/types';
 import { isActive } from './second-factor/factor';
 
@@ -108,11 +109,13 @@ async function proveFirst(
 		type,
 		{ ifVersion: user.version },
 		where,
-		(record, now) => {
+		async (record, now) => {
+			const other = await otherChannelPatch(type, record, channel, where);
 			dropped = record.password !== null;
 			disabled = isActive(record.secondFactor);
 			formerAvatarId = record.avatar?.id ?? null;
 			return {
+				...other,
 				...(channel === 'email'
 					? { emailVerifiedAt: now }
 					: { phoneVerifiedAt: now }),

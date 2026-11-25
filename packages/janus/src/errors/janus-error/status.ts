@@ -39,6 +39,7 @@ export function statusOf(code: JanusErrorCode): JanusErrorStatus {
 			return 404;
 		case 'LOGIN_TAKEN':
 		case 'EMAIL_CHANGE_NEEDS_PROOF':
+		case 'PHONE_CHANGE_NEEDS_PROOF':
 		case 'VERSION_CONFLICT':
 		case 'INVITATION_PENDING':
 		case 'INVITATION_LIMIT':

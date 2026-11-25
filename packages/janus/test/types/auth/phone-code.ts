@@ -1,5 +1,5 @@
 /**
- * Codes sent to a phone: a `phone` that names no required string field, a
+ * Codes sent to a phone: a `phone` that names no string field, a
  * schema declaring the `phoneVerified` janus sets, a sign-up the number alone
  * cannot satisfy, the flow on a type with no phone, the proof read off a user
  * who has none, and an issued code read before its `null`s. Cases 214–222 of
@@ -15,15 +15,15 @@ function wiring() {
 	// ── 214. A phone field the schema does not have ───────────────────────
 	janus({
 		user: Member,
-		// @ts-expect-error "mobile" is not a required string field of the schema
+		// @ts-expect-error "mobile" is not a string field of the schema
 		phone: 'mobile',
 		store,
 	});
 
-	// ── 215. A phone field that is optional ───────────────────────────────
+	// ── 215. A phone field that holds no string ────────────────────────────
 	janus({
-		user: z.object({ phone: z.string().optional() }),
-		// @ts-expect-error a user whose number may be absent could never be sent a code
+		user: z.object({ email: z.email(), phone: z.number() }),
+		// @ts-expect-error a number is kept as the string E.164 writes
 		phone: { field: 'phone' },
 		store,
 	});

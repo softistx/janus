@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { z } from 'zod';
 import { bearer, hasher } from '../../../test/auth';
 import { rejection } from '../../../test/rejection';
+import { StoreConflict } from '../../errors/janus-error';
 import { fixedClock } from '../../time/clock';
 import { janus } from '../janus';
 import { createMemoryStores } from '../port/memory';
@@ -125,6 +126,31 @@ describe('phoneCode with signUp', () => {
 			),
 		).toMatchObject({ code: 'TOKEN_UNKNOWN' });
 		expect(await store.users.findUserByLogin('member', adaPhone)).toBeNull();
+	});
+
+	it('answers LOGIN_TAKEN when the sign-up loses its login and nobody holds the number after', async () => {
+		const store = createMemoryStores();
+		const { auth } = phoneApp({
+			store: {
+				...store,
+				users: {
+					...store.users,
+					insertUser: async () => {
+						throw new StoreConflict('login', 'insertUser: the login is taken', {
+							userType: 'member',
+						});
+					},
+				},
+			},
+		});
+		const issued = await auth.member.phoneCode.request(adaPhone);
+		if (issued === null) throw new Error('expected a code');
+
+		expect(
+			await rejection(
+				auth.member.phoneCode.confirm(issued.challenge, issued.code),
+			),
+		).toMatchObject({ code: 'LOGIN_TAKEN' });
 	});
 
 	it('answers null without signUp for a number nobody holds', async () => {

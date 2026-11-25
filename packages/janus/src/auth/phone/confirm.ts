@@ -35,6 +35,7 @@ import type { TokenRecord, UserRecord } from '../port/types';
 import { AMR } from '../sessions/amr';
 import type { SignInOptions, SignInResult } from '../types';
 import { insert } from '../users/insert';
+import { detachUnprovedPhone, emailAnchors } from './channels';
 import { phoneOfType, signUpHolder } from './request';
 
 /** Redeems a challenge's code, proves the phone, and finishes the sign-in. */
@@ -156,6 +157,9 @@ async function finishPhoneSignIn(
 			userId: user.id,
 			userType: type.name,
 		});
+	}
+	if (user.phoneVerifiedAt === undefined && emailAnchors(type, user)) {
+		await detachUnprovedPhone(context, type, user, where);
 	}
 	const proved =
 		user.phoneVerifiedAt !== undefined

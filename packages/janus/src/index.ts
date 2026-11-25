@@ -55,6 +55,7 @@ export {
 	PasskeyLimitError,
 	PasswordRequiredError,
 	PermissionDepthError,
+	PhoneChangeNeedsProofError,
 	type ProviderRefusal,
 	SecondFactorError,
 	SocialError,

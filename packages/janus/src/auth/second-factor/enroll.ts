@@ -4,7 +4,12 @@ import type { UserRecord } from '../port/types';
 import { seal } from '../sealing';
 import { mintTotpSecret, otpauthUri } from '../totp';
 import type { SecondFactorEnrolment, UserRef, WriteOptions } from '../types';
-import { assertEmailProved, isActive, requireSettings } from './factor';
+import {
+	assertEmailProved,
+	assertPhoneProved,
+	isActive,
+	requireSettings,
+} from './factor';
 import { refusal } from './refusal';
 
 /** Writes a factor waiting for its first code, and answers the secret to show. */
@@ -39,6 +44,7 @@ export async function enrollFactor(
 				);
 			}
 			assertEmailProved(type, record, where, 'a second factor is enrolled');
+			assertPhoneProved(type, record, where, 'a second factor is enrolled');
 			accountOf(type, record, where);
 			return {
 				secondFactor: {

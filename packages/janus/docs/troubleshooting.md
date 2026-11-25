@@ -164,6 +164,7 @@ How the messages are shaped:
 **Sign-in codes by phone**
 - [`phoneCode.request: too many codes asked for this phone number — …`](#phonecoderequest-too-many-codes-asked-for-this-phone-number--the-last-one-sent-still-works-use-it-or-wait-for-the-next-window)
 - [`<call>: the phone number is in no international form (E.164)`](#call-the-phone-number-is-in-no-international-form-e164)
+- [`PHONE_CHANGE_NEEDS_PROOF`](#phone_change_needs_proof)
 - [`phoneCode.confirm: the code was sent to a phone number the user no longer has`](#phonecodeconfirm-the-code-was-sent-to-a-phone-number-the-user-no-longer-has)
 - [An e-mailed code and a phone code cancel each other](#an-e-mailed-code-and-a-phone-code-cancel-each-other)
 - [`janus: the user type "<name>" configures phone and store.users does not keep phoneVerifiedAt …`](#janus-the-user-type-name-configures-phone-and-storeusers-does-not-keep-phoneverifiedat-)
@@ -2274,6 +2275,15 @@ confirmation spends the user's sign-in codes instead, so that code is
 one the user no longer holds. The challenge is spent.
 **Fix:** answer 400 and request a new code: it goes to the current number.
 
+### `PHONE_CHANGE_NEEDS_PROOF`
+
+`PhoneChangeNeedsProofError`, 409, carrying `userId` and `userType`. Three
+messages:
+
+- `<call>: the user holds a second factor — setting or moving the phone number with update would leave it unproved and its first proof would drop it; …` (or `a passkey`): from `update`. Nothing was written. Remove the factor and the passkeys first, or leave the number as it is.
+- `<call>: the phone number is not verified — a second factor is enrolled after it is proved, or once it is removed` (or `activated`, or `a passkey is registered`): prove the number with a phone code first, or remove it with `update`.
+- `phoneCode.confirm: the account's e-mail is proved and its phone number is not — the number is proved from the account, never by signing in with it; it was detached from the account`: on a type with both channels. The account is untouched but for the number, which is removed when the field is optional. Answer it as a refused sign-in. See [two channels on one account](guide/phone-code.md#two-channels-on-one-account).
+
 ### An e-mailed code and a phone code cancel each other
 
 **When:** a visitor on a type with both an e-mail and a `phone` asked for a code
@@ -2340,7 +2350,7 @@ janus({
 
 - **`phone.signUp needs a schema the phone number alone satisfies: make its other fields optional`** — `signUp: true` creates the user from the number alone.
 - **`"phoneVerified" is a field janus sets itself on a type with a phone; rename it`** — the schema of a phone type may not declare `phoneVerified`; it is the proof `janus` sets. Other types' schemas may use the name. At run time it is `USER_INVALID` (`set by janus, not by a request`).
-- **`"<name>" is not a required string field; name one of`** — the phone field must be a required string of the schema, and the error lists the fields that are.
+- **`"<name>" is not a string field; name one of`** — the phone field must be a string field of the schema (optional allowed), and the error lists the fields that are.
 
 **Fix:** change the schema or the name; the message names it.
 

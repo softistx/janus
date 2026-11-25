@@ -39,6 +39,17 @@ export type RecordCode =
 	 */
 	| 'EMAIL_CHANGE_NEEDS_PROOF'
 	/**
+	 * A phone number that needs proving first. **Nothing of the account was
+	 * written but what the message says.** `update` would set or move the phone
+	 * of a user who holds a second factor (active or waiting) or a passkey; a
+	 * factor or a passkey would be enrolled while the user's phone is set and
+	 * unproved; or, on a type with an e-mail and a phone, `phoneCode.confirm`
+	 * proved a number on an account whose e-mail somebody already proved — the
+	 * number is then detached from that account when the schema lets it go,
+	 * and the account is otherwise untouched. Carries `userId` and `userType`.
+	 */
+	| 'PHONE_CHANGE_NEEDS_PROOF'
+	/**
 	 * The record changed since it was read: the version it was expected to
 	 * hold is no longer the version it holds, and **nothing was written**.
 	 * Read it again and retry. Carries `expectedVersion` and `actualVersion`.

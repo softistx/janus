@@ -5,10 +5,23 @@
 
 import type { PHONE_VERIFIED } from '../config';
 import type { CheckName, SchemaOf } from './checks';
-import type { InputOf, OutputOf, RequiredStringKeys } from './inference';
+import type { InputOf, OutputOf } from './inference';
 
 /**
- * A type's `phone`: it names a required string field, its schema declares no
+ * Every top-level key of `T` whose value is a string, required or optional:
+ * what a phone may name. Optional, because on a type with an e-mail a user
+ * may have no number — and an unproved one is detached by a first proof.
+ */
+type StringKeys<T> = {
+	[K in keyof T & string]-?: [Exclude<T[K], undefined>] extends [never]
+		? never
+		: Exclude<T[K], undefined> extends string
+			? K
+			: never;
+}[keyof T & string];
+
+/**
+ * A type's `phone`: it names a string field (optional allowed), its schema declares no
  * `phoneVerified`, and a `signUp` needs a schema the number alone satisfies.
  */
 export type CheckPhone<Def, SchemaKey extends string> = (Def extends {
@@ -17,8 +30,8 @@ export type CheckPhone<Def, SchemaKey extends string> = (Def extends {
 	? {
 			readonly phone: CheckName<
 				P,
-				RequiredStringKeys<OutputOf<SchemaOf<Def, SchemaKey>>>,
-				'a required string field'
+				StringKeys<OutputOf<SchemaOf<Def, SchemaKey>>>,
+				'a string field'
 			>;
 		}
 	: Def extends { readonly phone: { readonly field: infer F } }
@@ -26,8 +39,8 @@ export type CheckPhone<Def, SchemaKey extends string> = (Def extends {
 				readonly phone: {
 					readonly field: CheckName<
 						F,
-						RequiredStringKeys<OutputOf<SchemaOf<Def, SchemaKey>>>,
-						'a required string field'
+						StringKeys<OutputOf<SchemaOf<Def, SchemaKey>>>,
+						'a string field'
 					>;
 				};
 			} & (Def extends {
