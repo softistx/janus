@@ -1,5 +1,11 @@
 # @nxgt/janus
 
+## 0.81.0
+
+### Minor Changes
+
+- [#1055](https://github.com/softistx/janus/pull/1055) [`85d4a44`](https://github.com/softistx/janus/commit/85d4a4466a67c3368acced541af9113d0d4fbc8e) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `changeEmail.confirm(token, { user })` binds the link to the signed-in user, on each type and at the root, as `verifyEmail.confirm` does: a token issued to another user is `TOKEN_UNKNOWN`, is not spent and writes nothing, so its owner can still use it. Without the option nothing changes. The option type is exported as `ChangeEmailOptions`.
+
 ## 0.80.0
 
 ### Minor Changes
