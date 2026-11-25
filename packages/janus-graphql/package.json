@@ -62,7 +62,7 @@
 	},
 	"devDependencies": {
 		"@envelop/core": "^6.0.1",
-		"@graphql-tools/utils": "^13.2.2",
+		"@graphql-tools/utils": "^13.2.3",
 		"@softistx/graxia": "^0.17.2",
 		"@softistx/janus": "workspace:^",
 		"@types/bun": "^1.4.5",
