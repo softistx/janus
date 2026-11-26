@@ -47,8 +47,8 @@ export async function listOwnedRecords(
 
 /**
  * How many standing service keys `owner` holds at `now`, counted up to
- * `stopAt`. A key a rotation replaced does not count (its successor does), and
- * neither does `except`, the key being rotated.
+ * `stopAt`. A key in grace (replaced, not yet lapsed) counts like any other:
+ * its token still works. Only `except`, the key being rotated, is left out.
  */
 export async function countOwnedStanding(
 	keys: ApiKeyStore,
@@ -70,7 +70,6 @@ export async function countOwnedStanding(
 		for (const key of page.items) {
 			if (
 				key.id !== except &&
-				key.replacedBy === undefined &&
 				key.revokedAt === null &&
 				(key.expiresAt === null || key.expiresAt.getTime() > now.getTime())
 			) {

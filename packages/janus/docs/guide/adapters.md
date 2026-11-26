@@ -619,15 +619,15 @@ absent when unset — and `expiryNotice` — `listExpiringApiKeys({ now, before,
 first, after })` (not revoked, `now < expiresAt <= before`, no
 `expiryNotifiedAt`) and `markApiKeyExpiryNotified(id, at)`, a conditional
 write that answers `true` only for the call that set it, so of concurrent calls
-exactly one wins. Half a pair is refused. A fourth, single-method capability, `update`, is `updateApiKey(id, patch)` with a `patch` of `name`, `scopes`, `details`, `expiresAt`, `expiryNotifiedAt` and `replacedBy`: it writes the given fields of a key that is not revoked and answers the record, or `null` for a missing or revoked key, and for a `replacedBy` written on a key that already has one (write once, so that of two concurrent rotations exactly one wins); a refused patch writes nothing. `apiKeys.updateOwned` and `rotateOwned` need it. A third, single-method capability
+exactly one wins. Half a pair is refused. A third, single-method capability
 rides on `bound`: `userBound`, `listUserBoundApiKeys(userId, bound | null,
 { first, after })` — one user's keys bound to `bound` (same `type` and `id`),
 or unbound for `null`, every state, in id order — which makes
 `apiKeys.list(user, { bound })` one read. A store without it still serves
 that call: the core reads `listUserApiKeys` 100 at a time and filters. A store
-with it must have `bound`, else `assertApiKeyStore` refuses it. The types follow the split:
+with it must have `bound`, else `assertApiKeyStore` refuses it. A fourth, single-method capability, `update`, is `updateApiKey(id, patch)` with a `patch` of `name`, `scopes`, `details`, `expiresAt`, `expiryNotifiedAt` and `replacedBy`: it writes the given fields of a key that is not revoked and answers the record, or `null` for a missing or revoked key and for a key that already has a `replacedBy` (it is written once, so that of two concurrent rotations exactly one wins, and an edit cannot land on a replaced key); a refused patch writes nothing. `apiKeys.updateOwned` and `rotateOwned` need it. The types follow the split:
 `ApiKeyStoreBase` holds the required methods, `ApiKeyBoundMethods`,
-`ApiKeyUserBoundMethods` and `ApiKeyExpiryNoticeMethods` each capability, and
+`ApiKeyUserBoundMethods`, `ApiKeyExpiryNoticeMethods` and `ApiKeyUpdateMethods` each capability, and
 `ApiKeyStore` is the base with all of them optional. An adapter that has a
 capability names its type too, so half of it fails to compile:
 

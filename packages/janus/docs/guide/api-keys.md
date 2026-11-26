@@ -249,6 +249,7 @@ const auth = janus({
 			// who may make one: asked after the step-up, before anything is written
 			authorize: ({ user, owner, scopes }) => isManagerOf(user, owner),
 			maxActive: 5, // standing service keys one owner may hold; 10 when absent
+			maxGrace: '3d', // the longest `grace` of a rotation; '7d' when absent
 		},
 	},
 });
@@ -294,8 +295,9 @@ await auth.apiKeys.revokeOwned({ type: 'account', id }, apiKey.id);
 - **Scopes are required** (1 to 32 tokens, as for `create`), and janus never
   enforces them: your route checks `principal.scopes` and that
   `principal.bound` is the object the request touches.
-- `maxActive` counts the owner's standing service keys; past it,
-  `API_KEY_LIMIT` (409). User keys bound to the same owner are not counted
+- `maxActive` counts the owner's standing service keys, a key in its grace
+  period after a [rotation](#editing-and-rotating-a-service-key) included;
+  past it, `API_KEY_LIMIT` (409). User keys bound to the same owner are not counted
   and not listed by `listOwned` (`listBound` lists both).
 - No `user.apiKeyCreated` event, since no user holds the key; a service key,
   never-expiring or dated, is never in `expiring` and gets no expiry notice. `details` is a plain
@@ -350,14 +352,19 @@ await auth.apiKeys.rotateOwned(current, owner, next.id, {
   regenerate" is one call with no half-done state. It answers
   `{ apiKey, token, previous }`; show `token` once.
 - **`grace`** is `0` (or absent: revoke the old key at once) or a duration such
-  as `'1h'` (`API_KEY_INVALID`, `field: 'grace'` for anything else). The old
+  as `'1h'` of at most `service.maxGrace` (`'7d'` when absent):
+  `API_KEY_INVALID`, `field: 'grace'` for anything else or a longer one. The old
   key then ends at the earlier of its own `expiresAt` and now plus `grace`,
   gets `replacedBy` set to the new key's id and `expiryNotifiedAt` set (no
   expiry notice for a key already replaced), and authenticates until then. A
   rotation never extends a key.
-- **`maxActive`.** A key that was replaced never counts against the owner's
-  limit, nor does the key being replaced: an owner at the limit can still
-  rotate. The new key does count.
+- **`maxActive`.** A key in its grace period still counts against the owner's
+  limit, since its token works, as does the new key; only the key being
+  rotated is left out of the count, so an owner one key short of the limit
+  can rotate. Live tokens therefore stay at most `maxActive` plus one, and
+  rotating in a loop stops at `API_KEY_LIMIT` once the keys in grace fill
+  the limit; they count no more when their grace ends. `maxGrace` bounds how
+  long that takes.
 - **Refusals.** `API_KEY_NOT_STANDING` (409) for a key that is revoked, lapsed
   or already replaced; `NOT_FOUND` for one that is another owner's, a user's or
   unknown. Of two concurrent rotations of one key, one wins and the other's new

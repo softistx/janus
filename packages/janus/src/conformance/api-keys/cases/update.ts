@@ -74,7 +74,7 @@ export const apiKeyUpdateCases: readonly ApiKeyCase[] = [
 		id: 'apiKeys.update.replaced',
 		group,
 		needs,
-		name: 'updateApiKey writes replacedBy once: the second rotation loses, and writes nothing of its patch',
+		name: 'updateApiKey writes replacedBy once: the second rotation loses, and writes nothing of its patch; a replaced key takes no edit',
 		async run({ store }) {
 			const update = store.updateApiKey?.bind(store);
 			if (update === undefined) throw new Error('updateApiKey is missing');
@@ -112,11 +112,47 @@ export const apiKeyUpdateCases: readonly ApiKeyCase[] = [
 				at('2026-02-01T00:00:00.000Z'),
 				'updateApiKey: nothing of the losing patch is written',
 			);
-			// A replaced key still takes edits that do not replace it again.
+			// An edit cannot land on a replaced key either.
+			isNull(
+				await update(key.id, { name: 'too late' }),
+				'updateApiKey: a replaced key takes no edit',
+			);
 			equal(
-				(await update(key.id, { name: 'still editable' }))?.name,
-				'still editable',
-				'updateApiKey: a replaced key is not frozen',
+				(await store.findApiKey(key.id))?.name,
+				key.name,
+				'updateApiKey: a replaced key keeps its name',
+			);
+		},
+	},
+	{
+		id: 'apiKeys.update.race',
+		group,
+		needs,
+		name: 'two concurrent updateApiKey calls with different replacedBy: exactly one writes',
+		async run({ store }) {
+			const update = store.updateApiKey?.bind(store);
+			if (update === undefined) throw new Error('updateApiKey is missing');
+			const key = apiKey();
+			await store.insertApiKey(key);
+			const ids = [mintId(), mintId()];
+			const answers = await Promise.all(
+				ids.map((replacedBy) => update(key.id, { replacedBy })),
+			);
+			equal(
+				answers.filter((answer) => answer !== null).length,
+				1,
+				'updateApiKey: exactly one concurrent replacedBy wins',
+			);
+			const stored = await store.findApiKey(key.id);
+			equal(
+				ids.includes(stored?.replacedBy ?? ''),
+				true,
+				'updateApiKey: the stored replacedBy is the winner',
+			);
+			equal(
+				answers.find((answer) => answer !== null)?.replacedBy,
+				stored?.replacedBy,
+				'updateApiKey: the winner answered what is stored',
 			);
 		},
 	},

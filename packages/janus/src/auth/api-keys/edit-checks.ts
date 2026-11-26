@@ -34,7 +34,11 @@ export function checkEdits(
 }
 
 /** The grace period in ms: `0` (or none) for none, else a duration; refused with `API_KEY_INVALID` as a request value. */
-export function checkGrace(grace: unknown, where: string): number {
+export function checkGrace(
+	grace: unknown,
+	maxGraceMs: number,
+	where: string,
+): number {
 	if (grace === undefined || grace === 0) return 0;
 	const shaped =
 		typeof grace === 'number'
@@ -48,12 +52,19 @@ export function checkGrace(grace: unknown, where: string): number {
 			{ field: 'grace' },
 		);
 	}
-	return parseDuration(grace as number, where);
+	const ms = parseDuration(grace as number, where);
+	if (ms > maxGraceMs) {
+		throw new ApiKeyInvalidError(
+			`${where}: grace is longer than the configured service.maxGrace`,
+			{ field: 'grace' },
+		);
+	}
+	return ms;
 }
 
-export function notStanding(id: string, where: string): ApiKeyNotStandingError {
+export function notStanding(where: string): ApiKeyNotStandingError {
 	return new ApiKeyNotStandingError(
-		`${where}: the service key ${id} is revoked, expired or already replaced`,
+		`${where}: the service key is revoked, expired or already replaced`,
 	);
 }
 
@@ -86,7 +97,7 @@ export async function findOwnedStanding(
 		record.replacedBy !== undefined ||
 		(record.expiresAt !== null && record.expiresAt.getTime() <= now.getTime())
 	) {
-		throw notStanding(id, where);
+		throw notStanding(where);
 	}
 	return record;
 }

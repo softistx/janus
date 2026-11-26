@@ -9,15 +9,15 @@ import type { ApiKeyStore } from '../../port/types';
  * nobody holds: the key is revoked, and the failure rethrown. A revoke that
  * fails too is warned of; the token is only answered when the checks pass.
  */
-export async function settleInsert(
+export async function settleInsert<T>(
 	keys: ApiKeyStore,
 	clock: Clock,
 	id: string,
-	checks: Promise<void>,
+	checks: Promise<T>,
 	noun: 'an API key' | 'a service key',
-): Promise<void> {
+): Promise<T> {
 	const [after] = await Promise.allSettled([checks]);
-	if (after.status === 'fulfilled') return;
+	if (after.status === 'fulfilled') return after.value;
 	const [revoked] = await Promise.allSettled([
 		keys.revokeApiKey(id, clock.now()),
 	]);

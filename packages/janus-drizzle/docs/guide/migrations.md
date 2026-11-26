@@ -715,11 +715,11 @@ fails with `STORE_FAILED`, caused by `column "replaced_by" does not exist`, user
 keys included.
 
 ```sql
-alter table api_keys add column replaced_by text;
+alter table api_keys add column replaced_by text collate "C";
 ```
 
-The column type is the one `key()` gives your other id columns (`text` with
-`defineJanusTables()` defaults); `drizzle-kit generate` writes the statement
+The column is what `key()` gives every identifier column: `text collate "C"`, so
+that ids are compared byte by byte. `drizzle-kit generate` writes the statement
 from the new tables. An application without API keys has no `api_keys` table
 and needs nothing.
 

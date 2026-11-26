@@ -139,7 +139,8 @@ export function updateMethods(context: ApiKeysContext): ApiKeyUpdateMethods {
 				const where = and(
 					eq(table.id, id),
 					isNull(table.revokedAt),
-					patch.replacedBy === undefined ? undefined : isNull(table.replacedBy),
+					// Replaced once, and an edit cannot land on a replaced key.
+					isNull(table.replacedBy),
 				);
 				if (Object.keys(set).length === 0) {
 					const [row] = await db.select().from(table).where(where);

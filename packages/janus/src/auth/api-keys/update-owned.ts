@@ -60,6 +60,6 @@ export async function updateOwnedKey(
 	}
 	const next = await store.update(id, edits);
 	// Revoked since it was read: the write refused it.
-	if (next === null) throw notStanding(id, WHERE);
+	if (next === null) throw notStanding(WHERE);
 	return toApiKey(settings.prefix, next);
 }

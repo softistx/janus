@@ -5,6 +5,7 @@
 
 import { ada, hasher, password, person } from '../../../test/auth';
 import { fixedClock } from '../../time/clock';
+import type { Duration } from '../../time/duration';
 import type { UserEventListener } from '../events';
 import { janus } from '../janus';
 import { createMemoryApiKeys, createMemoryStores } from '../port/memory';
@@ -57,6 +58,7 @@ export function setupService(
 			scopes: readonly string[];
 		}) => boolean | Promise<boolean>;
 		maxActive?: number;
+		maxGrace?: Duration;
 		never?: boolean;
 	} = {},
 ) {
@@ -80,6 +82,9 @@ export function setupService(
 				...(options.maxActive === undefined
 					? {}
 					: { maxActive: options.maxActive }),
+				...(options.maxGrace === undefined
+					? {}
+					: { maxGrace: options.maxGrace }),
 			},
 		},
 	});

@@ -10,6 +10,7 @@
 
 import type { Id } from '../../../ids/id';
 import type { CursorPage } from '../../../pagination/cursor-page';
+import type { ApiKeyUpdateMethods } from './api-key-update';
 
 /** A key's id: a UUIDv7 minted by the core, as a user's is. */
 export type ApiKeyId = string;
@@ -244,35 +245,6 @@ export interface ApiKeyExpiryNoticeMethods {
 	 * exactly one answers `true`.
 	 */
 	markApiKeyExpiryNotified(id: ApiKeyId, at: Date): Promise<boolean>;
-}
-
-/**
- * What `updateApiKey` writes: only the fields present. `details` replaces the
- * whole object, and `replacedBy` is written once.
- */
-export interface ApiKeyPatch {
-	readonly name?: string;
-	readonly scopes?: readonly string[];
-	readonly details?: Readonly<Record<string, unknown>>;
-	readonly expiresAt?: Date;
-	readonly replacedBy?: ApiKeyId;
-	readonly expiryNotifiedAt?: Date;
-}
-
-/** The optional capability `update`: one method. */
-export interface ApiKeyUpdateMethods {
-	/**
-	 * **Optional capability `update`**: writes the fields of `patch` that are
-	 * present, in one atomic step, **only while the key exists and is not
-	 * revoked**, and answers the key as stored afterwards. `null` when there is
-	 * no such key, when it is revoked, or when `patch.replacedBy` is present and
-	 * the key already has one (a key is replaced once: of concurrent calls,
-	 * exactly one writes, and nothing of a refused patch is written). A
-	 * `replacedBy` is never removed. An empty patch writes nothing and answers
-	 * the key, or `null` for a revoked or missing one. A store without
-	 * `bound` is never handed `scopes` or `details`.
-	 */
-	updateApiKey(id: ApiKeyId, patch: ApiKeyPatch): Promise<ApiKeyRecord | null>;
 }
 
 /**

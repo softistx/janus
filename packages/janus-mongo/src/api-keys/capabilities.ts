@@ -125,9 +125,8 @@ export function updateMethods(db: Db, run$: Run): ApiKeyUpdateMethods {
 				const filter = {
 					_id: id,
 					revokedAt: null,
-					...(patch.replacedBy === undefined
-						? {}
-						: { replacedBy: { $exists: false } }),
+					// Replaced once, and an edit cannot land on a replaced key.
+					replacedBy: { $exists: false },
 				};
 				if (Object.keys(set).length === 0) {
 					const found = await collection.raw.findOne(filter);

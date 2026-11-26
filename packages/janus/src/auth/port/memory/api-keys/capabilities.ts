@@ -94,10 +94,9 @@ export function updateMethods(
 		async updateApiKey(id, patch) {
 			const stored = byId.get(id);
 			if (stored === undefined || stored.revokedAt !== null) return null;
-			// A key is replaced once: the first writer wins, the others write nothing.
-			if (patch.replacedBy !== undefined && stored.replacedBy !== undefined) {
-				return null;
-			}
+			// A key is replaced once, the first writer wins, and an edit cannot
+			// land on a replaced key: the others write nothing.
+			if (stored.replacedBy !== undefined) return null;
 
 			const next: ApiKeyRecord = {
 				...stored,

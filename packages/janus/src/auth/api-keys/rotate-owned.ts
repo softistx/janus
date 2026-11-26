@@ -1,9 +1,8 @@
 /** `apiKeys.rotateOwned`: a new service key in place of a standing one, the old token living on for a grace period. */
 
 import { ApiKeyRefusedError } from '../../errors/janus-error';
-import { mintId } from '../../ids/id';
 import type { Context } from '../context';
-import type { ApiKeyBound, ApiKeyRecord, ApiKeyStore } from '../port/types';
+import type { ApiKeyBound, ApiKeyStore } from '../port/types';
 import { hashSecret, mintSecret } from '../secrets';
 import type {
 	Principal,
@@ -13,18 +12,14 @@ import type {
 import { settleInsert } from './create/after-insert';
 import {
 	assertFreshCreator,
-	checkCreatorStands,
 	loadCreator,
 	type Settings,
 } from './create/checks';
 import { checkServiceLifetime, limitReached } from './create/service-checks';
-import {
-	checkEdits,
-	checkGrace,
-	findOwnedStanding,
-	notStanding,
-} from './edit-checks';
+import { checkEdits, checkGrace, findOwnedStanding } from './edit-checks';
 import { countOwnedStanding } from './owned';
+import { claimOld, endAtOnce } from './rotate-claim';
+import { replacement } from './rotate-record';
 import { boundMethods, updateMethods } from './shape';
 import { toApiKey } from './to-api-key';
 import { apiKeyToken } from './token';
@@ -47,118 +42,69 @@ export async function rotateOwnedKey(
 	const { clock } = context;
 	assertFreshCreator(context, settings, current, WHERE);
 	const edits = checkEdits(input, WHERE);
-	const lifetimeMs = checkServiceLifetime(settings, input?.lifetime);
-	const graceMs = checkGrace(input?.grace, WHERE);
+	const lifetimeMs = checkServiceLifetime(settings, input?.lifetime, WHERE);
+	const graceMs = checkGrace(input?.grace, service.maxGraceMs, WHERE);
 	boundMethods(keys, WHERE);
-	const store = updateMethods(keys, WHERE);
+	const { update } = updateMethods(keys, WHERE);
 
 	const user = await loadCreator(context, settings, current, WHERE);
 	const old = await findOwnedStanding(keys, owner, id, clock.now(), WHERE);
 	const bound = { type: owner.type, id: owner.id };
 	const scopes = edits.scopes ?? old.scopes ?? [];
-	const name = edits.name ?? old.name;
-	const details = edits.details ?? old.details;
-	if (
-		!(await service.authorize({
-			user: { id: user.id, type: user.type },
-			owner: bound,
-			scopes,
-		}))
-	) {
+	const authorized = await service.authorize({
+		user: { id: user.id, type: user.type },
+		owner: bound,
+		scopes,
+	});
+	if (!authorized) {
 		throw new ApiKeyRefusedError(
 			`${WHERE}: the application refused this service key`,
 			{ userId: user.id },
 		);
 	}
 	// The key being replaced does not count: a full owner can still rotate.
-	if (
-		(await countOwnedStanding(
-			keys,
-			bound,
-			clock.now(),
-			service.maxActive,
-			WHERE,
-			old.id,
-		)) >= service.maxActive
-	) {
-		throw limitReached(service.maxActive, WHERE);
-	}
+	const held = await countOwnedStanding(
+		keys,
+		bound,
+		clock.now(),
+		service.maxActive,
+		WHERE,
+		old.id,
+	);
+	if (held >= service.maxActive) throw limitReached(service.maxActive, WHERE);
 
 	const secret = mintSecret();
-	const newId = mintId();
-	const createdAt = clock.now();
-	const record: ApiKeyRecord = {
-		id: newId,
-		userId: null,
-		name,
+	const record = replacement(old, edits, scopes, bound, lifetimeMs, {
 		secretHash: hashSecret(secret),
-		createdAt,
-		expiresAt:
-			lifetimeMs === null ? null : new Date(createdAt.getTime() + lifetimeMs),
-		lastUsedAt: null,
-		revokedAt: null,
-		scopes: [...scopes],
-		bound,
-		...(details === undefined ? {} : { details: structuredClone(details) }),
-	};
+		createdAt: clock.now(),
+	});
 	// The new key first: a failure after it revokes it, and the old key is untouched.
 	await keys.insertApiKey(record);
-
-	let claimed: ApiKeyRecord | null = null;
-	await settleInsert(
+	const claimed = await settleInsert(
 		keys,
 		clock,
-		newId,
-		(async () => {
-			const standing = await countOwnedStanding(
-				keys,
-				bound,
-				clock.now(),
-				service.maxActive + 1,
-				WHERE,
-				old.id,
-			);
-			if (standing > service.maxActive) {
-				throw limitReached(service.maxActive, WHERE);
-			}
-			await checkCreatorStands(context, current, user.id, WHERE);
-
-			// One rotation wins: the store writes `replacedBy` once.
-			const now = clock.now();
-			const ends = Math.min(
-				old.expiresAt?.getTime() ?? Number.POSITIVE_INFINITY,
-				now.getTime() + graceMs,
-			);
-			claimed = await store.update(old.id, {
-				expiresAt: new Date(ends),
-				replacedBy: newId,
-				expiryNotifiedAt: now,
-			});
-			if (claimed === null) throw notStanding(old.id, WHERE);
-		})(),
+		record.id,
+		claimOld({
+			context,
+			keys,
+			update,
+			current,
+			userId: user.id,
+			bound,
+			maxActive: service.maxActive,
+			old,
+			newId: record.id,
+			graceMs,
+			where: WHERE,
+		}),
 		'a service key',
 	);
-
-	let previous = claimed as unknown as ApiKeyRecord;
-	if (graceMs === 0) {
-		const revokedAt = clock.now();
-		// Already lapsed by the claim: a failed revoke only leaves it unmarked.
-		const [revoked] = await Promise.allSettled([
-			keys.revokeApiKey(old.id, revokedAt),
-		]);
-		if (revoked.status === 'fulfilled' && revoked.value) {
-			previous = { ...previous, revokedAt };
-		} else if (revoked.status === 'rejected') {
-			process.emitWarning(
-				'janus: a replaced service key could not be marked revoked; it has lapsed',
-				{ code: 'JANUS_API_KEY_REVOKE_FAILED' },
-			);
-		}
-	}
+	const previous =
+		graceMs === 0 ? await endAtOnce(context, keys, claimed) : claimed;
 
 	return {
 		apiKey: toApiKey(settings.prefix, record),
-		token: apiKeyToken(settings.prefix, newId, secret),
+		token: apiKeyToken(settings.prefix, record.id, secret),
 		previous: toApiKey(settings.prefix, previous),
 	};
 }

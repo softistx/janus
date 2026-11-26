@@ -133,7 +133,7 @@ export async function loadCreator(
 			userType: user.type,
 		});
 	}
-	checkPasswordHeld(current, user);
+	checkPasswordHeld(current, user, where);
 	return user;
 }
 
@@ -151,6 +151,7 @@ function checkPasswordHeld(
 		readonly id: string;
 		readonly password: { readonly updatedAt: Date } | null;
 	},
+	where: string = WHERE,
 ): void {
 	const written = user.password?.updatedAt;
 	if (
@@ -159,7 +160,7 @@ function checkPasswordHeld(
 		written.getTime() > current.session.authenticatedAt.getTime()
 	) {
 		throw new StepUpRequiredError(
-			`${WHERE}: the password changed since this session proved who it is — sign in or confirm a step-up`,
+			`${where}: the password changed since this session proved who it is — sign in or confirm a step-up`,
 			{ userId: user.id },
 		);
 	}
@@ -211,7 +212,7 @@ export async function checkCreatorStands(
 	if (!user.active) {
 		throw new UserInactiveError(`${where}: the user is inactive`, { userId });
 	}
-	checkPasswordHeld(current, user);
+	checkPasswordHeld(current, user, where);
 	if (current.via === 'apiKey') return;
 	const session = await store.sessions.findSessionByTokenHash(
 		hashSecret(current.token),
@@ -249,7 +250,11 @@ export function checkName(name: unknown, where: string = WHERE): string {
 	return trimmed;
 }
 
-export function checkLifetime(settings: Settings, lifetime: unknown): number {
+export function checkLifetime(
+	settings: Settings,
+	lifetime: unknown,
+	where: string = WHERE,
+): number {
 	// Read from a request: refused, never thrown as a TypeError, when it is no
 	// duration at all.
 	const shaped =
@@ -258,10 +263,10 @@ export function checkLifetime(settings: Settings, lifetime: unknown): number {
 			: typeof lifetime === 'string' &&
 				/^\d+(?:\.\d+)?(?:ms|s|m|h|d)$/.test(lifetime) &&
 				Number.parseFloat(lifetime) > 0;
-	const ms = shaped ? parseDuration(lifetime as number, WHERE) : Number.NaN;
+	const ms = shaped ? parseDuration(lifetime as number, where) : Number.NaN;
 	if (!settings.lifetimesMs.includes(ms)) {
 		throw new ApiKeyInvalidError(
-			`${WHERE}: lifetime is not one of the configured lifetimes`,
+			`${where}: lifetime is not one of the configured lifetimes`,
 			{ field: 'lifetime' },
 		);
 	}

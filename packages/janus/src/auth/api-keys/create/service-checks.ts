@@ -36,15 +36,16 @@ export function checkOwner(owner: unknown) {
 export function checkServiceLifetime(
 	settings: Settings,
 	lifetime: unknown,
+	where: string = WHERE,
 ): number | null {
 	if (lifetime === 'never') {
 		if (settings.never) return null;
 		throw new ApiKeyInvalidError(
-			`${WHERE}: lifetime "never" is not enabled: list it in apiKeys.lifetimes`,
+			`${where}: lifetime "never" is not enabled: list it in apiKeys.lifetimes`,
 			{ field: 'lifetime' },
 		);
 	}
-	return checkLifetime(settings, lifetime);
+	return checkLifetime(settings, lifetime, where);
 }
 
 export function checkDetails(

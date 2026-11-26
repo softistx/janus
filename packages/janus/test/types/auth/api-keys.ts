@@ -1,8 +1,8 @@
 /**
  * API keys: no `auth.apiKeys` without the block, a lifetime the block does not
  * list, and a hand-built `Authenticated` with no `via` (cases 115–118), and
- * the scopes, bound object and expiry notices (cases 186–193 and 207–211) of the
- * two hundred and twenty-three — see `fixtures.ts`. The shapes that must keep
+ * the scopes, bound object and expiry notices (cases 186–193, 207–211 and 224–226) of the
+ * two hundred and twenty-six — see `fixtures.ts`. The shapes that must keep
  * compiling are at the end.
  */
 
@@ -135,6 +135,27 @@ async function apiKeyMistakes() {
 		void served.user.id;
 	}
 
+	const boundTo = { type: 'workspace', id: 'w1' };
+	// ── 224. A rotation lifetime the configuration does not list ──────────
+	await withService.apiKeys.rotateOwned(current, boundTo, 'id', {
+		// @ts-expect-error '7d' is not one of ['30d', 'never']
+		lifetime: '7d',
+	});
+
+	// ── 225. A grace that is no duration ──────────────────────────────────
+	await withService.apiKeys.rotateOwned(current, boundTo, 'id', {
+		lifetime: '30d',
+		// @ts-expect-error `'1 hour'` is not a duration; `'1h'` is
+		grace: '1 hour',
+	});
+
+	// ── 226. A field `updateOwned` does not edit ──────────────────────────
+	await withService.apiKeys.updateOwned(current, boundTo, 'id', {
+		name: 'renamed',
+		// @ts-expect-error a key's lifetime is changed by rotating it
+		lifetime: '30d',
+	});
+
 	// ── 211. `'never'` lifetime without `apiKeys.service` ─────────────────
 	janus({
 		user: z.object({ email: z.email(), name: z.string() }),
@@ -234,6 +255,25 @@ async function allowedApiKeys() {
 	});
 	const ownerId: string = service.apiKey.bound?.id ?? '';
 	void ownerId;
+	// Editing and rotating: the fields are optional, the lifetime is required.
+	const edited = await withService.apiKeys.updateOwned(
+		principal,
+		{ type: 'workspace', id: 'w1' },
+		service.apiKey.id,
+		{ name: 'renamed', scopes: ['send'], details: { label: 'a' } },
+	);
+	const rotated = await withService.apiKeys.rotateOwned(
+		principal,
+		{ type: 'workspace', id: 'w1' },
+		service.apiKey.id,
+		{ lifetime: '30d', grace: '1h', name: 'next' },
+	);
+	const editedName: string = edited.name;
+	const newToken: string = rotated.token;
+	const previousId: string | null = rotated.previous.replacedBy;
+	void editedName;
+	void newToken;
+	void previousId;
 	const served = await withService.authenticate(request, {
 		apiKey: true,
 		service: true,
