@@ -9,7 +9,7 @@ Nothing in progress.
 
 ## Next
 
-- **Editing and replacing a user's key** — `updateOwned` and `rotateOwned` with a grace period for the keys a user holds, as service keys have them.
+- **Editing and replacing a user's own key** — a user changes the name or scopes of a key they hold, or replaces it while the old token keeps working for a grace period, so their integrations switch over without an outage, as service keys can since 0.83.0.
 
 - **Proving a phone from the account** — a session-bound proof of a number (`changePhone`, as `changeEmail` is for an e-mail): a code sent to a new or unproved number, confirmed by the signed-in user, so an account whose e-mail is proved, or that holds a second factor, can have a proved phone. Until then `phoneCode.confirm` refuses such a proof with `PHONE_CHANGE_NEEDS_PROOF`. [#1063](https://github.com/softistx/janus/issues/1063)
 
@@ -92,4 +92,4 @@ public on registry.npmjs.org.
 - **Signed tokens** — 0.78.0. `signToken` and `verifyToken`: HMAC-signed, expiring links (download, unsubscribe) with a rotatable key list and a derived key per purpose. [#967](https://github.com/softistx/janus/issues/967)
 - **Passkey step-up without a TOTP** — 0.76.0. With `passkeys.firstFactor`, `stepUp.request(user, { via: 'passkey' })` works for a passkey-only user, with user verification required. [#951](https://github.com/softistx/janus/issues/951)
 - **A guard on `passkeys.signIn`** — 0.75.0. `options.guard(user)` runs once the assertion verified, before the passkey's use is recorded and before any session opens, to refuse by policy.
-- **The federated proof in the session** — `federatedAmr` on a social provider maps the upstream `acr` / `amr` into `session.amr` (`mfa` and the like), fixed by configuration and limited to RFC 8176 methods; `oidcProvider` and `oidcStepUp` take it. [#937](https://github.com/softistx/janus/issues/937)
+- **The federated proof in the session** — 0.75.0. `federatedAmr` on a social provider maps the upstream `acr` / `amr` into `session.amr` (`mfa` and the like), fixed by configuration and limited to RFC 8176 methods; `oidcProvider` and `oidcStepUp` take it. [#937](https://github.com/softistx/janus/issues/937)
