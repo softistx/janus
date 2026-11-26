@@ -1,5 +1,16 @@
 # @nxgt/janus-drizzle
 
+## 0.29.0
+
+### Minor Changes
+
+- [#1064](https://github.com/softistx/janus/pull/1064) [`a0060a8`](https://github.com/softistx/janus/commit/a0060a826801f09c29166e7d84f9d0f282520f0a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Keep the proof of a phone for a user type signing in with a code sent to its phone ([#1063](https://github.com/softistx/janus/issues/1063)). `@softistx/janus-mongo`'s users store keeps `phoneVerifiedAt` and declares `users.phoneProof: true`; with a phone type, run `syncMongoStores` before deploying, so the validator accepts the field. `@softistx/janus-drizzle` keeps it over `defineJanusTables({ phone: true })`, whose `users` gains the nullable `phone_verified_at` column (a migration: `ALTER TABLE "users" ADD COLUMN "phone_verified_at" timestamp(3) with time zone`); the default tables are unchanged and need no migration.
+
+### Patch Changes
+
+- Updated dependencies [[`a0060a8`](https://github.com/softistx/janus/commit/a0060a826801f09c29166e7d84f9d0f282520f0a)]:
+  - @softistx/janus@0.82.0
+
 ## 0.28.1
 
 ### Patch Changes

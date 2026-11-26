@@ -1,5 +1,18 @@
 # @nxgt/janus-telemetry
 
+## 0.21.0
+
+### Minor Changes
+
+- [#1064](https://github.com/softistx/janus/pull/1064) [`a0060a8`](https://github.com/softistx/janus/commit/a0060a826801f09c29166e7d84f9d0f282520f0a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Know the codes sent to a phone ([#1063](https://github.com/softistx/janus/issues/1063)). `@softistx/janus-webhooks` signs and verifies the new `user.phoneVerified` event, and `@softistx/janus-webhooks-redis` reads it back from its queue. `@softistx/janus-telemetry` traces `phoneCode.request`, `prepare` and `confirm`: a `janus.phoneCode.sent` event with the user, `janus.signIn.phoneCode` on the sign-in and its refusals, and `janus.mail.throttled` past the per-number limit — never the number, the code or the challenge.
+  
+  `@softistx/janus-telemetry` counts the new `PHONE_CHANGE_NEEDS_PROOF` among the refusals, never the failures: a span refused with it stays ok.
+
+### Patch Changes
+
+- Updated dependencies [[`a0060a8`](https://github.com/softistx/janus/commit/a0060a826801f09c29166e7d84f9d0f282520f0a)]:
+  - @softistx/janus@0.82.0
+
 ## 0.20.2
 
 ### Patch Changes
