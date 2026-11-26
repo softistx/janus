@@ -5,21 +5,11 @@ dates here, and the version something shipped in is the only number.
 
 ## Now
 
-- **Editing and replacing a service key** — `apiKeys.updateOwned` changes a service key's name, scopes and details; `apiKeys.rotateOwned` issues its replacement (optionally with new settings in the same call) and lets the old token live for a grace period, through the optional `updateApiKey` store capability (memory, MongoDB, Drizzle; a new nullable `replaced_by` column on Drizzle). User keys are next. [#1070](https://github.com/softistx/janus/issues/1070)
-
-- **Change-of-e-mail links bound to their user** — `changeEmail.confirm(token, { user })`, on each type and at the root, confirms a link only for the account it was issued to, as `verifyEmail.confirm` does: another user's token is `TOKEN_UNKNOWN`, unspent, and nothing is written. Without the option it behaves as before. [#1054](https://github.com/softistx/janus/issues/1054)
-
-- **Re-reading a challenge's passkey options** — `secondFactor.passkeyOptions(challenge)` rebuilds the `passkeyOptions` `signIn` answered from the challenge alone, counting no attempt and spending nothing, through the optional `TokenStore.findToken` (memory, MongoDB, Drizzle and Redis stores), so a front end that keeps the challenge in a cookie need not keep the options there. [#994](https://github.com/softistx/janus/issues/994)
-
-- **API keys in the remaining packages** — a table and migration in
-  `@softistx/janus-drizzle`, the store wired by `@softistx/janus-kit`, the
-  `user.apiKeyCreated` and `user.apiKeyRevoked` events with their webhooks, and
-  the way a request was authenticated (session or key) and the key's id on
-  `@softistx/janus-telemetry` spans. The events, the Drizzle table and store
-  (`createDrizzleApiKeys`), the kit's `apiKeys: true` option and the telemetry
-  flow are all in: complete once the effort lands in `develop`.
+Nothing in progress.
 
 ## Next
+
+- **Editing and replacing a user's key** — `updateOwned` and `rotateOwned` with a grace period for the keys a user holds, as service keys have them.
 
 - **Proving a phone from the account** — a session-bound proof of a number (`changePhone`, as `changeEmail` is for an e-mail): a code sent to a new or unproved number, confirmed by the signed-in user, so an account whose e-mail is proved, or that holds a second factor, can have a proved phone. Until then `phoneCode.confirm` refuses such a proof with `PHONE_CHANGE_NEEDS_PROOF`. [#1063](https://github.com/softistx/janus/issues/1063)
 
@@ -93,6 +83,7 @@ The last ten, newest first, each with the version it came in. Everything
 before is in the [CHANGELOG](../CHANGELOG.md). Every `@softistx/janus*` package is
 public on registry.npmjs.org.
 
+- **Editing and replacing a service key** — 0.83.0. `apiKeys.updateOwned` changes a service key's name, scopes and details; `apiKeys.rotateOwned` issues its replacement (optionally with new settings in the same call) and lets the old token live for a grace period, through the optional `updateApiKey` store capability (memory, MongoDB, Drizzle; a new nullable `replaced_by` column on Drizzle). [#1070](https://github.com/softistx/janus/issues/1070)
 - **Sign-in by a code sent to a phone** — 0.82.0. A user type opts in with `phone: 'phone'` or `phone: { field, signUp }` and gains `phoneCode.request`, `prepare` and `confirm`: `janus` issues and checks a six-digit code, the application sends it by SMS or any channel. Numbers are E.164 and a login of the type; `signUp: true` creates the user on the first code; users carry `phoneVerified`, whose first proof drops the password and second factor like an e-mail's and sends `user.phoneVerified`. The users store keeps `phoneVerifiedAt` (`users.phoneProof`; Drizzle: `defineJanusTables({ phone: true })`). [#1063](https://github.com/softistx/janus/issues/1063) · [Guide](guide/phone-code.md)
 - **Change-of-e-mail links bound to their user** — 0.81.0. `changeEmail.confirm(token, { user })`, on each type and at the root, confirms a link only for the account it was issued to, as `verifyEmail.confirm` does: another user's token is `TOKEN_UNKNOWN`, unspent, and nothing is written. Without the option it behaves as before. [#1054](https://github.com/softistx/janus/issues/1054)
 - **Re-reading a challenge's passkey options** — 0.80.0. `secondFactor.passkeyOptions(challenge)` rebuilds the `passkeyOptions` `signIn` answered from the challenge alone, counting no attempt and spending nothing, through the optional `TokenStore.findToken` (memory, MongoDB, Drizzle and Redis stores), so a front end that keeps the challenge in a cookie need not keep the options there. [#994](https://github.com/softistx/janus/issues/994)
@@ -102,4 +93,3 @@ public on registry.npmjs.org.
 - **Passkey step-up without a TOTP** — 0.76.0. With `passkeys.firstFactor`, `stepUp.request(user, { via: 'passkey' })` works for a passkey-only user, with user verification required. [#951](https://github.com/softistx/janus/issues/951)
 - **A guard on `passkeys.signIn`** — 0.75.0. `options.guard(user)` runs once the assertion verified, before the passkey's use is recorded and before any session opens, to refuse by policy.
 - **The federated proof in the session** — `federatedAmr` on a social provider maps the upstream `acr` / `amr` into `session.amr` (`mfa` and the like), fixed by configuration and limited to RFC 8176 methods; `oidcProvider` and `oidcStepUp` take it. [#937](https://github.com/softistx/janus/issues/937)
-- **Counting a provider's links** — `auth.social.countLinks({ provider })`, backed by the optional `SocialLinkStore.countSocialLinks(provider)` of the memory, MongoDB (per partition) and Drizzle stores, so an app can refuse deleting a provider users are still linked through. [#930](https://github.com/softistx/janus/issues/930)
