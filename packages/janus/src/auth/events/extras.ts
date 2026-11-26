@@ -1,0 +1,64 @@
+/**
+ * What a user event carries beyond the user, on the types that do: the
+ * values the write replaced and the few facts a notice needs. Each stays in
+ * the process — `@softistx/janus-webhooks` posts none of them.
+ */
+export interface EventExtras {
+	/**
+	 * On `user.emailChanged` only: the address the user had before, as it was
+	 * stored — `null` when they had none. So a notice can reach the inbox the
+	 * account was just taken from; the new address is on the user. Absent
+	 * from every other type, and from an event a webhook delivered.
+	 */
+	readonly formerEmail?: string | null;
+	/**
+	 * On `user.phoneChanged` only: the number the user had before, as it was
+	 * stored — `null` when they had none. The new number is on the user. Absent
+	 * from every other type, and from an event a webhook delivered.
+	 */
+	readonly formerPhone?: string | null;
+	/**
+	 * On `user.newDeviceSignedIn` only: the session the new device opened —
+	 * to sign it out from a "this wasn't me" page. Absent from every other
+	 * type, and from an event a webhook delivered.
+	 */
+	readonly sessionId?: string;
+	/**
+	 * On `user.avatarChanged` and `user.avatarRemoved` only: the avatar id the
+	 * user had before — `null` on a first `avatar.set` — so the application can
+	 * delete that image from its storage. Always a string on
+	 * `user.avatarRemoved`. Absent from every other type, and from an event a
+	 * webhook delivered.
+	 */
+	readonly formerAvatarId?: string | null;
+	/**
+	 * On `user.passwordChanged` only: `true` when the user had no password
+	 * before the write — `setPassword` on an account created without a
+	 * credential — and `false` for a change, or a first proof that dropped a
+	 * password. Absent from every other type, and from an event a webhook
+	 * delivered.
+	 */
+	readonly first?: boolean;
+	/**
+	 * On `user.socialLinked` and `user.socialUnlinked` only: the application's
+	 * name for the provider (`'google'`). **Never the provider's account id**,
+	 * nor its e-mail. Absent from every other type.
+	 */
+	readonly provider?: string;
+	/**
+	 * On the three passkey events only: which passkey, and
+	 * the name the user gave it — for a "passkey added" or "clone suspected"
+	 * notice. Stays in the
+	 * process, like `formerEmail`: an event a webhook delivers does not carry it.
+	 */
+	readonly passkey?: {
+		readonly credentialId: string;
+		readonly name: string;
+	};
+	/**
+	 * On `user.apiKeyRevoked` only: how many keys the call revoked, 1 or more.
+	 * Never a key id or a secret. Stays in the process: an event a webhook
+	 * delivers does not carry it.
+	 */
+	readonly count?: number;
+}

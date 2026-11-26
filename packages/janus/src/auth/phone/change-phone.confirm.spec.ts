@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import { bearer, password } from '../../../test/auth';
 import { rejection } from '../../../test/rejection';
+import { createMemoryStores } from '../port/memory';
 import {
 	changing,
-	email,
 	MINUTE,
 	NEW_PHONE,
 	OLD_PHONE,
@@ -257,6 +257,74 @@ describe('changePhone.confirm', () => {
 			),
 		).toMatchObject({ code: 'USER_INACTIVE' });
 		expect((await app.auth.patient.get(user.id)).phone).toBeUndefined();
-		void email;
+	});
+
+	it('writes nothing for a number proved since the request: the user as it is, no event', async () => {
+		const app = changing();
+		const { user, request } = await signedIn(app);
+		const issued = await app.auth.patient.changePhone.request(user, NEW_PHONE);
+		// The same number arrives, and is proved, by other means meanwhile.
+		await app.auth.patient.update(user, { phone: NEW_PHONE });
+		const moved = await app.store.users.findUser(user.id);
+		if (moved === null) throw new Error('no user');
+		await app.store.users.updateUser(
+			moved.id,
+			{ phoneVerifiedAt: app.clock.now(), updatedAt: app.clock.now() },
+			moved.version,
+		);
+		const before = await app.store.users.findUser(user.id);
+		const sent = app.events.length;
+
+		const confirmed = await app.auth.patient.changePhone.confirm(
+			request,
+			issued.challenge,
+			issued.code,
+		);
+
+		expect(confirmed).toMatchObject({ phone: NEW_PHONE, phoneVerified: true });
+		expect((await app.store.users.findUser(user.id))?.version).toBe(
+			before?.version ?? -1,
+		);
+		expect(app.events).toHaveLength(sent);
+	});
+
+	it('refuses a user who went inactive during the write: nothing written, challenge spent', async () => {
+		const store = createMemoryStores();
+		const app = changing({
+			...store,
+			tokens: {
+				...store.tokens,
+				// The user is deactivated right after the challenge is spent.
+				consumeToken: async (...args) => {
+					const token = await store.tokens.consumeToken(...args);
+					const record = await store.users.findUser(token?.userId ?? '');
+					if (record !== null) {
+						await store.users.updateUser(
+							record.id,
+							{ active: false, updatedAt: new Date() },
+							record.version,
+						);
+					}
+					return token;
+				},
+			},
+		});
+		const { user, request } = await signedIn(app);
+		const issued = await app.auth.patient.changePhone.request(user, NEW_PHONE);
+
+		expect(
+			await rejection(
+				app.auth.patient.changePhone.confirm(
+					request,
+					issued.challenge,
+					issued.code,
+				),
+			),
+		).toMatchObject({ code: 'USER_INACTIVE' });
+		expect((await store.users.findUser(user.id))?.fields).not.toHaveProperty(
+			'phone',
+			NEW_PHONE,
+		);
+		expect(app.types()).not.toContain('user.phoneChanged');
 	});
 });

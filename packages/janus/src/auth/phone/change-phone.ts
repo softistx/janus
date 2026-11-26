@@ -6,7 +6,7 @@
 
 import { UserInactiveError } from '../../errors/janus-error';
 import type { At } from '../at';
-import { isPhoneAddress, normalizePhone, type ResolvedType } from '../config';
+import { isPhoneAddress, type ResolvedType } from '../config';
 import {
 	type AnyUser,
 	type Context,
@@ -16,7 +16,6 @@ import {
 	toUser,
 	writeUser,
 } from '../context';
-import { emit } from '../events';
 import { countCodeByPhone, countMailByUser } from '../mail-requests';
 import {
 	burnOneTime,
@@ -27,14 +26,17 @@ import {
 	spendOneTime,
 	unknownChallenge,
 } from '../one-time';
+import type { UserRecord } from '../port/types';
 import { openStepUp } from '../step-up/open';
 import type { ChangePhoneApi, UserRef } from '../types';
-import { fieldsPatch, phoneChanged } from '../users/fields-patch';
+import { phoneChanged } from '../users/fields-patch';
+import { spendThenEmit } from '../users/spend-and-emit';
 import {
 	CHANGE_PHONE_SCOPE,
 	issueChangePhoneCode,
 	newPhoneOf,
 } from './change-phone-token';
+import { proofPatch } from './change-phone-write';
 import { phoneOfType } from './request';
 
 /** `changePhone` of one user type: `request` to the new number, then `confirm`. */
@@ -139,36 +141,16 @@ async function confirmChange(
 	}
 	await spendOneTime(context, secret, 'stepUp', where, 'challenge');
 
-	const seen: { replaced: typeof user | null } = { replaced: null };
+	const seen: { replaced: UserRecord | null } = { replaced: null };
 	const written = await writeUser(
 		context,
 		user.id,
 		type,
 		undefined,
 		where,
-		async (record, now) => {
-			// Checked again on the record written.
-			if (!record.active) {
-				throw new UserInactiveError(`${where}: the user is inactive`, {
-					userId: record.id,
-					userType: type.name,
-				});
-			}
+		(record, now) => {
 			seen.replaced = record;
-			const field = phoneOfType(type, where).field;
-			const held = phoneOf(type, record.fields);
-			const same = held !== null && normalizePhone(held) === token.address;
-			// A proved number stays as it is: nothing to write.
-			if (same && record.phoneVerifiedAt !== undefined) return null;
-			// A set but unproved number only gets the stamp.
-			if (same) return { phoneVerifiedAt: now };
-			const patch = await fieldsPatch(
-				type,
-				record,
-				{ [field]: token.address },
-				where,
-			);
-			return { ...patch, phoneVerifiedAt: now };
+			return proofPatch(type, record, token.address, now, where);
 		},
 	);
 	const { replaced } = seen;
@@ -178,17 +160,9 @@ async function confirmChange(
 	) {
 		// A sign-in code was sent to the number left: spent, so a move back to
 		// it cannot revive one, as `update` does.
-		try {
-			await context.store.tokens.spendUserTokens(
-				written.id,
-				'signInCode',
-				context.clock.now(),
-			);
-		} finally {
-			await emit(context, 'user.phoneChanged', written, written.updatedAt, {
-				formerPhone: phoneOf(type, replaced.fields),
-			});
-		}
+		await spendThenEmit(context, 'signInCode', 'user.phoneChanged', written, {
+			formerPhone: phoneOf(type, replaced.fields),
+		});
 	}
 	return toUser(context, written);
 }
