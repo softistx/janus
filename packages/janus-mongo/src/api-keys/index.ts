@@ -2,6 +2,7 @@ import type {
 	ApiKeyBoundMethods,
 	ApiKeyExpiryNoticeMethods,
 	ApiKeyStore,
+	ApiKeyUpdateMethods,
 	ApiKeyUserBoundMethods,
 } from '@softistx/janus';
 import {
@@ -16,6 +17,7 @@ import { run, settle, unexpectedDuplicate } from '../translate';
 import {
 	boundMethods,
 	expiryNoticeMethods,
+	updateMethods,
 	userBoundMethods,
 } from './capabilities';
 import { listPage, toDocument, toRecord } from './records';
@@ -36,7 +38,9 @@ import { listPage, toDocument, toRecord } from './records';
  * `updateOne` whose filter holds `expiryNotifiedAt: null`, so of concurrent
  * calls exactly one writes.
  *
- * It has every optional capability, `bound`, `userBound` and `expiryNotice`: `scopes` and
+ * It has every optional capability, `bound`, `userBound`, `expiryNotice` and
+ * `update` (`updateApiKey`, one `findOneAndUpdate` filtered on not revoked and
+ * not replaced): `scopes` and
  * `bound` are stored as given, and absent on a key created without them.
  *
  * `deleteExpiredApiKeys` is not implemented: a TTL index drops lapsed keys
@@ -47,7 +51,8 @@ export function createMongoApiKeys(
 ): ApiKeyStore &
 	ApiKeyBoundMethods &
 	ApiKeyUserBoundMethods &
-	ApiKeyExpiryNoticeMethods {
+	ApiKeyExpiryNoticeMethods &
+	ApiKeyUpdateMethods {
 	const collection = getCollection(db, apiKeys);
 	const run$ = <T>(operation: string, body: () => Promise<T>) =>
 		run('apiKeys', operation, body);
@@ -114,6 +119,7 @@ export function createMongoApiKeys(
 		...boundMethods(db, run$),
 		...userBoundMethods(db, run$),
 		...expiryNoticeMethods(db, run$),
+		...updateMethods(db, run$),
 	};
 }
 

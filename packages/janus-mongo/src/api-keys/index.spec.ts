@@ -147,4 +147,92 @@ describe('createMongoApiKeys()', () => {
 		);
 		await db.dropDatabase();
 	});
+
+	it('updateApiKey sets and unsets fields, keeps a never-expiring key out of the TTL, and refuses a replaced key', async () => {
+		const db = server.client.db('janusApiKeysUpdate');
+		await syncMongoApiKeys(db);
+		const store = createMongoApiKeys(db);
+		const at = new Date('2026-09-01T00:00:00.000Z');
+		await store.insertApiKey({
+			id: 'k1',
+			userId: null,
+			name: 'svc',
+			secretHash: 'h',
+			createdAt: at,
+			expiresAt: new Date('2026-10-01T00:00:00.000Z'),
+			lastUsedAt: null,
+			revokedAt: null,
+			bound: { type: 'workspace', id: 'w1' },
+			details: { a: 1 },
+		});
+
+		const shortened = new Date('2026-09-02T00:00:00.000Z');
+		const updated = await store.updateApiKey?.('k1', {
+			name: 'renamed',
+			expiresAt: shortened,
+			details: null,
+		});
+		expect(updated).toMatchObject({ name: 'renamed', expiresAt: shortened });
+		expect(updated?.details).toBeUndefined();
+		const raw = await db
+			.collection<Document>('apiKeys')
+			.findOne({ _id: 'k1' } as never);
+		expect(raw?.['details']).toBeUndefined();
+		expect(raw?.['expiresAt']).toEqual(shortened);
+
+		expect(
+			(await store.updateApiKey?.('k1', { expiresAt: null }))?.expiresAt,
+		).toBeNull();
+
+		// Of concurrent rotations, exactly one writes.
+		const results = await Promise.all(
+			Array.from({ length: 6 }, (_, n) =>
+				store.updateApiKey?.('k1', { replacedBy: `new${n}` }),
+			),
+		);
+		expect(results.filter((r) => r !== null)).toHaveLength(1);
+		expect(await store.updateApiKey?.('k1', { name: 'late' })).toBeNull();
+		expect(await store.updateApiKey?.('missing', { name: 'x' })).toBeNull();
+		expect((await store.findApiKey('k1'))?.replacedBy).toMatch(/^new\d$/);
+		await db.dropDatabase();
+	});
+
+	it('after syncMongoApiKeys the validator accepts replacedBy; the old validator refuses it', async () => {
+		const db = server.client.db('janusApiKeysReplacedBy');
+		await syncMongoApiKeys(db);
+		const at = new Date('2026-09-01T00:00:00.000Z');
+		const key = {
+			userId: null,
+			name: 'k',
+			secretHash: 'h',
+			createdAt: at,
+			expiresAt: null,
+			lastUsedAt: null,
+			revokedAt: null,
+		};
+		const raw = db.collection<Document>('apiKeys');
+		await raw.insertOne({ _id: 'new' as never, ...key, replacedBy: 'x' });
+
+		// The validator a previous sync wrote has no `replacedBy`.
+		const options = await db.listCollections({ name: 'apiKeys' }).toArray();
+		const info = options[0] as Document;
+		const schema = info['options']['validator']['$jsonSchema'] as Document;
+		const properties = { ...(schema['properties'] as Document) };
+		delete properties['replacedBy'];
+		await db.command({
+			collMod: 'apiKeys',
+			validator: { $jsonSchema: { ...schema, properties } },
+		});
+		let refused = false;
+		try {
+			await raw.insertOne({ _id: 'old' as never, ...key, replacedBy: 'x' });
+		} catch {
+			refused = true;
+		}
+		expect(refused).toBe(true);
+
+		await syncMongoApiKeys(db);
+		await raw.insertOne({ _id: 'again' as never, ...key, replacedBy: 'x' });
+		await db.dropDatabase();
+	});
 });

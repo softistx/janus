@@ -2,12 +2,13 @@ import type {
 	ApiKeyBound,
 	ApiKeyBoundMethods,
 	ApiKeyExpiryNoticeMethods,
+	ApiKeyUpdateMethods,
 	ApiKeyUserBoundMethods,
 } from '@softistx/janus';
 import { getCollection } from '@softistx/mongo';
 import type { Db } from 'mongodb';
 import { apiKeys } from '../collections';
-import { listPage } from './records';
+import { listPage, toRecord } from './records';
 
 /** How the store runs one method: its `StoreFailure` translation. */
 type Run = <T>(operation: string, body: () => Promise<T>) => Promise<T>;
@@ -89,6 +90,56 @@ export function expiryNoticeMethods(
 					{ $set: { expiryNotifiedAt: at } },
 				);
 				return result.matchedCount === 1;
+			}),
+	};
+}
+
+/**
+ * The `update` capability: one `findOneAndUpdate` whose filter holds the
+ * conditions (not revoked, not replaced), so of concurrent calls setting
+ * `replacedBy` exactly one matches. `details: null` is `$unset`; `expiresAt:
+ * null` is stored as `null`, which the TTL index skips.
+ */
+export function updateMethods(db: Db, run$: Run): ApiKeyUpdateMethods {
+	const collection = getCollection(db, apiKeys);
+
+	return {
+		updateApiKey: (id, patch) =>
+			run$('updateApiKey', async () => {
+				const set = {
+					...(patch.name === undefined ? {} : { name: patch.name }),
+					...(patch.scopes === undefined ? {} : { scopes: [...patch.scopes] }),
+					...(patch.details === undefined || patch.details === null
+						? {}
+						: { details: structuredClone(patch.details) }),
+					...(patch.expiresAt === undefined
+						? {}
+						: { expiresAt: patch.expiresAt }),
+					...(patch.replacedBy === undefined
+						? {}
+						: { replacedBy: patch.replacedBy }),
+				};
+				const unset = patch.details === null ? { details: '' as const } : {};
+				const update = {
+					...(Object.keys(set).length === 0 ? {} : { $set: set }),
+					...(patch.details === null ? { $unset: unset } : {}),
+				};
+				const filter = {
+					_id: id,
+					revokedAt: null,
+					replacedBy: { $exists: false },
+				};
+
+				// An empty patch writes nothing: answer the key as it stands.
+				if (Object.keys(update).length === 0) {
+					const found = await collection.raw.findOne(filter);
+					return found === null ? null : toRecord(found);
+				}
+
+				const written = await collection.raw.findOneAndUpdate(filter, update, {
+					returnDocument: 'after',
+				});
+				return written === null ? null : toRecord(written);
 			}),
 	};
 }

@@ -1,0 +1,5 @@
+---
+'@softistx/janus-mongo': minor
+---
+
+The API key store now supports key updates and rotation: it implements the optional `update` capability, `updateApiKey(id, patch)`, as one conditional `findOneAndUpdate` (only a standing, not yet replaced key), and stores the new optional `replacedBy` field. **Run `syncMongoApiKeys(db)` before deploying**: the validator the previous sync wrote refuses a document carrying `replacedBy`, so until it runs the rotation write fails with `STORE_FAILED`. No document is rewritten.
