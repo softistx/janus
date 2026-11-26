@@ -86,4 +86,29 @@ describe('instrumentJanus(), a changed phone', () => {
 
 		expect(logs.some((log) => log.name === 'janus.phone.changed')).toBe(false);
 	});
+
+	it('writes janus.phone.changed with proved=false for an update whose patch names the phone — never the number', async () => {
+		const { auth, user } = await signedIn();
+		const { logs } = await collect(async () => {
+			await auth.patient.update(user, { phone: moved });
+		});
+
+		const changed = logs.filter((log) => log.name === 'janus.phone.changed');
+		expect(changed).toHaveLength(1);
+		expect(changed[0]?.attributes).toMatchObject({
+			'janus.user.type': 'patient',
+			'user.id': user.id,
+			'janus.phone.proved': false,
+		});
+		expect(JSON.stringify(logs)).not.toContain(moved);
+	});
+
+	it('writes no janus.phone.changed for an update that leaves the phone out', async () => {
+		const { auth, user } = await signedIn();
+		const { logs } = await collect(async () => {
+			await auth.patient.update(user, {});
+		});
+
+		expect(logs.some((log) => log.name === 'janus.phone.changed')).toBe(false);
+	});
 });
