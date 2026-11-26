@@ -1,5 +1,17 @@
 # @nxgt/janus
 
+## 0.82.0
+
+### Minor Changes
+
+- [#1064](https://github.com/softistx/janus/pull/1064) [`a0060a8`](https://github.com/softistx/janus/commit/a0060a826801f09c29166e7d84f9d0f282520f0a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Sign in with a code sent to a phone ([#1063](https://github.com/softistx/janus/issues/1063)). A user type names its phone field — `phone: 'phone'`, or `phone: { field: 'phone', signUp: true }` — and gets `phoneCode.request`, `prepare` and `confirm`: the e-mailed code's two steps on a number, which janus issues and checks and the application sends (SMS, or any channel). The number is normalised to E.164 (separators stripped, `00` read as `+`) and kept as a login of the type; any other value is `USER_INVALID`. Same rules as `signInCode`: anti-enumeration, six digits, five attempts, `tokens.signInCode` (10 minutes), one live code per user across both channels, and a per-number count with the mail throttle's numbers in a bucket of its own. With `signUp: true`, a number nobody holds is sent a code too (`user: null`), and the first confirmation creates its user from `{ [field]: phone }`.
+  
+  Users of a phone type carry `phoneVerified`. The users port gains the optional `phoneVerifiedAt` (record and patch) and the capability `users.phoneProof: true`, which `createMemoryStores()` declares; `janus()` refuses a phone type over a store without it, with a `TypeError`. The first proof of a number drops the password, the second factor and the avatar and ends the sessions and API keys, as the first proof of an e-mail does, and sends the new event `user.phoneVerified` — a `switch` that exhausts `UserEventType` needs a case for it. New exported types: `PhoneConfig`, `PhoneCodeApi`, `IssuedPhoneCode`, `PreparedPhoneCode`, `PhoneProof`, `PhoneOf`. New conformance cases: `users.phoneVerifiedAtSlot` and `users.phoneVerifiedAtAbsent` (skipped, with the reason, without `phoneProof`), `users.phoneLogin` and `tokens.phoneAddress`.
+  
+  E-mail types are unchanged: `signInCode` keeps its shape, and `phoneVerified` is set, and reserved, only on a type with a phone. An e-mailed code's challenge given to `phoneCode.confirm`, or a phone code's to `signInCode.confirm`, is `TOKEN_UNKNOWN`. Guide: `docs/guide/phone-code.md`.
+  
+  A phone never stands unproved beside a second factor or a passkey: the new refusal `PHONE_CHANGE_NEEDS_PROOF` (`PhoneChangeNeedsProofError`, 409) answers an `update` that sets or moves the phone of a user who holds one, and an enrolment or passkey registration while the number is unproved. On a type with both an e-mail and a phone, a phone's first proof on an account whose e-mail is proved is refused with the same code — the account keeps its password, factor and sessions, and the unproved number is detached when the field is optional — and an e-mail's first proof removes the phone (or clears its proof). A phone field may now be optional.
+
 ## 0.81.0
 
 ### Minor Changes

@@ -1,5 +1,12 @@
 # @nxgt/janus-mail
 
+## 0.26.26
+
+### Patch Changes
+
+- Updated dependencies [[`a0060a8`](https://github.com/softistx/janus/commit/a0060a826801f09c29166e7d84f9d0f282520f0a)]:
+  - @softistx/janus@0.82.0
+
 ## 0.26.25
 
 ### Patch Changes
