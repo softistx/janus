@@ -103,6 +103,8 @@ of concurrent sweeps exactly one claims a key. The `bound` index comes from
 fields: run it again **before deploying** 0.27, or scoped and bound keys and
 expiry notices fail with `STORE_FAILED`.
 
+It has the `update` capability too (`updateApiKey`, one `findOneAndUpdate` on a key that is not revoked; `replacedBy` is written once), which `apiKeys.updateOwned` and `rotateOwned` need. `replacedBy` is a new field of the document: run `syncMongoApiKeys(db)` again **before deploying** the version that adds it, or `rotateOwned` fails with `STORE_FAILED`.
+
 ### Partitioned stores
 
 `createMongoStores(db, { partition })` and `createMongoInvitations(db, { partition })`

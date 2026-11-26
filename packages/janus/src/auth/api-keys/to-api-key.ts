@@ -13,6 +13,7 @@ export function toApiKey(prefix: string, record: ApiKeyRecord): ApiKey {
 		bound,
 		details,
 		expiryNotifiedAt,
+		replacedBy,
 		...key
 	} = record;
 	return {
@@ -22,5 +23,6 @@ export function toApiKey(prefix: string, record: ApiKeyRecord): ApiKey {
 		bound: bound ?? null,
 		details: details === undefined ? null : structuredClone(details),
 		expiryNotifiedAt: expiryNotifiedAt ?? null,
+		replacedBy: replacedBy ?? null,
 	};
 }

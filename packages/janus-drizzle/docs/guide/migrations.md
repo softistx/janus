@@ -587,7 +587,7 @@ primary key `id` holds the uniqueness of a key's id; `secret_hash` is the
 listings: `(user_id, id)` for one user's keys, a partial
 `(bound_type, bound_id, id)` for one object's, and `expires_at` for
 `deleteExpiredApiKeys` and the expiry sweep. `scopes`, `bound_type`,
-`bound_id` and `expiry_notified_at` are nullable.
+`bound_id`, `expiry_notified_at` and `replaced_by` are nullable.
 
 - **Pass `apiKeys` in `{ tables }` to `createDrizzleApiKeys`.** It requires it,
   and only it (`DrizzleAdapterOptions<'apiKeys'>`): pass the whole
@@ -703,6 +703,25 @@ stays.
 The phone number itself is in `fields` and in `logins`, normalised to E.164
 by the core, so no other column is needed. A code sent to a phone is a
 `signInCode` token whose `address` is the number: no `tokens` change.
+
+### To 0.30: replacing a service key
+
+`api_keys` gains the nullable `replaced_by` (the id of the key a rotation
+replaced this one with), which `apiKeys.rotateOwned` writes and the store reads
+back as `replacedBy`. It is additive: no row is rewritten, and a row without it
+reads as a key nobody replaced. **Apply the migration before you deploy**: the
+adapter now reads the column, so until it runs every API-key read and insert
+fails with `STORE_FAILED`, caused by `column "replaced_by" does not exist`, user
+keys included.
+
+```sql
+alter table api_keys add column replaced_by text;
+```
+
+The column type is the one `key()` gives your other id columns (`text` with
+`defineJanusTables()` defaults); `drizzle-kit generate` writes the statement
+from the new tables. An application without API keys has no `api_keys` table
+and needs nothing.
 
 ## Collecting lapsed sessions and tokens
 

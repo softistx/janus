@@ -40,6 +40,7 @@ function kindOf(code: JanusErrorCode): 'failure' | 'refusal' {
 		case 'INVALID_CURSOR':
 		case 'CURSOR_FILTER_MISMATCH':
 		case 'API_KEY_LIMIT':
+		case 'API_KEY_NOT_STANDING':
 		case 'API_KEY_INVALID':
 		case 'API_KEY_REFUSED':
 		case 'INVITATION_LIMIT':

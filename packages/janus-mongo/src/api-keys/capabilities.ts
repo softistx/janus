@@ -2,12 +2,13 @@ import type {
 	ApiKeyBound,
 	ApiKeyBoundMethods,
 	ApiKeyExpiryNoticeMethods,
+	ApiKeyUpdateMethods,
 	ApiKeyUserBoundMethods,
 } from '@softistx/janus';
 import { getCollection } from '@softistx/mongo';
 import type { Db } from 'mongodb';
 import { apiKeys } from '../collections';
-import { listPage } from './records';
+import { listPage, toRecord } from './records';
 
 /** How the store runs one method: its `StoreFailure` translation. */
 type Run = <T>(operation: string, body: () => Promise<T>) => Promise<T>;
@@ -89,6 +90,55 @@ export function expiryNoticeMethods(
 					{ $set: { expiryNotifiedAt: at } },
 				);
 				return result.matchedCount === 1;
+			}),
+	};
+}
+
+/**
+ * The `update` capability: one `findOneAndUpdate` whose filter holds the
+ * standing test (`revokedAt: null`) and, when the patch replaces the key,
+ * `replacedBy` absent — so of concurrent rotations exactly one matches, and
+ * a refused patch writes nothing. `replacedBy` is absent until set.
+ */
+export function updateMethods(db: Db, run$: Run): ApiKeyUpdateMethods {
+	const collection = getCollection(db, apiKeys);
+
+	return {
+		updateApiKey: (id, patch) =>
+			run$('updateApiKey', async () => {
+				const set = {
+					...(patch.name === undefined ? {} : { name: patch.name }),
+					...(patch.scopes === undefined ? {} : { scopes: [...patch.scopes] }),
+					...(patch.details === undefined
+						? {}
+						: { details: structuredClone(patch.details) }),
+					...(patch.expiresAt === undefined
+						? {}
+						: { expiresAt: patch.expiresAt }),
+					...(patch.replacedBy === undefined
+						? {}
+						: { replacedBy: patch.replacedBy }),
+					...(patch.expiryNotifiedAt === undefined
+						? {}
+						: { expiryNotifiedAt: patch.expiryNotifiedAt }),
+				};
+				const filter = {
+					_id: id,
+					revokedAt: null,
+					...(patch.replacedBy === undefined
+						? {}
+						: { replacedBy: { $exists: false } }),
+				};
+				if (Object.keys(set).length === 0) {
+					const found = await collection.raw.findOne(filter);
+					return found === null ? null : toRecord(found);
+				}
+				const updated = await collection.raw.findOneAndUpdate(
+					filter,
+					{ $set: set },
+					{ returnDocument: 'after' },
+				);
+				return updated === null ? null : toRecord(updated);
 			}),
 	};
 }

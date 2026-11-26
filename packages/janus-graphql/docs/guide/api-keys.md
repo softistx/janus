@@ -334,6 +334,7 @@ a form repeats the numbers.
 | `API_KEY_INVALID` | 400 | A name or scopes the core cannot keep, or a lifetime `lifetimes.days` offers but `janus({ apiKeys: { lifetimes } })` does not configure (then `extensions.field: "lifetimeDays"`); `extensions.field` names the argument |
 | `USER_INACTIVE` | 403 | `createApiKey` for a deactivated user (`active: false` in the store) |
 | `API_KEY_LIMIT` | 409 | The user holds the most standing keys; `extensions.maxActive` |
+| `API_KEY_NOT_STANDING` | 409 | A core `updateOwned` or `rotateOwned` on a service key that is revoked, lapsed or already replaced (the core's service-key calls, for an application's own mutation) |
 | `INVALID_CURSOR` | 400 | An `after` that is not a cursor `apiKeys` or `boundApiKeys` issued |
 
 The core's refusals are rethrown as their `GraphQLError`, so `janusMaskError()`

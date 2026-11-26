@@ -33,6 +33,8 @@ export const apiKeys = defineCollection({
 		details: z.record(z.string(), z.unknown()).optional(),
 		/** When the expiry notice was recorded; absent until it is. */
 		expiryNotifiedAt: at.optional(),
+		/** The id of the key a rotation replaced this one with; absent until then. */
+		replacedBy: z.string().optional(),
 	}),
 	indexes: [
 		/** `listUserApiKeys` reads one user's keys in `_id` order; its prefix serves the per-user revoke and delete. */

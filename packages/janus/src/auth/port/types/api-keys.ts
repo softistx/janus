@@ -78,6 +78,14 @@ export interface ApiKeyRecord {
 	readonly details?: Readonly<Record<string, unknown>>;
 	/** When the expiry notice was recorded; absent until it is. */
 	readonly expiryNotifiedAt?: Date;
+	/**
+	 * The id of the key that took this one's place, set by `apiKeys.rotateOwned`
+	 * and never changed or removed: the key is **replaced**. A replaced key
+	 * stands until its own (shortened) `expiresAt` and counts for nothing
+	 * against `maxActive`. Only a store with the `update` capability is handed
+	 * one.
+	 */
+	readonly replacedBy?: ApiKeyId;
 }
 
 /** Which keys of one user a page lists, and how much of it to read. */
@@ -239,6 +247,35 @@ export interface ApiKeyExpiryNoticeMethods {
 }
 
 /**
+ * What `updateApiKey` writes: only the fields present. `details` replaces the
+ * whole object, and `replacedBy` is written once.
+ */
+export interface ApiKeyPatch {
+	readonly name?: string;
+	readonly scopes?: readonly string[];
+	readonly details?: Readonly<Record<string, unknown>>;
+	readonly expiresAt?: Date;
+	readonly replacedBy?: ApiKeyId;
+	readonly expiryNotifiedAt?: Date;
+}
+
+/** The optional capability `update`: one method. */
+export interface ApiKeyUpdateMethods {
+	/**
+	 * **Optional capability `update`**: writes the fields of `patch` that are
+	 * present, in one atomic step, **only while the key exists and is not
+	 * revoked**, and answers the key as stored afterwards. `null` when there is
+	 * no such key, when it is revoked, or when `patch.replacedBy` is present and
+	 * the key already has one (a key is replaced once: of concurrent calls,
+	 * exactly one writes, and nothing of a refused patch is written). A
+	 * `replacedBy` is never removed. An empty patch writes nothing and answers
+	 * the key, or `null` for a revoked or missing one. A store without
+	 * `bound` is never handed `scopes` or `details`.
+	 */
+	updateApiKey(id: ApiKeyId, patch: ApiKeyPatch): Promise<ApiKeyRecord | null>;
+}
+
+/**
  * API keys: the base methods, and each optional capability's pair. The pairs
  * are optional here so that a class can still `implements ApiKeyStore`; an
  * adapter that has a capability also implements its interface
@@ -250,4 +287,5 @@ export interface ApiKeyStore
 	extends ApiKeyStoreBase,
 		Partial<ApiKeyBoundMethods>,
 		Partial<ApiKeyUserBoundMethods>,
-		Partial<ApiKeyExpiryNoticeMethods> {}
+		Partial<ApiKeyExpiryNoticeMethods>,
+		Partial<ApiKeyUpdateMethods> {}

@@ -44,6 +44,7 @@ function missingNeed(
 	| 'apiKeysBound'
 	| 'apiKeysUserBound'
 	| 'apiKeysExpiryNotice'
+	| 'apiKeysUpdate'
 	| null {
 	const needs: readonly ApiKeyNeed[] =
 		apiKeyCase.needs === undefined
@@ -62,6 +63,9 @@ function missingNeed(
 		}
 		if (need === 'expiryNotice' && store.listExpiringApiKeys === undefined) {
 			return 'apiKeysExpiryNotice';
+		}
+		if (need === 'update' && store.updateApiKey === undefined) {
+			return 'apiKeysUpdate';
 		}
 	}
 	return null;

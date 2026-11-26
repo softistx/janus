@@ -34,6 +34,7 @@ describe('the API key suite itself', () => {
 			'outage.listUserBoundApiKeys',
 			'outage.listExpiringApiKeys',
 			'outage.markApiKeyExpiryNotified',
+			'outage.updateApiKey',
 		]);
 	});
 

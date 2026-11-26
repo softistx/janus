@@ -238,11 +238,11 @@ function refOf(current: Principal<{ readonly id: string }>): string {
 	return typeof id === 'string' ? id : '';
 }
 
-export function checkName(name: unknown): string {
+export function checkName(name: unknown, where: string = WHERE): string {
 	const trimmed = typeof name === 'string' ? name.trim() : '';
 	if (trimmed.length < 1 || trimmed.length > NAME_MAX || !isStorable(trimmed)) {
 		throw new ApiKeyInvalidError(
-			`${WHERE}: name must be 1 to ${NAME_MAX} characters once trimmed`,
+			`${where}: name must be 1 to ${NAME_MAX} characters once trimmed`,
 			{ field: 'name' },
 		);
 	}

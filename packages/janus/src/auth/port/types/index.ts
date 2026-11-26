@@ -71,9 +71,11 @@ export type {
 	ApiKeyExpiryNoticeMethods,
 	ApiKeyId,
 	ApiKeyPageRequest,
+	ApiKeyPatch,
 	ApiKeyRecord,
 	ApiKeyStore,
 	ApiKeyStoreBase,
+	ApiKeyUpdateMethods,
 	ApiKeyUserBoundMethods,
 } from './api-keys';
 export type { PasswordRecord, SecondFactorRecord } from './credentials';

@@ -100,6 +100,7 @@ function actionable(error: JanusError): Record<string, unknown> {
 				? {}
 				: { retryAfter: error.retryAfter };
 		case 'API_KEY_LIMIT':
+		case 'API_KEY_NOT_STANDING':
 		case 'INVITATION_LIMIT':
 		case 'PASSKEY_LIMIT':
 			return error.maxActive === undefined

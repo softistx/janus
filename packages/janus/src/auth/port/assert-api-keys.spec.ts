@@ -9,6 +9,7 @@ describe('assertApiKeyStore', () => {
 			bound: true,
 			userBound: true,
 			expiryNotice: true,
+			update: true,
 		});
 	});
 
@@ -28,6 +29,7 @@ describe('assertApiKeyStore', () => {
 			listUserBoundApiKeys: _u,
 			listExpiringApiKeys: _e,
 			markApiKeyExpiryNotified: _m,
+			updateApiKey: _up,
 			...store
 		} = createMemoryApiKeys();
 
@@ -36,6 +38,7 @@ describe('assertApiKeyStore', () => {
 			bound: false,
 			userBound: false,
 			expiryNotice: false,
+			update: false,
 		});
 	});
 

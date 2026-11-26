@@ -58,6 +58,7 @@ export function bodyOf(error: JanusError): {
 				? { code: error.code }
 				: { code: error.code, retryAfter: error.retryAfter };
 		case 'API_KEY_LIMIT':
+		case 'API_KEY_NOT_STANDING':
 		case 'INVITATION_LIMIT':
 		case 'PASSKEY_LIMIT':
 			return error.maxActive === undefined

@@ -155,7 +155,7 @@ to live there. A session token keeps all three routes.
 A token that merely starts with the prefix but is not shaped like a key goes
 to the session path. As for sessions, the first credential present wins.
 
-Nothing is renewed: a key's `expiresAt` never moves. `lastUsedAt` is written
+Nothing is renewed: a key's `expiresAt` never moves on use (a service key's only edit is the grace period of a [rotation](#editing-and-rotating-a-service-key), which can only shorten it). `lastUsedAt` is written
 at most once per `lastUsedEvery` (default `1h`), so a busy key costs one write
 per hour; the principal's `apiKey.lastUsedAt` shows it when this call wrote.
 
@@ -306,6 +306,67 @@ await auth.apiKeys.revokeOwned({ type: 'account', id }, apiKey.id);
   `user_id` and `expires_at` nullable and a `details` `jsonb` column on
   `api_keys` (see its README). A custom store passes the `service` cases of the
   exported conformance specs.
+
+### Editing and rotating a service key
+
+```ts
+const owner = { type: 'account', id: account.id };
+
+// Rename it, change its scopes or its details; the token and its expiry stay.
+const edited = await auth.apiKeys.updateOwned(current, owner, apiKey.id, {
+	name: 'Mailer (EU)',
+	scopes: ['mail:send', 'mail:read'],
+	details: { domains: ['example.org'] },
+});
+
+// Replace it: a new key, the old token living on for one more hour.
+const { apiKey: next, token: nextToken, previous } = await auth.apiKeys.rotateOwned(
+	current,
+	owner,
+	apiKey.id,
+	{ lifetime: '90d', grace: '1h' },
+);
+
+// Edit and replace in one call: the overrides go on the new key only.
+await auth.apiKeys.rotateOwned(current, owner, next.id, {
+	lifetime: '90d',
+	grace: 0, // revoke the old key at once
+	name: 'Mailer v3',
+	scopes: ['mail:send'],
+});
+```
+
+- **`updateOwned(current, owner, id, { name?, scopes?, details? })`** returns the
+  edited key. Only the fields given change, each checked as `createService`
+  checks it; an empty edit returns the key unwritten. It asks for the same fresh
+  proof and `service.authorize` as `createService`, with the scopes the key
+  would hold afterwards. The token never changes.
+- **`rotateOwned(current, owner, id, { lifetime, grace?, name?, scopes?, details? })`**
+  inserts a new key (a new token, `lifetime` required as for `createService`,
+  `'never'` only when listed) and then ends the old one. `name`, `scopes` and
+  `details` default to the old key's and, when given, apply to the new key only:
+  the old key keeps its settings until its grace ends. Checks and authorization
+  are those of `updateOwned`, all before anything is written, so "save and
+  regenerate" is one call with no half-done state. It answers
+  `{ apiKey, token, previous }`; show `token` once.
+- **`grace`** is `0` (or absent: revoke the old key at once) or a duration such
+  as `'1h'` (`API_KEY_INVALID`, `field: 'grace'` for anything else). The old
+  key then ends at the earlier of its own `expiresAt` and now plus `grace`,
+  gets `replacedBy` set to the new key's id and `expiryNotifiedAt` set (no
+  expiry notice for a key already replaced), and authenticates until then. A
+  rotation never extends a key.
+- **`maxActive`.** A key that was replaced never counts against the owner's
+  limit, nor does the key being replaced: an owner at the limit can still
+  rotate. The new key does count.
+- **Refusals.** `API_KEY_NOT_STANDING` (409) for a key that is revoked, lapsed
+  or already replaced; `NOT_FOUND` for one that is another owner's, a user's or
+  unknown. Of two concurrent rotations of one key, one wins and the other's new
+  key is revoked again: the store writes `replacedBy` once.
+- **Stores** need the optional `updateApiKey` capability, beside `bound`; a store
+  without it makes both calls a `TypeError`. The memory, mongo and drizzle
+  stores have it (drizzle: a nullable `replaced_by` column, see its migration
+  guide). A custom store passes the `update` cases of the conformance specs.
+- User keys are not edited or rotated this way yet.
 
 - **Pages can come back short.** `listBound`, `listOwned` and `expiring` may answer fewer items than `limit`, even none, with a `nextCursor`: follow `nextCursor` until it is `null`.
 

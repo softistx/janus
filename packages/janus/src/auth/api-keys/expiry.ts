@@ -43,9 +43,13 @@ export function expiryApi(
 				after,
 			});
 			return {
-				// A service key has no user to warn: the sweep is for user keys.
+				// A service key has no user to warn: the sweep is for user keys. A
+				// replaced key is already being swapped out: nobody is left to warn.
 				items: found.items
-					.filter((record) => record.userId !== null)
+					.filter(
+						(record) =>
+							record.userId !== null && record.replacedBy === undefined,
+					)
 					.map((record) => toApiKey(prefix, record) as UserApiKey),
 				nextCursor: found.nextCursor,
 			};

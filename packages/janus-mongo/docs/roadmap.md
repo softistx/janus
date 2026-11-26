@@ -41,6 +41,7 @@ Nothing yet.
 
 Each entry names the version it came in; `CHANGELOG.md` holds the rest.
 
+- **Replacing a service key** — `createMongoApiKeys(db)` has the `update` capability: `updateApiKey` is one `findOneAndUpdate` on a key that is not revoked, and `replacedBy` is written once. The validator accepts the new `replacedBy` field after `syncMongoApiKeys(db)`. [#1070](https://github.com/softistx/janus/issues/1070)
 - **The proof of a phone** — 0.34.0. The users store keeps `phoneVerifiedAt` and says so (`users.phoneProof: true`), so a user type signing in with a code sent to its phone wires over it; the validator knows the field after `syncMongoStores`. [#1063](https://github.com/softistx/janus/issues/1063)
 - **Display-name search** — 0.29.0. `listUsers` and `countUsers` take `namePrefix`, an anchored `$regex` over the new `nameKey` field, served by a `{ type, nameKey }` index (`typeNameKey`). Run `syncMongoStores(db)` before deploying; users written before need a backfill ([guide](guide/sync.md#backfilling-name-keys)). [#842](https://github.com/softistx/janus/issues/842)
 - **Scoped and bound API keys, and expiry notices** — 0.27.0. `createMongoApiKeys(db)` has the `bound` and `expiryNotice` capabilities of `@softistx/janus`: `scopes`, `bound` and `expiryNotifiedAt` are stored on the key (absent when unset), a partial `bound` index serves listing and revoking an object's keys, and `markApiKeyExpiryNotified` is one conditional `updateOne`. Run `syncMongoApiKeys(db)` before deploying: it creates the index and lets the validator accept the new fields.

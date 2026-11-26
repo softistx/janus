@@ -47,6 +47,7 @@ export function statusOf(code: JanusErrorCode): JanusErrorStatus {
 		case 'SECOND_FACTOR_NOT_ENROLLED':
 		case 'SECOND_FACTOR_ACTIVE':
 		case 'API_KEY_LIMIT':
+		case 'API_KEY_NOT_STANDING':
 		case 'EMAIL_NOT_VERIFIED_FOR_LINK':
 		case 'SOCIAL_ACCOUNT_TAKEN':
 		case 'LAST_SIGN_IN_METHOD':
