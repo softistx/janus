@@ -20,13 +20,14 @@
  * proves the address too, plus the factor it keeps.
  */
 
-import type { Id } from '../ids/id';
-import { keysRevoked } from './api-keys/events';
 import type { ResolvedType } from './config';
 import { type Context, writeUser } from './context';
-import { emit } from './events';
-import { removeAllPasskeys } from './passkeys/remove-all';
-import { endEach, endWhatThePasswordOpened } from './password-written';
+import {
+	announceFirstProof,
+	type FirstProofDrops,
+	removeSquatterPasskeys,
+} from './first-proof.events';
+import { endWhatTheSquatterOpened } from './first-proof.sweep';
 import { otherChannelPatch } from './phone/channels';
 import type { UserRecord } from './port/types';
 import { isActive } from './second-factor/factor';
@@ -83,26 +84,28 @@ export async function proveFirstPhone(
 	return proveFirst(context, type, user, where, 'phone', {});
 }
 
-async function proveFirst(
+interface FirstProofOptions {
+	readonly revokeFirst?: boolean;
+	readonly onWritten?: () => void;
+}
+
+/**
+ * The versioned write of the proof: the channel's `...VerifiedAt`, and the
+ * password, second factor and avatar dropped. Returns the written record and
+ * what the write dropped, read from the record it saw.
+ */
+async function writeFirstProof(
 	context: Context,
 	type: ResolvedType,
 	user: UserRecord,
 	where: string,
 	channel: 'email' | 'phone',
-	options: {
-		readonly revokeFirst?: boolean;
-		readonly onWritten?: () => void;
-	},
-): Promise<UserRecord> {
-	// `revokeFirst: false` (a provider's proof, `social.unverifiedHolder`): the
-	// versioned write comes first, so a `VERSION_CONFLICT` — the owner proved
-	// the address meanwhile — revokes nothing of theirs.
-	if (options.revokeFirst !== false) {
-		await endWhatTheSquatterOpened(context, user);
-	}
-	let dropped = false;
-	let disabled = false;
-	let formerAvatarId: string | null = null;
+): Promise<{ proved: UserRecord; drops: FirstProofDrops }> {
+	let drops: FirstProofDrops = {
+		password: false,
+		secondFactor: false,
+		formerAvatarId: null,
+	};
 	const proved = await writeUser(
 		context,
 		user.id,
@@ -111,101 +114,55 @@ async function proveFirst(
 		where,
 		async (record, now) => {
 			const other = await otherChannelPatch(type, record, channel, where);
-			dropped = record.password !== null;
-			disabled = isActive(record.secondFactor);
-			formerAvatarId = record.avatar?.id ?? null;
+			drops = {
+				password: record.password !== null,
+				secondFactor: isActive(record.secondFactor),
+				formerAvatarId: record.avatar?.id ?? null,
+			};
 			return {
 				...other,
 				...(channel === 'email'
 					? { emailVerifiedAt: now }
 					: { phoneVerifiedAt: now }),
-				...(dropped ? { password: null } : {}),
+				...(drops.password ? { password: null } : {}),
 				...(record.secondFactor === null ? {} : { secondFactor: null }),
-				...(formerAvatarId === null ? {} : { avatar: null }),
+				...(drops.formerAvatarId === null ? {} : { avatar: null }),
 			};
 		},
+	);
+	return { proved, drops };
+}
+
+async function proveFirst(
+	context: Context,
+	type: ResolvedType,
+	user: UserRecord,
+	where: string,
+	channel: 'email' | 'phone',
+	options: FirstProofOptions,
+): Promise<UserRecord> {
+	// `revokeFirst: false` (a provider's proof, `social.unverifiedHolder`): the
+	// versioned write comes first, so a `VERSION_CONFLICT` (the owner proved
+	// the address meanwhile) revokes nothing of theirs.
+	if (options.revokeFirst !== false) {
+		await endWhatTheSquatterOpened(context, user);
+	}
+	const { proved, drops } = await writeFirstProof(
+		context,
+		type,
+		user,
+		where,
+		channel,
 	);
 	options.onWritten?.();
 	try {
 		// Whoever signed up with this address and not its inbox is signed
 		// out, and a sign-in they left waiting on its second factor cannot
-		// be finished — before the new session opens.
+		// be finished, before the new session opens.
 		await endWhatTheSquatterOpened(context, proved);
 	} finally {
-		await emit(
-			context,
-			channel === 'email' ? 'user.emailVerified' : 'user.phoneVerified',
-			proved,
-			proved.updatedAt,
-		);
-		if (dropped) {
-			await emit(context, 'user.passwordChanged', proved, proved.updatedAt, {
-				first: false,
-			});
-		}
-		if (disabled) {
-			await emit(
-				context,
-				'user.secondFactorDisabled',
-				proved,
-				proved.updatedAt,
-			);
-		}
-		if (formerAvatarId !== null) {
-			await emit(context, 'user.avatarRemoved', proved, proved.updatedAt, {
-				formerAvatarId,
-			});
-		}
-		// Whether or not a factor was active: a passkey is only legitimate
-		// beside one, and a squatter's must not outlive this proof. An outage
-		// here still leaves the sweep below, then the one at activation.
-		try {
-			await removeAllPasskeys(context, proved, proved.updatedAt);
-		} finally {
-			if (context.config.passkeys !== null) {
-				await context.store.passkeys?.deleteUserPasskeys(proved.id);
-			}
-		}
+		await announceFirstProof(context, channel, proved, drops);
+		await removeSquatterPasskeys(context, proved);
 	}
 	return proved;
-}
-
-/**
- * What a session of whoever held the account left waiting, each a token
- * that completes with no session: a `changeEmail` link in their own inbox
- * would move the proved account to their address, a link flow would attach
- * their social account, a passkey registration their passkey.
- */
-const LEFT_WAITING = [
-	'changeEmail',
-	'socialFlow',
-	'passkeyRegistration',
-	'stepUp',
-] as const;
-
-/**
- * Every session of the user revoked, then every API key — whoever signed up
- * with the address may have made keys with their password, whatever
- * `revokeOnPasswordReset` says — and what their password opened spent, then
- * what their sessions left waiting ({@link LEFT_WAITING}).
- */
-async function endWhatTheSquatterOpened(
-	context: Context,
-	user: { readonly id: Id; readonly type: string },
-): Promise<void> {
-	const userId = user.id;
-	await endEach([
-		() =>
-			context.store.sessions.revokeUserSessions(userId, context.clock.now()),
-		async () => {
-			const at = context.clock.now();
-			const count = await context.apiKeys?.revokeUserApiKeys(userId, at);
-			await keysRevoked(context, user, at, count ?? 0);
-		},
-		() => endWhatThePasswordOpened(context, userId),
-		...LEFT_WAITING.map(
-			(kind) => () =>
-				context.store.tokens.spendUserTokens(userId, kind, context.clock.now()),
-		),
-	]);
 }
