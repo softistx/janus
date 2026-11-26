@@ -384,7 +384,7 @@ before 0.7.0 not `user.newDeviceSignedIn`, and before 0.8.0 neither
 `user.socialLinked` nor `user.socialUnlinked`, and before 0.11.0 none of
 `user.passkeyAdded`, `user.passkeyRemoved` and `user.passkeyCloneSuspected`, and before 0.12.0 neither
 `user.apiKeyCreated` nor `user.apiKeyRevoked`, and before 0.17.0 not
-`user.phoneVerified`. Until every receiver is upgraded,
+`user.phoneVerified`, and before 0.18.0 not `user.phoneChanged`. Until every receiver is upgraded,
 give its endpoint the `types` it knows:
 
 ```ts

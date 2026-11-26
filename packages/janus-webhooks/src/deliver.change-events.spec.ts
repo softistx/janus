@@ -23,6 +23,12 @@ const changed: UserEvent = Object.freeze({
 	formerEmail: 'ada@old.example',
 });
 
+const phoneChanged: UserEvent = Object.freeze({
+	...event,
+	type: 'user.phoneChanged',
+	formerPhone: '+237600000001',
+});
+
 describe('webhooks, on a password or an e-mail changed', () => {
 	it('posts user.passwordChanged and user.emailChanged, which verifyWebhook reads back', async () => {
 		const { sent, fetch } = endpoint(204);
@@ -105,10 +111,13 @@ describe('webhooks, on a password or an e-mail changed', () => {
 		});
 
 		await listener(changed);
+		await listener(phoneChanged);
 		await listener.close();
 
-		expect(inserted).toHaveLength(1);
+		expect(inserted).toHaveLength(2);
 		expect(inserted[0]).not.toHaveProperty('formerEmail');
+		expect(inserted[1]?.type).toBe('user.phoneChanged');
+		expect(inserted[1]).not.toHaveProperty('formerPhone');
 	});
 
 	it('reports a delivery given up with no former address', async () => {
@@ -121,9 +130,12 @@ describe('webhooks, on a password or an e-mail changed', () => {
 		await listener.close();
 
 		listener(changed); // closed, with no queue: given up at once
-		await until(() => given.length > 0);
+		listener(phoneChanged);
+		await until(() => given.length > 1);
 
 		expect(given[0]?.[0].event).not.toHaveProperty('formerEmail');
+		expect(given[1]?.[0].event.type).toBe('user.phoneChanged');
+		expect(given[1]?.[0].event).not.toHaveProperty('formerPhone');
 	});
 
 	it('leaves the event it was handed as it was', () => {
