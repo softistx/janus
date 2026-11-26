@@ -110,8 +110,8 @@ export function expiryNoticeMethods(
 
 /**
  * The `update` capability: one `update … where` whose condition holds the
- * standing test (`revoked_at is null`) and, when the patch replaces the key,
- * `replaced_by is null` — so of concurrent rotations exactly one matches, and
+ * standing test (`revoked_at is null`) and `replaced_by is null`, for every
+ * patch — so of concurrent rotations exactly one matches, and
  * a refused patch writes nothing.
  */
 export function updateMethods(context: ApiKeysContext): ApiKeyUpdateMethods {

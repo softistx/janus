@@ -1,19 +1,17 @@
 /** What the `rotateOwned` specs share: a service key held by one owner, and its helpers. Specs only. */
 
-import { ada, password } from '../../../test/auth';
 import {
 	MINUTE,
-	type setup,
 	setupService,
-	signedIn as signedInUser,
-} from './api-keys.fixtures';
+	signedInService as signedIn,
+} from '../../../test/api-keys-service';
+import { ada, password } from '../../../test/auth';
 
 export const owner = { type: 'account', id: 'a1' };
 export const scopes = ['mail:send'];
 export const HOUR = 60 * MINUTE;
 
-export const signedIn = (context: ReturnType<typeof setupService>) =>
-	signedInUser(context as unknown as ReturnType<typeof setup>);
+export { signedIn };
 
 export async function keyed(
 	options: Parameters<typeof setupService>[0] = {},

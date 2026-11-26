@@ -39,8 +39,8 @@ import { listPage, toDocument, toRecord } from './records';
  * calls exactly one writes.
  *
  * `updateApiKey` is one `findOneAndUpdate` whose filter holds the standing
- * test and, for a rotation, `replacedBy` absent: of concurrent rotations
- * exactly one writes.
+ * test and `replacedBy` absent, for every patch: of concurrent rotations
+ * exactly one writes, and a replaced key takes no edit.
  *
  * It has every optional capability, `bound`, `userBound`, `expiryNotice` and `update`: `scopes` and
  * `bound` are stored as given, and absent on a key created without them.

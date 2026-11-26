@@ -843,13 +843,13 @@ For service keys the same error answers `apiKeys.createService` and `apiKeys.rot
 
 `ApiKeyInvalidError`, 400, carrying `field`: `'name'` or `'lifetime'` (and `'scopes'` or `'bound'`, [below](#api_key_invalid-with-field-scopes-or-bound)).
 
-**When:** `apiKeys.create` with a blank or over-long name, or one holding a NUL or a lone surrogate, or a lifetime not among `apiKeys.lifetimes` (compared as a duration: `'720h'` is `'30d'`).
+**When:** `apiKeys.create`, `createService` or `rotateOwned` (the message names its own call; `field: 'grace'` for `rotateOwned` only) with a blank or over-long name, or one holding a NUL or a lone surrogate, or a lifetime not among `apiKeys.lifetimes` (compared as a duration: `'720h'` is `'30d'`).
 **Fix:** answer 400 with `field`; offer the user the configured lifetimes only.
 
 ### `STEP_UP_REQUIRED` with `reason: 'apiKey'`
 
-**When:** `apiKeys.create` or `assertFresh(principal, …)` was given a principal that came in by an API key.
-**Why:** a key never proves who anyone is, so it is never fresh and cannot create a key; a step-up does not help it. `apiKeys.create` can also answer `STEP_UP_REQUIRED` to a session without `reason`: the password was written after that session proved who it is (a reset or `changePassword`), or the session ended meanwhile (a reset or a first proof of the e-mail), and the key just made was revoked. Sign in again or confirm a step-up, then create the key.
+**When:** `apiKeys.create`, `createService`, `rotateOwned` or `assertFresh(principal, …)` was given a principal that came in by an API key.
+**Why:** a key never proves who anyone is, so it is never fresh and cannot create a key; a step-up does not help it. `apiKeys.create`, `createService` and `rotateOwned` can also answer `STEP_UP_REQUIRED` to a session without `reason`: the password was written after that session proved who it is (a reset or `changePassword`), or the session ended meanwhile (a reset or a first proof of the e-mail), and the key just made was revoked. Sign in again or confirm a step-up, then create the key.
 **Fix:** create keys from a signed-in session. Without `reason: 'apiKey'`, the session is merely stale: ask for a [step-up](guide/step-up.md).
 
 ### `TS2769: No overload matches this call` on `authenticate(request, { apiKey })`

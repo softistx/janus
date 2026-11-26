@@ -35,8 +35,8 @@ import { revokeMethods } from './revoke';
  * expiry_notified_at is null`.
  *
  * `updateApiKey` is one `update … where` whose condition holds the
- * standing test and, for a rotation, `replaced_by is null`: of concurrent
- * rotations exactly one writes.
+ * standing test and `replaced_by is null`, for every patch: of concurrent
+ * rotations exactly one writes, and a replaced key takes no edit.
  *
  * It has every optional capability, `bound`, `userBound`, `expiryNotice` and `update`. `scopes` and
  * `bound` are stored as given, and absent on a key created without them.

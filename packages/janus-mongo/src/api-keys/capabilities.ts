@@ -96,8 +96,8 @@ export function expiryNoticeMethods(
 
 /**
  * The `update` capability: one `findOneAndUpdate` whose filter holds the
- * standing test (`revokedAt: null`) and, when the patch replaces the key,
- * `replacedBy` absent — so of concurrent rotations exactly one matches, and
+ * standing test (`revokedAt: null`) and `replacedBy` absent, for every
+ * patch — so of concurrent rotations exactly one matches, and
  * a refused patch writes nothing. `replacedBy` is absent until set.
  */
 export function updateMethods(db: Db, run$: Run): ApiKeyUpdateMethods {

@@ -58,6 +58,21 @@ describe('janus({ apiKeys }): wiring', () => {
 		expect(wire({ ...valid, maxActive: 100 })).not.toThrow();
 	});
 
+	it.each([
+		['0', 0],
+		['a text that is no duration', 'a week'],
+		['a negative number', -1],
+	])('refuses a service.maxGrace of %s, naming it', (_name, maxGrace) => {
+		const service = { authorize: () => true, maxGrace };
+		expect(wire({ ...valid, service })).toThrow(TypeError);
+		expect(wire({ ...valid, service })).toThrow('apiKeys.service.maxGrace');
+	});
+
+	it('accepts a service.maxGrace as a duration', () => {
+		const service = { authorize: () => true, maxGrace: '1h' };
+		expect(wire({ ...valid, service })).not.toThrow();
+	});
+
 	it('refuses a store missing a method, naming apiKeys.store', () => {
 		const { insertApiKey: _gone, ...broken } = createMemoryApiKeys();
 		expect(wire({ ...valid, store: broken })).toThrow('janus: apiKeys.store');

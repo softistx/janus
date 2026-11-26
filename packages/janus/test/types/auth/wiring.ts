@@ -1,6 +1,6 @@
 /**
  * Wiring `janus()`: logins, schemas and configurations it refuses. Cases 1–9 and 92–94 of
- * the two hundred and twenty-six — see `fixtures.ts`.
+ * the two hundred and twenty-seven — see `fixtures.ts`.
  */
 
 import { z } from 'zod';

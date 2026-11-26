@@ -360,15 +360,19 @@ await auth.apiKeys.rotateOwned(current, owner, next.id, {
   rotation never extends a key.
 - **`maxActive`.** A key in its grace period still counts against the owner's
   limit, since its token works, as does the new key; only the key being
-  rotated is left out of the count, so an owner one key short of the limit
-  can rotate. Live tokens therefore stay at most `maxActive` plus one, and
+  rotated is left out of the count, so an owner at the limit can still rotate,
+  unless keys in grace fill it. Live tokens therefore stay at most `maxActive` plus one, and
   rotating in a loop stops at `API_KEY_LIMIT` once the keys in grace fill
   the limit; they count no more when their grace ends. `maxGrace` bounds how
   long that takes.
 - **Refusals.** `API_KEY_NOT_STANDING` (409) for a key that is revoked, lapsed
   or already replaced; `NOT_FOUND` for one that is another owner's, a user's or
   unknown. Of two concurrent rotations of one key, one wins and the other's new
-  key is revoked again: the store writes `replacedBy` once.
+  key is revoked again: the store writes `replacedBy` once. If the claim write
+  fails and the old key cannot be read back, or shows another claim, the write's
+  own error is thrown and the new key is revoked. In the rare case the write had
+  landed and that revoke fails too, the old key stays replaced by a revoked key:
+  it lapses with its grace and the owner creates a new key.
 - **Stores** need the optional `updateApiKey` capability, beside `bound`; a store
   without it makes both calls a `TypeError`. The memory, mongo and drizzle
   stores have it (drizzle: a nullable `replaced_by` column, see its migration

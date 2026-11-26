@@ -24,7 +24,7 @@ export interface ApiKeyUpdateMethods {
 	 * when there is no such key, when it is revoked, or when it already has a
 	 * `replacedBy` (a key is replaced once, and an edit cannot land on a replaced
 	 * key: of concurrent calls that replace it, exactly one writes, and nothing
-	 * of a refused patch is written). A
+	 * of a refused patch is written, for every patch). A
 	 * `replacedBy` is never removed. An empty patch writes nothing and answers
 	 * the key, or `null` for a revoked or missing one. A store without
 	 * `bound` is never handed `scopes` or `details`.

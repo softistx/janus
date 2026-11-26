@@ -28,7 +28,10 @@ export interface Claim {
  * still stands), then the one write that replaces the old key: the store
  * writes `replacedBy` once, so one rotation wins. A write that fails may
  * still have landed: the old key is read again, and a claim that names the new
- * key stands.
+ * key stands. When the read fails too, or shows another claim, the write's own
+ * error is rethrown and the caller revokes the new key. If the write had in
+ * fact landed and that revoke also fails, the old key stays replaced by a
+ * revoked key: the old key lapses with its grace and the owner creates a new key.
  */
 export async function claimOld(claim: Claim): Promise<ApiKeyRecord> {
 	const { context, keys, old, newId, where } = claim;
@@ -48,20 +51,23 @@ export async function claimOld(claim: Claim): Promise<ApiKeyRecord> {
 		old.expiresAt?.getTime() ?? Number.POSITIVE_INFINITY,
 		now.getTime() + claim.graceMs,
 	);
-	let claimed: ApiKeyRecord | null;
-	try {
-		claimed = await claim.update(old.id, {
+	const [written] = await Promise.allSettled([
+		claim.update(old.id, {
 			expiresAt: new Date(ends),
 			replacedBy: newId,
 			expiryNotifiedAt: now,
-		});
-	} catch (error) {
-		const again = await keys.findApiKey(old.id).catch(() => null);
-		if (again?.replacedBy === newId) return again;
-		throw error;
+		}),
+	]);
+	if (written.status === 'rejected') {
+		// The write may have landed before it failed: a claim naming the new key stands.
+		const [read] = await Promise.allSettled([keys.findApiKey(old.id)]);
+		if (read.status === 'fulfilled' && read.value?.replacedBy === newId) {
+			return read.value;
+		}
+		throw written.reason;
 	}
-	if (claimed === null) throw notStanding(where);
-	return claimed;
+	if (written.value === null) throw notStanding(where);
+	return written.value;
 }
 
 /** With no grace, the claimed key is revoked at once; a failed revoke only leaves it lapsed and unmarked. */

@@ -64,10 +64,13 @@
 // Brought into scope for the `{@link JsonObject}` above; re-exported below.
 import type { JsonObject } from './json';
 
+export type {
+	ApiKeyBoundMethods,
+	ApiKeyUserBoundMethods,
+} from './api-key-bound';
 export type { ApiKeyPatch, ApiKeyUpdateMethods } from './api-key-update';
 export type {
 	ApiKeyBound,
-	ApiKeyBoundMethods,
 	ApiKeyExpiringRequest,
 	ApiKeyExpiryNoticeMethods,
 	ApiKeyId,
@@ -75,7 +78,6 @@ export type {
 	ApiKeyRecord,
 	ApiKeyStore,
 	ApiKeyStoreBase,
-	ApiKeyUserBoundMethods,
 } from './api-keys';
 export type { PasswordRecord, SecondFactorRecord } from './credentials';
 export type {
