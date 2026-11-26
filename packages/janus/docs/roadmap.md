@@ -11,7 +11,6 @@ dates here, and the version something shipped in is the only number.
 
 - **Editing and replacing a user's own key** — a user changes the name or scopes of a key they hold, or replaces it while the old token keeps working for a grace period, so their integrations switch over without an outage, as service keys can since 0.83.0.
 
-
 ## Later
 
 - **Apple sign-in** — Apple as a fourth provider of social login.

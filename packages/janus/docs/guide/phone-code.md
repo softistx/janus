@@ -603,7 +603,7 @@ e-mail is first proved, and then by e-mail, its number gone. Their throttles cou
 their challenges are not interchangeable — see
 [keeping the challenge](#keeping-the-challenge-with-the-visitor). An account
 that proved its e-mail first gets a proved phone from
-[`changePhone`](../roadmap.md#next), once it ships.
+[`changePhone`](#proving-a-number-from-the-account-changephone).
 
 ## Options
 
