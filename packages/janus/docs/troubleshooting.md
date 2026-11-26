@@ -833,7 +833,7 @@ For service keys the same error answers `apiKeys.createService` and `apiKeys.rot
 
 ### `API_KEY_NOT_STANDING` — `apiKeys.rotateOwned: the service key is revoked, expired or already replaced`
 
-`ApiKeyNotStandingError`, 409.
+`apiKeys.updateOwned: the service key is revoked, expired or already replaced` (the same message, prefixed with the call that threw: `updateOwned` or `rotateOwned`). `ApiKeyNotStandingError`, 409.
 
 **When:** `apiKeys.updateOwned` or `apiKeys.rotateOwned` on a service key that was revoked, has lapsed, or was already replaced by a rotation (its `replacedBy` is set).
 **Why:** only a standing key can be edited or replaced. A key in its grace period after a rotation is already replaced, so a second rotation of it is refused too; so is the loser of two rotations that raced (its new key is revoked again, the winner's stands).
