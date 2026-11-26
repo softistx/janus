@@ -9,8 +9,8 @@ import { isId } from '../../ids/id';
 import { parseDuration } from '../../time/duration';
 import type { ApiKeyBound, ApiKeyRecord, ApiKeyStore } from '../port/types';
 import type { UpdateServiceKeyInput } from '../types';
-import { checkName } from './create/checks';
 import { checkDetails } from './create/service-checks';
+import { checkName } from './create/values';
 import { checkScopes, isBound } from './shape';
 
 /** The edits as stored: only the fields the caller gave, each checked as `createService` checks it. */

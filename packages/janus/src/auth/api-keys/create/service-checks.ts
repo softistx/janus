@@ -7,7 +7,8 @@ import {
 import { isStorable } from '../../../stores/storable';
 import type { CreateServiceKeyInput } from '../../types';
 import { checkScopes, isBound } from '../shape';
-import { checkLifetime, checkName, type Settings } from './checks';
+import type { Settings } from './checks';
+import { checkLifetime, checkName } from './values';
 
 export const WHERE = 'apiKeys.createService';
 const DETAILS_MAX = 4000;
