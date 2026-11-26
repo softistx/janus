@@ -370,9 +370,12 @@ await auth.apiKeys.rotateOwned(current, owner, next.id, {
   unknown. Of two concurrent rotations of one key, one wins and the other's new
   key is revoked again: the store writes `replacedBy` once. If the claim write
   fails and the old key cannot be read back, or shows another claim, the write's
-  own error is thrown and the new key is revoked. In the rare case the write had
-  landed and that revoke fails too, the old key stays replaced by a revoked key:
-  it lapses with its grace and the owner creates a new key.
+  own error is thrown and the new key is revoked. Two rare cases follow. (a) The
+  write had landed and the read-back failed: the new key is revoked, and the old
+  key stays replaced by that revoked key until its grace ends; the owner then
+  creates a new key. (b) That revoke fails too: the new key stays standing with
+  a token nobody holds, and `JANUS_API_KEY_REVOKE_FAILED` is warned, as for
+  `createService`; find it with `listOwned` and revoke it with `revokeOwned`.
 - **Stores** need the optional `updateApiKey` capability, beside `bound`; a store
   without it makes both calls a `TypeError`. The memory, mongo and drizzle
   stores have it (drizzle: a nullable `replaced_by` column, see its migration

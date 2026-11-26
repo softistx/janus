@@ -2,19 +2,13 @@
 
 import { ApiKeyRefusedError } from '../../errors/janus-error';
 import type { ApiKeyBound, ApiKeyStore } from '../port/types';
+import type { Settings } from './create/checks';
 import { limitReached } from './create/service-checks';
 import { countOwnedStanding } from './owned';
 
 export async function checkRotation(
 	keys: ApiKeyStore,
-	service: {
-		readonly authorize: (request: {
-			readonly user: { readonly id: string; readonly type: string };
-			readonly owner: ApiKeyBound;
-			readonly scopes: readonly string[];
-		}) => boolean | Promise<boolean>;
-		readonly maxActive: number;
-	},
+	service: Pick<NonNullable<Settings['service']>, 'authorize' | 'maxActive'>,
 	rotation: {
 		readonly user: { readonly id: string; readonly type: string };
 		readonly bound: ApiKeyBound;

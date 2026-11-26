@@ -882,6 +882,22 @@ const stuck = items.findLast((key) => key.lastUsedAt === null && key.revokedAt =
 if (stuck) await auth.apiKeys.revoke(stuck.id, { owner: user });
 ```
 
+### `JANUS_API_KEY_REVOKE_FAILED` for a service key
+
+`janus: a service key could not be revoked after its creation failed: <error name>`
+
+**When:** `apiKeys.createService` or `apiKeys.rotateOwned` inserted a key, then a check after the insert failed (a refusal, a race at `maxActive`, a failed claim of the old key, or a store outage), and revoking the new key failed too. The original error is still thrown.
+**Why:** the token is only answered when the checks pass, so nobody holds it, but the key still stands and holds one of the owner's `maxActive` slots until it lapses.
+**Fix:** find it with `apiKeys.listOwned(owner)` (the newest key never used) and revoke it with `apiKeys.revokeOwned`, and look at the store outage behind the warning.
+
+### `janus: a replaced service key could not be marked revoked; it has lapsed`
+
+Process warning, code `JANUS_API_KEY_REVOKE_FAILED`.
+
+**When:** `apiKeys.rotateOwned` with no grace claimed the old key (its `expiresAt` is now), then marking it revoked failed. The rotation still answers the new key.
+**Why:** the claim already lapsed the old key, so it no longer authenticates; only its `revokedAt` stays unset.
+**Fix:** none needed for safety; revoke it with `apiKeys.revokeOwned` to record it as revoked, and look at the store outage behind the warning.
+
 ### `API_KEY_INVALID` with `field: 'scopes'` or `'bound'`
 
 `apiKeys.create: scopes must be 1 to 32 distinct tokens of 1 to 100 printable characters, with no space, quote or backslash` / `apiKeys.create: bound must be { type, id }, a type of 1 to 64 characters and an id of 1 to 200`.

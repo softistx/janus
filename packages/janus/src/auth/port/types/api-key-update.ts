@@ -26,7 +26,7 @@ export interface ApiKeyUpdateMethods {
 	 * key: of concurrent calls that replace it, exactly one writes, and nothing
 	 * of a refused patch is written, for every patch). A
 	 * `replacedBy` is never removed. An empty patch writes nothing and answers
-	 * the key, or `null` for a revoked or missing one. A store without
+	 * the key, or `null` for a revoked, replaced or missing one. A store without
 	 * `bound` is never handed `scopes` or `details`.
 	 */
 	updateApiKey(id: ApiKeyId, patch: ApiKeyPatch): Promise<ApiKeyRecord | null>;

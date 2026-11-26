@@ -112,6 +112,33 @@ describe('apiKeys.rotateOwned', () => {
 			expect(fresh?.revokedAt).not.toBeNull();
 		});
 
+		it('warns, and leaves the new key standing with no token returned, when the revoke of the new key fails too', async () => {
+			const context = await keyed({
+				keys: failing({ update: 'throw', revokeOld: true }),
+			});
+			const warnings: { message: string; code: string | undefined }[] = [];
+			const emit = process.emitWarning;
+			process.emitWarning = ((message: string, options?: { code?: string }) => {
+				warnings.push({ message: String(message), code: options?.code });
+			}) as typeof process.emitWarning;
+			let error: unknown;
+			try {
+				error = await rejection(rotate(context, { grace: '1h' }));
+			} finally {
+				process.emitWarning = emit;
+			}
+			expect(error).toBeInstanceOf(StoreFailure);
+			expect((error as Error).message).toContain('update down');
+			expect(warnings.map((w) => w.code)).toEqual([
+				'JANUS_API_KEY_REVOKE_FAILED',
+			]);
+			expect(warnings[0]?.message).toContain(
+				'a service key could not be revoked',
+			);
+			const keys = (await context.auth.apiKeys.listOwned(owner)).items;
+			expect(keys.filter((key) => key.revokedAt === null)).toHaveLength(2);
+		});
+
 		it('keeps the new key when the claim landed but its answer was lost', async () => {
 			const context = await keyed({
 				keys: failing({ update: 'write-then-throw' }),

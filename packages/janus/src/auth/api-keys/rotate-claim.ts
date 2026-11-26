@@ -29,9 +29,12 @@ export interface Claim {
  * writes `replacedBy` once, so one rotation wins. A write that fails may
  * still have landed: the old key is read again, and a claim that names the new
  * key stands. When the read fails too, or shows another claim, the write's own
- * error is rethrown and the caller revokes the new key. If the write had in
- * fact landed and that revoke also fails, the old key stays replaced by a
- * revoked key: the old key lapses with its grace and the owner creates a new key.
+ * error is rethrown and the caller revokes the new key (`settleInsert`). Then:
+ * (a) the write had landed and the read-back failed: the new key is revoked and
+ * the old key stays replaced by it until its grace ends; (b) that revoke fails
+ * too: `settleInsert` only warns (`JANUS_API_KEY_REVOKE_FAILED`), so the new key
+ * stays standing with a token nobody holds, to be found with `listOwned` and
+ * revoked with `revokeOwned`.
  */
 export async function claimOld(claim: Claim): Promise<ApiKeyRecord> {
 	const { context, keys, old, newId, where } = claim;

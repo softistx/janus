@@ -21,7 +21,7 @@ const withService = janus({
 		store: createMemoryApiKeys(),
 		prefix: 'sl_',
 		lifetimes: ['30d', 'never'],
-		service: { authorize: () => true },
+		service: { authorize: () => true, maxGrace: '1d' },
 	},
 });
 
