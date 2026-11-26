@@ -619,7 +619,13 @@ absent when unset — and `expiryNotice` — `listExpiringApiKeys({ now, before,
 first, after })` (not revoked, `now < expiresAt <= before`, no
 `expiryNotifiedAt`) and `markApiKeyExpiryNotified(id, at)`, a conditional
 write that answers `true` only for the call that set it, so of concurrent calls
-exactly one wins. Half a pair is refused. A fourth, single-method capability
+exactly one wins. Half a pair is refused. A third, single-method capability
+rides on `bound`: `userBound`, `listUserBoundApiKeys(userId, bound | null,
+{ first, after })` — one user's keys bound to `bound` (same `type` and `id`),
+or unbound for `null`, every state, in id order — which makes
+`apiKeys.list(user, { bound })` one read. A store without it still serves
+that call: the core reads `listUserApiKeys` 100 at a time and filters. A store
+with it must have `bound`, else `assertApiKeyStore` refuses it. A fourth, single-method capability
 rides on `bound` too: `update`, `updateApiKey(id, patch)`, where the patch may
 set `name`, `scopes`, `details` (`null` removes them), `expiresAt` and
 `replacedBy` (the key that replaced this one; an optional field of the
@@ -630,13 +636,7 @@ otherwise answers `null` and writes nothing. It never touches `secretHash`,
 `expiryNotifiedAt`, and of two concurrent calls setting `replacedBy`, exactly
 one answers a record. `revokeApiKey` and `touchApiKey` still write on a
 replaced key, so an overlap can be ended at once. A store with `update` must
-have `bound`, else `assertApiKeyStore` refuses it at wiring. A third, single-method capability
-rides on `bound`: `userBound`, `listUserBoundApiKeys(userId, bound | null,
-{ first, after })` — one user's keys bound to `bound` (same `type` and `id`),
-or unbound for `null`, every state, in id order — which makes
-`apiKeys.list(user, { bound })` one read. A store without it still serves
-that call: the core reads `listUserApiKeys` 100 at a time and filters. A store
-with it must have `bound`, else `assertApiKeyStore` refuses it. The types follow the split:
+have `bound`, else `assertApiKeyStore` refuses it at wiring. The types follow the split:
 `ApiKeyStoreBase` holds the required methods, `ApiKeyBoundMethods`,
 `ApiKeyUserBoundMethods`, `ApiKeyExpiryNoticeMethods` and `ApiKeyUpdateMethods`
 each capability, and
