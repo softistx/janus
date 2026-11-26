@@ -5,13 +5,12 @@ dates here, and the version something shipped in is the only number.
 
 ## Now
 
-Nothing in progress.
+- **Proving a phone from the account** — `changePhone.request` and `confirm` on a type with a `phone`, as `changeEmail` is for an e-mail: a code sent to a new or unproved number, confirmed by the signed-in user, so an account whose e-mail is proved, or that holds a second factor or a passkey, can have a proved phone and keeps them. `user.phoneChanged` follows a move. [#1078](https://github.com/softistx/janus/issues/1078) · [Guide](guide/phone-code.md#proving-a-number-from-the-account-changephone)
 
 ## Next
 
 - **Editing and replacing a user's own key** — a user changes the name or scopes of a key they hold, or replaces it while the old token keeps working for a grace period, so their integrations switch over without an outage, as service keys can since 0.83.0.
 
-- **Proving a phone from the account** — a session-bound proof of a number (`changePhone`, as `changeEmail` is for an e-mail): a code sent to a new or unproved number, confirmed by the signed-in user, so an account whose e-mail is proved, or that holds a second factor, can have a proved phone. Until then `phoneCode.confirm` refuses such a proof with `PHONE_CHANGE_NEEDS_PROOF`. [#1063](https://github.com/softistx/janus/issues/1063)
 
 ## Later
 

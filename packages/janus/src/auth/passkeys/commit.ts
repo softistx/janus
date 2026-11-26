@@ -120,7 +120,7 @@ async function assertStillHeld(
 	) {
 		await store.deletePasskey(user.id, credentialId);
 		throw new PhoneChangeNeedsProofError(
-			`${where}: the phone number stopped being verified while the passkey was registered — nothing was kept`,
+			`${where}: the phone number stopped being verified while the passkey was registered — nothing was kept; prove it with changePhone, then register again`,
 			refusal,
 		);
 	}
@@ -128,7 +128,7 @@ async function assertStillHeld(
 	if (emailOf(type, after.fields) !== null && after.emailVerifiedAt === null) {
 		await store.deletePasskey(user.id, credentialId);
 		throw new EmailUnverifiedError(
-			`${where}: the e-mail stopped being verified while the passkey was registered — nothing was kept`,
+			`${where}: the e-mail stopped being verified while the passkey was registered — nothing was kept; prove it with changePhone, then register again`,
 			refusal,
 		);
 	}

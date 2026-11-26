@@ -1,7 +1,7 @@
 /**
  * Changing an e-mail: a type with no e-mail has no `changeEmail`, and `send`
  * and `confirm` take and answer what they say. Cases 82–84 and 89–91 of the
- * two hundred and twenty-seven — see `fixtures.ts`.
+ * two hundred and thirty-one — see `fixtures.ts`.
  */
 
 import { janus } from '../../../src/index';

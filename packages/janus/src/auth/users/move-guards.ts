@@ -54,7 +54,7 @@ export async function assertCanMovePhone(
 	const what = await heldCredential(context, record);
 	if (what === null) return;
 	throw new PhoneChangeNeedsProofError(
-		`${where}: the user holds a ${what} — setting or moving the phone number with update would leave it unproved and its first proof would drop it; remove the second factor and the passkeys first`,
+		`${where}: the user holds a ${what} — setting or moving the phone number with update would leave it unproved and its first proof would drop it; use changePhone, which proves the new number and keeps both`,
 		{ userId: record.id, userType: type.name },
 	);
 }

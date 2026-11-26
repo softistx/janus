@@ -157,6 +157,7 @@ export type {
 	AvatarApi,
 	ChangeEmailApi,
 	ChangeEmailOptions,
+	ChangePhoneApi,
 	Checked,
 	CreateApiKeyInput,
 	CreatedApiKey,

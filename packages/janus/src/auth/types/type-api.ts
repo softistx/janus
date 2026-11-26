@@ -1,5 +1,6 @@
 import type { AvatarApi } from './avatar';
 import type { ChangeEmailApi } from './change-email';
+import type { ChangePhoneApi } from './change-phone';
 import type { ResetPasswordApi, SignInCodeApi } from './email-flows';
 import type { FindByEmailApi } from './find-by-email';
 import type { FindOrCreateApi } from './find-or-create';
@@ -146,7 +147,8 @@ export type TypeApi<
 				PhoneSignsUp<Def> extends true
 					? UserOfType<Name, Def> | null
 					: UserOfType<Name, Def>
-			>) &
+			> &
+				ChangePhoneApi<UserOfType<Name, Def>>) &
 	// First-factor passkeys stand without a TOTP: nothing is sealed. Their
 	// `passkeys` surface is typed above, whatever the login.
 	([LoginOf<Def>] extends [never]

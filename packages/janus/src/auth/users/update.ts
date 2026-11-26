@@ -12,7 +12,7 @@ import { assertCanMoveEmail, assertCanMovePhone } from './move-guards';
  * `EMAIL_CHANGE_NEEDS_PROOF` when it would move the e-mail of a user who holds
  * a second factor or a passkey, since `changeEmail` proves the new address,
  * and with `PHONE_CHANGE_NEEDS_PROOF` when it would set or move their phone —
- * then — when it changed
+ * `changePhone` proves the new number — then — when it changed
  * the e-mail — `user.emailChanged`, carrying the address the write replaced,
  * which nothing keeps once it landed, and the user's pending `changeEmail`
  * links spent; and, when it moved the phone number, the user's sign-in codes

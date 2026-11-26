@@ -5,7 +5,7 @@ import type { Context } from '../context';
 import { emailFlows } from '../email-flows';
 import { magicLinkFlows } from '../magic-link';
 import { passkeyFlows } from '../passkeys';
-import { phoneCodeFlows } from '../phone';
+import { changePhoneFlows, phoneCodeFlows } from '../phone';
 import { provenSignInFlows } from '../proven-sign-in';
 import { secondFactorFlows } from '../second-factor/flows';
 import { signInCodeFlows } from '../sign-in-code';
@@ -38,6 +38,7 @@ export function typeApi(context: Context, type: ResolvedType): AnyTypeApi {
 		signInCode,
 		magicLink: magicLinkFlows(context, type, at, secondFactor.finish),
 		phoneCode: phoneCodeFlows(context, type, at, secondFactor.finish),
+		changePhone: changePhoneFlows(context, type, at),
 		stepUp: stepUpFlows(context, type, at),
 
 		...findByEmailFlows(context, type),

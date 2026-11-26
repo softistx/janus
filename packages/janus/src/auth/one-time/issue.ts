@@ -22,6 +22,8 @@ interface OneTimeRequest {
 	 * fresh one by default.
 	 */
 	readonly secret?: string;
+	/** What scopes the code's hash (`hashCode`), for a code only one flow may confirm. Issued with a code only. */
+	readonly codeScope?: string;
 }
 
 /**
@@ -75,7 +77,8 @@ async function insertOneTime(
 		...(token.amr === undefined || token.amr.length === 0
 			? {}
 			: { amr: [...token.amr] }),
-		codeHash: code === null ? boundHash : hashCode(secret, code),
+		codeHash:
+			code === null ? boundHash : hashCode(secret, code, token.codeScope),
 		attempts: 0,
 		expiresAt,
 		spentAt: null,

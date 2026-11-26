@@ -24,7 +24,9 @@ import type { Id } from '../../../ids/id';
  * - `stepUp`: a signed-in user's confirmation of a sensitive action — a code
  *   sent by e-mail, or, with an active second factor, a code from their app.
  *   A kind of its own, so a sign-in code never confirms an action nor an
- *   action's code signs anyone in.
+ *   action's code signs anyone in. `changePhone` reuses it with the new
+ *   number in E.164 as `address`: the code's hash is scoped
+ *   (`janus/changePhone\0`), and `stepUp.confirm` refuses a phone address.
  * - `changeEmail`: a link sent by e-mail to a user's new address, to confirm
  *   it. A kind of its own, so a verification link — which proves the address
  *   the user already holds — never changes an address, nor this one verifies
@@ -62,7 +64,9 @@ export interface TokenRecord {
 	/**
 	 * The e-mail the token was sent to — the one a verification marks
 	 * verified; for `changeEmail`, the new address the user will hold; for a
-	 * `signInCode` sent to a phone, the number in E.164 (`+237600000001`).
+	 * `signInCode` sent to a phone, the number in E.164 (`+237600000001`); for
+	 * a `stepUp` of `changePhone`, the new number the user will hold, also in
+	 * E.164.
 	 */
 	readonly address: string;
 	/**
@@ -78,6 +82,8 @@ export interface TokenRecord {
 	 * `stepUp` sent by e-mail — the code's hash, keyed
 	 * by the token's secret, so the tokens alone do not reveal it. For
 	 * `changeEmail`, the address it replaces, keyed by the secret the same way.
+	 * A `stepUp` of `changePhone` hashes its code under the scope
+	 * `janus/changePhone\0`, so no other flow's check matches it.
 	 * `null` for every other kind: the core writes it so, and a store keeps what it is
 	 * given.
 	 */
