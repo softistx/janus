@@ -9,6 +9,7 @@ describe('assertApiKeyStore', () => {
 			bound: true,
 			userBound: true,
 			expiryNotice: true,
+			update: true,
 		});
 	});
 
@@ -28,6 +29,7 @@ describe('assertApiKeyStore', () => {
 			listUserBoundApiKeys: _u,
 			listExpiringApiKeys: _e,
 			markApiKeyExpiryNotified: _m,
+			updateApiKey: _up,
 			...store
 		} = createMemoryApiKeys();
 
@@ -36,6 +38,7 @@ describe('assertApiKeyStore', () => {
 			bound: false,
 			userBound: false,
 			expiryNotice: false,
+			update: false,
 		});
 	});
 
@@ -76,6 +79,26 @@ describe('assertApiKeyStore', () => {
 				'janus',
 			),
 		).toThrow('listUserBoundApiKeys must be a function or absent');
+	});
+
+	it('refuses updateApiKey without the bound capability', () => {
+		const {
+			listBoundApiKeys: _l,
+			revokeBoundApiKeys: _r,
+			listUserBoundApiKeys: _u,
+			...store
+		} = createMemoryApiKeys();
+
+		expect(() => assertApiKeyStore(store, 'janus')).toThrow(TypeError);
+		expect(() => assertApiKeyStore(store, 'janus')).toThrow(
+			'janus: the API key store has updateApiKey without the bound capability',
+		);
+		expect(() =>
+			assertApiKeyStore(
+				{ ...createMemoryApiKeys(), updateApiKey: 'yes' },
+				'janus',
+			),
+		).toThrow('updateApiKey must be a function or absent');
 	});
 
 	it('names the missing method and the call to fix', () => {

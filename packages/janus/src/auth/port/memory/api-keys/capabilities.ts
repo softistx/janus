@@ -3,8 +3,10 @@ import type {
 	ApiKeyExpiryNoticeMethods,
 	ApiKeyId,
 	ApiKeyRecord,
+	ApiKeyUpdateMethods,
 	ApiKeyUserBoundMethods,
 } from '../../types';
+import { copy } from '../copy';
 import { pageWhere, sameBound } from './pages';
 
 /** The memory store's `bound` capability, over its map. */
@@ -80,6 +82,47 @@ export function expiryNoticeMethods(
 
 			byId.set(id, { ...stored, expiryNotifiedAt: new Date(at) });
 			return true;
+		},
+	};
+}
+
+/** The memory store's `update` capability, over its map. */
+export function updateMethods(
+	byId: Map<ApiKeyId, ApiKeyRecord>,
+): ApiKeyUpdateMethods {
+	return {
+		async updateApiKey(id, patch) {
+			const stored = byId.get(id);
+			if (
+				stored === undefined ||
+				stored.revokedAt !== null ||
+				stored.replacedBy !== undefined
+			) {
+				return null;
+			}
+
+			const { details: _details, ...rest } = stored;
+			const next: ApiKeyRecord = {
+				...rest,
+				...(patch.name === undefined ? {} : { name: patch.name }),
+				...(patch.scopes === undefined ? {} : { scopes: patch.scopes }),
+				...(patch.expiresAt === undefined
+					? {}
+					: { expiresAt: patch.expiresAt }),
+				...(patch.replacedBy === undefined
+					? {}
+					: { replacedBy: patch.replacedBy }),
+				...(patch.details === undefined
+					? stored.details === undefined
+						? {}
+						: { details: stored.details }
+					: patch.details === null
+						? {}
+						: { details: patch.details }),
+			};
+			const written = copy(next);
+			byId.set(id, written);
+			return copy(written);
 		},
 	};
 }

@@ -2199,13 +2199,15 @@ The API key store, `ApiKeyStore`, is a **separate, optional port**: no adapter
 has to implement it, and `JanusStores` does not change. Its suite is
 `describeApiKeyStores({ name, harness })` (`referenceApiKeyHarness()` is the
 example; `assertApiKeyStore` and `createMemoryApiKeys()` are its guard and
-reference store). Three capabilities are optional:
+reference store). Four capabilities are optional:
 `bound` (`listBoundApiKeys`, `revokeBoundApiKeys`; a store with it also keeps
 `scopes` and `bound` on the record), `userBound` (`listUserBoundApiKeys`, one
 method that needs `bound`: `list(user, { bound })` in one read, else the core
 reads the user's keys and filters) and `expiryNotice` (`listExpiringApiKeys`,
-`markApiKeyExpiryNotified`), typed `ApiKeyBoundMethods`,
-`ApiKeyUserBoundMethods` and `ApiKeyExpiryNoticeMethods` over `ApiKeyStoreBase`:
+`markApiKeyExpiryNotified`) and `update` (`updateApiKey`, a conditional
+write that needs `bound`), typed `ApiKeyBoundMethods`,
+`ApiKeyUserBoundMethods`, `ApiKeyExpiryNoticeMethods` and
+`ApiKeyUpdateMethods` over `ApiKeyStoreBase`:
 an adapter with one writes `implements ApiKeyStore, ApiKeyBoundMethods`. Half a pair is refused; the suite skips the cases
 of a capability the store lacks, with its reason. The flows that use it are in
 the [API keys guide](./docs/guide/api-keys.md).
@@ -3040,13 +3042,13 @@ guide](docs/guide/phone-code.md).
 
 ## Type safety, counted
 
-**Three hundred and seventy-six plausible mistakes, three hundred and seventy-six refused at compile time — and
+**Three hundred and seventy-eight plausible mistakes, three hundred and seventy-eight refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
 mistake beside the shapes that must keep compiling. Two are single files:
 `test/types/refusals.ts` (sixteen, on the shared vocabulary) and `test/types/issuers.ts` (four, on `createJanusIssuers`: no `resolve`, no `build`, a numeric `version`, an instance read without its `null`). The other four
-are folders with one file per behaviour: `test/types/port/` (fifty, on
+are folders with one file per behaviour: `test/types/port/` (fifty-two, on
 the identity stores' port, from the point of view of the person implementing
 it), `test/types/auth/` (two hundred and twenty-three, on `janus()`, from the point of view of
 the application — thirteen of them on the second factor, three on sign-in codes,

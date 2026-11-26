@@ -34,10 +34,15 @@ export interface ApiKeyContext {
  * What a case needs beyond the required methods: the harness's `faults`, or
  * one of the store's optional capabilities — `bound` (`listBoundApiKeys` and
  * `revokeBoundApiKeys`) or `expiryNotice` (`listExpiringApiKeys` and
- * `markApiKeyExpiryNotified`). A store without it skips the case, with the
+ * `markApiKeyExpiryNotified`) or `update` (`updateApiKey`). A store without it skips the case, with the
  * reason.
  */
-export type ApiKeyNeed = 'faults' | 'bound' | 'userBound' | 'expiryNotice';
+export type ApiKeyNeed =
+	| 'faults'
+	| 'bound'
+	| 'userBound'
+	| 'expiryNotice'
+	| 'update';
 
 export interface ApiKeyCase {
 	readonly id: string;

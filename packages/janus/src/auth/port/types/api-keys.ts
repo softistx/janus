@@ -78,6 +78,13 @@ export interface ApiKeyRecord {
 	readonly details?: Readonly<Record<string, unknown>>;
 	/** When the expiry notice was recorded; absent until it is. */
 	readonly expiryNotifiedAt?: Date;
+	/**
+	 * The key that replaced this one in a rotation; absent for a key that has
+	 * not been replaced. Only a store with the `update` capability is handed
+	 * one, and it needs `bound`. A replaced key keeps authenticating until it
+	 * lapses or is revoked, but it is no longer updatable.
+	 */
+	readonly replacedBy?: ApiKeyId;
 }
 
 /** Which keys of one user a page lists, and how much of it to read. */
@@ -216,6 +223,43 @@ export interface ApiKeyUserBoundMethods {
 	): Promise<CursorPage<ApiKeyRecord>>;
 }
 
+/**
+ * What an update may change on a key. Anything absent stays as it is; the
+ * secret, the holder, the bound object and the timestamps the core owns
+ * (`createdAt`, `lastUsedAt`, `revokedAt`, `expiryNotifiedAt`) are not
+ * patchable.
+ */
+export interface ApiKeyUpdate {
+	readonly name?: string;
+	readonly scopes?: readonly string[];
+	/** The new details; `null` removes them. */
+	readonly details?: Readonly<Record<string, unknown>> | null;
+	/** The new expiry; `null` for a key that stands until revoked. */
+	readonly expiresAt?: Date | null;
+	/** Marks the key as replaced by this one. */
+	readonly replacedBy?: ApiKeyId;
+}
+
+/**
+ * The optional capability `update`: one method, on top of `bound` (a store
+ * with it must also have `listBoundApiKeys` and `revokeBoundApiKeys`).
+ */
+export interface ApiKeyUpdateMethods {
+	/**
+	 * **Optional capability `update`**, needs `bound`. Changes the fields of
+	 * `patch` on one key — **a conditional write**: it writes only while the
+	 * key exists, is not revoked and has no `replacedBy`.
+	 *
+	 * Answers the record as written, or `null` when it did not write (no such
+	 * key, revoked, or already replaced), leaving the key untouched. It never
+	 * touches `secretHash`, `userId`, `bound`, `createdAt`, `lastUsedAt`,
+	 * `revokedAt` or `expiryNotifiedAt`. Of concurrent calls setting
+	 * `replacedBy` on one key, exactly one answers a record.
+	 * `revokeApiKey` and `touchApiKey` still write on a replaced key.
+	 */
+	updateApiKey(id: ApiKeyId, patch: ApiKeyUpdate): Promise<ApiKeyRecord | null>;
+}
+
 /** The optional capability `expiryNotice`: both methods, or neither. */
 export interface ApiKeyExpiryNoticeMethods {
 	/**
@@ -250,4 +294,5 @@ export interface ApiKeyStore
 	extends ApiKeyStoreBase,
 		Partial<ApiKeyBoundMethods>,
 		Partial<ApiKeyUserBoundMethods>,
-		Partial<ApiKeyExpiryNoticeMethods> {}
+		Partial<ApiKeyExpiryNoticeMethods>,
+		Partial<ApiKeyUpdateMethods> {}

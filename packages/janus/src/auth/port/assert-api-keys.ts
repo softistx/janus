@@ -21,6 +21,8 @@ export interface ApiKeyStoreCapabilities {
 	readonly userBound: boolean;
 	/** Whether `listExpiringApiKeys` and `markApiKeyExpiryNotified` are. */
 	readonly expiryNotice: boolean;
+	/** Whether `updateApiKey` is; it needs `bound`. */
+	readonly update: boolean;
 }
 
 /** The optional methods that come in pairs: one without the other is a store half written. */
@@ -82,10 +84,18 @@ export function assertApiKeyStore(
 		);
 	}
 
+	const update = has('updateApiKey');
+	if (update && !bound) {
+		throw new TypeError(
+			`${where}: the API key store has updateApiKey without the bound capability (listBoundApiKeys and revokeBoundApiKeys): the update capability needs it`,
+		);
+	}
+
 	return {
 		collectExpired: has('deleteExpiredApiKeys'),
 		bound,
 		userBound,
 		expiryNotice: pair('expiryNotice'),
+		update,
 	};
 }

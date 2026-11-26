@@ -1,6 +1,6 @@
 /**
  * The optional capabilities of the API key port, `bound`, `userBound` and
- * `expiryNotice`. Cases 46–49 of the fifty — see `fixtures.ts`.
+ * `expiryNotice`, and `update`. Cases 46–49, 51 and 52 of the fifty-two — see `fixtures.ts`.
  */
 
 import { createMemoryApiKeys } from '../../../src/auth/port/memory';
@@ -8,6 +8,7 @@ import type {
 	ApiKeyBoundMethods,
 	ApiKeyExpiryNoticeMethods,
 	ApiKeyStore,
+	ApiKeyUpdateMethods,
 	ApiKeyUserBoundMethods,
 } from '../../../src/auth/port/types';
 
@@ -18,6 +19,7 @@ const {
 	listUserBoundApiKeys: _userBound,
 	listExpiringApiKeys: _expiring,
 	markApiKeyExpiryNotified: _mark,
+	updateApiKey: _update,
 	...base
 } = keys;
 
@@ -49,6 +51,19 @@ void keys.revokeBoundApiKeys({ type: 'workspace', id: 'w1' }, new Date());
 // @ts-expect-error listUserBoundApiKeys takes the user id first
 void keys.listUserBoundApiKeys(null, { first: 10, after: null });
 
+// ── 51. An update patch that rewrites the secret ───────────────────────────
+// The hash is what a key is; a patch carries only what an owner may edit.
+// @ts-expect-error secretHash is not patchable
+void keys.updateApiKey('k', { secretHash: 'b'.repeat(64) });
+
+// ── 52. updateApiKey answering nothing ─────────────────────────────────────
+// A rotation claims the old key by its answer; `void` would let two win.
+const silentUpdate: ApiKeyStore & ApiKeyUpdateMethods = {
+	...base,
+	// @ts-expect-error updateApiKey answers the record as written, or null
+	updateApiKey: async () => {},
+};
+
 // ── And the shapes that MUST keep compiling ─────────────────────────────────
 
 // A store without either capability is still a store.
@@ -73,4 +88,20 @@ class UserBoundStore extends BoundStore implements ApiKeyUserBoundMethods {
 }
 void keys.listUserBoundApiKeys('u', null, { first: 10, after: null });
 
-export { BoundStore, halfBound, minimal, silentMark, UserBoundStore };
+// An update patch: details null removes them, replacedBy marks a rotation.
+void keys.updateApiKey('k', {
+	name: 'renamed',
+	scopes: ['mail:send'],
+	details: null,
+	expiresAt: new Date(),
+	replacedBy: 'k2',
+});
+
+export {
+	BoundStore,
+	halfBound,
+	minimal,
+	silentMark,
+	silentUpdate,
+	UserBoundStore,
+};
