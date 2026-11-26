@@ -4,6 +4,29 @@ import { createMemoryApiKeys } from '../port/memory';
 import { DAY, setup, setupService, signedIn } from './api-keys.fixtures';
 
 describe('apiKeys.expiring', () => {
+	it('never lists a key a rotation replaced', async () => {
+		const context = setup({ maxActive: 10 });
+		const { current } = await signedIn(context);
+		const { auth, clock, keys } = context;
+		const replaced = await auth.apiKeys.create(current, {
+			name: 'replaced',
+			lifetime: '30d',
+		});
+		const kept = await auth.apiKeys.create(current, {
+			name: 'kept',
+			lifetime: '30d',
+		});
+		// A rotation marks a key replaced; only a service key is rotated by the
+		// API, so the store is written to see the sweep's own filter.
+		await keys.updateApiKey?.(replaced.apiKey.id, {
+			replacedBy: kept.apiKey.id,
+		});
+		clock.advance(25 * DAY);
+
+		const page = await auth.apiKeys.expiring({ within: '7d' });
+		expect(page.items.map((key) => key.id)).toEqual([kept.apiKey.id]);
+	});
+
 	it('never lists a service key, even one that lapses within the duration', async () => {
 		const context = setupService({ maxActive: 10 });
 		const { current } = await signedIn(

@@ -208,9 +208,9 @@ if (error instanceof JanusError) {
 | `CURSOR_FILTER_MISMATCH` | 400 |
 | `UNSUPPORTED` | 501 — a wiring mistake, and the message names the store to change |
 | `PERMISSION_DEPTH` | 500 — a permission check or list walked past `maxDepth`; not a denial |
-| `API_KEY_REFUSED` | 403 — `apiKeys.createService` was refused by `apiKeys.service.authorize` |
+| `API_KEY_REFUSED` | 403 — `apiKeys.createService`, `updateOwned` or `rotateOwned` was refused by `apiKeys.service.authorize` |
 | `API_KEY_LIMIT` | 409 — the user holds `maxActive` API keys; `maxActive` belongs in the body, and they revoke one first |
-| `API_KEY_INVALID` | 400 — a key's name, lifetime, scopes or bound object is refused; `field` says which |
+| `API_KEY_INVALID` | 400 — a key's name, lifetime, scopes, bound object or details, or a rotation's `grace`, is refused; `field` says which |
 | `INVITATION_INVALID` | 400 — a code that names no pending invitation (one code for unknown, malformed, accepted, revoked and lapsed, told apart by `reason`), or an invitation field that cannot be kept (`field`) |
 | `INVITATION_LIMIT` | 409 — the scope holds `maxPending` invitations; `maxActive` belongs in the body |
 | `INVITATION_NOT_PENDING` | 409 — `resend` or `revoke` on an invitation that is accepted or revoked |
@@ -1498,6 +1498,21 @@ await auth.apiKeys.create(current, {
 });
 principal.scopes; // ['tools:read'] on a key principal, null on an unscoped key
 await auth.apiKeys.revokeAllBound(user, { type: 'workspace', id }); // → how many
+```
+
+**Service keys** belong to an object, not a user, and may never expire. With
+`apiKeys.service: { authorize, maxActive?, maxGrace? }`, `createService`,
+`listOwned` and `revokeOwned` exist, and so do `updateOwned` (rename,
+re-scope, re-describe) and `rotateOwned`, which mints a replacement and lets
+the old key work for a `grace` (up to `maxGrace`, `'7d'` when absent; `0`
+revokes it at once). Both need a store with the `update` capability:
+
+```ts
+const owner = { type: 'account', id };
+await auth.apiKeys.updateOwned(current, owner, apiKey.id, { name: 'Billing' });
+const { apiKey: next, token, replaced } = await auth.apiKeys.rotateOwned(
+	current, owner, apiKey.id, { grace: '1h' },
+); // `token` is shown once; `replaced.replacedBy` is `next.id`
 ```
 
 [The API keys guide](docs/guide/api-keys.md) has every option and error.
@@ -3042,7 +3057,7 @@ guide](docs/guide/phone-code.md).
 
 ## Type safety, counted
 
-**Three hundred and seventy-eight plausible mistakes, three hundred and seventy-eight refused at compile time — and
+**Three hundred and eighty plausible mistakes, three hundred and eighty refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
@@ -3050,7 +3065,7 @@ mistake beside the shapes that must keep compiling. Two are single files:
 `test/types/refusals.ts` (sixteen, on the shared vocabulary) and `test/types/issuers.ts` (four, on `createJanusIssuers`: no `resolve`, no `build`, a numeric `version`, an instance read without its `null`). The other four
 are folders with one file per behaviour: `test/types/port/` (fifty-two, on
 the identity stores' port, from the point of view of the person implementing
-it), `test/types/auth/` (two hundred and twenty-three, on `janus()`, from the point of view of
+it), `test/types/auth/` (two hundred and twenty-five, on `janus()`, from the point of view of
 the application — thirteen of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, three on the second-factor throttle, four on
 sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, sixteen on confirming a link at the root of several types and binding it to a user, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, nine on API keys (five on scopes, bound objects and expiry notices), thirty-two on invitations — a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — twenty-three on passkeys, four on the magic-link switch and ten on codes sent to a phone — a `phone` naming no string field, a required phone beside an e-mail, a schema declaring `phoneVerified`, a sign-up the number alone cannot satisfy, a `signUp` that is no boolean, a `phone` beside `users`, `phoneCode` on a type with no phone, `phoneVerified` read off a user who has none, and a sign-up code's `user` read before its `null`) `test/types/social/` (twenty-three, on `auth.social`: a `social` block with neither providers nor a resolver, an `unverifiedHolder` that is an unknown word or a function answering a boolean, a `resolveProvider` that answers a name or undefined, or is not async, a step-up whose `acrValues` is a string, whose `maxAge` is no number, that asks for nothing or that has a third key, a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the

@@ -124,5 +124,9 @@ function resolveService(
 			`${at}.service.maxActive must be an integer from 1 to 100`,
 		);
 	}
-	return { authorize: service.authorize, maxActive };
+	const maxGraceMs = parseDuration(
+		service.maxGrace ?? '7d',
+		`${at}.service.maxGrace`,
+	);
+	return { authorize: service.authorize, maxActive, maxGraceMs };
 }

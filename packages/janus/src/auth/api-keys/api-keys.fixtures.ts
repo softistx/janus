@@ -57,6 +57,7 @@ export function setupService(
 			scopes: readonly string[];
 		}) => boolean | Promise<boolean>;
 		maxActive?: number;
+		maxGrace?: string;
 		never?: boolean;
 	} = {},
 ) {
@@ -80,6 +81,9 @@ export function setupService(
 				...(options.maxActive === undefined
 					? {}
 					: { maxActive: options.maxActive }),
+				...(options.maxGrace === undefined
+					? {}
+					: { maxGrace: options.maxGrace as '7d' }),
 			},
 		},
 	});

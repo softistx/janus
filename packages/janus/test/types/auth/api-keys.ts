@@ -1,8 +1,8 @@
 /**
  * API keys: no `auth.apiKeys` without the block, a lifetime the block does not
  * list, and a hand-built `Authenticated` with no `via` (cases 115–118), and
- * the scopes, bound object and expiry notices (cases 186–193 and 207–211) of the
- * two hundred and twenty-three — see `fixtures.ts`. The shapes that must keep
+ * the scopes, bound object and expiry notices (cases 186–193 and 207–211, and two of 207b) of the
+ * two hundred and twenty-five — see `fixtures.ts`. The shapes that must keep
  * compiling are at the end.
  */
 
@@ -113,6 +113,12 @@ async function apiKeyMistakes() {
 	// ── 207. Service keys on an instance without `apiKeys.service` ────────
 	// @ts-expect-error no `service` block, no `createService`
 	void withKeys.apiKeys.createService;
+
+	// ── 207b. Updating and rotating a service key without `service` ───────
+	// @ts-expect-error no `service` block, no `updateOwned`
+	void withKeys.apiKeys.updateOwned;
+	// @ts-expect-error no `service` block, no `rotateOwned`
+	void withKeys.apiKeys.rotateOwned;
 
 	// ── 208. `'never'` is no lifetime of a user's key ─────────────────────
 	// @ts-expect-error only `createService` takes 'never'

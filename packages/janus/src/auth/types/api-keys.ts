@@ -20,7 +20,12 @@ import type { UserRef } from './user';
 export interface ApiKey
 	extends Omit<
 		ApiKeyRecord,
-		'secretHash' | 'scopes' | 'bound' | 'expiryNotifiedAt' | 'details'
+		| 'secretHash'
+		| 'scopes'
+		| 'bound'
+		| 'expiryNotifiedAt'
+		| 'details'
+		| 'replacedBy'
 	> {
 	/** The start of the token — its prefix and the first characters of its id: `sl_0192ab…`. Safe to display. */
 	readonly hint: string;
@@ -32,6 +37,8 @@ export interface ApiKey
 	readonly details: Readonly<Record<string, unknown>> | null;
 	/** When `markExpiryNotified` recorded the notice; `null` until then. */
 	readonly expiryNotifiedAt: Date | null;
+	/** The key that replaced this one in a rotation; `null` for a key that was not replaced. */
+	readonly replacedBy: string | null;
 }
 
 /**

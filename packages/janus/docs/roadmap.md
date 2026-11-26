@@ -11,6 +11,9 @@ dates here, and the version something shipped in is the only number.
 
 - **Proving a phone from the account** — a session-bound proof of a number (`changePhone`, as `changeEmail` is for an e-mail): a code sent to a new or unproved number, confirmed by the signed-in user, so an account whose e-mail is proved, or that holds a second factor, can have a proved phone. Until then `phoneCode.confirm` refuses such a proof with `PHONE_CHANGE_NEEDS_PROOF`. [#1063](https://github.com/softistx/janus/issues/1063)
 
+- **Rotating a user's API key** — `rotate` for the keys users hold, with the same grace overlap as service keys.
+- **`serviceKey.*` events** — an event when a service key is created, updated, rotated or revoked, so an application can audit them or warn an owner. Service keys send none today.
+
 ## Later
 
 - **Apple sign-in** — Apple as a fourth provider of social login.

@@ -249,6 +249,7 @@ const auth = janus({
 			// who may make one: asked after the step-up, before anything is written
 			authorize: ({ user, owner, scopes }) => isManagerOf(user, owner),
 			maxActive: 5, // standing service keys one owner may hold; 10 when absent
+			maxGrace: '7d', // the longest overlap rotateOwned accepts; '7d' when absent
 		},
 	},
 });
@@ -274,8 +275,8 @@ await auth.apiKeys.listOwned({ type: 'account', id }); // the owner's service ke
 await auth.apiKeys.revokeOwned({ type: 'account', id }, apiKey.id);
 ```
 
-- **Opt-in at both ends.** `createService`, `listOwned` and `revokeOwned` exist
-  only when `apiKeys.service` is configured. A service key authenticates only
+- **Opt-in at both ends.** `createService`, `listOwned`, `revokeOwned`, `updateOwned` and
+  `rotateOwned` exist only when `apiKeys.service` is configured. A service key authenticates only
   to `authenticate(request, { apiKey: true, service: true })`; without
   `service: true` it is anonymous, so a consumer written for user keys never
   meets a principal with no user. `'never'` in `lifetimes` is taken by
@@ -298,7 +299,7 @@ await auth.apiKeys.revokeOwned({ type: 'account', id }, apiKey.id);
   `API_KEY_LIMIT` (409). User keys bound to the same owner are not counted
   and not listed by `listOwned` (`listBound` lists both).
 - No `user.apiKeyCreated` event, since no user holds the key; a service key,
-  never-expiring or dated, is never in `expiring` and gets no expiry notice. `details` is a plain
+  never-expiring or dated, is never in `expiring` and gets no expiry notice, and a rotation or an update sends no event or mail either. `details` is a plain
   JSON object of at most 4000 characters once serialised.
 - **Stores.** Needs the `bound` capability, and a store that keeps `userId` and
   `expiresAt` as `null` and `details`. `createMemoryApiKeys()`,
@@ -306,6 +307,55 @@ await auth.apiKeys.revokeOwned({ type: 'account', id }, apiKey.id);
   `user_id` and `expires_at` nullable and a `details` `jsonb` column on
   `api_keys` (see its README). A custom store passes the `service` cases of the
   exported conformance specs.
+
+### Updating and rotating
+
+```ts
+const owner = { type: 'account', id: account.id };
+
+// Rename, re-scope or re-describe a standing key; absent fields stay, `details: null` clears them.
+await auth.apiKeys.updateOwned(current, owner, apiKey.id, {
+	name: 'Billing mailer',
+	scopes: ['mail:send', 'mail:read'],
+});
+
+// Replace a key without a gap: the old one keeps working for 1 hour.
+const { apiKey: next, token: nextToken, replaced } = await auth.apiKeys.rotateOwned(
+	current,
+	owner,
+	apiKey.id,
+	{ grace: '1h' }, // up to apiKeys.service.maxGrace ('7d' when absent); 0 revokes the old key at once
+);
+```
+
+- **Same proof, same hook.** Both take the acting user's session (the fresh
+  proof of `createService`, `STEP_UP_REQUIRED`) and call `service.authorize`
+  with the key's resulting scopes (`updateOwned`: the new ones; `rotateOwned`:
+  the old key's). `API_KEY_REFUSED` writes nothing.
+- **`updateOwned`** answers the key as written; an empty patch answers it as
+  it is, with no write. A bad `name`, `scopes` or `details` is
+  `API_KEY_INVALID` with its `field`.
+- **`rotateOwned`** makes a new key with the same name, scopes, details and
+  owner, and answers it with its token (shown once) and `replaced`, the old
+  key. `lifetime` defaults to the old key's own length (`'never'` if it had
+  none) and takes any lifetime `createService` does. The old key's `expiresAt`
+  becomes the sooner of its own and now + `grace`, and its `replacedBy` is the
+  new key's id. A `grace` above `service.maxGrace` is `API_KEY_INVALID`
+  (`field: 'grace'`).
+- **The overlap holds no slot.** `maxActive` skips a key that has a
+  `replacedBy`, so a rotation works at `maxActive` and `createService` gets
+  the slot back. `revokeOwned` on the old key ends an overlap at once.
+- **Only a standing key.** `NOT_FOUND` for an id that is no service key of
+  that owner, a user's key, a revoked, lapsed or already replaced one: a
+  second `rotateOwned` of the same key is `NOT_FOUND`, and a replaced key can
+  no longer be updated.
+- **A failure leaves the old key as it was.** A lost race, a refusal by the
+  limit (`API_KEY_LIMIT`) or a store failure revokes the new key again and
+  rethrows. If that revoke fails too, the overlap stays: see
+  [Troubleshooting](../troubleshooting.md).
+- **Needs the `update` capability** of the key store (`TypeError` before any
+  write without it): `createMemoryApiKeys()` has it; Mongo and Drizzle gain it
+  with their own releases. No event and no mail: a service key has no user.
 
 - **Pages can come back short.** `listBound`, `listOwned` and `expiring` may answer fewer items than `limit`, even none, with a `nextCursor`: follow `nextCursor` until it is `null`.
 

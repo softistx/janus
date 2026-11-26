@@ -103,3 +103,14 @@ export function expiryMethods(keys: ApiKeyStore, where: string) {
 		mark: markApiKeyExpiryNotified.bind(keys),
 	};
 }
+
+/** The store's `update` method, or a `TypeError`: raised before any write. */
+export function updateMethod(keys: ApiKeyStore, where: string) {
+	const { updateApiKey } = keys;
+	if (updateApiKey === undefined) {
+		throw new TypeError(
+			`${where}: the API key store does not implement updateApiKey (the \`update\` capability)`,
+		);
+	}
+	return updateApiKey.bind(keys);
+}

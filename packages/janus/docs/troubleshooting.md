@@ -835,6 +835,12 @@ A runtime without `process.emitWarning` stays silent. Silence it with
 **When:** `apiKeys.create` with a blank or over-long name, or one holding a NUL or a lone surrogate, or a lifetime not among `apiKeys.lifetimes` (compared as a duration: `'720h'` is `'30d'`).
 **Fix:** answer 400 with `field`; offer the user the configured lifetimes only.
 
+### Two service keys work after `rotateOwned` failed with `STORE_FAILED`
+
+**When:** `apiKeys.rotateOwned` rejected with `STORE_FAILED`, and both the old key and a new one authenticate.
+**Why:** the new key is inserted first, and the old key is marked replaced last. When the store fails during that last write, janus revokes the new key again; if the store is still down, that revoke fails too (a `JANUS_API_KEY_REVOKE_FAILED` warning is emitted) and the new key stays standing, though its token was never answered. The old key is untouched.
+**Fix:** nothing is lost: the old key keeps working. List the owner's keys with `apiKeys.listOwned(owner)`, revoke the stray one (`revokeOwned`, the newest key with the old key's name and no token anywhere), or revoke the old key too and recover with `createService`, which answers a token for a new key. Then rotate again once the store is back.
+
 ### `STEP_UP_REQUIRED` with `reason: 'apiKey'`
 
 **When:** `apiKeys.create` or `assertFresh(principal, …)` was given a principal that came in by an API key.

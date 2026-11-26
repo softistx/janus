@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 import { rejection } from '../../../test/rejection';
-import { DAY, setup, signedIn } from './api-keys.fixtures';
+import {
+	DAY,
+	setup,
+	setupService,
+	type setup as setupType,
+	signedIn,
+} from './api-keys.fixtures';
 
 describe('apiKeys.create: maxActive', () => {
 	it('refuses the key past the limit with API_KEY_LIMIT and maxActive, writing nothing', async () => {
@@ -101,5 +107,36 @@ describe('apiKeys.create: maxActive', () => {
 		if (graceCurrent === null) throw new Error('expected a session');
 
 		await auth.apiKeys.create(graceCurrent, { name: 'g', lifetime: '30d' });
+	});
+});
+
+describe('apiKeys.createService: maxActive and a rotation', () => {
+	it('does not count a key a rotation replaced, so the overlap holds no slot', async () => {
+		const context = setupService({ maxActive: 2 });
+		const { current } = await signedIn(
+			context as unknown as ReturnType<typeof setupType>,
+		);
+		const { auth } = context;
+		const owner = { type: 'account', id: 'a1' };
+		const make = () =>
+			auth.apiKeys.createService(current, {
+				name: 'k',
+				owner,
+				scopes: ['mail:send'],
+				lifetime: 'never',
+			});
+		const first = await make();
+		await make();
+		expect(await rejection(make())).toMatchObject({ code: 'API_KEY_LIMIT' });
+
+		await auth.apiKeys.rotateOwned(current, owner, first.apiKey.id, {
+			grace: '1d',
+		});
+		// Two standing keys again (the other and the rotated one): still full.
+		expect(await rejection(make())).toMatchObject({ code: 'API_KEY_LIMIT' });
+		const standing = (await auth.apiKeys.listOwned(owner)).items.filter(
+			(key) => key.replacedBy === null && key.revokedAt === null,
+		);
+		expect(standing).toHaveLength(2);
 	});
 });

@@ -1,0 +1,5 @@
+---
+'@softistx/janus': minor
+---
+
+Service keys can be changed and rotated without a gap. `auth.apiKeys.updateOwned(current, owner, id, { name?, scopes?, details? })` renames, re-scopes or re-describes a standing service key (`details: null` clears them). `auth.apiKeys.rotateOwned(current, owner, id, { grace, lifetime? })` makes a replacement with the same name, scopes, details and owner, answers it with its token and the old key as `replaced`, and lets the old key work for `grace` before it lapses; `grace: 0` revokes it at once. `apiKeys.service.maxGrace` (`'7d'` when absent) caps the grace, and a larger one is `API_KEY_INVALID` (`field: 'grace'`). Both calls take the same fresh proof and `service.authorize` as `createService`, and need a key store with the `update` capability (a `TypeError` otherwise; `createMemoryApiKeys()` has it). A key being replaced does not count against `service.maxActive`, an `ApiKey` answers `replacedBy` (`null` when it was not replaced), and `apiKeys.expiring` skips a replaced key.

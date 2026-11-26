@@ -34,7 +34,7 @@ export interface ApiKeysConfig {
 	readonly revokeOnPasswordReset?: boolean;
 	/**
 	 * Turns on service keys — `apiKeys.createService`, `listOwned`,
-	 * `revokeOwned` — keys that belong to an object, outlive their creator and
+	 * `revokeOwned`, `updateOwned`, `rotateOwned` — keys that belong to an object, outlive their creator and
 	 * may never expire. Absent: no service key can be made.
 	 */
 	readonly service?: ServiceKeysConfig;
@@ -55,4 +55,9 @@ export interface ServiceKeysConfig {
 	}) => boolean | Promise<boolean>;
 	/** The standing service keys one owner may hold, 1 to 100. `10` when absent. */
 	readonly maxActive?: number;
+	/**
+	 * The longest `grace` `apiKeys.rotateOwned` accepts: how long the old key
+	 * keeps working beside its replacement. `'7d'` when absent.
+	 */
+	readonly maxGrace?: Duration;
 }

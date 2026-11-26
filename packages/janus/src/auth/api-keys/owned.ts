@@ -45,13 +45,17 @@ export async function listOwnedRecords(
 	};
 }
 
-/** How many standing service keys `owner` holds at `now`, counted up to `stopAt`. */
+/**
+ * How many standing service keys `owner` holds at `now`, counted up to
+ * `stopAt`. A key a rotation replaced is not counted, nor is `exceptId`.
+ */
 export async function countOwnedStanding(
 	keys: ApiKeyStore,
 	owner: ApiKeyBound,
 	now: Date,
 	stopAt: number,
 	where: string,
+	exceptId?: string,
 ): Promise<number> {
 	let standing = 0;
 	let after: string | null = null;
@@ -64,6 +68,8 @@ export async function countOwnedStanding(
 		);
 		for (const key of page.items) {
 			if (
+				key.id !== exceptId &&
+				key.replacedBy === undefined &&
 				key.revokedAt === null &&
 				(key.expiresAt === null || key.expiresAt.getTime() > now.getTime())
 			) {

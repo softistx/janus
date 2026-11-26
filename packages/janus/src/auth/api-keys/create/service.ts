@@ -1,10 +1,8 @@
 /** `apiKeys.createService`: a key that belongs to an object, not to its creator. */
 
 import { ApiKeyRefusedError } from '../../../errors/janus-error';
-import { mintId } from '../../../ids/id';
 import type { Context } from '../../context';
 import type { ApiKeyStore } from '../../port/types';
-import { hashSecret, mintSecret } from '../../secrets';
 import type {
 	ApiKey,
 	CreatedApiKey,
@@ -23,6 +21,7 @@ import {
 	type Settings,
 } from './checks';
 import { checkServiceInput, limitReached, WHERE } from './service-checks';
+import { mintServiceKey } from './service-record';
 
 type Current = Principal<{ readonly id: string; readonly type: string }>;
 
@@ -72,23 +71,13 @@ export async function createServiceKey(
 		throw limitReached(service.maxActive);
 	}
 
-	const secret = mintSecret();
-	const id = mintId();
-	const createdAt = clock.now();
-	const record = {
-		id,
-		userId: null,
+	const { id, secret, record } = mintServiceKey(clock, {
 		name,
-		secretHash: hashSecret(secret),
-		createdAt,
-		expiresAt:
-			lifetimeMs === null ? null : new Date(createdAt.getTime() + lifetimeMs),
-		lastUsedAt: null,
-		revokedAt: null,
+		owner,
 		scopes,
-		bound: owner,
-		...(details === undefined ? {} : { details }),
-	};
+		lifetimeMs,
+		details,
+	});
 	await keys.insertApiKey(record);
 
 	// The count after the insert is the race guard, as for a user's key; the

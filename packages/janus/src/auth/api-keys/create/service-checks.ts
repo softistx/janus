@@ -12,9 +12,12 @@ import { checkLifetime, checkName, type Settings } from './checks';
 export const WHERE = 'apiKeys.createService';
 const DETAILS_MAX = 4000;
 
-export function limitReached(maxActive: number): ApiKeyLimitError {
+export function limitReached(
+	maxActive: number,
+	where: string = WHERE,
+): ApiKeyLimitError {
 	return new ApiKeyLimitError(
-		`${WHERE}: the owner already holds ${maxActive} service keys — revoke one first`,
+		`${where}: the owner already holds ${maxActive} service keys — revoke one first`,
 		{ maxActive },
 	);
 }
@@ -46,11 +49,12 @@ export function checkServiceLifetime(
 
 export function checkDetails(
 	details: unknown,
+	where: string = WHERE,
 ): Readonly<Record<string, unknown>> | undefined {
 	if (details === undefined) return undefined;
 	const refuse = () =>
 		new ApiKeyInvalidError(
-			`${WHERE}: details must be a plain JSON object of at most ${DETAILS_MAX} characters`,
+			`${where}: details must be a plain JSON object of at most ${DETAILS_MAX} characters`,
 			{ field: 'details' },
 		);
 	if (

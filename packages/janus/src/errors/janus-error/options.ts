@@ -114,6 +114,7 @@ export interface JanusErrorOptions {
 	readonly field?:
 		| 'name'
 		| 'lifetime'
+		| 'grace'
 		| 'scopes'
 		| 'bound'
 		| 'owner'
