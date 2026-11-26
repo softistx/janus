@@ -1,5 +1,17 @@
 # @nxgt/janus-webhooks-redis
 
+## 0.15.0
+
+### Minor Changes
+
+- [#1079](https://github.com/softistx/janus/pull/1079) [`6865ebb`](https://github.com/softistx/janus/commit/6865ebb0cbbd7145a25cac65b21016507b2a4f6a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - user.phoneChanged is read back from the queue.
+
+### Patch Changes
+
+- Updated dependencies [[`6865ebb`](https://github.com/softistx/janus/commit/6865ebb0cbbd7145a25cac65b21016507b2a4f6a), [`6865ebb`](https://github.com/softistx/janus/commit/6865ebb0cbbd7145a25cac65b21016507b2a4f6a)]:
+  - @softistx/janus-webhooks@0.18.0
+  - @softistx/janus@0.84.0
+
 ## 0.14.1
 
 ### Patch Changes

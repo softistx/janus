@@ -1,5 +1,11 @@
 # @nxgt/janus
 
+## 0.84.0
+
+### Minor Changes
+
+- [#1079](https://github.com/softistx/janus/pull/1079) [`6865ebb`](https://github.com/softistx/janus/commit/6865ebb0cbbd7145a25cac65b21016507b2a4f6a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - changePhone proves a phone number from a signed-in account, and user.phoneChanged is sent when a number moves.
+
 ## 0.83.0
 
 ### Minor Changes

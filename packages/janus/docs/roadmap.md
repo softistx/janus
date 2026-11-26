@@ -5,7 +5,7 @@ dates here, and the version something shipped in is the only number.
 
 ## Now
 
-- **Proving a phone from the account** — `changePhone.request` and `confirm` on a type with a `phone`, as `changeEmail` is for an e-mail: a code sent to a new or unproved number, confirmed by the signed-in user, so an account whose e-mail is proved, or that holds a second factor or a passkey, can have a proved phone and keeps them. `user.phoneChanged` follows a move. [#1078](https://github.com/softistx/janus/issues/1078) · [Guide](guide/phone-code.md#proving-a-number-from-the-account-changephone)
+Nothing in progress.
 
 ## Next
 
@@ -81,6 +81,7 @@ The last ten, newest first, each with the version it came in. Everything
 before is in the [CHANGELOG](../CHANGELOG.md). Every `@softistx/janus*` package is
 public on registry.npmjs.org.
 
+- **Proving a phone from the account** — 0.84.0. `changePhone.request` and `confirm` on a type with a `phone`, as `changeEmail` is for an e-mail: a code sent to a new or unproved number, confirmed by the signed-in user, so an account whose e-mail is proved, or that holds a second factor or a passkey, can have a proved phone and keeps them. `user.phoneChanged` follows a move. [#1078](https://github.com/softistx/janus/issues/1078) · [Guide](guide/phone-code.md#proving-a-number-from-the-account-changephone)
 - **Editing and replacing a service key** — 0.83.0. `apiKeys.updateOwned` changes a service key's name, scopes and details; `apiKeys.rotateOwned` issues its replacement (optionally with new settings in the same call) and lets the old token live for a grace period, through the optional `updateApiKey` store capability (memory, MongoDB, Drizzle; a new nullable `replaced_by` column on Drizzle). [#1070](https://github.com/softistx/janus/issues/1070)
 - **Sign-in by a code sent to a phone** — 0.82.0. A user type opts in with `phone: 'phone'` or `phone: { field, signUp }` and gains `phoneCode.request`, `prepare` and `confirm`: `janus` issues and checks a six-digit code, the application sends it by SMS or any channel. Numbers are E.164 and a login of the type; `signUp: true` creates the user on the first code; users carry `phoneVerified`, whose first proof drops the password and second factor like an e-mail's and sends `user.phoneVerified`. The users store keeps `phoneVerifiedAt` (`users.phoneProof`; Drizzle: `defineJanusTables({ phone: true })`). [#1063](https://github.com/softistx/janus/issues/1063) · [Guide](guide/phone-code.md)
 - **Change-of-e-mail links bound to their user** — 0.81.0. `changeEmail.confirm(token, { user })`, on each type and at the root, confirms a link only for the account it was issued to, as `verifyEmail.confirm` does: another user's token is `TOKEN_UNKNOWN`, unspent, and nothing is written. Without the option it behaves as before. [#1054](https://github.com/softistx/janus/issues/1054)
@@ -90,4 +91,3 @@ public on registry.npmjs.org.
 - **Signed tokens** — 0.78.0. `signToken` and `verifyToken`: HMAC-signed, expiring links (download, unsubscribe) with a rotatable key list and a derived key per purpose. [#967](https://github.com/softistx/janus/issues/967)
 - **Passkey step-up without a TOTP** — 0.76.0. With `passkeys.firstFactor`, `stepUp.request(user, { via: 'passkey' })` works for a passkey-only user, with user verification required. [#951](https://github.com/softistx/janus/issues/951)
 - **A guard on `passkeys.signIn`** — 0.75.0. `options.guard(user)` runs once the assertion verified, before the passkey's use is recorded and before any session opens, to refuse by policy.
-- **The federated proof in the session** — 0.75.0. `federatedAmr` on a social provider maps the upstream `acr` / `amr` into `session.amr` (`mfa` and the like), fixed by configuration and limited to RFC 8176 methods; `oidcProvider` and `oidcStepUp` take it. [#937](https://github.com/softistx/janus/issues/937)
