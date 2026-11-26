@@ -51,7 +51,7 @@ type SendableEvent = UserEvent | WebhookEvent;
 
 An event **carrying `data`** is generic: it is posted as `{ type, timestamp,
 data }`, with `id` as the `webhook-id` header. One without `data` is a janus
-user event, posted as before, and its `type` must be one of the twenty-one. A
+user event, posted as before, and its `type` must be one of the twenty-two. A
 listener may take both:
 
 ```ts

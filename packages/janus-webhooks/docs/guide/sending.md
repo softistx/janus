@@ -91,8 +91,8 @@ own: one endpoint down never delays another.
 `secrets` is a non-empty tuple, so `secrets: []` does not compile, nor does
 `secrets: [process.env.WEBHOOK_SECRET]` — a `string | undefined`. Check the
 variable first, as the first example does. For the user events `janus` sends,
-`types` takes the twenty-one `UserEventType`s — `'user.created'`, `'user.emailVerified'`, `'user.phoneVerified'`,
-`'user.passwordReset'`, `'user.passwordChanged'`, `'user.emailChanged'`,
+`types` takes the twenty-two `UserEventType`s — `'user.created'`, `'user.emailVerified'`, `'user.phoneVerified'`,
+`'user.passwordReset'`, `'user.passwordChanged'`, `'user.emailChanged'`, `'user.phoneChanged'`,
 `'user.secondFactorEnabled'`,
 `'user.secondFactorDisabled'`, `'user.recoveryCodesRegenerated'`,
 `'user.recoveryCodeUsed'`, `'user.newDeviceSignedIn'`, `'user.avatarChanged'`,
@@ -103,7 +103,7 @@ is not checked: a name no event carries is an endpoint that receives nothing.
 
 Every event is posted as the user named by id, and nothing else.
 `user.emailChanged` arrives from `@softistx/janus` with `formerEmail`, the
-address the user had before; `webhooks()` drops it before the queue, so it
+address the user had before (and `user.phoneChanged` with `formerPhone`, the number); `webhooks()` drops it before the queue, so it
 reaches no endpoint, no queue and no `onGivingUp` report. A notice to that
 address is sent from the `janus({ events })` listener, beside `webhooks()` —
 see [the README](../../README.md#traps). `user.newDeviceSignedIn` arrives
@@ -682,5 +682,5 @@ function createMemoryWebhookQueue(limits?: WebhookQueueLimits): WebhookQueue;
 - [Multi-tenant, and events of any type](multi-tenant.md) — `endpoints` as a function, your own events, `onAttempt`
 - [Queues](queues.md) — deliveries that outlive the process, and writing an adapter
 - [Receiving webhooks](receiving.md) — the other side of the wire
-- [User events in `@softistx/janus`](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/events.md) — the twenty-one types, and when the listener runs
+- [User events in `@softistx/janus`](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/events.md) — the twenty-two types, and when the listener runs
 - [Troubleshooting](../troubleshooting.md) — the wiring refusals and the warnings

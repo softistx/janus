@@ -87,11 +87,19 @@ export async function update(
 		phoneChanged(type, replaced.fields, written.fields)
 	) {
 		// One live code per user: the e-mailed one goes too, as on a request.
-		await context.store.tokens.spendUserTokens(
-			written.id,
-			'signInCode',
-			context.clock.now(),
-		);
+		// The event is sent from a `finally`, so an outage there still reports
+		// the write.
+		try {
+			await context.store.tokens.spendUserTokens(
+				written.id,
+				'signInCode',
+				context.clock.now(),
+			);
+		} finally {
+			await emit(context, 'user.phoneChanged', written, written.updatedAt, {
+				formerPhone: phoneOf(type, replaced.fields),
+			});
+		}
 	}
 	return written;
 }

@@ -225,6 +225,17 @@ export const WRITTEN: Readonly<
 			);
 		}
 	},
+	// The proof of a new number from the account: the move and the proof in one.
+	'changePhone.confirm': (call, outcome) => {
+		if (outcome.ok) {
+			log.info(
+				events.phoneChanged({
+					...userFields(call, outcome.value),
+					'janus.phone.proved': true,
+				}),
+			);
+		}
+	},
 	// Only when it proved: an e-mail already proved changed nothing.
 	'verifyEmail.proveFirst': (call, outcome) => {
 		if (outcome.ok && provedOf(outcome.value)) {

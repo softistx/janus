@@ -92,6 +92,11 @@ const listening = janus({
 				}
 				return;
 			}
+			case 'user.phoneChanged': {
+				const former: string | null | undefined = event.formerPhone;
+				void former;
+				return;
+			}
 			case 'user.apiKeyCreated':
 				return;
 			case 'user.apiKeyRevoked': {

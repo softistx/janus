@@ -25,6 +25,11 @@ import type { Context } from './context';
  *   changed the e-mail — compared
  *   normalised, the same test that makes the new one unverified. The one
  *   event that carries more than the user: `formerEmail`;
+ * - `user.phoneChanged` — by `update` and `changePhone.confirm`, when they
+ *   changed the phone number (compared normalised). Carries `formerPhone`;
+ *   `changePhone.confirm` sends it after the write and the spend of the
+ *   user's pending sign-in codes, and not for a number it only stamped as
+ *   proved;
  * - `user.secondFactorEnabled` — by `secondFactor.activate`, once the factor
  *   is active: not by `enroll`, which leaves it waiting for its first code;
  * - `user.secondFactorDisabled` — by `secondFactor.disable`, when it removed
@@ -81,6 +86,7 @@ export type UserEventType =
 	| 'user.passwordReset'
 	| 'user.passwordChanged'
 	| 'user.emailChanged'
+	| 'user.phoneChanged'
 	| 'user.secondFactorEnabled'
 	| 'user.secondFactorDisabled'
 	| 'user.recoveryCodesRegenerated'
@@ -101,8 +107,8 @@ export type UserEventType =
  * A user event: **the user named by id, and nothing else** — no login, no
  * field, no password, no token. Whoever receives it reads the rest from where
  * it is kept, if they may. Three exceptions: `formerEmail` on
- * `user.emailChanged` — once the write landed, the old address is kept
- * nowhere — `sessionId` on `user.newDeviceSignedIn`, the session the new
+ * `user.emailChanged` and `formerPhone` on `user.phoneChanged` — once the
+ * write landed, the old address or number is kept nowhere — `sessionId` on `user.newDeviceSignedIn`, the session the new
  * device holds, and `formerAvatarId` on the two avatar events, the id of the
  * image the write let go, and `provider` on the two social events, the
  * application's name for the provider — never the account's id.
@@ -125,6 +131,12 @@ export interface UserEvent {
 	 * from every other type, and from an event a webhook delivered.
 	 */
 	readonly formerEmail?: string | null;
+	/**
+	 * On `user.phoneChanged` only: the number the user had before, as it was
+	 * stored — `null` when they had none. The new number is on the user. Absent
+	 * from every other type, and from an event a webhook delivered.
+	 */
+	readonly formerPhone?: string | null;
 	/**
 	 * On `user.newDeviceSignedIn` only: the session the new device opened —
 	 * to sign it out from a "this wasn't me" page. Absent from every other
@@ -175,6 +187,7 @@ export interface UserEvent {
 export type EventExtras = Pick<
 	UserEvent,
 	| 'formerEmail'
+	| 'formerPhone'
 	| 'sessionId'
 	| 'formerAvatarId'
 	| 'first'

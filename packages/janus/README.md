@@ -1882,6 +1882,7 @@ await auth.signUp({ email, password }); // the listener has the event before thi
 | `user.passwordChanged` | `changePassword`, `setPassword` (`first: true` when the user had no password before — skip the "changed" notice); `signInCode.confirm`, `magicLink.confirm`, `verifyEmail.proveFirst` and `social.complete` replacing an unverified holder (`social.unverifiedHolder`) when their first proof of the e-mail dropped a password — never a reset, which is `user.passwordReset` alone |
 | `user.phoneVerified` | `phoneCode.confirm`, the first time a code sent to the user's current number is confirmed; its first proof drops what `user.passwordChanged`, `user.secondFactorDisabled`, `user.avatarRemoved` and `user.apiKeyRevoked` report, after it. Never for a user the code signed up |
 | `user.emailChanged` | `update` and `changeEmail.confirm`, when they changed the e-mail — carrying `formerEmail`, the address before (`null` for none) |
+| `user.phoneChanged` | `update` and `changePhone.confirm`, when they changed the phone number — carrying `formerPhone`, the number before (`null` for none) |
 | `user.secondFactorEnabled` | `secondFactor.activate`, once the factor is active — not `enroll`, which leaves it waiting |
 | `user.secondFactorDisabled` | `secondFactor.disable`, when it removed an active factor; `signInCode.confirm`, `magicLink.confirm`, `verifyEmail.proveFirst` and `social.complete` replacing an unverified holder (`social.unverifiedHolder`) when their first proof of the e-mail removed one, after `user.emailVerified` and any `user.passwordChanged` — never for a user who had none, or one still waiting |
 | `user.recoveryCodesRegenerated` | `secondFactor.regenerateRecoveryCodes` — not `activate`, whose codes come with `user.secondFactorEnabled` |
@@ -1900,7 +1901,8 @@ await auth.signUp({ email, password }); // the listener has the event before thi
 
 - **The user is named by id, and nothing else**: no login, no field, no
   password, no token. Whoever receives the event reads the rest from where it
-  is kept, if they may. Four exceptions: `user.emailChanged` carries
+  is kept, if they may. Five exceptions: `user.phoneChanged` carries
+  `formerPhone`, the number it replaced; `user.emailChanged` carries
   `formerEmail`, which nothing keeps once the write landed, so a notice can
   reach the inbox the account just left; `user.newDeviceSignedIn`
   carries `sessionId`, the session the new device holds; the two avatar

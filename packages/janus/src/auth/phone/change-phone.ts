@@ -16,6 +16,7 @@ import {
 	toUser,
 	writeUser,
 } from '../context';
+import { emit } from '../events';
 import { countCodeByPhone, countMailByUser } from '../mail-requests';
 import {
 	burnOneTime,
@@ -177,11 +178,17 @@ async function confirmChange(
 	) {
 		// A sign-in code was sent to the number left: spent, so a move back to
 		// it cannot revive one, as `update` does.
-		await context.store.tokens.spendUserTokens(
-			written.id,
-			'signInCode',
-			context.clock.now(),
-		);
+		try {
+			await context.store.tokens.spendUserTokens(
+				written.id,
+				'signInCode',
+				context.clock.now(),
+			);
+		} finally {
+			await emit(context, 'user.phoneChanged', written, written.updatedAt, {
+				formerPhone: phoneOf(type, replaced.fields),
+			});
+		}
 	}
 	return toUser(context, written);
 }

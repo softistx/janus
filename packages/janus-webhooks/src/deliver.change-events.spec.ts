@@ -65,6 +65,29 @@ describe('webhooks, on a password or an e-mail changed', () => {
 		});
 	});
 
+	it('posts user.phoneChanged without the former number', async () => {
+		const { sent, fetch } = endpoint(204);
+		const listener = webhooks({
+			endpoints: [{ url, secrets: [secret] }],
+			fetch,
+		});
+
+		listener(
+			Object.freeze({
+				...event,
+				type: 'user.phoneChanged',
+				formerPhone: '+237600000001',
+			}),
+		);
+		await listener.close();
+
+		expect(JSON.parse(String(sent[0]?.init.body))).toEqual({
+			type: 'user.phoneChanged',
+			timestamp: event.occurredAt.toISOString(),
+			data: { userId: event.userId, userType: event.userType },
+		});
+	});
+
 	it('hands a queue of yours no former address either', async () => {
 		const memory = createMemoryWebhookQueue();
 		const inserted: SendableEvent[] = [];
