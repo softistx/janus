@@ -114,6 +114,7 @@ describe('changePhone races', () => {
 			NEW_PHONE,
 		);
 		const appStepUp = await app.auth.patient.stepUp.request(user);
+		if (!('code' in appStepUp)) throw new Error('expected an e-mailed code');
 
 		expect(
 			await rejection(
@@ -165,7 +166,7 @@ describe('changePhone races', () => {
 		]);
 
 		const final = await app.auth.patient.get(user.id);
-		expect([NEW_PHONE, other]).toContain(final.phone);
+		expect(final.phone === NEW_PHONE || final.phone === other).toBe(true);
 		// A number is proved only through the flow that proves it.
 		expect(final.phoneVerified).toBe(final.phone === NEW_PHONE);
 	});

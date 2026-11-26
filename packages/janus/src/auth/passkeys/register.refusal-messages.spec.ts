@@ -76,13 +76,17 @@ describe('passkeys.register, the exact refusal of a proof lost during the insert
 		};
 
 		const current = await app.auth.authenticate(request);
-		if (current === null) throw new Error('expected a session');
+		if (current === null || current.user.type !== 'patient')
+			throw new Error('expected a session');
 		const refused = await rejection(
-			app.auth.patient.passkeys.register(current, {
-				challenge,
-				response: answer(challenge, 'cred-1'),
-				name: 'Laptop',
-			}),
+			app.auth.patient.passkeys.register(
+				current as Parameters<typeof app.auth.patient.passkeys.register>[0],
+				{
+					challenge,
+					response: answer(challenge, 'cred-1'),
+					name: 'Laptop',
+				},
+			),
 		);
 
 		expect(refused).toMatchObject({ code: 'PHONE_CHANGE_NEEDS_PROOF' });
