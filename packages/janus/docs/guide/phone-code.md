@@ -417,6 +417,45 @@ The reasoning is in
 was; a type with both proves each by its own code — under the rules of
 [two channels](#two-channels-on-one-account), below.
 
+### Proving a number from the account: `changePhone`
+
+`phoneCode.confirm` never proves a number for an account that has another way
+in, so the signed-in user proves it from the account, as `changeEmail` does for
+an address. A type with a `phone` gains two calls:
+
+```ts
+// 1. In a route behind the session: send `code` by SMS to `issued.phone`.
+const issued = await auth.patient.changePhone.request(user, '+237 6 00 00 00 02');
+await sendSms(issued.phone, `Your code: ${issued.code}`);
+// Keep issued.challenge with the visitor (a cookie), as for a sign-in code.
+
+// 2. In the route the user submits the code to, with the same session.
+const updated = await auth.patient.changePhone.confirm(request, challenge, code);
+updated.phone; // '+237600000002'
+updated.phoneVerified; // true
+```
+
+- `request` takes the number in E.164 (separators stripped, as `phoneCode`
+  reads it), counts against the same per-number bucket as `phoneCode.request`
+  and against a per-user bucket of its own, and spends the user's other
+  step-up tokens. Asking for the number the user already proved is
+  `USER_INVALID`; asking for their current, unproved number is allowed, and
+  only stamps it.
+- `confirm` needs the session of the user the challenge was issued to: another
+  user's session, none, or an e-mailed step-up challenge is `TOKEN_UNKNOWN`,
+  and costs an attempt. A wrong code is `CODE_INVALID` with `attemptsLeft`
+  (five attempts; the fifth spends the challenge).
+- A number another user holds is `LOGIN_TAKEN`, found at `confirm`, which
+  spends the challenge.
+- **Nothing is purged.** The password, second factor, passkeys and sessions
+  stay, which is the point: the number is proved by the account itself. The
+  user's pending sign-in codes are spent when the number moved.
+- A type with no `phone` has no `changePhone`; calling it anyway is a
+  `TypeError`. `user.phoneChanged` is sent with the former number
+  (`formerPhone`) when it moved.
+- The code is not a step-up: `stepUp.confirm` and `stepUp.confirmPasskey`
+  refuse a phone challenge as `TOKEN_UNKNOWN`, and the reverse.
+
 ### A factor, a passkey and an unproved number
 
 Since the first proof of a number drops the second factor and the passkeys, a
@@ -424,8 +463,7 @@ user never holds one beside a number nobody proved. `PHONE_CHANGE_NEEDS_PROOF`
 (`PhoneChangeNeedsProofError`, 409) refuses, with nothing written:
 
 - `update` setting or moving the phone of a user who holds a second factor
-  (active or waiting) or a passkey — clearing it is allowed: remove the factor
-  and the passkeys first, or keep the number;
+  (active or waiting) or a passkey — clearing it is allowed: prove the new number with [`changePhone`](#proving-a-number-from-the-account-changephone), which keeps both, or keep the number;
 - `secondFactor.enroll`, `secondFactor.activate` and passkey registration
   while the user's number is set and unproved: prove it first, or remove it.
 
@@ -565,7 +603,7 @@ e-mail is first proved, and then by e-mail, its number gone. Their throttles cou
 their challenges are not interchangeable — see
 [keeping the challenge](#keeping-the-challenge-with-the-visitor). An account
 that proved its e-mail first gets a proved phone from
-[`changePhone`](../roadmap.md#next), once it ships.
+[`changePhone`](#proving-a-number-from-the-account-changephone).
 
 ## Options
 

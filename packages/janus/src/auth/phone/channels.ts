@@ -111,7 +111,7 @@ export async function detachUnprovedPhone(
 		);
 	}
 	throw new PhoneChangeNeedsProofError(
-		`${where}: the account's e-mail is proved and its phone number is not — the number is proved from the account, never by signing in with it${removed === null ? '' : '; it was detached from the account'}`,
+		`${where}: the account's e-mail is proved and its phone number is not — the number is proved from the account with changePhone, never by signing in with it${removed === null ? '' : '; it was detached from the account'}`,
 		{ userId: record.id, userType: type.name },
 	);
 }

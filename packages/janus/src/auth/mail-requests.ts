@@ -25,7 +25,8 @@
  *   who has an account;
  * - **per user**, for the requests the application makes for a user it
  *   knows — `verifyEmail.send`, `changeEmail.send` (and, for the address it
- *   names, per address too), and `stepUp.request` when it e-mails a code.
+ *   names, per address too), `changePhone.request` (and, for the number it
+ *   names, in the phone's bucket), and `stepUp.request` when it e-mails a code.
  *   Nobody without the user's session or the application's call can spend
  *   that count, so a loop on their address leaves their own requests alone;
  *   and whatever addresses one user moves through, they are sent at most as
@@ -60,6 +61,7 @@ export type MailFlow =
 	| 'signUp'
 	| 'stepUp'
 	| 'changeEmail'
+	| 'changePhone'
 	| 'phoneCode';
 
 /**

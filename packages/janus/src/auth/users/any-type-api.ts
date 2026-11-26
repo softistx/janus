@@ -2,6 +2,7 @@ import type { AnyUser } from '../context';
 import type {
 	AvatarApi,
 	ChangeEmailApi,
+	ChangePhoneApi,
 	FindByEmailApi,
 	FindOrCreateApi,
 	MagicLinkApi,
@@ -38,6 +39,7 @@ export type AnyTypeApi = UserTypeApi<AnyUser, Input> &
 	SignInCodeApi<AnyUser, SignInResult<AnyUser>> &
 	MagicLinkApi<AnyUser, SignInResult<AnyUser>> &
 	PhoneCodeApi<AnyUser, SignInResult<AnyUser>, AnyUser | null> &
+	ChangePhoneApi<AnyUser> &
 	StepUpApi<AnyUser, StepUpByEmail<AnyUser> | StepUpByApp<AnyUser>> &
 	StepUpPasskeyApi<AnyUser> &
 	VerifyEmailApi<AnyUser> &

@@ -12,9 +12,9 @@
 
 import { TokenError } from '../../errors/janus-error';
 import type { At } from '../at';
-import type { ResolvedType } from '../config';
+import { isPhoneAddress, type ResolvedType } from '../config';
 import type { AnyUser, Context } from '../context';
-import { countCodeAttempt } from '../one-time';
+import { countCodeAttempt, unknownChallenge } from '../one-time';
 import { requirePasskeys } from '../passkeys/wiring';
 import type { UserRecord } from '../port/types';
 import { AMR, mergeAmr } from '../sessions/amr';
@@ -78,7 +78,7 @@ export function stepUpFlows(
 
 /**
  * Counts the attempt first — a guess that fails for any reason has still
- * cost one — then reads the session and the user, runs `check` (a code, or a
+ * cost one — then refuses a phone's challenge, reads the session and the user, runs `check` (a code, or a
  * passkey's assertion) and stamps the session.
  */
 async function confirmStepUp(
@@ -97,6 +97,12 @@ async function confirmStepUp(
 		where,
 		type.name,
 	);
+	// A change of phone's challenge — its address is the new number — is
+	// confirmed by `changePhone.confirm` alone, never by a step-up: its attempt
+	// is counted all the same.
+	if (isPhoneAddress(token.address)) {
+		throw await unknownChallenge(context, token, secret, where);
+	}
 	const { session, user } = await openStepUp(
 		context,
 		type,

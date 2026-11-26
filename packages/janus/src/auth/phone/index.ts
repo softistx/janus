@@ -10,10 +10,12 @@ import type { ResolvedType } from '../config';
 import type { AnyUser, Context } from '../context';
 import type { Finish } from '../email-sign-in';
 import type { PhoneCodeApi, SignInResult } from '../types';
+import { changePhoneFlows } from './change-phone';
 import { confirmPhoneCode } from './confirm';
 import { preparePhoneCode } from './request';
 
 export { refusePhoneWithoutProof } from './wiring';
+export { changePhoneFlows };
 
 export function phoneCodeFlows(
 	context: Context,

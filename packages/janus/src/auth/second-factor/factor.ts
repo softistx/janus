@@ -63,7 +63,7 @@ export function assertPhoneProved(
 		record.phoneVerifiedAt === undefined
 	) {
 		throw new PhoneChangeNeedsProofError(
-			`${where}: the phone number is not verified — ${what} after it is proved, or once it is removed`,
+			`${where}: the phone number is not verified — ${what} after it is proved (changePhone), or once it is removed`,
 			{ userId: record.id, userType: type.name },
 		);
 	}

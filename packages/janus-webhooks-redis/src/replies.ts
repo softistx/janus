@@ -137,6 +137,7 @@ const TYPES = {
 	'user.passwordReset': true,
 	'user.passwordChanged': true,
 	'user.emailChanged': true,
+	'user.phoneChanged': true,
 	'user.secondFactorEnabled': true,
 	'user.secondFactorDisabled': true,
 	'user.recoveryCodesRegenerated': true,

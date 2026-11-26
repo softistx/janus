@@ -2307,9 +2307,10 @@ one the user no longer holds. The challenge is spent.
 `PhoneChangeNeedsProofError`, 409, carrying `userId` and `userType`. Three
 messages:
 
-- `<call>: the user holds a second factor — setting or moving the phone number with update would leave it unproved and its first proof would drop it; …` (or `a passkey`): from `update`. Nothing was written. Remove the factor and the passkeys first, or leave the number as it is.
-- `<call>: the phone number is not verified — a second factor is enrolled after it is proved, or once it is removed` (or `activated`, or `a passkey is registered`): prove the number with a phone code first, or remove it with `update`.
-- `phoneCode.confirm: the account's e-mail is proved and its phone number is not — the number is proved from the account, never by signing in with it; it was detached from the account`: on a type with both channels. The account is untouched but for the number, which is removed when the field is optional. Answer it as a refused sign-in. See [two channels on one account](guide/phone-code.md#two-channels-on-one-account).
+- `<call>: the user holds a second factor — setting or moving the phone number with update would leave it unproved and its first proof would drop it; use changePhone, which proves the new number and keeps both` (or `a passkey`): from `update`. Nothing was written. Prove the new number with `changePhone`, which keeps the factor and the passkeys, or leave the number as it is.
+- `<call>: the phone number stopped being verified while the passkey was registered — nothing was kept; prove it with changePhone, then register again`: from `passkeys.register`, when the number lost its proof between the check and the write. The passkey was deleted; prove the number with `changePhone`, then register again.
+- `<call>: the phone number is not verified — a second factor is enrolled after it is proved (changePhone), or once it is removed` (or `activated`, or `a passkey is registered`): prove the number with `changePhone` first, or remove it with `update`.
+- `phoneCode.confirm: the account's e-mail is proved and its phone number is not — the number is proved from the account with changePhone, never by signing in with it; it was detached from the account`: on a type with both channels. The account is untouched but for the number, which is removed when the field is optional. Answer it as a refused sign-in. See [two channels on one account](guide/phone-code.md#two-channels-on-one-account).
 
 ### An e-mailed code and a phone code cancel each other
 

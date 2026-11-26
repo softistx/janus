@@ -192,7 +192,7 @@ if (error instanceof JanusError) {
 | `NOT_FOUND` | 404 |
 | `LOGIN_TAKEN`, `VERSION_CONFLICT` | 409 |
 | `EMAIL_CHANGE_NEEDS_PROOF` | 409 — `update` would move the e-mail of a user who holds a second factor (active or waiting) or a passkey: nothing is written. Use `changeEmail`, which proves the new address and keeps them. `userId`, `userType` |
-| `PHONE_CHANGE_NEEDS_PROOF` | 409 — a phone number that needs proving first: `update` would set or move the phone of a user who holds a factor or a passkey, a factor or passkey would be enrolled beside an unproved number, or `phoneCode.confirm` was given a code for an unproved number on an account whose e-mail is proved (the number is detached). `userId`, `userType` ([guide](docs/guide/phone-code.md#a-factor-a-passkey-and-an-unproved-number)) |
+| `PHONE_CHANGE_NEEDS_PROOF` | 409 — a phone number that needs proving first (`changePhone` proves it from the account): `update` would set or move the phone of a user who holds a factor or a passkey, a factor or passkey would be enrolled beside an unproved number, or `phoneCode.confirm` was given a code for an unproved number on an account whose e-mail is proved (the number is detached). `userId`, `userType` ([guide](docs/guide/phone-code.md#a-factor-a-passkey-and-an-unproved-number)) |
 | `USER_INVALID` | 400, field by field from `issues` |
 | `AVATAR_ID_INVALID` | 400 — the id given to `avatar.set` is not a non-empty string of at most 512 characters that every store can keep |
 | `PASSWORD_TOO_SHORT`, `HASH_UNSUPPORTED` | 400 |
@@ -952,6 +952,11 @@ The e-mailed code, on a phone number: six digits, five attempts, `'10m'`
   removes the phone. A factor or passkey never stands beside an unproved
   number: `update` and enrolment refuse with the same code
   ([guide](docs/guide/phone-code.md#two-channels-on-one-account)).
+- **Proving a number from the account**: `auth.patient.changePhone.request(user, phone)`
+  sends a code (yours to deliver) to the new number, and
+  `changePhone.confirm(request, challenge, code)`, in the user's own session,
+  writes it proved. Nothing is purged: password, factor, passkeys and sessions
+  stay ([guide](docs/guide/phone-code.md#proving-a-number-from-the-account-changephone)).
 - **The users store must keep `phoneVerifiedAt`** (`users.phoneProof: true`):
   `createMemoryStores()` and `@softistx/janus-mongo` do, and
   `@softistx/janus-drizzle` needs `defineJanusTables({ phone: true })` — a
@@ -1877,6 +1882,7 @@ await auth.signUp({ email, password }); // the listener has the event before thi
 | `user.passwordChanged` | `changePassword`, `setPassword` (`first: true` when the user had no password before — skip the "changed" notice); `signInCode.confirm`, `magicLink.confirm`, `verifyEmail.proveFirst` and `social.complete` replacing an unverified holder (`social.unverifiedHolder`) when their first proof of the e-mail dropped a password — never a reset, which is `user.passwordReset` alone |
 | `user.phoneVerified` | `phoneCode.confirm`, the first time a code sent to the user's current number is confirmed; its first proof drops what `user.passwordChanged`, `user.secondFactorDisabled`, `user.avatarRemoved` and `user.apiKeyRevoked` report, after it. Never for a user the code signed up |
 | `user.emailChanged` | `update` and `changeEmail.confirm`, when they changed the e-mail — carrying `formerEmail`, the address before (`null` for none) |
+| `user.phoneChanged` | `update` and `changePhone.confirm`, when they changed the phone number — carrying `formerPhone`, the number before (`null` for none) |
 | `user.secondFactorEnabled` | `secondFactor.activate`, once the factor is active — not `enroll`, which leaves it waiting |
 | `user.secondFactorDisabled` | `secondFactor.disable`, when it removed an active factor; `signInCode.confirm`, `magicLink.confirm`, `verifyEmail.proveFirst` and `social.complete` replacing an unverified holder (`social.unverifiedHolder`) when their first proof of the e-mail removed one, after `user.emailVerified` and any `user.passwordChanged` — never for a user who had none, or one still waiting |
 | `user.recoveryCodesRegenerated` | `secondFactor.regenerateRecoveryCodes` — not `activate`, whose codes come with `user.secondFactorEnabled` |
@@ -1895,7 +1901,8 @@ await auth.signUp({ email, password }); // the listener has the event before thi
 
 - **The user is named by id, and nothing else**: no login, no field, no
   password, no token. Whoever receives the event reads the rest from where it
-  is kept, if they may. Four exceptions: `user.emailChanged` carries
+  is kept, if they may. Five exceptions: `user.phoneChanged` carries
+  `formerPhone`, the number it replaced; `user.emailChanged` carries
   `formerEmail`, which nothing keeps once the write landed, so a notice can
   reach the inbox the account just left; `user.newDeviceSignedIn`
   carries `sessionId`, the session the new device holds; the two avatar
@@ -1907,7 +1914,7 @@ await auth.signUp({ email, password }); // the listener has the event before thi
   flow answers, so a durable queue has the event by then. `occurredAt` is the
   write's own time. A refused flow sends nothing.
 - **Typed**: `events` is a `UserEventListener`; `UserEventType` is the closed
-  union of the twenty types, so a `switch` on `event.type` is exhaustive —
+  union of the twenty-two types, so a `switch` on `event.type` is exhaustive —
   and a new type, like the two recovery-code ones in 0.10, the two change
   ones in 0.14, `user.newDeviceSignedIn` in 0.17, the two avatar ones in 0.29 or
   the two social ones in 0.38,
@@ -1948,7 +1955,7 @@ async events(event) {
 
 To post them as signed webhooks:
 [`@softistx/janus-webhooks`](https://github.com/softistx/janus/tree/develop/packages/janus-webhooks).
-[The user events guide](docs/guide/events.md) has the listener, the twenty
+[The user events guide](docs/guide/events.md) has the listener, the twenty-two
 types, mail for a recovery code used or a password or e-mail changed, what a failure costs, and a test.
 
 ### Permissions — `@softistx/janus/permissions`
@@ -3061,7 +3068,7 @@ guide](docs/guide/phone-code.md).
 
 ## Type safety, counted
 
-**Three hundred and eighty plausible mistakes, three hundred and eighty refused at compile time — and
+**Three hundred and eighty-four plausible mistakes, three hundred and eighty-four refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
@@ -3069,10 +3076,10 @@ mistake beside the shapes that must keep compiling. Two are single files:
 `test/types/refusals.ts` (sixteen, on the shared vocabulary) and `test/types/issuers.ts` (four, on `createJanusIssuers`: no `resolve`, no `build`, a numeric `version`, an instance read without its `null`). The other four
 are folders with one file per behaviour: `test/types/port/` (fifty, on
 the identity stores' port, from the point of view of the person implementing
-it), `test/types/auth/` (two hundred and twenty-seven, on `janus()`, from the point of view of
+it), `test/types/auth/` (two hundred and thirty-one, on `janus()`, from the point of view of
 the application — thirteen of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, three on the second-factor throttle, four on
-sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, sixteen on confirming a link at the root of several types and binding it to a user, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, thirteen on API keys (five on scopes, bound objects and expiry notices, four on editing and rotating a service key), thirty-two on invitations — a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — twenty-three on passkeys, four on the magic-link switch and ten on codes sent to a phone — a `phone` naming no string field, a required phone beside an e-mail, a schema declaring `phoneVerified`, a sign-up the number alone cannot satisfy, a `signUp` that is no boolean, a `phone` beside `users`, `phoneCode` on a type with no phone, `phoneVerified` read off a user who has none, and a sign-up code's `user` read before its `null`) `test/types/social/` (twenty-three, on `auth.social`: a `social` block with neither providers nor a resolver, an `unverifiedHolder` that is an unknown word or a function answering a boolean, a `resolveProvider` that answers a name or undefined, or is not async, a step-up whose `acrValues` is a string, whose `maxAge` is no number, that asks for nothing or that has a third key, a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
+sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, sixteen on confirming a link at the root of several types and binding it to a user, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, thirteen on API keys (five on scopes, bound objects and expiry notices, four on editing and rotating a service key), thirty-two on invitations — a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — twenty-three on passkeys, four on the magic-link switch, and ten on codes sent to a phone — a `phone` naming no string field, a required phone beside an e-mail, a schema declaring `phoneVerified`, a sign-up the number alone cannot satisfy, a `signUp` that is no boolean, a `phone` beside `users`, `phoneCode` on a type with no phone, `phoneVerified` read off a user who has none, and a sign-up code's `user` read before its `null` — and four on proving a phone from the account: `changePhone` on a type with no phone, a number that is no string, a user that is no reference, and a confirmation with no request) `test/types/social/` (twenty-three, on `auth.social`: a `social` block with neither providers nor a resolver, an `unverifiedHolder` that is an unknown word or a function answering a boolean, a `resolveProvider` that answers a name or undefined, or is not async, a step-up whose `acrValues` is a string, whose `maxAge` is no number, that asks for nothing or that has a third key, a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:
 when it was last measured on `@softistx/mongo`, *seven of twelve plausible

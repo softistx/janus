@@ -141,7 +141,8 @@ and how long it stays.
   `user.passkeyRemoved` or `user.passkeyCloneSuspected`, written by 0.10.0, in
   a 0.9.x process, and one of `user.apiKeyCreated` or `user.apiKeyRevoked`,
   written by 0.11.0, in a 0.10.x or earlier process, and one of
-  `user.phoneVerified`, written by 0.14.0, in a 0.13.x or earlier process — and that
+  `user.phoneVerified`, written by 0.14.0, in a 0.13.x or earlier process, and one of
+  `user.phoneChanged`, written by 0.15.0, in a 0.14.x or earlier process — and that
   endpoint's claims fail
   there until every process is upgraded. Upgrade
   `@softistx/janus`, `@softistx/janus-webhooks` and `@softistx/janus-webhooks-redis`

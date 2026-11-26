@@ -39,7 +39,7 @@ received[0];
 The words — **user event**, **listener** — are defined in
 [the vocabulary](vocabulary.md#identities).
 
-## The twenty-one types
+## The twenty-two types
 
 | `type` | Sent by | Not sent |
 | --- | --- | --- |
@@ -49,6 +49,7 @@ The words — **user event**, **listener** — are defined in
 | `user.passwordReset` | `resetPassword.confirm` | for `setPassword` or `changePassword` — they are not resets |
 | `user.passwordChanged` | `changePassword` and `setPassword` — a first password set on a user created without one included, which carries `first: true` — once the password is written — even if spending the reset links and second-factor challenges it ends then fails; `signInCode.confirm`, `magicLink.confirm`, `verifyEmail.proveFirst`, `verifyEmail.confirm(token, { firstProof: true })` and `social.complete` replacing an unverified holder ([`social.unverifiedHolder`](social.md#an-unverified-user-holds-the-e-mail)) when their first proof of the e-mail dropped a password, after `user.emailVerified` | for a reset, which is `user.passwordReset` alone; for a `changePassword` refused (`CREDENTIALS_INVALID`) |
 | `user.emailChanged` | `update` and `changeEmail.confirm`, when they changed the e-mail — added, replaced or removed. It carries `formerEmail`, the address before | for an update that leaves the e-mail alone, or changes only its case (`Ada@…` for `ada@…`): compared normalised, the same test that makes the new address unverified; for a type with no e-mail; for an update refused |
+| `user.phoneChanged` | `update` and `changePhone.confirm`, when they changed the phone number. It carries `formerPhone`, the number before (`null` for none) | for an update that leaves the number alone (compared normalised); for a number only stamped proved; for a type with no phone; for an update or a confirm refused |
 | `user.secondFactorEnabled` | `secondFactor.activate`, once the first code made the factor active | for `enroll`, which leaves the factor waiting and asked for nowhere; for a code refused |
 | `user.secondFactorDisabled` | `secondFactor.disable`, when it removed an **active** factor; `signInCode.confirm`, `magicLink.confirm`, `verifyEmail.proveFirst`, `verifyEmail.confirm(token, { firstProof: true })` and `social.complete` replacing an unverified holder ([`social.unverifiedHolder`](social.md#an-unverified-user-holds-the-e-mail)) when their first proof of the e-mail removed one, after `user.emailVerified` and any `user.passwordChanged` — even if an outage interrupts the sign-outs | for a user who had no factor, a factor still waiting for its first code — it was never asked for — or a second `disable` |
 | `user.recoveryCodesRegenerated` | `secondFactor.regenerateRecoveryCodes`: the codes the user held stopped working | for `activate`, whose first codes come with `user.secondFactorEnabled`; for a code refused |
@@ -76,7 +77,7 @@ A reset whose link verifies the e-mail sends both, `user.passwordReset`
 first. **A reset does not also send `user.passwordChanged`**: a listener that
 cares about every new password handles both types, as the `switch` below
 does — one event per write, rather than two a listener would have to tell
-apart. Switch on `type`: the twenty-one are a closed set, and TypeScript refuses a
+apart. Switch on `type`: the twenty-two are a closed set, and TypeScript refuses a
 twenty-second. A new type is a compile error in a `switch` that exhausts them — the
 two recovery-code types, added in 0.10, the two change types, added in
 0.14, `user.newDeviceSignedIn`, added in 0.17, the two avatar types, added in 0.29,
@@ -237,6 +238,8 @@ inbox the account just left needs it. It is absent from every other type.
 it reaches no endpoint, no queue and no `onGivingUp` report — send the
 notice from the listener, in the process that wrote.
 
+**`formerPhone`, on `user.phoneChanged` only, works the same way**: the number the user had before, as it was stored, or `null`. `@softistx/janus-webhooks` strips it too.
+
 **The second is `sessionId`, on `user.newDeviceSignedIn` only**: the id of
 the session the new device opened, so a "this wasn't me" page can end that
 one. It is absent from every other type, and `@softistx/janus-webhooks` strips
@@ -386,6 +389,7 @@ type UserEventType =
 	| 'user.passwordReset'
 	| 'user.passwordChanged'
 	| 'user.emailChanged'
+	| 'user.phoneChanged'
 	| 'user.secondFactorEnabled'
 	| 'user.secondFactorDisabled'
 	| 'user.recoveryCodesRegenerated'
@@ -409,6 +413,7 @@ interface UserEvent {
 	readonly userId: Id;
 	readonly userType: string;
 	readonly formerEmail?: string | null; // on user.emailChanged only: the address before, null for none
+	readonly formerPhone?: string | null; // on user.phoneChanged only: the number before, null for none
 	readonly sessionId?: string;          // on user.newDeviceSignedIn only: the session the new device opened
 	readonly formerAvatarId?: string | null; // on user.avatarChanged and user.avatarRemoved only: the avatar id before, null for none
 	readonly first?: boolean;             // on user.passwordChanged only: true when the user had no password before

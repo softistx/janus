@@ -87,19 +87,25 @@ export async function unknownChallenge(
 /**
  * A code's hash, **keyed by its challenge**: the tokens alone — a dump, a
  * log of the table — do not reveal the code, since a million guesses at it
- * each need the challenge, which only the visitor holds.
+ * each need the challenge, which only the visitor holds. A `scope` prefixes
+ * what is hashed, so a code issued for one purpose never matches another's
+ * check, even on a challenge and a code that are the same.
  */
-export const hashCode = (challenge: string, code: string): string =>
-	hashSecret(`${challenge}${code}`);
+export const hashCode = (challenge: string, code: string, scope = ''): string =>
+	hashSecret(`${scope}${challenge}${code}`);
 
-/** Whether `code` is the one whose hash the token holds, compared in constant time. */
+/**
+ * Whether `code` is the one whose hash the token holds, compared in constant
+ * time. `scope` is the one the code was issued under, if any.
+ */
 export function codeMatches(
 	token: TokenRecord,
 	challenge: string,
 	code: string,
+	scope = '',
 ): boolean {
 	if (token.codeHash === null || !/^\d{6}$/.test(code)) return false;
-	const given = Buffer.from(hashCode(challenge, code));
+	const given = Buffer.from(hashCode(challenge, code, scope));
 	const held = Buffer.from(token.codeHash);
 	return given.length === held.length && timingSafeEqual(given, held);
 }

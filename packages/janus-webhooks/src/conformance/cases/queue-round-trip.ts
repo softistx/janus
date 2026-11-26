@@ -13,6 +13,7 @@ const TYPES: readonly UserEventType[] = [
 	'user.passwordReset',
 	'user.passwordChanged',
 	'user.emailChanged',
+	'user.phoneChanged',
 	'user.secondFactorEnabled',
 	'user.secondFactorDisabled',
 	'user.recoveryCodesRegenerated',

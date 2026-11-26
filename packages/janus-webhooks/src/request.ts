@@ -193,7 +193,7 @@ function bodyOfWebhookEvent(event: WebhookEvent, where: string): string {
 
 /**
  * What a webhook keeps of an event: the user named by id and, on the two
- * social events, the `provider` — nothing else. `formerEmail`, on `user.emailChanged`, and `sessionId`, on
+ * social events, the `provider` — nothing else. `formerEmail`, on `user.emailChanged`, `formerPhone`, on `user.phoneChanged`, and `sessionId`, on
  * `user.newDeviceSignedIn`, and `formerAvatarId`, on the two avatar events, `first`, on
  * `user.passwordChanged`, and `passkey` (credential id and name), on the three passkey events,
  * stay in the process that wrote them — past here

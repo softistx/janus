@@ -180,7 +180,7 @@ queue with no limits and a static `endpoints` list needs none of the four.
 **No URL and no secret is stored**: the queue holds the endpoint's id, and
 the URL and secrets are read from the running configuration at each attempt.
 No e-mail address and no session id either: `@softistx/janus-webhooks` drops the
-`formerEmail` of a `user.emailChanged`, and the `sessionId` of a
+`formerEmail` of a `user.emailChanged`, the `formerPhone` of a `user.phoneChanged`, and the `sessionId` of a
 `user.newDeviceSignedIn`, before they reach the queue.
 Dates are milliseconds since the epoch, passed in by `@softistx/janus-webhooks` —
 never Redis's clock.

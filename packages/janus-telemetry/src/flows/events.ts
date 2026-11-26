@@ -47,6 +47,7 @@ export const events = {
 	passwordReset: event('janus.password.reset'),
 	emailVerified: event('janus.email.verified'),
 	emailChanged: event('janus.email.changed'),
+	phoneChanged: event('janus.phone.changed'),
 };
 
 /**

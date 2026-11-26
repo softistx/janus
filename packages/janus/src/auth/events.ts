@@ -1,5 +1,6 @@
 import { type Id, mintId } from '../ids/id';
 import type { Context } from './context';
+import type { EventExtras } from './events/extras';
 
 /**
  * What happened to a user, once it is written:
@@ -25,6 +26,11 @@ import type { Context } from './context';
  *   changed the e-mail — compared
  *   normalised, the same test that makes the new one unverified. The one
  *   event that carries more than the user: `formerEmail`;
+ * - `user.phoneChanged` — by `update` and `changePhone.confirm`, when they
+ *   changed the phone number (compared normalised). Carries `formerPhone`;
+ *   `changePhone.confirm` sends it after the write and the spend of the
+ *   user's pending sign-in codes, and not for a number it only stamped as
+ *   proved;
  * - `user.secondFactorEnabled` — by `secondFactor.activate`, once the factor
  *   is active: not by `enroll`, which leaves it waiting for its first code;
  * - `user.secondFactorDisabled` — by `secondFactor.disable`, when it removed
@@ -81,6 +87,7 @@ export type UserEventType =
 	| 'user.passwordReset'
 	| 'user.passwordChanged'
 	| 'user.emailChanged'
+	| 'user.phoneChanged'
 	| 'user.secondFactorEnabled'
 	| 'user.secondFactorDisabled'
 	| 'user.recoveryCodesRegenerated'
@@ -101,13 +108,13 @@ export type UserEventType =
  * A user event: **the user named by id, and nothing else** — no login, no
  * field, no password, no token. Whoever receives it reads the rest from where
  * it is kept, if they may. Three exceptions: `formerEmail` on
- * `user.emailChanged` — once the write landed, the old address is kept
- * nowhere — `sessionId` on `user.newDeviceSignedIn`, the session the new
+ * `user.emailChanged` and `formerPhone` on `user.phoneChanged` — once the
+ * write landed, the old address or number is kept nowhere — `sessionId` on `user.newDeviceSignedIn`, the session the new
  * device holds, and `formerAvatarId` on the two avatar events, the id of the
  * image the write let go, and `provider` on the two social events, the
  * application's name for the provider — never the account's id.
  */
-export interface UserEvent {
+export interface UserEvent extends EventExtras {
 	/** A UUIDv7 minted for this event: the key to deliver it once. */
 	readonly id: Id;
 	readonly type: UserEventType;
@@ -118,70 +125,9 @@ export interface UserEvent {
 	readonly occurredAt: Date;
 	readonly userId: Id;
 	readonly userType: string;
-	/**
-	 * On `user.emailChanged` only: the address the user had before, as it was
-	 * stored — `null` when they had none. So a notice can reach the inbox the
-	 * account was just taken from; the new address is on the user. Absent
-	 * from every other type, and from an event a webhook delivered.
-	 */
-	readonly formerEmail?: string | null;
-	/**
-	 * On `user.newDeviceSignedIn` only: the session the new device opened —
-	 * to sign it out from a "this wasn't me" page. Absent from every other
-	 * type, and from an event a webhook delivered.
-	 */
-	readonly sessionId?: string;
-	/**
-	 * On `user.avatarChanged` and `user.avatarRemoved` only: the avatar id the
-	 * user had before — `null` on a first `avatar.set` — so the application can
-	 * delete that image from its storage. Always a string on
-	 * `user.avatarRemoved`. Absent from every other type, and from an event a
-	 * webhook delivered.
-	 */
-	readonly formerAvatarId?: string | null;
-	/**
-	 * On `user.passwordChanged` only: `true` when the user had no password
-	 * before the write — `setPassword` on an account created without a
-	 * credential — and `false` for a change, or a first proof that dropped a
-	 * password. Absent from every other type, and from an event a webhook
-	 * delivered.
-	 */
-	readonly first?: boolean;
-	/**
-	 * On `user.socialLinked` and `user.socialUnlinked` only: the application's
-	 * name for the provider (`'google'`). **Never the provider's account id**,
-	 * nor its e-mail. Absent from every other type.
-	 */
-	readonly provider?: string;
-	/**
-	 * On the three passkey events only: which passkey, and
-	 * the name the user gave it — for a "passkey added" or "clone suspected"
-	 * notice. Stays in the
-	 * process, like `formerEmail`: an event a webhook delivers does not carry it.
-	 */
-	readonly passkey?: {
-		readonly credentialId: string;
-		readonly name: string;
-	};
-	/**
-	 * On `user.apiKeyRevoked` only: how many keys the call revoked, 1 or more.
-	 * Never a key id or a secret. Stays in the process: an event a webhook
-	 * delivers does not carry it.
-	 */
-	readonly count?: number;
 }
 
-/** What an event carries beyond the user, on the types that do. */
-export type EventExtras = Pick<
-	UserEvent,
-	| 'formerEmail'
-	| 'sessionId'
-	| 'formerAvatarId'
-	| 'first'
-	| 'provider'
-	| 'passkey'
-	| 'count'
->;
+export type { EventExtras };
 
 /**
  * What `janus({ events })` takes: called once per event, **after** the write

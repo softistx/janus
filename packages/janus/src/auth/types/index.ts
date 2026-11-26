@@ -23,6 +23,7 @@ export type {
 	ChangeEmailApi,
 	ChangeEmailOptions,
 } from './change-email';
+export type { ChangePhoneApi } from './change-phone';
 export type { Checked } from './checks';
 export type {
 	IssuedCode,
