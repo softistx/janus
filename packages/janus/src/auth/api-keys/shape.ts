@@ -87,6 +87,17 @@ export function boundMethods(keys: ApiKeyStore, where: string) {
 	};
 }
 
+/** The store's `update` method, or a `TypeError`: editing or rotating a key needs it. */
+export function updateMethods(keys: ApiKeyStore, where: string) {
+	const { updateApiKey } = keys;
+	if (updateApiKey === undefined) {
+		throw new TypeError(
+			`${where}: the API key store does not implement updateApiKey`,
+		);
+	}
+	return { update: updateApiKey.bind(keys) };
+}
+
 /** The store's `expiryNotice` methods, or a `TypeError`. */
 export function expiryMethods(keys: ApiKeyStore, where: string) {
 	const { listExpiringApiKeys, markApiKeyExpiryNotified } = keys;

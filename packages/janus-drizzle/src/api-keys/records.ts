@@ -28,6 +28,7 @@ export function toRow(record: ApiKeyRecord): Row {
 		details:
 			record.details === undefined ? null : structuredClone(record.details),
 		expiryNotifiedAt: record.expiryNotifiedAt ?? null,
+		replacedBy: record.replacedBy ?? null,
 	};
 }
 
@@ -51,6 +52,7 @@ export function toRecord(row: Row): ApiKeyRecord {
 		...(row.expiryNotifiedAt === null
 			? {}
 			: { expiryNotifiedAt: row.expiryNotifiedAt }),
+		...(row.replacedBy === null ? {} : { replacedBy: row.replacedBy }),
 	};
 }
 

@@ -3,6 +3,7 @@ import type {
 	ApiKeyBoundMethods,
 	ApiKeyExpiryNoticeMethods,
 	ApiKeyStore,
+	ApiKeyUpdateMethods,
 	ApiKeyUserBoundMethods,
 } from '@softistx/janus';
 import { and, eq, isNull, lt, or } from 'drizzle-orm';
@@ -11,6 +12,7 @@ import { run } from '../translate';
 import {
 	boundMethods,
 	expiryNoticeMethods,
+	updateMethods,
 	userBoundMethods,
 } from './capabilities';
 import { listPage, toRecord, toRow } from './records';
@@ -32,7 +34,11 @@ import { revokeMethods } from './revoke';
  * `coalesce`, and `markApiKeyExpiryNotified` writes only `where
  * expiry_notified_at is null`.
  *
- * It has every optional capability, `bound`, `userBound` and `expiryNotice`. `scopes` and
+ * `updateApiKey` is one `update … where` whose condition holds the
+ * standing test and `replaced_by is null`, for every patch: of concurrent
+ * rotations exactly one writes, and a replaced key takes no edit.
+ *
+ * It has every optional capability, `bound`, `userBound`, `expiryNotice` and `update`. `scopes` and
  * `bound` are stored as given, and absent on a key created without them.
  *
  * `deleteExpiredApiKeys` is implemented: PostgreSQL has no TTL, so
@@ -44,7 +50,8 @@ export function createDrizzleApiKeys(
 ): ApiKeyStore &
 	ApiKeyBoundMethods &
 	ApiKeyUserBoundMethods &
-	ApiKeyExpiryNoticeMethods {
+	ApiKeyExpiryNoticeMethods &
+	ApiKeyUpdateMethods {
 	const { apiKeys: table } = options.tables ?? defineJanusTables();
 	const context = { db, table };
 	const run$ = <T>(operation: string, body: () => Promise<T>) =>
@@ -91,5 +98,6 @@ export function createDrizzleApiKeys(
 		...boundMethods(context),
 		...userBoundMethods(context),
 		...expiryNoticeMethods(context),
+		...updateMethods(context),
 	};
 }

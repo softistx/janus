@@ -7,7 +7,7 @@
  * at run time: a user who can never sign in, a field read off the wrong kind
  * of user, a password hash handed to a request handler.
  *
- * **Two hundred and twenty-three plausible mistakes, two hundred and twenty-three refused**, numbered across the
+ * **Two hundred and twenty-seven plausible mistakes, two hundred and twenty-seven refused**, numbered across the
  * folder, one file per behaviour: `wiring.ts`, `sign-up-and-in.ts`,
  * `users.ts`, `second-factor.ts`, `sign-in-codes.ts`, `events.ts`,
  * `step-up.ts`, `sign-in-throttle.ts`, `magic-links.ts`, `devices.ts`,

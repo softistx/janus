@@ -6,6 +6,12 @@ export class ApiKeyLimitError extends JanusError {
 	override readonly code = 'API_KEY_LIMIT' as const;
 }
 
+/** The service key to edit or rotate no longer stands (revoked, lapsed or already replaced); nothing was written. */
+export class ApiKeyNotStandingError extends JanusError {
+	override name = 'ApiKeyNotStandingError';
+	override readonly code = 'API_KEY_NOT_STANDING' as const;
+}
+
 /** The name, lifetime, scopes or bound object given to `apiKeys.create` is not acceptable. */
 export class ApiKeyInvalidError extends JanusError {
 	override name = 'ApiKeyInvalidError';

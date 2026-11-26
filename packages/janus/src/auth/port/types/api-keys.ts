@@ -10,6 +10,11 @@
 
 import type { Id } from '../../../ids/id';
 import type { CursorPage } from '../../../pagination/cursor-page';
+import type {
+	ApiKeyBoundMethods,
+	ApiKeyUserBoundMethods,
+} from './api-key-bound';
+import type { ApiKeyUpdateMethods } from './api-key-update';
 
 /** A key's id: a UUIDv7 minted by the core, as a user's is. */
 export type ApiKeyId = string;
@@ -78,6 +83,14 @@ export interface ApiKeyRecord {
 	readonly details?: Readonly<Record<string, unknown>>;
 	/** When the expiry notice was recorded; absent until it is. */
 	readonly expiryNotifiedAt?: Date;
+	/**
+	 * The id of the key that took this one's place, set by `apiKeys.rotateOwned`
+	 * and never changed or removed: the key is **replaced**. A replaced key
+	 * stands until its own (shortened) `expiresAt` and counts for nothing
+	 * against `maxActive`. Only a store with the `update` capability is handed
+	 * one.
+	 */
+	readonly replacedBy?: ApiKeyId;
 }
 
 /** Which keys of one user a page lists, and how much of it to read. */
@@ -168,54 +181,6 @@ export interface ApiKeyStoreBase {
 	deleteExpiredApiKeys?(before: Date): Promise<number>;
 }
 
-/**
- * The optional capability `bound`: both methods, or neither. A store that has
- * them also stores `scopes` and `bound` as given, and answers them verbatim,
- * and stores a **service key**: a record whose `userId` is `null` and whose
- * `expiresAt` may be `null` (see {@link ApiKeyRecord}).
- */
-export interface ApiKeyBoundMethods {
-	/**
-	 * **Optional capability `bound`**, with `revokeBoundApiKeys`: a store that
-	 * has them also stores `scopes` and `bound` as given, and answers them
-	 * verbatim. A store without them is never handed either field.
-	 *
-	 * Every key bound to `bound` — same `type` and `id`, standing, revoked or
-	 * lapsed, whoever holds it — in id order, paged as `listUserApiKeys` is.
-	 */
-	listBoundApiKeys(
-		bound: ApiKeyBound,
-		page: ApiKeyPageRequest,
-	): Promise<CursorPage<ApiKeyRecord>>;
-
-	/**
-	 * **Optional capability `bound`.** Revokes every standing key of one user
-	 * bound to `bound`, and answers how many this call revoked; `0` is an
-	 * answer. The user's other keys stand.
-	 */
-	revokeBoundApiKeys(userId: Id, bound: ApiKeyBound, at: Date): Promise<number>;
-}
-
-/**
- * The optional capability `userBound`: one method, on top of `bound` (a store
- * with it must also have `listBoundApiKeys` and `revokeBoundApiKeys`). A store
- * without it still serves `apiKeys.list(user, { bound })`: the core reads the
- * user's keys and filters them.
- */
-export interface ApiKeyUserBoundMethods {
-	/**
-	 * **Optional capability `userBound`**, needs `bound`: one user's keys bound
-	 * to `bound` — same `type` and `id` — or, for `null`, the user's unbound
-	 * keys. Standing, revoked or lapsed, in id order, paged as
-	 * `listUserApiKeys` is.
-	 */
-	listUserBoundApiKeys(
-		userId: Id,
-		bound: ApiKeyBound | null,
-		page: ApiKeyPageRequest,
-	): Promise<CursorPage<ApiKeyRecord>>;
-}
-
 /** The optional capability `expiryNotice`: both methods, or neither. */
 export interface ApiKeyExpiryNoticeMethods {
 	/**
@@ -250,4 +215,5 @@ export interface ApiKeyStore
 	extends ApiKeyStoreBase,
 		Partial<ApiKeyBoundMethods>,
 		Partial<ApiKeyUserBoundMethods>,
-		Partial<ApiKeyExpiryNoticeMethods> {}
+		Partial<ApiKeyExpiryNoticeMethods>,
+		Partial<ApiKeyUpdateMethods> {}

@@ -7,12 +7,20 @@ export type KeyAndInvitationCode =
 	 */
 	| 'API_KEY_LIMIT'
 	/**
+	 * The service key `apiKeys.updateOwned` or `apiKeys.rotateOwned` was asked
+	 * to change no longer stands: it is revoked, lapsed, or already replaced by
+	 * a rotation (a racing rotation won). Nothing was written, and a key made
+	 * for the rotation is revoked again. Read the key again.
+	 */
+	| 'API_KEY_NOT_STANDING'
+	/**
 	 * The name, lifetime, scopes or bound object given to `apiKeys.create` is
 	 * not acceptable: a name that is empty or longer than 100 characters once
 	 * trimmed, a lifetime `janus({ apiKeys: { lifetimes } })` does not list,
 	 * scopes that are not 1 to 32 scope tokens, or a bound object that is not
 	 * `{ type, id }`. Nothing was written. Carries `field`: `'name'`,
-	 * `'lifetime'`, `'scopes'` or `'bound'`.
+	 * `'lifetime'`, `'scopes'`, `'bound'`, `'owner'`, `'details'` or, for a
+	 * rotation, `'grace'`.
 	 */
 	| 'API_KEY_INVALID'
 	/**

@@ -66,6 +66,7 @@ How the messages are shaped:
 - [`API_KEY_LIMIT` — `apiKeys.create: the user already holds <n> API keys — revoke one first`](#api_key_limit--apikeyscreate-the-user-already-holds-n-api-keys--revoke-one-first)
 - [`API_KEY_INVALID` — `apiKeys.create: name must be 1 to 100 characters once trimmed` / `lifetime is not one of the configured lifetimes`](#api_key_invalid--apikeyscreate-name-must-be-1-to-100-characters-once-trimmed--lifetime-is-not-one-of-the-configured-lifetimes)
 - [`API_KEY_REFUSED` — `apiKeys.createService: the application refused this service key`](#api_key_refused--apikeyscreateservice-the-application-refused-this-service-key)
+- [`API_KEY_NOT_STANDING` — `apiKeys.rotateOwned: the service key is revoked, expired or already replaced`](#api_key_not_standing--apikeysrotateowned-the-service-key-is-revoked-expired-or-already-replaced)
 - [`STEP_UP_REQUIRED` with `reason: 'apiKey'`](#step_up_required-with-reason-apikey)
 - [`TS2769: No overload matches this call` on `authenticate(request, { apiKey })`](#ts2769-no-overload-matches-this-call-on-authenticaterequest--apikey-)
 - [A valid API key answers `null` (anonymous)](#a-valid-api-key-answers-null-anonymous)
@@ -820,6 +821,8 @@ A runtime without `process.emitWarning` stays silent. Silence it with
 **Why:** the user's standing keys were counted before anything was written and already reached the limit. (Two creations racing at the limit are both refused too: each key is inserted, the keys are counted again, and the new one is revoked.)
 **Fix:** answer 409 with `maxActive`; the user revokes a key (`apiKeys.revoke(id, { owner })`) or waits for one to lapse, or raise `apiKeys.maxActive` (at most 100).
 
+For service keys the same error answers `apiKeys.createService` and `apiKeys.rotateOwned` (`service.maxActive`, default 10). A key still in its grace period after a rotation counts, since its token works: rotating again and again fills the limit with keys in grace until they lapse, so revoke the old key (`revokeOwned`) or wait for its grace to end. `grace` is capped by `service.maxGrace` (`'7d'`); a longer one is `API_KEY_INVALID` with `field: 'grace'`.
+
 ### `API_KEY_REFUSED` — `apiKeys.createService: the application refused this service key`
 
 `ApiKeyRefusedError`, 403, carrying `userId`.
@@ -828,17 +831,25 @@ A runtime without `process.emitWarning` stays silent. Silence it with
 **Why:** the application's hook decided that this user may not make a service key for this owner with these scopes. The check runs after the step-up and before anything is written.
 **Fix:** answer 403 and show nothing more; if the user should have been allowed, fix the hook (it gets `{ user: { id, type }, owner, scopes }`). A missing `lifetime: 'never'` entry in `apiKeys.lifetimes`, a missing `apiKeys.service` block, or a store without the `bound` capability are not this error: they are `API_KEY_INVALID` (`field: 'lifetime'`) and `TypeError`s at the call. A service key authenticates only to `authenticate(request, { apiKey: true, service: true })`; without `service: true` it answers `null` (anonymous). See [Service keys](guide/api-keys.md#service-keys).
 
+### `API_KEY_NOT_STANDING` — `apiKeys.rotateOwned: the service key is revoked, expired or already replaced`
+
+`apiKeys.updateOwned: the service key is revoked, expired or already replaced` (the same message, prefixed with the call that threw: `updateOwned` or `rotateOwned`). `ApiKeyNotStandingError`, 409.
+
+**When:** `apiKeys.updateOwned` or `apiKeys.rotateOwned` on a service key that was revoked, has lapsed, or was already replaced by a rotation (its `replacedBy` is set).
+**Why:** only a standing key can be edited or replaced. A key in its grace period after a rotation is already replaced, so a second rotation of it is refused too; so is the loser of two rotations that raced (its new key is revoked again, the winner's stands).
+**Fix:** answer 409, reload the owner's keys (`listOwned`) and act on the replacement, `apiKey.replacedBy` on the old key naming it. An id that is no service key of that owner is `NOT_FOUND`, not this error. See [Editing and rotating a service key](guide/api-keys.md#editing-and-rotating-a-service-key).
+
 ### `API_KEY_INVALID` — `apiKeys.create: name must be 1 to 100 characters once trimmed` / `lifetime is not one of the configured lifetimes`
 
 `ApiKeyInvalidError`, 400, carrying `field`: `'name'` or `'lifetime'` (and `'scopes'` or `'bound'`, [below](#api_key_invalid-with-field-scopes-or-bound)).
 
-**When:** `apiKeys.create` with a blank or over-long name, or one holding a NUL or a lone surrogate, or a lifetime not among `apiKeys.lifetimes` (compared as a duration: `'720h'` is `'30d'`).
+**When:** `apiKeys.create`, `createService` or `rotateOwned` (the message names its own call; `field: 'grace'` for `rotateOwned` only) with a blank or over-long name, or one holding a NUL or a lone surrogate, or a lifetime not among `apiKeys.lifetimes` (compared as a duration: `'720h'` is `'30d'`).
 **Fix:** answer 400 with `field`; offer the user the configured lifetimes only.
 
 ### `STEP_UP_REQUIRED` with `reason: 'apiKey'`
 
-**When:** `apiKeys.create` or `assertFresh(principal, …)` was given a principal that came in by an API key.
-**Why:** a key never proves who anyone is, so it is never fresh and cannot create a key; a step-up does not help it. `apiKeys.create` can also answer `STEP_UP_REQUIRED` to a session without `reason`: the password was written after that session proved who it is (a reset or `changePassword`), or the session ended meanwhile (a reset or a first proof of the e-mail), and the key just made was revoked. Sign in again or confirm a step-up, then create the key.
+**When:** `apiKeys.create`, `createService`, `rotateOwned` or `assertFresh(principal, …)` was given a principal that came in by an API key.
+**Why:** a key never proves who anyone is, so it is never fresh and cannot create a key; a step-up does not help it. `apiKeys.create`, `createService` and `rotateOwned` can also answer `STEP_UP_REQUIRED` to a session without `reason`: the password was written after that session proved who it is (a reset or `changePassword`), or the session ended meanwhile (a reset or a first proof of the e-mail), and the key just made was revoked. Sign in again or confirm a step-up, then create the key.
 **Fix:** create keys from a signed-in session. Without `reason: 'apiKey'`, the session is merely stale: ask for a [step-up](guide/step-up.md).
 
 ### `TS2769: No overload matches this call` on `authenticate(request, { apiKey })`
@@ -870,6 +881,22 @@ const { items } = await auth.apiKeys.list(user); // oldest first
 const stuck = items.findLast((key) => key.lastUsedAt === null && key.revokedAt === null);
 if (stuck) await auth.apiKeys.revoke(stuck.id, { owner: user });
 ```
+
+### `JANUS_API_KEY_REVOKE_FAILED` for a service key
+
+`janus: a service key could not be revoked after its creation failed: <error name>`
+
+**When:** `apiKeys.createService` or `apiKeys.rotateOwned` inserted a key, then a check after the insert failed (a refusal, a race at `maxActive`, a failed claim of the old key, or a store outage), and revoking the new key failed too. The original error is still thrown.
+**Why:** the token is only answered when the checks pass, so nobody holds it, but the key still stands and holds one of the owner's `maxActive` slots until it lapses.
+**Fix:** find it with `apiKeys.listOwned(owner)` (the newest key never used) and revoke it with `apiKeys.revokeOwned`, and look at the store outage behind the warning.
+
+### `janus: a replaced service key could not be marked revoked; it has lapsed`
+
+Process warning, code `JANUS_API_KEY_REVOKE_FAILED`.
+
+**When:** `apiKeys.rotateOwned` with no grace claimed the old key (its `expiresAt` is now), then marking it revoked failed. The rotation still answers the new key.
+**Why:** the claim already lapsed the old key, so it no longer authenticates; only its `revokedAt` stays unset.
+**Fix:** none needed for safety; revoke it with `apiKeys.revokeOwned` to record it as revoked, and look at the store outage behind the warning.
 
 ### `API_KEY_INVALID` with `field: 'scopes'` or `'bound'`
 

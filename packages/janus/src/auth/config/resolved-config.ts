@@ -121,6 +121,7 @@ export interface ResolvedConfig {
 		readonly service: {
 			readonly authorize: NonNullable<ApiKeysConfig['service']>['authorize'];
 			readonly maxActive: number;
+			readonly maxGraceMs: number;
 		} | null;
 		readonly maxActive: number;
 		readonly freshWithinMs: number;

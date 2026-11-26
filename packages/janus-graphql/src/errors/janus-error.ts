@@ -99,6 +99,8 @@ function actionable(error: JanusError): Record<string, unknown> {
 			return error.retryAfter === undefined
 				? {}
 				: { retryAfter: error.retryAfter };
+		case 'API_KEY_NOT_STANDING':
+			return {};
 		case 'API_KEY_LIMIT':
 		case 'INVITATION_LIMIT':
 		case 'PASSKEY_LIMIT':

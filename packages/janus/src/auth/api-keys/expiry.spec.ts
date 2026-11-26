@@ -26,6 +26,25 @@ describe('apiKeys.expiring', () => {
 		expect(page.items.map((key) => key.id)).toEqual([mine.apiKey.id]);
 	});
 
+	it('leaves out a key a rotation replaced', async () => {
+		const context = setup({ maxActive: 10 });
+		const { current } = await signedIn(context);
+		const { auth, clock, keys } = context;
+		const replaced = await auth.apiKeys.create(current, {
+			name: 'replaced',
+			lifetime: '30d',
+		});
+		const kept = await auth.apiKeys.create(current, {
+			name: 'kept',
+			lifetime: '30d',
+		});
+		await keys.updateApiKey?.(replaced.apiKey.id, { replacedBy: 'next' });
+		clock.advance(25 * DAY);
+
+		const page = await auth.apiKeys.expiring({ within: '7d' });
+		expect(page.items.map((key) => key.id)).toEqual([kept.apiKey.id]);
+	});
+
 	it('lists the standing keys that lapse within the duration and are not notified, oldest first', async () => {
 		const context = setup({ maxActive: 10 });
 		const { current } = await signedIn(context);

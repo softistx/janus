@@ -625,9 +625,9 @@ rides on `bound`: `userBound`, `listUserBoundApiKeys(userId, bound | null,
 or unbound for `null`, every state, in id order — which makes
 `apiKeys.list(user, { bound })` one read. A store without it still serves
 that call: the core reads `listUserApiKeys` 100 at a time and filters. A store
-with it must have `bound`, else `assertApiKeyStore` refuses it. The types follow the split:
+with it must have `bound`, else `assertApiKeyStore` refuses it. A fourth, single-method capability, `update`, is `updateApiKey(id, patch)` with a `patch` of `name`, `scopes`, `details`, `expiresAt`, `expiryNotifiedAt` and `replacedBy`: it writes the given fields of a key that is not revoked and answers the record, or `null` for a missing or revoked key and for a key that already has a `replacedBy` (it is written once, so that of two concurrent rotations exactly one wins, and an edit cannot land on a replaced key); a refused patch writes nothing. `apiKeys.updateOwned` and `rotateOwned` need it. The types follow the split:
 `ApiKeyStoreBase` holds the required methods, `ApiKeyBoundMethods`,
-`ApiKeyUserBoundMethods` and `ApiKeyExpiryNoticeMethods` each capability, and
+`ApiKeyUserBoundMethods`, `ApiKeyExpiryNoticeMethods` and `ApiKeyUpdateMethods` each capability, and
 `ApiKeyStore` is the base with all of them optional. An adapter that has a
 capability names its type too, so half of it fails to compile:
 
@@ -648,7 +648,7 @@ class MyApiKeys
 
 `assertApiKeyStore(store, where)` checks the shape at run time,
 answers the capabilities it found (an `ApiKeyStoreCapabilities`,
-`{ collectExpired, bound, userBound, expiryNotice }`), and
+`{ collectExpired, bound, userBound, expiryNotice, update }`), and
 `createMemoryApiKeys()` is the reference store. Its suite is
 `describeApiKeyStores`, with `referenceApiKeyHarness()` as the example.
 
@@ -768,7 +768,7 @@ compile error naming the missing method.
 | --- | --- | --- |
 | `describeJanusStores({ name, harness, runner?, faults?, skip? })` | 110: users, sessions, tokens, the optional `socialLinks` and `passkeys` slots, and one outage per method whose honest answer can be "nothing" — thirty of them | `{ stores, faults?, close? }` |
 | `describeRelationStores({ name, harness, runner?, faults?, skip? })` | 16: the relation store, ids of edge characters, and one outage per method | `{ store, faults?, close? }` |
-| `describeApiKeyStores({ name, harness, runner?, faults?, skip? })` | the optional `ApiKeyStore`: insert, list, the conditional touch, revoke, delete, and one outage per method; the `bound`, `userBound` and `expiryNotice` cases are skipped, with their reason, for a store without that capability | `{ store, faults?, close? }` |
+| `describeApiKeyStores({ name, harness, runner?, faults?, skip? })` | the optional `ApiKeyStore`: insert, list, the conditional touch, revoke, delete, and one outage per method; the `bound`, `userBound`, `expiryNotice` and `update` cases are skipped, with their reason, for a store without that capability | `{ store, faults?, close? }` |
 | `describeInvitationStores({ name, harness, runner?, faults?, skip? })` | the optional `InvitationStore`: insert and the pending constraint, find by id and by code hash, list, count, the conditional update, delete, and one outage per method | `{ store, faults?, close? }` |
 
 `harness.open()` is called **once per case** and must answer fresh, empty
@@ -875,7 +875,7 @@ it cannot run without — one `CaseNeed` or a list: `outage.findUsers` needs
 `['faults', 'findUsers']`, and is skipped for whichever is missing, `faults`
 named first.
 The API key cases do the same with `ApiKeyNeed` (`'faults'`, `'bound'`,
-`'userBound'`, `'expiryNotice'`): `outage.listBoundApiKeys` needs `['faults', 'bound']`, and
+`'userBound'`, `'expiryNotice'`, `'update'`): `outage.listBoundApiKeys` needs `['faults', 'bound']`, and
 a store without the `bound` capability skips the `apiKeys.bound.*` cases.
 
 ### Without a test runner

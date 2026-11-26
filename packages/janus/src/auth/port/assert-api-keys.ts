@@ -21,6 +21,8 @@ export interface ApiKeyStoreCapabilities {
 	readonly userBound: boolean;
 	/** Whether `listExpiringApiKeys` and `markApiKeyExpiryNotified` are. */
 	readonly expiryNotice: boolean;
+	/** Whether `updateApiKey` is. */
+	readonly update: boolean;
 }
 
 /** The optional methods that come in pairs: one without the other is a store half written. */
@@ -87,5 +89,6 @@ export function assertApiKeyStore(
 		bound,
 		userBound,
 		expiryNotice: pair('expiryNotice'),
+		update: has('updateApiKey'),
 	};
 }

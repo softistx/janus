@@ -26,6 +26,9 @@ export function toDocument(record: ApiKeyRecord): ApiKeyDocument {
 		...(record.expiryNotifiedAt === undefined
 			? {}
 			: { expiryNotifiedAt: record.expiryNotifiedAt }),
+		...(record.replacedBy === undefined
+			? {}
+			: { replacedBy: record.replacedBy }),
 	};
 }
 
@@ -49,6 +52,9 @@ export function toRecord(document: ApiKeyDocument): ApiKeyRecord {
 		...(document.expiryNotifiedAt === undefined
 			? {}
 			: { expiryNotifiedAt: document.expiryNotifiedAt }),
+		...(document.replacedBy === undefined
+			? {}
+			: { replacedBy: document.replacedBy }),
 	};
 }
 

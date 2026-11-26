@@ -72,7 +72,7 @@ and kept only when it matches, with file and line. Kinds to look for:
   service key only to `{ apiKey: true, service: true }`, `bearerCaller` only
   with `serviceKeys: true`, `useJanus` only with `apiKey: 'service'`. Nothing
   changes for an app that sets none of them. An exhaustive `switch` over the
-  janus error codes gains `API_KEY_REFUSED`.
+  janus error codes gains `API_KEY_REFUSED` and `API_KEY_NOT_STANDING`.
 
 Present the list before editing anything large; small mechanical ones go
 straight in. Keep versions of the siblings in step: they all peer

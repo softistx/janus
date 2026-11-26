@@ -123,6 +123,7 @@ describe('the codes a caller switches on', () => {
 				case 'SECOND_FACTOR_NOT_ENROLLED':
 				case 'SECOND_FACTOR_ACTIVE':
 				case 'API_KEY_LIMIT':
+				case 'API_KEY_NOT_STANDING':
 					return 409;
 				case 'API_KEY_REFUSED':
 				case 'INVITATION_REFUSED':

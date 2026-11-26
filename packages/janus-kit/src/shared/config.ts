@@ -2,6 +2,7 @@ import type {
 	ApiKeyBoundMethods,
 	ApiKeyExpiryNoticeMethods,
 	ApiKeyStore,
+	ApiKeyUpdateMethods,
 	ApiKeyUserBoundMethods,
 	JanusStores,
 } from '@softistx/janus';
@@ -34,7 +35,8 @@ export type RedisConfig =
 export type KitApiKeyStore = ApiKeyStore &
 	ApiKeyBoundMethods &
 	ApiKeyUserBoundMethods &
-	ApiKeyExpiryNoticeMethods;
+	ApiKeyExpiryNoticeMethods &
+	ApiKeyUpdateMethods;
 
 /**
  * What `auth` is built from: spread it into `janus()`. With `apiKeys: true`

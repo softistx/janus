@@ -45,13 +45,18 @@ export async function listOwnedRecords(
 	};
 }
 
-/** How many standing service keys `owner` holds at `now`, counted up to `stopAt`. */
+/**
+ * How many standing service keys `owner` holds at `now`, counted up to
+ * `stopAt`. A key in grace (replaced, not yet lapsed) counts like any other:
+ * its token still works. Only `except`, the key being rotated, is left out.
+ */
 export async function countOwnedStanding(
 	keys: ApiKeyStore,
 	owner: ApiKeyBound,
 	now: Date,
 	stopAt: number,
 	where: string,
+	except?: string,
 ): Promise<number> {
 	let standing = 0;
 	let after: string | null = null;
@@ -64,6 +69,7 @@ export async function countOwnedStanding(
 		);
 		for (const key of page.items) {
 			if (
+				key.id !== except &&
 				key.revokedAt === null &&
 				(key.expiresAt === null || key.expiresAt.getTime() > now.getTime())
 			) {

@@ -103,6 +103,8 @@ of concurrent sweeps exactly one claims a key. The `bound` index comes from
 fields: run it again **before deploying** 0.27, or scoped and bound keys and
 expiry notices fail with `STORE_FAILED`.
 
+It has the `update` capability too (`updateApiKey`, one `findOneAndUpdate` on a key that is neither revoked nor replaced; `replacedBy` is written once), which `apiKeys.updateOwned` and `rotateOwned` need. `replacedBy` is a new field of the document: run `syncMongoApiKeys(db)` again **before deploying** `@softistx/janus-mongo` 0.35.0, or `rotateOwned` fails with `STORE_FAILED`.
+
 ### Partitioned stores
 
 `createMongoStores(db, { partition })` and `createMongoInvitations(db, { partition })`

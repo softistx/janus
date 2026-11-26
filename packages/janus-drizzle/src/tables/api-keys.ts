@@ -8,7 +8,7 @@ import { at, key, type TableFactory } from './columns';
  * core's, as in `sessions`.
  *
  * `secret_hash` is `sha256` of the secret, hex: the secret is never stored.
- * `scopes`, `bound_type`, `bound_id` and `expiry_notified_at` are nullable, so
+ * `scopes`, `bound_type`, `bound_id`, `expiry_notified_at` and `replaced_by` are nullable, so
  * a key created without them is a row without them, and adding them to an
  * existing table needs no backfill. `bound_type` and `bound_id` are both set
  * or both null; the partial index serves a bound object's keys only.
@@ -35,6 +35,8 @@ export function apiKeysTable(table: TableFactory) {
 			details: jsonb('details').$type<Record<string, unknown>>(),
 			/** Null until the expiry notice is recorded. */
 			expiryNotifiedAt: at('expiry_notified_at'),
+			/** Null until a rotation replaces the key: the id of its successor. */
+			replacedBy: key('replaced_by'),
 		},
 		(t) => [
 			/** `listUserApiKeys` in id order; its prefix serves the per-user revoke and delete. */

@@ -86,7 +86,13 @@ export type {
 	SecondFactorResealed,
 	SpentRecoveryCode,
 } from './second-factor';
-export type { CreateServiceKeyInput, ServiceKeysApi } from './service-keys';
+export type {
+	CreateServiceKeyInput,
+	RotatedServiceKey,
+	RotateServiceKeyInput,
+	ServiceKeysApi,
+	UpdateServiceKeyInput,
+} from './service-keys';
 export type {
 	Authenticated,
 	HeaderRecord,

@@ -30,6 +30,7 @@ export {
 export {
 	ApiKeyInvalidError,
 	ApiKeyLimitError,
+	ApiKeyNotStandingError,
 	ApiKeyRefusedError,
 	AvatarIdInvalidError,
 	CredentialError,

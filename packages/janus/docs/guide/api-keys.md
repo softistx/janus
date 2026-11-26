@@ -155,7 +155,7 @@ to live there. A session token keeps all three routes.
 A token that merely starts with the prefix but is not shaped like a key goes
 to the session path. As for sessions, the first credential present wins.
 
-Nothing is renewed: a key's `expiresAt` never moves. `lastUsedAt` is written
+Nothing is renewed: a key's `expiresAt` never moves on use (a service key's only edit is the grace period of a [rotation](#editing-and-rotating-a-service-key), which can only shorten it). `lastUsedAt` is written
 at most once per `lastUsedEvery` (default `1h`), so a busy key costs one write
 per hour; the principal's `apiKey.lastUsedAt` shows it when this call wrote.
 
@@ -249,6 +249,7 @@ const auth = janus({
 			// who may make one: asked after the step-up, before anything is written
 			authorize: ({ user, owner, scopes }) => isManagerOf(user, owner),
 			maxActive: 5, // standing service keys one owner may hold; 10 when absent
+			maxGrace: '3d', // the longest `grace` of a rotation; '7d' when absent
 		},
 	},
 });
@@ -294,8 +295,9 @@ await auth.apiKeys.revokeOwned({ type: 'account', id }, apiKey.id);
 - **Scopes are required** (1 to 32 tokens, as for `create`), and janus never
   enforces them: your route checks `principal.scopes` and that
   `principal.bound` is the object the request touches.
-- `maxActive` counts the owner's standing service keys; past it,
-  `API_KEY_LIMIT` (409). User keys bound to the same owner are not counted
+- `maxActive` counts the owner's standing service keys, a key in its grace
+  period after a [rotation](#editing-and-rotating-a-service-key) included;
+  past it, `API_KEY_LIMIT` (409). User keys bound to the same owner are not counted
   and not listed by `listOwned` (`listBound` lists both).
 - No `user.apiKeyCreated` event, since no user holds the key; a service key,
   never-expiring or dated, is never in `expiring` and gets no expiry notice. `details` is a plain
@@ -306,6 +308,79 @@ await auth.apiKeys.revokeOwned({ type: 'account', id }, apiKey.id);
   `user_id` and `expires_at` nullable and a `details` `jsonb` column on
   `api_keys` (see its README). A custom store passes the `service` cases of the
   exported conformance specs.
+
+### Editing and rotating a service key
+
+```ts
+const owner = { type: 'account', id: account.id };
+
+// Rename it, change its scopes or its details; the token and its expiry stay.
+const edited = await auth.apiKeys.updateOwned(current, owner, apiKey.id, {
+	name: 'Mailer (EU)',
+	scopes: ['mail:send', 'mail:read'],
+	details: { domains: ['example.org'] },
+});
+
+// Replace it: a new key, the old token living on for one more hour.
+const { apiKey: next, token: nextToken, previous } = await auth.apiKeys.rotateOwned(
+	current,
+	owner,
+	apiKey.id,
+	{ lifetime: '90d', grace: '1h' },
+);
+
+// Edit and replace in one call: the overrides go on the new key only.
+await auth.apiKeys.rotateOwned(current, owner, next.id, {
+	lifetime: '90d',
+	grace: 0, // revoke the old key at once
+	name: 'Mailer v3',
+	scopes: ['mail:send'],
+});
+```
+
+- **`updateOwned(current, owner, id, { name?, scopes?, details? })`** returns the
+  edited key. Only the fields given change, each checked as `createService`
+  checks it; an empty edit returns the key unwritten. It asks for the same fresh
+  proof and `service.authorize` as `createService`, with the scopes the key
+  would hold afterwards. The token never changes.
+- **`rotateOwned(current, owner, id, { lifetime, grace?, name?, scopes?, details? })`**
+  inserts a new key (a new token, `lifetime` required as for `createService`,
+  `'never'` only when listed) and then ends the old one. `name`, `scopes` and
+  `details` default to the old key's and, when given, apply to the new key only:
+  the old key keeps its settings until its grace ends. Checks and authorization
+  are those of `updateOwned`, all before anything is written, so "save and
+  regenerate" is one call with no half-done state. It answers
+  `{ apiKey, token, previous }`; show `token` once.
+- **`grace`** is `0` (or absent: revoke the old key at once) or a duration such
+  as `'1h'` of at most `service.maxGrace` (`'7d'` when absent):
+  `API_KEY_INVALID`, `field: 'grace'` for anything else or a longer one. The old
+  key then ends at the earlier of its own `expiresAt` and now plus `grace`,
+  gets `replacedBy` set to the new key's id and `expiryNotifiedAt` set (no
+  expiry notice for a key already replaced), and authenticates until then. A
+  rotation never extends a key.
+- **`maxActive`.** A key in its grace period still counts against the owner's
+  limit, since its token works, as does the new key; only the key being
+  rotated is left out of the count, so an owner at the limit can still rotate,
+  unless keys in grace fill it. Live tokens therefore stay at most `maxActive` plus one, and
+  rotating in a loop stops at `API_KEY_LIMIT` once the keys in grace fill
+  the limit; they count no more when their grace ends. `maxGrace` bounds how
+  long that takes.
+- **Refusals.** `API_KEY_NOT_STANDING` (409) for a key that is revoked, lapsed
+  or already replaced; `NOT_FOUND` for one that is another owner's, a user's or
+  unknown. Of two concurrent rotations of one key, one wins and the other's new
+  key is revoked again: the store writes `replacedBy` once. If the claim write
+  fails and the old key cannot be read back, or shows another claim, the write's
+  own error is thrown and the new key is revoked. Two rare cases follow. (a) The
+  write had landed and the read-back failed: the new key is revoked, and the old
+  key stays replaced by that revoked key until its grace ends; the owner then
+  creates a new key. (b) That revoke fails too: the new key stays standing with
+  a token nobody holds, and `JANUS_API_KEY_REVOKE_FAILED` is warned, as for
+  `createService`; find it with `listOwned` and revoke it with `revokeOwned`.
+- **Stores** need the optional `updateApiKey` capability, beside `bound`; a store
+  without it makes both calls a `TypeError`. The memory, mongo and drizzle
+  stores have it (drizzle: a nullable `replaced_by` column, see its migration
+  guide). A custom store passes the `update` cases of the conformance specs.
+- User keys are not edited or rotated this way yet.
 
 - **Pages can come back short.** `listBound`, `listOwned` and `expiring` may answer fewer items than `limit`, even none, with a `nextCursor`: follow `nextCursor` until it is `null`.
 

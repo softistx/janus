@@ -5,7 +5,19 @@ dates here, and the version something shipped in is the only number.
 
 ## Now
 
-- **Service keys: update in place and rotate with a grace period** — a service key can be changed without being replaced, and rotated so the old secret keeps working for a set time while consumers switch to the new one. [#1070](https://github.com/softistx/janus/issues/1070)
+- **Editing and replacing a service key** — `apiKeys.updateOwned` changes a service key's name, scopes and details; `apiKeys.rotateOwned` issues its replacement (optionally with new settings in the same call) and lets the old token live for a grace period, through the optional `updateApiKey` store capability (memory, MongoDB, Drizzle; a new nullable `replaced_by` column on Drizzle). User keys are next. [#1070](https://github.com/softistx/janus/issues/1070)
+
+- **Change-of-e-mail links bound to their user** — `changeEmail.confirm(token, { user })`, on each type and at the root, confirms a link only for the account it was issued to, as `verifyEmail.confirm` does: another user's token is `TOKEN_UNKNOWN`, unspent, and nothing is written. Without the option it behaves as before. [#1054](https://github.com/softistx/janus/issues/1054)
+
+- **Re-reading a challenge's passkey options** — `secondFactor.passkeyOptions(challenge)` rebuilds the `passkeyOptions` `signIn` answered from the challenge alone, counting no attempt and spending nothing, through the optional `TokenStore.findToken` (memory, MongoDB, Drizzle and Redis stores), so a front end that keeps the challenge in a cookie need not keep the options there. [#994](https://github.com/softistx/janus/issues/994)
+
+- **API keys in the remaining packages** — a table and migration in
+  `@softistx/janus-drizzle`, the store wired by `@softistx/janus-kit`, the
+  `user.apiKeyCreated` and `user.apiKeyRevoked` events with their webhooks, and
+  the way a request was authenticated (session or key) and the key's id on
+  `@softistx/janus-telemetry` spans. The events, the Drizzle table and store
+  (`createDrizzleApiKeys`), the kit's `apiKeys: true` option and the telemetry
+  flow are all in: complete once the effort lands in `develop`.
 
 ## Next
 

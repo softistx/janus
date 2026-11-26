@@ -65,8 +65,12 @@
 import type { JsonObject } from './json';
 
 export type {
-	ApiKeyBound,
 	ApiKeyBoundMethods,
+	ApiKeyUserBoundMethods,
+} from './api-key-bound';
+export type { ApiKeyPatch, ApiKeyUpdateMethods } from './api-key-update';
+export type {
+	ApiKeyBound,
 	ApiKeyExpiringRequest,
 	ApiKeyExpiryNoticeMethods,
 	ApiKeyId,
@@ -74,7 +78,6 @@ export type {
 	ApiKeyRecord,
 	ApiKeyStore,
 	ApiKeyStoreBase,
-	ApiKeyUserBoundMethods,
 } from './api-keys';
 export type { PasswordRecord, SecondFactorRecord } from './credentials';
 export type {

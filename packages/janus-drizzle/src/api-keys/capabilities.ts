@@ -1,12 +1,13 @@
 import type {
 	ApiKeyBoundMethods,
 	ApiKeyExpiryNoticeMethods,
+	ApiKeyUpdateMethods,
 	ApiKeyUserBoundMethods,
 	Id,
 } from '@softistx/janus';
 import { and, eq, gt, isNull, lte } from 'drizzle-orm';
 import { run } from '../translate';
-import { type ApiKeysContext, listPage } from './records';
+import { type ApiKeysContext, listPage, toRecord } from './records';
 
 /** The `bound` capability: an object's keys through the partial `api_keys_bound` index. */
 export function boundMethods(context: ApiKeysContext): ApiKeyBoundMethods {
@@ -103,6 +104,50 @@ export function expiryNoticeMethods(
 					.where(and(eq(table.id, id), isNull(table.expiryNotifiedAt)))
 					.returning({ id: table.id });
 				return written.length === 1;
+			}),
+	};
+}
+
+/**
+ * The `update` capability: one `update … where` whose condition holds the
+ * standing test (`revoked_at is null`) and `replaced_by is null`, for every
+ * patch — so of concurrent rotations exactly one matches, and
+ * a refused patch writes nothing.
+ */
+export function updateMethods(context: ApiKeysContext): ApiKeyUpdateMethods {
+	const { db, table } = context;
+
+	return {
+		updateApiKey: (id, patch) =>
+			run('apiKeys', 'updateApiKey', async () => {
+				const set = {
+					...(patch.name === undefined ? {} : { name: patch.name }),
+					...(patch.scopes === undefined ? {} : { scopes: [...patch.scopes] }),
+					...(patch.details === undefined
+						? {}
+						: { details: structuredClone(patch.details) }),
+					...(patch.expiresAt === undefined
+						? {}
+						: { expiresAt: patch.expiresAt }),
+					...(patch.replacedBy === undefined
+						? {}
+						: { replacedBy: patch.replacedBy }),
+					...(patch.expiryNotifiedAt === undefined
+						? {}
+						: { expiryNotifiedAt: patch.expiryNotifiedAt }),
+				};
+				const where = and(
+					eq(table.id, id),
+					isNull(table.revokedAt),
+					// Replaced once, and an edit cannot land on a replaced key.
+					isNull(table.replacedBy),
+				);
+				if (Object.keys(set).length === 0) {
+					const [row] = await db.select().from(table).where(where);
+					return row === undefined ? null : toRecord(row);
+				}
+				const [row] = await db.update(table).set(set).where(where).returning();
+				return row === undefined ? null : toRecord(row);
 			}),
 	};
 }

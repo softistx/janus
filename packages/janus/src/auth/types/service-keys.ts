@@ -1,6 +1,7 @@
 /** Service keys as application code sees them: what `apiKeys.createService` takes and the methods beside it. */
 
 import type { CursorPage } from '../../pagination/cursor-page';
+import type { Duration } from '../../time/duration';
 import type { ApiKeyBound } from '../port/types/api-keys';
 import type { ApiKey, ApiKeyPage, CreatedApiKey } from './api-keys';
 import type { Principal } from './session';
@@ -20,6 +21,44 @@ export interface CreateServiceKeyInput<Lifetime extends string | number> {
 	 * once serialised. Janus never reads it.
 	 */
 	readonly details?: Readonly<Record<string, unknown>>;
+}
+
+/** What `apiKeys.updateOwned` changes; a field left out stays as it is. */
+export interface UpdateServiceKeyInput {
+	/** The new name, 1 to 100 characters once trimmed. */
+	readonly name?: string;
+	/** The new scopes, as {@link CreateServiceKeyInput.scopes}; they replace the old ones whole. */
+	readonly scopes?: readonly string[];
+	/** The new details, as {@link CreateServiceKeyInput.details}; they replace the old object whole. */
+	readonly details?: Readonly<Record<string, unknown>>;
+}
+
+/**
+ * What `apiKeys.rotateOwned` takes. The optional `name`, `scopes` and
+ * `details` are what the new key holds instead of the old key's, so a key
+ * can be edited and regenerated in one call; the old key keeps its own
+ * settings until its grace period ends.
+ */
+export interface RotateServiceKeyInput<Lifetime extends string | number>
+	extends UpdateServiceKeyInput {
+	/** The new key's lifetime: one of `apiKeys.lifetimes`, `'never'` only when the configuration lists it. */
+	readonly lifetime: Lifetime;
+	/**
+	 * How long the old token keeps working: a duration (`'1h'`), or `0` (the
+	 * default) to revoke it at once. The old key ends at the sooner of its own
+	 * expiry and now plus the grace period.
+	 */
+	readonly grace?: Duration;
+}
+
+/** What `apiKeys.rotateOwned` answers. */
+export interface RotatedServiceKey {
+	/** The new key. */
+	readonly apiKey: ApiKey;
+	/** Its token, answered once. */
+	readonly token: string;
+	/** The old key as it now stands: `replacedBy` set, its expiry shortened (or revoked when there is no grace). */
+	readonly previous: ApiKey;
 }
 
 /**
@@ -65,5 +104,43 @@ export interface ServiceKeysApi<
 		 * for an unknown one.
 		 */
 		revokeOwned(owner: ApiKeyBound, id: string): Promise<void>;
+
+		/**
+		 * Edits the name, scopes or details of one standing service key of
+		 * `owner`. Only the fields given change; none given writes nothing.
+		 *
+		 * Behind the same fresh proof, creator checks and `service.authorize`
+		 * (called with the key's resulting scopes) as `createService`.
+		 * `NOT_FOUND` for an id that is no service key of that owner;
+		 * `API_KEY_NOT_STANDING` (409) for a revoked, lapsed or replaced key;
+		 * `API_KEY_INVALID` (400, `field`) for a bad value. Needs a store with
+		 * the `update` capability (`TypeError` otherwise).
+		 */
+		updateOwned(
+			current: Principal<U>,
+			owner: ApiKeyBound,
+			id: string,
+			input: UpdateServiceKeyInput,
+		): Promise<ApiKey>;
+
+		/**
+		 * Replaces one standing service key of `owner` with a new one, as
+		 * `createService` makes it (same owner, and the same name, scopes and
+		 * details unless `input` overrides them), and answers the new token once.
+		 * The old key ends at the sooner of its expiry and now plus
+		 * `input.grace`, or is revoked at once when there is no grace; it is
+		 * marked `replacedBy` and no longer counts against `service.maxActive`.
+		 *
+		 * The new key is inserted first, so a failure leaves the old key
+		 * untouched and the new one revoked. The same checks as `createService`
+		 * and `updateOwned` apply. `API_KEY_NOT_STANDING` (409) for a key
+		 * already revoked, lapsed or replaced (a racing rotation wins once).
+		 */
+		rotateOwned(
+			current: Principal<U>,
+			owner: ApiKeyBound,
+			id: string,
+			input: RotateServiceKeyInput<Lifetime>,
+		): Promise<RotatedServiceKey>;
 	};
 }

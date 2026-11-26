@@ -41,6 +41,7 @@ describe('statusOf()', () => {
 			'UNSUPPORTED',
 			'PERMISSION_DEPTH',
 			'API_KEY_LIMIT',
+			'API_KEY_NOT_STANDING',
 			'API_KEY_INVALID',
 			'INVITATION_INVALID',
 			'INVITATION_LIMIT',

@@ -7,14 +7,18 @@ import {
 import { isStorable } from '../../../stores/storable';
 import type { CreateServiceKeyInput } from '../../types';
 import { checkScopes, isBound } from '../shape';
-import { checkLifetime, checkName, type Settings } from './checks';
+import type { Settings } from './checks';
+import { checkLifetime, checkName } from './values';
 
 export const WHERE = 'apiKeys.createService';
 const DETAILS_MAX = 4000;
 
-export function limitReached(maxActive: number): ApiKeyLimitError {
+export function limitReached(
+	maxActive: number,
+	where: string = WHERE,
+): ApiKeyLimitError {
 	return new ApiKeyLimitError(
-		`${WHERE}: the owner already holds ${maxActive} service keys — revoke one first`,
+		`${where}: the owner already holds ${maxActive} service keys — revoke one first`,
 		{ maxActive },
 	);
 }
@@ -33,24 +37,26 @@ export function checkOwner(owner: unknown) {
 export function checkServiceLifetime(
 	settings: Settings,
 	lifetime: unknown,
+	where: string = WHERE,
 ): number | null {
 	if (lifetime === 'never') {
 		if (settings.never) return null;
 		throw new ApiKeyInvalidError(
-			`${WHERE}: lifetime "never" is not enabled: list it in apiKeys.lifetimes`,
+			`${where}: lifetime "never" is not enabled: list it in apiKeys.lifetimes`,
 			{ field: 'lifetime' },
 		);
 	}
-	return checkLifetime(settings, lifetime);
+	return checkLifetime(settings, lifetime, where);
 }
 
 export function checkDetails(
 	details: unknown,
+	where: string = WHERE,
 ): Readonly<Record<string, unknown>> | undefined {
 	if (details === undefined) return undefined;
 	const refuse = () =>
 		new ApiKeyInvalidError(
-			`${WHERE}: details must be a plain JSON object of at most ${DETAILS_MAX} characters`,
+			`${where}: details must be a plain JSON object of at most ${DETAILS_MAX} characters`,
 			{ field: 'details' },
 		);
 	if (

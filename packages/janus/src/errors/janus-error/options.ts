@@ -118,6 +118,7 @@ export interface JanusErrorOptions {
 		| 'bound'
 		| 'owner'
 		| 'details'
+		| 'grace'
 		| 'scope'
 		| 'email'
 		| 'role'

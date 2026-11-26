@@ -169,7 +169,10 @@ exports and migrates none. Every conditional write is one statement:
 `touchApiKey` carries its staleness test in the `where`, so of concurrent calls
 on a stale key exactly one writes; `revokeApiKey` keeps the first `revoked_at`
 (`coalesce`); `markApiKeyExpiryNotified` writes only `where expiry_notified_at
-is null`. Every optional capability, `bound`, `userBound` and `expiryNotice`, is
+is null`. `updateApiKey` is one `update … where` holding the standing test (and
+`replaced_by is null` when it replaces a key), so of concurrent rotations one
+writes ([migration](docs/guide/migrations.md#to-030-replacing-a-service-key)).
+Every optional capability, `bound`, `userBound`, `expiryNotice` and `update`, is
 implemented: `scopes` and the bound object are stored as given (null columns
 read back as absent fields), and the partial index `api_keys_bound` serves an
 object's keys. `deleteExpiredApiKeys` is implemented (PostgreSQL has no TTL):

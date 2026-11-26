@@ -33,6 +33,7 @@ describe('apiKeys.list', () => {
 			'id',
 			'lastUsedAt',
 			'name',
+			'replacedBy',
 			'revokedAt',
 			'scopes',
 			'userId',

@@ -3,8 +3,10 @@ import type {
 	ApiKeyExpiryNoticeMethods,
 	ApiKeyId,
 	ApiKeyRecord,
+	ApiKeyUpdateMethods,
 	ApiKeyUserBoundMethods,
 } from '../../types';
+import { copy } from '../copy';
 import { pageWhere, sameBound } from './pages';
 
 /** The memory store's `bound` capability, over its map. */
@@ -80,6 +82,41 @@ export function expiryNoticeMethods(
 
 			byId.set(id, { ...stored, expiryNotifiedAt: new Date(at) });
 			return true;
+		},
+	};
+}
+
+/** The memory store's `update` capability, over its map. */
+export function updateMethods(
+	byId: Map<ApiKeyId, ApiKeyRecord>,
+): ApiKeyUpdateMethods {
+	return {
+		async updateApiKey(id, patch) {
+			const stored = byId.get(id);
+			if (stored === undefined || stored.revokedAt !== null) return null;
+			// A key is replaced once, the first writer wins, and an edit cannot
+			// land on a replaced key: the others write nothing.
+			if (stored.replacedBy !== undefined) return null;
+
+			const next: ApiKeyRecord = {
+				...stored,
+				...(patch.name === undefined ? {} : { name: patch.name }),
+				...(patch.scopes === undefined ? {} : { scopes: [...patch.scopes] }),
+				...(patch.details === undefined
+					? {}
+					: { details: structuredClone(patch.details) }),
+				...(patch.expiresAt === undefined
+					? {}
+					: { expiresAt: new Date(patch.expiresAt) }),
+				...(patch.replacedBy === undefined
+					? {}
+					: { replacedBy: patch.replacedBy }),
+				...(patch.expiryNotifiedAt === undefined
+					? {}
+					: { expiryNotifiedAt: new Date(patch.expiryNotifiedAt) }),
+			};
+			byId.set(id, next);
+			return copy(next);
 		},
 	};
 }

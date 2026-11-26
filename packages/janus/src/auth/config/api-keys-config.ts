@@ -55,4 +55,12 @@ export interface ServiceKeysConfig {
 	}) => boolean | Promise<boolean>;
 	/** The standing service keys one owner may hold, 1 to 100. `10` when absent. */
 	readonly maxActive?: number;
+	/**
+	 * The longest `grace` `apiKeys.rotateOwned` accepts: a duration such as
+	 * `'7d'`, which is also the default. A longer grace is refused with
+	 * `API_KEY_INVALID` (`field: 'grace'`). A key in grace counts against
+	 * `maxActive` until it ends, so live tokens stay at `maxActive` plus the one
+	 * being rotated.
+	 */
+	readonly maxGrace?: Duration;
 }
