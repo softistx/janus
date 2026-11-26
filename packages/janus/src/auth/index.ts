@@ -96,6 +96,8 @@ export type {
 	ApiKeyRecord,
 	ApiKeyStore,
 	ApiKeyStoreBase,
+	ApiKeyUpdate,
+	ApiKeyUpdateMethods,
 	ApiKeyUserBoundMethods,
 	AvatarRecord,
 	InvitationFilter,

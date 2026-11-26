@@ -74,6 +74,8 @@ export type {
 	ApiKeyRecord,
 	ApiKeyStore,
 	ApiKeyStoreBase,
+	ApiKeyUpdate,
+	ApiKeyUpdateMethods,
 	ApiKeyUserBoundMethods,
 } from './api-keys';
 export type { PasswordRecord, SecondFactorRecord } from './credentials';

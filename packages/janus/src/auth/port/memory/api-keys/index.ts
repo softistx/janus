@@ -4,12 +4,14 @@ import type {
 	ApiKeyId,
 	ApiKeyRecord,
 	ApiKeyStore,
+	ApiKeyUpdateMethods,
 	ApiKeyUserBoundMethods,
 } from '../../types';
 import { copy } from '../copy';
 import {
 	boundMethods,
 	expiryNoticeMethods,
+	updateMethods,
 	userBoundMethods,
 } from './capabilities';
 import { deleteWhere, pageWhere } from './pages';
@@ -22,12 +24,13 @@ import { deleteWhere, pageWhere } from './pages';
  * Every method is `async` and every record is copied in and out, as the other
  * in-memory stores do. `touchApiKey` reads and writes with no `await` between
  * the two, so concurrent calls on a stale key see exactly one winner. It has
- * every optional capability: `bound`, `userBound` and `expiryNotice`.
+ * every optional capability: `bound`, `userBound`, `expiryNotice` and `update`.
  */
 export function createMemoryApiKeys(): ApiKeyStore &
 	ApiKeyBoundMethods &
 	ApiKeyUserBoundMethods &
-	ApiKeyExpiryNoticeMethods {
+	ApiKeyExpiryNoticeMethods &
+	ApiKeyUpdateMethods {
 	const byId = new Map<ApiKeyId, ApiKeyRecord>();
 
 	return {
@@ -96,5 +99,6 @@ export function createMemoryApiKeys(): ApiKeyStore &
 		...boundMethods(byId),
 		...userBoundMethods(byId),
 		...expiryNoticeMethods(byId),
+		...updateMethods(byId),
 	};
 }

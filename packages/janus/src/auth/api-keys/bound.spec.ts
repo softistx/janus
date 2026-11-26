@@ -119,6 +119,7 @@ describe('apiKeys.revokeAllBound', () => {
 		const {
 			listBoundApiKeys: _l,
 			revokeBoundApiKeys: _r,
+			updateApiKey: _u2,
 			listUserBoundApiKeys: _u,
 			...keys
 		} = createMemoryApiKeys();

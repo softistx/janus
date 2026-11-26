@@ -48,6 +48,8 @@ export const SKIP_REASONS = {
 		'the API key store does not implement the optional listUserBoundApiKeys: apiKeys.list filters on a bound object by reading the user’s keys',
 	apiKeysExpiryNotice:
 		'the API key store does not implement the optional listExpiringApiKeys and markApiKeyExpiryNotified',
+	apiKeysUpdate:
+		'the API key store does not implement the optional updateApiKey: keys cannot be updated in place',
 } as const;
 
 /**

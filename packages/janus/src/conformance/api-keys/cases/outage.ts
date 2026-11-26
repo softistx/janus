@@ -25,10 +25,14 @@ function outage(
 	method: ApiKeyMethod,
 	call: (store: ApiKeyStore) => Promise<unknown>,
 	after?: (store: ApiKeyStore) => Promise<void>,
-	capability?: 'bound' | 'userBound' | 'expiryNotice',
+	capability?: 'bound' | 'userBound' | 'expiryNotice' | 'update',
 ): ApiKeyCase {
 	const seed =
-		capability === 'bound' || capability === 'userBound' ? seededBound : seeded;
+		capability === 'bound' ||
+		capability === 'userBound' ||
+		capability === 'update'
+			? seededBound
+			: seeded;
 	return {
 		id: `outage.${method}`,
 		group: 'outage',
@@ -163,6 +167,17 @@ export const apiKeyOutageCases: readonly ApiKeyCase[] = [
 				'a rejected notice should have recorded nothing',
 			),
 		'expiryNotice',
+	),
+	outage(
+		'updateApiKey',
+		(store) => present(store.updateApiKey)(seeded.id, { name: 'renamed' }),
+		async (store) =>
+			equal(
+				(await store.findApiKey(seeded.id))?.name,
+				seeded.name,
+				'a rejected update should have changed nothing',
+			),
+		'update',
 	),
 ];
 
