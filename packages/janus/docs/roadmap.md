@@ -5,17 +5,7 @@ dates here, and the version something shipped in is the only number.
 
 ## Now
 
-- **Change-of-e-mail links bound to their user** — `changeEmail.confirm(token, { user })`, on each type and at the root, confirms a link only for the account it was issued to, as `verifyEmail.confirm` does: another user's token is `TOKEN_UNKNOWN`, unspent, and nothing is written. Without the option it behaves as before. [#1054](https://github.com/softistx/janus/issues/1054)
-
-- **Re-reading a challenge's passkey options** — `secondFactor.passkeyOptions(challenge)` rebuilds the `passkeyOptions` `signIn` answered from the challenge alone, counting no attempt and spending nothing, through the optional `TokenStore.findToken` (memory, MongoDB, Drizzle and Redis stores), so a front end that keeps the challenge in a cookie need not keep the options there. [#994](https://github.com/softistx/janus/issues/994)
-
-- **API keys in the remaining packages** — a table and migration in
-  `@softistx/janus-drizzle`, the store wired by `@softistx/janus-kit`, the
-  `user.apiKeyCreated` and `user.apiKeyRevoked` events with their webhooks, and
-  the way a request was authenticated (session or key) and the key's id on
-  `@softistx/janus-telemetry` spans. The events, the Drizzle table and store
-  (`createDrizzleApiKeys`), the kit's `apiKeys: true` option and the telemetry
-  flow are all in: complete once the effort lands in `develop`.
+- **Service keys: update in place and rotate with a grace period** — a service key can be changed without being replaced, and rotated so the old secret keeps working for a set time while consumers switch to the new one. [#1070](https://github.com/softistx/janus/issues/1070)
 
 ## Next
 
@@ -90,6 +80,9 @@ dates here, and the version something shipped in is the only number.
 The last ten, newest first, each with the version it came in. Everything
 before is in the [CHANGELOG](../CHANGELOG.md).
 
+- **Change-of-e-mail links bound to their user** — 0.81.0. `changeEmail.confirm(token, { user })`, on each type and at the root, confirms a link only for the account it was issued to, as `verifyEmail.confirm` does: another user's token is `TOKEN_UNKNOWN`, unspent, and nothing is written. Without the option it behaves as before. [#1054](https://github.com/softistx/janus/issues/1054)
+- **Re-reading a challenge's passkey options** — 0.80.0. `secondFactor.passkeyOptions(challenge)` rebuilds the `passkeyOptions` `signIn` answered from the challenge alone, counting no attempt and spending nothing, through the optional `TokenStore.findToken` (memory, MongoDB, Drizzle and Redis stores), so a front end that keeps the challenge in a cookie need not keep the options there. [#994](https://github.com/softistx/janus/issues/994)
+- **API keys in the remaining packages** — a Drizzle table and store (`createDrizzleApiKeys`), the kit's `apiKeys: true` option, the `user.apiKeyCreated` and `user.apiKeyRevoked` events with their webhooks, and the way a request was authenticated (session or key) and the key's id on `@softistx/janus-telemetry` spans.
 - **Sign-in by a code sent to a phone** — 0.82.0. A user type opts in with `phone: 'phone'` or `phone: { field, signUp }` and gains `phoneCode.request`, `prepare` and `confirm`: `janus` issues and checks a six-digit code, the application sends it by SMS or any channel. Numbers are E.164 and a login of the type; `signUp: true` creates the user on the first code; users carry `phoneVerified`, whose first proof drops the password and second factor like an e-mail's and sends `user.phoneVerified`. The users store keeps `phoneVerifiedAt` (`users.phoneProof`; Drizzle: `defineJanusTables({ phone: true })`). [#1063](https://github.com/softistx/janus/issues/1063) · [Guide](guide/phone-code.md)
 - **A policy for an unverified account that holds a social sign-in's e-mail** — 0.79.0. `social.unverifiedHolder` (`'refuse'` by default, `'replace'`, or a function per provider and address) lets a provider that vouches for the e-mail take over a user who never proved it: their password, factors, passkeys, API keys, links and sessions go first, and the answer carries `replaced: true`. [#978](https://github.com/softistx/janus/issues/978)
 - **Service keys** — 0.78.0. `apiKeys.createService` makes a key that belongs to an object, has no user, survives its creator and may never expire (`lifetimes: ['…', 'never']`), with scopes, `details`, `listOwned` and `revokeOwned`; `authenticate(request, { apiKey: true, service: true })` answers it as `via: 'serviceKey'`, and `bearerCaller` as `kind: 'service-key'`. [#964](https://github.com/softistx/janus/issues/964)
