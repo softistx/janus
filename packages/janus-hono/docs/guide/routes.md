@@ -947,7 +947,9 @@ Sessions pass through untouched; give them their own limit if you want one.
 Creating a key can refuse with `API_KEY_LIMIT` (409,
 `{ "code": "API_KEY_LIMIT", "maxActive": 10 }`) and `API_KEY_INVALID` (400,
 `{ "code": "API_KEY_INVALID", "field": "name" }`, `field` being `name` or
-`lifetime`). `janusErrors()` and `bodyOf` carry `maxActive` and `field`.
+`lifetime`). `janusErrors()` and `bodyOf` carry `maxActive` and `field`. A route
+calling `updateOwned` or `rotateOwned` can answer `409 {"code":"API_KEY_NOT_STANDING"}`
+for a service key that is revoked, lapsed or already replaced.
 
 ## Social sign-in
 
