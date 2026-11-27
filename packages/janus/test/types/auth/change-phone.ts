@@ -2,7 +2,7 @@
  * Proving a phone from the account: the flow on a type with no phone, a phone
  * that is no string, a user that is no reference, and a confirmation that
  * forgets the request carrying the session. Cases 228–231 of the two hundred
- * and thirty-one — see `fixtures.ts`. The shapes that must keep compiling are
+ * and thirty-five — see `fixtures.ts`. The shapes that must keep compiling are
  * at the end.
  */
 

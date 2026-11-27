@@ -88,8 +88,10 @@ export type {
 	SpentRecoveryCode,
 } from './second-factor';
 export type {
+	CreateServiceKeyBase,
 	CreateServiceKeyInput,
 	RotatedServiceKey,
+	RotateServiceKeyBase,
 	RotateServiceKeyInput,
 	ServiceKeysApi,
 	UpdateServiceKeyInput,

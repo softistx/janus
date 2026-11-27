@@ -211,7 +211,7 @@ if (error instanceof JanusError) {
 | `API_KEY_REFUSED` | 403 — `apiKeys.createService`, `updateOwned` or `rotateOwned` was refused by `apiKeys.service.authorize` |
 | `API_KEY_NOT_STANDING` | 409 — `apiKeys.updateOwned` or `rotateOwned` on a service key that is revoked, lapsed or already replaced; show the owner's current keys |
 | `API_KEY_LIMIT` | 409 — the user holds `maxActive` API keys; `maxActive` belongs in the body, and they revoke one first |
-| `API_KEY_INVALID` | 400 — a key's name, lifetime, scopes, details, bound object or rotation grace is refused; `field` says which |
+| `API_KEY_INVALID` | 400 — a key's name, lifetime or exact expiry (`expiresAt` past, not a Date, or given with a `lifetime`), scopes, details, bound object or rotation grace is refused; `field` says which |
 | `INVITATION_INVALID` | 400 — a code that names no pending invitation (one code for unknown, malformed, accepted, revoked and lapsed, told apart by `reason`), or an invitation field that cannot be kept (`field`) |
 | `INVITATION_LIMIT` | 409 — the scope holds `maxPending` invitations; `maxActive` belongs in the body |
 | `INVITATION_NOT_PENDING` | 409 — `resend` or `revoke` on an invitation that is accepted or revoked |
@@ -1516,12 +1516,19 @@ const owner = { type: 'workspace', id };
 const made = await auth.apiKeys.createService(current, {
 	name: 'Site', owner, scopes: ['mail:send'], lifetime: 'never',
 });
+// An exact end instead of a lifetime, not with it; your app checks its own window.
+await auth.apiKeys.createService(current, {
+	name: 'Partner', owner, scopes: ['mail:send'],
+	expiresAt: new Date('2027-06-30T00:00:00Z'),
+});
 await auth.apiKeys.updateOwned(current, owner, made.apiKey.id, { name: 'Website' });
 // A new token; the old one lives on for an hour, then stops. `grace` is capped
 // by `service.maxGrace` (`'7d'`), and a key in grace counts against `maxActive`.
 const { apiKey, token, previous } = await auth.apiKeys.rotateOwned(
 	current, owner, made.apiKey.id, { lifetime: '90d', grace: '1h' },
 );
+// With neither `lifetime` nor `expiresAt`, the new key keeps the old key's end.
+await auth.apiKeys.rotateOwned(current, owner, apiKey.id, { grace: '1h' });
 const { items } = await auth.apiKeys.listOwned(owner);
 await auth.apiKeys.revokeOwned(owner, apiKey.id);
 ```
@@ -2368,6 +2375,8 @@ or `TOKEN_EXPIRED`.
 
 ## Traps
 
+**A service key takes a `lifetime` or an `expiresAt`, never both.** Both is `API_KEY_INVALID` (`field: 'expiresAt'`) and nothing is written; neither on `createService` is `field: 'lifetime'`. On `rotateOwned`, neither keeps the old key's expiry (a never-expiring key needs `'never'` in `lifetimes`).
+
 **A provider resolved at request time is looked up on every `start` and `complete`.**
 `social.resolveProvider(name)` is called each time, so keep it cheap (read one record,
 cache what is slow); a throw (a `StoreFailure`) reaches the caller
@@ -3068,7 +3077,7 @@ guide](docs/guide/phone-code.md).
 
 ## Type safety, counted
 
-**Three hundred and eighty-four plausible mistakes, three hundred and eighty-four refused at compile time — and
+**Three hundred and eighty-eight plausible mistakes, three hundred and eighty-eight refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
@@ -3076,10 +3085,10 @@ mistake beside the shapes that must keep compiling. Two are single files:
 `test/types/refusals.ts` (sixteen, on the shared vocabulary) and `test/types/issuers.ts` (four, on `createJanusIssuers`: no `resolve`, no `build`, a numeric `version`, an instance read without its `null`). The other four
 are folders with one file per behaviour: `test/types/port/` (fifty, on
 the identity stores' port, from the point of view of the person implementing
-it), `test/types/auth/` (two hundred and thirty-one, on `janus()`, from the point of view of
+it), `test/types/auth/` (two hundred and thirty-five, on `janus()`, from the point of view of
 the application — thirteen of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, three on the second-factor throttle, four on
-sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, sixteen on confirming a link at the root of several types and binding it to a user, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, thirteen on API keys (five on scopes, bound objects and expiry notices, four on editing and rotating a service key), thirty-two on invitations — a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — twenty-three on passkeys, four on the magic-link switch, and ten on codes sent to a phone — a `phone` naming no string field, a required phone beside an e-mail, a schema declaring `phoneVerified`, a sign-up the number alone cannot satisfy, a `signUp` that is no boolean, a `phone` beside `users`, `phoneCode` on a type with no phone, `phoneVerified` read off a user who has none, and a sign-up code's `user` read before its `null` — and four on proving a phone from the account: `changePhone` on a type with no phone, a number that is no string, a user that is no reference, and a confirmation with no request) `test/types/social/` (twenty-three, on `auth.social`: a `social` block with neither providers nor a resolver, an `unverifiedHolder` that is an unknown word or a function answering a boolean, a `resolveProvider` that answers a name or undefined, or is not async, a step-up whose `acrValues` is a string, whose `maxAge` is no number, that asks for nothing or that has a third key, a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
+sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, sixteen on confirming a link at the root of several types and binding it to a user, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, seventeen on API keys (five on scopes, bound objects and expiry notices, eight on editing and rotating a service key: among them a lifetime given with an exact expiry on creation or rotation, neither on creation, and an expiry that is no Date), thirty-two on invitations — a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — twenty-three on passkeys, four on the magic-link switch, and ten on codes sent to a phone — a `phone` naming no string field, a required phone beside an e-mail, a schema declaring `phoneVerified`, a sign-up the number alone cannot satisfy, a `signUp` that is no boolean, a `phone` beside `users`, `phoneCode` on a type with no phone, `phoneVerified` read off a user who has none, and a sign-up code's `user` read before its `null` — and four on proving a phone from the account: `changePhone` on a type with no phone, a number that is no string, a user that is no reference, and a confirmation with no request) `test/types/social/` (twenty-three, on `auth.social`: a `social` block with neither providers nor a resolver, an `unverifiedHolder` that is an unknown word or a function answering a boolean, a `resolveProvider` that answers a name or undefined, or is not async, a step-up whose `acrValues` is a string, whose `maxAge` is no number, that asks for nothing or that has a third key, a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:
 when it was last measured on `@softistx/mongo`, *seven of twelve plausible
