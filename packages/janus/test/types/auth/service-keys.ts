@@ -1,9 +1,11 @@
 /**
  * Editing and rotating a service key: a lifetime the block does not list, a
- * grace that is no duration, a field `updateOwned` does not edit and a
- * `service.maxGrace` that is no duration (cases 224–227) of the two hundred
- * and twenty-seven — see `fixtures.ts`. The shapes that must keep compiling
- * are at the end.
+ * grace that is no duration, a field `updateOwned` does not edit, a
+ * `service.maxGrace` that is no duration (cases 224–227), and the end of a
+ * key: a lifetime with an exact expiry on creation or rotation, neither on
+ * creation, an expiry that is no Date (cases 232–235), of the two hundred and
+ * thirty-five — see `fixtures.ts`. The shapes that must keep compiling are at
+ * the end.
  */
 
 import { z } from 'zod';
@@ -65,6 +67,40 @@ async function serviceKeyMistakes() {
 			service: { authorize: () => true, maxGrace: 'a week' },
 		},
 	});
+
+	// ── 232. A lifetime and an exact expiry together on creation ──────────
+	// @ts-expect-error one or the other, never both
+	await withService.apiKeys.createService(current, {
+		name: 'k',
+		owner: boundTo,
+		scopes: ['mail:send'],
+		lifetime: '30d',
+		expiresAt: new Date(),
+	});
+
+	// ── 233. A lifetime and an exact expiry together on rotation ──────────
+	// @ts-expect-error one or the other, never both
+	await withService.apiKeys.rotateOwned(current, boundTo, 'id', {
+		lifetime: '30d',
+		expiresAt: new Date(),
+	});
+
+	// ── 234. A creation with neither: a key must end somehow ──────────────
+	// @ts-expect-error give a lifetime or an expiresAt
+	await withService.apiKeys.createService(current, {
+		name: 'k',
+		owner: boundTo,
+		scopes: ['mail:send'],
+	});
+
+	// ── 235. An exact expiry that is a string, not a Date ─────────────────
+	await withService.apiKeys.createService(current, {
+		name: 'k',
+		owner: boundTo,
+		scopes: ['mail:send'],
+		// @ts-expect-error `'2030-01-01'` is a string; `new Date('2030-01-01')` is a Date
+		expiresAt: '2030-01-01',
+	});
 }
 
 /** What must keep compiling: no refusal lives below. */
@@ -77,7 +113,7 @@ async function allowedServiceKeys() {
 		scopes: ['send'],
 		lifetime: 'never',
 	});
-	// Editing and rotating: the fields are optional, the lifetime is required.
+	// Editing and rotating: the fields are optional; a key ends by a lifetime, an exact expiry, or (on rotation) neither.
 	const edited = await withService.apiKeys.updateOwned(
 		principal,
 		boundTo,
@@ -90,6 +126,18 @@ async function allowedServiceKeys() {
 		service.apiKey.id,
 		{ lifetime: '30d', grace: '1h', name: 'next' },
 	);
+	await withService.apiKeys.createService(principal, {
+		name: 'dated',
+		owner: boundTo,
+		scopes: ['send'],
+		expiresAt: new Date('2027-06-30T00:00:00Z'),
+	});
+	await withService.apiKeys.rotateOwned(principal, boundTo, 'id', {
+		grace: '1h',
+	});
+	await withService.apiKeys.rotateOwned(principal, boundTo, 'id', {
+		expiresAt: new Date('2027-06-30T00:00:00Z'),
+	});
 	const editedName: string = edited.name;
 	const newToken: string = rotated.token;
 	const previousId: string | null = rotated.previous.replacedBy;
@@ -99,17 +147,3 @@ async function allowedServiceKeys() {
 }
 
 export { allowedServiceKeys, serviceKeyMistakes };
-
-// An exact expiry is an alternative to the lifetime (the exclusion is a runtime refusal too).
-async function exactExpiryShapes() {
-	const current = await withService.authenticate(request);
-	if (current === null) return;
-	await withService.apiKeys.createService(current, {
-		name: 'k',
-		owner: boundTo,
-		scopes: ['mail:send'],
-		expiresAt: new Date(),
-	});
-	await withService.apiKeys.rotateOwned(current, boundTo, 'id', {});
-}
-void exactExpiryShapes;

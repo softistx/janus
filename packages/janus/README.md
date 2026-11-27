@@ -211,7 +211,7 @@ if (error instanceof JanusError) {
 | `API_KEY_REFUSED` | 403 — `apiKeys.createService`, `updateOwned` or `rotateOwned` was refused by `apiKeys.service.authorize` |
 | `API_KEY_NOT_STANDING` | 409 — `apiKeys.updateOwned` or `rotateOwned` on a service key that is revoked, lapsed or already replaced; show the owner's current keys |
 | `API_KEY_LIMIT` | 409 — the user holds `maxActive` API keys; `maxActive` belongs in the body, and they revoke one first |
-| `API_KEY_INVALID` | 400 — a key's name, lifetime or exact expiry, scopes, details, bound object or rotation grace is refused; `field` says which |
+| `API_KEY_INVALID` | 400 — a key's name, lifetime or exact expiry (`expiresAt` past, not a Date, or given with a `lifetime`), scopes, details, bound object or rotation grace is refused; `field` says which |
 | `INVITATION_INVALID` | 400 — a code that names no pending invitation (one code for unknown, malformed, accepted, revoked and lapsed, told apart by `reason`), or an invitation field that cannot be kept (`field`) |
 | `INVITATION_LIMIT` | 409 — the scope holds `maxPending` invitations; `maxActive` belongs in the body |
 | `INVITATION_NOT_PENDING` | 409 — `resend` or `revoke` on an invitation that is accepted or revoked |
@@ -1516,14 +1516,19 @@ const owner = { type: 'workspace', id };
 const made = await auth.apiKeys.createService(current, {
 	name: 'Site', owner, scopes: ['mail:send'], lifetime: 'never',
 });
-// Or end at an exact instant instead of a lifetime (a valid Date after now;
-// your app checks its own window): { …, expiresAt: new Date('2027-03-01T00:00:00Z') }
+// An exact end instead of a lifetime, not with it; your app checks its own window.
+await auth.apiKeys.createService(current, {
+	name: 'Partner', owner, scopes: ['mail:send'],
+	expiresAt: new Date('2027-06-30T00:00:00Z'),
+});
 await auth.apiKeys.updateOwned(current, owner, made.apiKey.id, { name: 'Website' });
 // A new token; the old one lives on for an hour, then stops. `grace` is capped
 // by `service.maxGrace` (`'7d'`), and a key in grace counts against `maxActive`.
 const { apiKey, token, previous } = await auth.apiKeys.rotateOwned(
 	current, owner, made.apiKey.id, { lifetime: '90d', grace: '1h' },
 );
+// With neither `lifetime` nor `expiresAt`, the new key keeps the old key's end.
+await auth.apiKeys.rotateOwned(current, owner, apiKey.id, { grace: '1h' });
 const { items } = await auth.apiKeys.listOwned(owner);
 await auth.apiKeys.revokeOwned(owner, apiKey.id);
 ```
@@ -2370,6 +2375,8 @@ or `TOKEN_EXPIRED`.
 
 ## Traps
 
+**A service key takes a `lifetime` or an `expiresAt`, never both.** Both is `API_KEY_INVALID` (`field: 'expiresAt'`) and nothing is written; neither on `createService` is `field: 'lifetime'`. On `rotateOwned`, neither keeps the old key's expiry (a never-expiring key needs `'never'` in `lifetimes`).
+
 **A provider resolved at request time is looked up on every `start` and `complete`.**
 `social.resolveProvider(name)` is called each time, so keep it cheap (read one record,
 cache what is slow); a throw (a `StoreFailure`) reaches the caller
@@ -3070,7 +3077,7 @@ guide](docs/guide/phone-code.md).
 
 ## Type safety, counted
 
-**Three hundred and eighty-four plausible mistakes, three hundred and eighty-four refused at compile time — and
+**Three hundred and eighty-eight plausible mistakes, three hundred and eighty-eight refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per

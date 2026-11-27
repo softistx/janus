@@ -14,9 +14,13 @@ import {
 	loadCreator,
 	type Settings,
 } from './create/checks';
-import { checkServiceExpiry, expiryOf } from './create/service-checks';
+import { expiryOf } from './create/service-checks';
 import { checkEdits, checkGrace, findOwnedStanding } from './edit-checks';
-import { checkRotation } from './rotate-checks';
+import {
+	checkRotateInput,
+	checkRotation,
+	rotatedExpiry,
+} from './rotate-checks';
 import { claimOld, endAtOnce } from './rotate-claim';
 import { replacement } from './rotate-record';
 import { boundMethods, updateMethods } from './shape';
@@ -41,20 +45,14 @@ export async function rotateOwnedKey(
 	const { clock } = context;
 	assertFreshCreator(context, settings, current, WHERE);
 	const edits = checkEdits(input, WHERE);
+	const given = checkRotateInput(settings, clock.now(), input, WHERE);
 	const graceMs = checkGrace(input?.grace, service.maxGraceMs, WHERE);
 	boundMethods(keys, WHERE);
 	const { update } = updateMethods(keys, WHERE);
 
 	const user = await loadCreator(context, settings, current, WHERE);
 	const old = await findOwnedStanding(keys, owner, id, clock.now(), WHERE);
-	// With no lifetime and no instant, the new key ends when the old one did.
-	const expiry = checkServiceExpiry(
-		settings,
-		input,
-		clock.now(),
-		WHERE,
-		old.expiresAt === null ? { lifetimeMs: null } : { at: old.expiresAt },
-	);
+	const expiry = rotatedExpiry(settings, given, old, WHERE);
 	const bound = { type: owner.type, id: owner.id };
 	const scopes = edits.scopes ?? old.scopes ?? [];
 	await checkRotation(keys, service, {

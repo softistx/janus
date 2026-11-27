@@ -72,7 +72,7 @@ export type RotateServiceKeyInput<Lifetime extends string | number> =
 					readonly lifetime?: never;
 			  }
 			| {
-					/** Neither: the new key ends when the old one would have (an exact expiry is kept, a never-expiring key stays so). */
+					/** Neither: the new key ends when the old one would have (an exact expiry is kept, a never-expiring key stays so, and is refused unless `apiKeys.lifetimes` lists `'never'`). */
 					readonly lifetime?: never;
 					readonly expiresAt?: never;
 			  }

@@ -55,10 +55,10 @@ export type ServiceExpiry =
 	| { readonly at: Date };
 
 /**
- * The expiry a create or rotate request asks for: `lifetime` or `expiresAt`,
- * never both. An instant must be a valid date after `now`; the application
- * owns any window beyond that. With neither, `absent` is answered (a rotation
- * keeps the old key's expiry) or the lifetime check refuses.
+ * The expiry a create or rotate request gives: `lifetime` or `expiresAt`,
+ * instead of one another, never both. An instant must be a valid date after
+ * `now`; the application owns any window beyond that. `null` when neither is
+ * given (a rotation then keeps the old key's expiry; a creation refuses).
  */
 export function checkServiceExpiry(
 	settings: Settings,
@@ -67,16 +67,14 @@ export function checkServiceExpiry(
 		| undefined,
 	now: Date,
 	where: string = WHERE,
-	absent?: ServiceExpiry,
-): ServiceExpiry {
-	const instant = input?.expiresAt;
+): ServiceExpiry | null {
+	const instant = input?.expiresAt ?? undefined;
+	const lifetime = input?.lifetime ?? undefined;
 	if (instant === undefined) {
-		if (absent !== undefined && input?.lifetime === undefined) return absent;
-		return {
-			lifetimeMs: checkServiceLifetime(settings, input?.lifetime, where),
-		};
+		if (lifetime === undefined) return null;
+		return { lifetimeMs: checkServiceLifetime(settings, lifetime, where) };
 	}
-	if (input?.lifetime !== undefined) {
+	if (lifetime !== undefined) {
 		throw new ApiKeyInvalidError(
 			`${where}: give a lifetime or an expiresAt, not both`,
 			{ field: 'expiresAt' },
@@ -93,6 +91,22 @@ export function checkServiceExpiry(
 		);
 	}
 	return { at: new Date(instant.getTime()) };
+}
+
+/** `checkServiceExpiry` for a creation, where neither field is a refusal. */
+export function requireServiceExpiry(
+	settings: Settings,
+	input: Parameters<typeof checkServiceExpiry>[1],
+	now: Date,
+	where: string = WHERE,
+): ServiceExpiry {
+	const expiry = checkServiceExpiry(settings, input, now, where);
+	if (expiry === null) {
+		throw new ApiKeyInvalidError(`${where}: give a lifetime or an expiresAt`, {
+			field: 'lifetime',
+		});
+	}
+	return expiry;
 }
 
 /** The `expiresAt` a record stores for a checked expiry, from its creation time. */
@@ -147,7 +161,7 @@ export function checkServiceInput(
 			field: 'scopes',
 		});
 	}
-	const expiry = checkServiceExpiry(settings, input, now);
+	const expiry = requireServiceExpiry(settings, input, now);
 	const details = checkDetails(input?.details);
 	return { name, owner, scopes, expiry, details };
 }

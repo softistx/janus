@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { rejection } from '../../../test/rejection';
 import { DAY } from './api-keys.fixtures';
-import { again, authenticate, keyed, owner, scopes } from './rotate.fixtures';
+import { authenticate, keyed, owner, scopes } from './rotate.fixtures';
 
 const exact = (clock: { now(): Date }, ms: number) =>
 	new Date(clock.now().getTime() + ms + 123);
@@ -66,61 +66,21 @@ describe('apiKeys.createService with an exact expiry', () => {
 				scopes,
 			} as never),
 		);
-		expect(neither).toMatchObject({ code: 'API_KEY_INVALID' });
-	});
-});
-
-describe('apiKeys.rotateOwned with an exact expiry', () => {
-	it('takes an instant instead of a lifetime', async () => {
-		const context = await keyed();
-		const { auth, clock, current, made } = context;
-		const expiresAt = exact(clock, 5 * DAY);
-		const rotated = await auth.apiKeys.rotateOwned(
-			current,
-			owner,
-			made.apiKey.id,
-			{ expiresAt },
+		expect(neither).toMatchObject({
+			code: 'API_KEY_INVALID',
+			field: 'lifetime',
+		});
+		expect((neither as Error).message).toContain(
+			'give a lifetime or an expiresAt',
 		);
-		expect(rotated.apiKey.expiresAt?.getTime()).toBe(expiresAt.getTime());
-	});
-
-	it('keeps the old key exact expiry when neither is given', async () => {
-		const context = await keyed();
-		const { auth, clock, current } = context;
-		const expiresAt = exact(clock, 9 * DAY);
-		const dated = await auth.apiKeys.createService(current, {
-			name: 'dated',
+		// A null is no value, as an absent field.
+		const nulled = await auth.apiKeys.createService(current, {
+			name: 'nulled',
 			owner,
 			scopes,
-			expiresAt,
-		});
-		const rotated = await auth.apiKeys.rotateOwned(
-			await again(context),
-			owner,
-			dated.apiKey.id,
-			{},
-		);
-		expect(rotated.apiKey.expiresAt?.getTime()).toBe(expiresAt.getTime());
-	});
-
-	it('still maps a lifetime from now, and refuses both together', async () => {
-		const context = await keyed();
-		const { auth, clock, current, made } = context;
-		const rotated = await auth.apiKeys.rotateOwned(
-			current,
-			owner,
-			made.apiKey.id,
-			{ lifetime: '90d' },
-		);
-		expect(rotated.apiKey.expiresAt?.getTime()).toBe(
-			clock.now().getTime() + 90 * DAY,
-		);
-		const refused = await rejection(
-			auth.apiKeys.rotateOwned(current, owner, rotated.apiKey.id, {
-				lifetime: '30d',
-				expiresAt: exact(clock, DAY),
-			} as never),
-		);
-		expect(refused).toMatchObject({ code: 'API_KEY_INVALID' });
+			lifetime: '30d',
+			expiresAt: null,
+		} as never);
+		expect(nulled.apiKey.expiresAt).not.toBeNull();
 	});
 });

@@ -271,6 +271,14 @@ if (principal?.via === 'serviceKey') {
 	principal.apiKey.details; // { domains: ['example.org'] }
 }
 
+// An exact end instead of a lifetime: a Date after now, never with `lifetime`.
+await auth.apiKeys.createService(current, {
+	name: 'Partner',
+	owner: { type: 'account', id: account.id },
+	scopes: ['mail:send'],
+	expiresAt: new Date('2027-06-30T00:00:00Z'),
+});
+
 await auth.apiKeys.listOwned({ type: 'account', id }); // the owner's service keys, oldest first
 await auth.apiKeys.revokeOwned({ type: 'account', id }, apiKey.id);
 ```
@@ -282,8 +290,9 @@ await auth.apiKeys.revokeOwned({ type: 'account', id }, apiKey.id);
   meets a principal with no user. `'never'` in `lifetimes` is taken by
   `createService` only: a user's `create` refuses it (`API_KEY_INVALID`,
   `field: 'lifetime'`), as does `createService` when `'never'` is not listed.
-- **An exact expiry.** Give `expiresAt: Date` instead of `lifetime` (never
-  both) for a key that ends at a moment the user picked:
+- **An exact expiry.** Give `expiresAt: Date` instead of `lifetime`, not with
+  it (both is `API_KEY_INVALID`, `field: 'expiresAt'`; neither on creation is
+  `field: 'lifetime'`), for a key that ends at a moment the user picked:
   `createService(current, { name, owner, scopes, expiresAt })`. Janus checks
   only that it is a valid date after now (`API_KEY_INVALID`,
   `field: 'expiresAt'`), and the store writes it as given. It sets no minimum
@@ -335,6 +344,15 @@ const { apiKey: next, token: nextToken, previous } = await auth.apiKeys.rotateOw
 	{ lifetime: '90d', grace: '1h' },
 );
 
+// Replace it and keep its end: with neither `lifetime` nor `expiresAt` the new
+// key expires when the old one would have (an exact date to the millisecond).
+await auth.apiKeys.rotateOwned(current, owner, next.id, { grace: '1h' });
+
+// Or give the new key an exact end, instead of a lifetime.
+await auth.apiKeys.rotateOwned(current, owner, next.id, {
+	expiresAt: new Date('2027-06-30T00:00:00Z'),
+});
+
 // Edit and replace in one call: the overrides go on the new key only.
 await auth.apiKeys.rotateOwned(current, owner, next.id, {
 	lifetime: '90d',
@@ -354,7 +372,9 @@ await auth.apiKeys.rotateOwned(current, owner, next.id, {
   for `createService`, `'never'` only when listed; never both) and then ends
   the old one. With neither, the new key ends when the old one would have: an
   exact expiry is kept to the millisecond, a never-expiring key stays so. A
-  `lifetime` still counts from now. `name`, `scopes` and
+  `lifetime` still counts from now. A never-expiring old key kept this way
+  needs `'never'` in `lifetimes`: otherwise `API_KEY_INVALID`
+  (`field: 'lifetime'`, "give a lifetime or an expiresAt"). `name`, `scopes` and
   `details` default to the old key's and, when given, apply to the new key only:
   the old key keeps its settings until its grace ends. Checks and authorization
   are those of `updateOwned`, all before anything is written, so "save and
@@ -470,7 +490,7 @@ There is no e-mail notice when a key is created: listen to `user.apiKeyCreated` 
 `expiryNotifiedAt`, each `null` when unset), `CreatedApiKey`
 (`{ apiKey, token }`), `CreateApiKeyInput`, `ApiKeyBound` (`{ type, id }`),
 `ApiKeyPage` (`{ limit?, after? }`; `expiring` takes `{ within } & ApiKeyPage`),
-`ApiKeyListOptions` (`ApiKeyPage & { bound? }`, what `list` takes), `CreateServiceKeyInput`, `ServiceKeysApi`, `ServiceKeyAuthenticated` (what `authenticate` answers to `{ service: true }` for a service key: `via: 'serviceKey'`, `user: null`, `scopes`, `bound`), `ApiKeysApi`, `ApiKeysConfig`, and for
+`ApiKeyListOptions` (`ApiKeyPage & { bound? }`, what `list` takes), `CreateServiceKeyInput` and `RotateServiceKeyInput` (unions: `CreateServiceKeyBase` or `RotateServiceKeyBase` & `{ lifetime }` or `{ expiresAt }`; extend the bases, not the unions), `ServiceKeysApi`, `ServiceKeyAuthenticated` (what `authenticate` answers to `{ service: true }` for a service key: `via: 'serviceKey'`, `user: null`, `scopes`, `bound`), `ApiKeysApi`, `ApiKeysConfig`, and for
 the principal of a request, `Principal<U> = Authenticated<U> | KeyAuthenticated<U>`,
 told apart by `via` (`'session'` or `'apiKey'`; a key's has `session: null`,
 and `scopes` and `bound`). `apiKeys`
