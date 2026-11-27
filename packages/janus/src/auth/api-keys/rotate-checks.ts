@@ -1,4 +1,4 @@
-/** The checks of `apiKeys.rotateOwned` that need the creator and the owner's keys: the application's say, then the limit. */
+/** The checks of `apiKeys.rotateOwned`: its input before any read, then the application's say and the limit. */
 
 import {
 	ApiKeyInvalidError,
