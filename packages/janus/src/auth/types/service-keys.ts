@@ -7,14 +7,33 @@ import type { ApiKey, ApiKeyPage, CreatedApiKey } from './api-keys';
 import type { Principal } from './session';
 
 /** What `apiKeys.createService` takes. */
-export interface CreateServiceKeyInput<Lifetime extends string | number> {
+export type CreateServiceKeyInput<Lifetime extends string | number> =
+	CreateServiceKeyBase &
+		(
+			| {
+					/** One of `apiKeys.lifetimes`; `'never'` only when the configuration lists it. Not with `expiresAt`. */
+					readonly lifetime: Lifetime;
+					readonly expiresAt?: never;
+			  }
+			| {
+					/**
+					 * The exact instant the key stops working, in place of a lifetime:
+					 * a valid `Date` after now (`API_KEY_INVALID`, `field: 'expiresAt'`
+					 * otherwise). Janus sets no window; the application checks its own
+					 * minimum and maximum. Not with `lifetime`.
+					 */
+					readonly expiresAt: Date;
+					readonly lifetime?: never;
+			  }
+		);
+
+/** The fields of {@link CreateServiceKeyInput} besides how the key ends. */
+export interface CreateServiceKeyBase {
 	readonly name: string;
 	/** The object the key belongs to: answered as `principal.bound`. */
 	readonly owner: ApiKeyBound;
 	/** What the key may do: 1 to 32 distinct scope tokens, as {@link CreateApiKeyInput.scopes}. A service key is never unscoped. */
 	readonly scopes: readonly string[];
-	/** One of `apiKeys.lifetimes`; `'never'` only when the configuration lists it. */
-	readonly lifetime: Lifetime;
 	/**
 	 * Free-form JSON stored on the key and answered as `apiKey.details`
 	 * (allowed domains, a label…): a plain object of at most 4000 characters
@@ -39,10 +58,28 @@ export interface UpdateServiceKeyInput {
  * can be edited and regenerated in one call; the old key keeps its own
  * settings until its grace period ends.
  */
-export interface RotateServiceKeyInput<Lifetime extends string | number>
-	extends UpdateServiceKeyInput {
-	/** The new key's lifetime: one of `apiKeys.lifetimes`, `'never'` only when the configuration lists it. */
-	readonly lifetime: Lifetime;
+export type RotateServiceKeyInput<Lifetime extends string | number> =
+	RotateServiceKeyBase &
+		(
+			| {
+					/** The new key's lifetime: one of `apiKeys.lifetimes`, `'never'` only when the configuration lists it. */
+					readonly lifetime: Lifetime;
+					readonly expiresAt?: never;
+			  }
+			| {
+					/** The new key's exact expiry, as {@link CreateServiceKeyInput}'s `expiresAt`. */
+					readonly expiresAt: Date;
+					readonly lifetime?: never;
+			  }
+			| {
+					/** Neither: the new key ends when the old one would have (an exact expiry is kept, a never-expiring key stays so). */
+					readonly lifetime?: never;
+					readonly expiresAt?: never;
+			  }
+		);
+
+/** The fields of {@link RotateServiceKeyInput} besides how the key ends. */
+export interface RotateServiceKeyBase extends UpdateServiceKeyInput {
 	/**
 	 * How long the old token keeps working: a duration (`'1h'`), or `0` (the
 	 * default) to revoke it at once. The old key ends at the sooner of its own

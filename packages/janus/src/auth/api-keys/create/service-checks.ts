@@ -49,6 +49,60 @@ export function checkServiceLifetime(
 	return checkLifetime(settings, lifetime, where);
 }
 
+/** How a service key ends: after a configured lifetime (`null` for never), or at an exact instant. */
+export type ServiceExpiry =
+	| { readonly lifetimeMs: number | null }
+	| { readonly at: Date };
+
+/**
+ * The expiry a create or rotate request asks for: `lifetime` or `expiresAt`,
+ * never both. An instant must be a valid date after `now`; the application
+ * owns any window beyond that. With neither, `absent` is answered (a rotation
+ * keeps the old key's expiry) or the lifetime check refuses.
+ */
+export function checkServiceExpiry(
+	settings: Settings,
+	input:
+		| { readonly lifetime?: unknown; readonly expiresAt?: unknown }
+		| undefined,
+	now: Date,
+	where: string = WHERE,
+	absent?: ServiceExpiry,
+): ServiceExpiry {
+	const instant = input?.expiresAt;
+	if (instant === undefined) {
+		if (absent !== undefined && input?.lifetime === undefined) return absent;
+		return {
+			lifetimeMs: checkServiceLifetime(settings, input?.lifetime, where),
+		};
+	}
+	if (input?.lifetime !== undefined) {
+		throw new ApiKeyInvalidError(
+			`${where}: give a lifetime or an expiresAt, not both`,
+			{ field: 'expiresAt' },
+		);
+	}
+	if (
+		!(instant instanceof Date) ||
+		Number.isNaN(instant.getTime()) ||
+		instant.getTime() <= now.getTime()
+	) {
+		throw new ApiKeyInvalidError(
+			`${where}: expiresAt must be a valid date in the future`,
+			{ field: 'expiresAt' },
+		);
+	}
+	return { at: new Date(instant.getTime()) };
+}
+
+/** The `expiresAt` a record stores for a checked expiry, from its creation time. */
+export function expiryOf(expiry: ServiceExpiry, createdAt: Date): Date | null {
+	if ('at' in expiry) return expiry.at;
+	return expiry.lifetimeMs === null
+		? null
+		: new Date(createdAt.getTime() + expiry.lifetimeMs);
+}
+
 export function checkDetails(
 	details: unknown,
 	where: string = WHERE,
@@ -79,10 +133,11 @@ export function checkDetails(
 	return JSON.parse(json) as Record<string, unknown>;
 }
 
-/** The name, owner, scopes, lifetime and details of a service key, checked in that order. */
+/** The name, owner, scopes, expiry and details of a service key, checked in that order. */
 export function checkServiceInput(
 	settings: Settings,
 	input: CreateServiceKeyInput<string | number> | undefined,
+	now: Date,
 ) {
 	const name = checkName(input?.name);
 	const owner = checkOwner(input?.owner);
@@ -92,7 +147,7 @@ export function checkServiceInput(
 			field: 'scopes',
 		});
 	}
-	const lifetimeMs = checkServiceLifetime(settings, input?.lifetime);
+	const expiry = checkServiceExpiry(settings, input, now);
 	const details = checkDetails(input?.details);
-	return { name, owner, scopes, lifetimeMs, details };
+	return { name, owner, scopes, expiry, details };
 }

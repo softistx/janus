@@ -211,7 +211,7 @@ if (error instanceof JanusError) {
 | `API_KEY_REFUSED` | 403 — `apiKeys.createService`, `updateOwned` or `rotateOwned` was refused by `apiKeys.service.authorize` |
 | `API_KEY_NOT_STANDING` | 409 — `apiKeys.updateOwned` or `rotateOwned` on a service key that is revoked, lapsed or already replaced; show the owner's current keys |
 | `API_KEY_LIMIT` | 409 — the user holds `maxActive` API keys; `maxActive` belongs in the body, and they revoke one first |
-| `API_KEY_INVALID` | 400 — a key's name, lifetime, scopes, details, bound object or rotation grace is refused; `field` says which |
+| `API_KEY_INVALID` | 400 — a key's name, lifetime or exact expiry, scopes, details, bound object or rotation grace is refused; `field` says which |
 | `INVITATION_INVALID` | 400 — a code that names no pending invitation (one code for unknown, malformed, accepted, revoked and lapsed, told apart by `reason`), or an invitation field that cannot be kept (`field`) |
 | `INVITATION_LIMIT` | 409 — the scope holds `maxPending` invitations; `maxActive` belongs in the body |
 | `INVITATION_NOT_PENDING` | 409 — `resend` or `revoke` on an invitation that is accepted or revoked |
@@ -1516,6 +1516,8 @@ const owner = { type: 'workspace', id };
 const made = await auth.apiKeys.createService(current, {
 	name: 'Site', owner, scopes: ['mail:send'], lifetime: 'never',
 });
+// Or end at an exact instant instead of a lifetime (a valid Date after now;
+// your app checks its own window): { …, expiresAt: new Date('2027-03-01T00:00:00Z') }
 await auth.apiKeys.updateOwned(current, owner, made.apiKey.id, { name: 'Website' });
 // A new token; the old one lives on for an hour, then stops. `grace` is capped
 // by `service.maxGrace` (`'7d'`), and a key in grace counts against `maxActive`.

@@ -282,6 +282,12 @@ await auth.apiKeys.revokeOwned({ type: 'account', id }, apiKey.id);
   meets a principal with no user. `'never'` in `lifetimes` is taken by
   `createService` only: a user's `create` refuses it (`API_KEY_INVALID`,
   `field: 'lifetime'`), as does `createService` when `'never'` is not listed.
+- **An exact expiry.** Give `expiresAt: Date` instead of `lifetime` (never
+  both) for a key that ends at a moment the user picked:
+  `createService(current, { name, owner, scopes, expiresAt })`. Janus checks
+  only that it is a valid date after now (`API_KEY_INVALID`,
+  `field: 'expiresAt'`), and the store writes it as given. It sets no minimum
+  or maximum window: your application checks its own before the call.
 - **Who may make one.** The same fresh proof as `create` (`STEP_UP_REQUIRED`,
   never from a key principal), for an active user with a verified e-mail, then
   `service.authorize({ user: { id, type }, owner, scopes })`. Answering `false`
@@ -343,9 +349,12 @@ await auth.apiKeys.rotateOwned(current, owner, next.id, {
   checks it; an empty edit returns the key unwritten. It asks for the same fresh
   proof and `service.authorize` as `createService`, with the scopes the key
   would hold afterwards. The token never changes.
-- **`rotateOwned(current, owner, id, { lifetime, grace?, name?, scopes?, details? })`**
-  inserts a new key (a new token, `lifetime` required as for `createService`,
-  `'never'` only when listed) and then ends the old one. `name`, `scopes` and
+- **`rotateOwned(current, owner, id, { lifetime?, expiresAt?, grace?, name?, scopes?, details? })`**
+  inserts a new key (a new token, with a `lifetime` or an exact `expiresAt` as
+  for `createService`, `'never'` only when listed; never both) and then ends
+  the old one. With neither, the new key ends when the old one would have: an
+  exact expiry is kept to the millisecond, a never-expiring key stays so. A
+  `lifetime` still counts from now. `name`, `scopes` and
   `details` default to the old key's and, when given, apply to the new key only:
   the old key keeps its settings until its grace ends. Checks and authorization
   are those of `updateOwned`, all before anything is written, so "save and

@@ -54,12 +54,14 @@ describe('apiKeys.rotateOwned', () => {
 			expect(await authenticate(context, made.token)).not.toBeNull();
 		});
 
-		it('requires a lifetime, and "never" only when configured', async () => {
+		it('refuses a lifetime that is not listed, and "never" only when configured', async () => {
 			const context = await keyed({ never: false });
 			const { auth, current, made } = context;
 			expect(
 				await rejection(
-					auth.apiKeys.rotateOwned(current, owner, made.apiKey.id, {} as never),
+					auth.apiKeys.rotateOwned(current, owner, made.apiKey.id, {
+						lifetime: '7d',
+					} as never),
 				),
 			).toMatchObject({ code: 'API_KEY_INVALID', field: 'lifetime' });
 			expect(

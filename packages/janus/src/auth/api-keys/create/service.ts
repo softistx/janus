@@ -22,7 +22,12 @@ import {
 	loadCreator,
 	type Settings,
 } from './checks';
-import { checkServiceInput, limitReached, WHERE } from './service-checks';
+import {
+	checkServiceInput,
+	expiryOf,
+	limitReached,
+	WHERE,
+} from './service-checks';
 
 type Current = Principal<{ readonly id: string; readonly type: string }>;
 
@@ -40,9 +45,10 @@ export async function createServiceKey(
 	const { clock } = context;
 	assertFreshCreator(context, settings, current, WHERE);
 
-	const { name, owner, scopes, lifetimeMs, details } = checkServiceInput(
+	const { name, owner, scopes, expiry, details } = checkServiceInput(
 		settings,
 		input,
+		clock.now(),
 	);
 	// A store without `bound` would drop the owner: a wiring fault, before any write.
 	boundMethods(keys, WHERE);
@@ -81,8 +87,7 @@ export async function createServiceKey(
 		name,
 		secretHash: hashSecret(secret),
 		createdAt,
-		expiresAt:
-			lifetimeMs === null ? null : new Date(createdAt.getTime() + lifetimeMs),
+		expiresAt: expiryOf(expiry, createdAt),
 		lastUsedAt: null,
 		revokedAt: null,
 		scopes,

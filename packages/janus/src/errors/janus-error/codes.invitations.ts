@@ -19,8 +19,9 @@ export type KeyAndInvitationCode =
 	 * trimmed, a lifetime `janus({ apiKeys: { lifetimes } })` does not list,
 	 * scopes that are not 1 to 32 scope tokens, or a bound object that is not
 	 * `{ type, id }`. Nothing was written. Carries `field`: `'name'`,
-	 * `'lifetime'`, `'scopes'`, `'bound'`, `'owner'`, `'details'` or, for a
-	 * rotation, `'grace'`.
+	 * `'lifetime'`, `'scopes'`, `'bound'`, `'owner'`, `'details'`,
+	 * `'expiresAt'` (a service key's exact expiry that is no future date, or is
+	 * given with a lifetime) or, for a rotation, `'grace'`.
 	 */
 	| 'API_KEY_INVALID'
 	/**

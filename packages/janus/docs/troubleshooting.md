@@ -846,6 +846,8 @@ For service keys the same error answers `apiKeys.createService` and `apiKeys.rot
 **When:** `apiKeys.create`, `createService` or `rotateOwned` (the message names its own call; `field: 'grace'` for `rotateOwned` only) with a blank or over-long name, or one holding a NUL or a lone surrogate, or a lifetime not among `apiKeys.lifetimes` (compared as a duration: `'720h'` is `'30d'`).
 **Fix:** answer 400 with `field`; offer the user the configured lifetimes only.
 
+For `createService` and `rotateOwned`, `field: 'expiresAt'` means the exact expiry is not a valid `Date` after now, or was given together with a `lifetime` (pass one of the two). Janus sets no window on it: check your own minimum and maximum before the call, and compare against the server's clock.
+
 ### `STEP_UP_REQUIRED` with `reason: 'apiKey'`
 
 **When:** `apiKeys.create`, `createService`, `rotateOwned` or `assertFresh(principal, …)` was given a principal that came in by an API key.

@@ -9,7 +9,7 @@ export function replacement(
 	edits: ReturnType<typeof checkEdits>,
 	scopes: readonly string[],
 	bound: ApiKeyBound,
-	lifetimeMs: number | null,
+	expiresAt: Date | null,
 	made: { readonly secretHash: string; readonly createdAt: Date },
 ): ApiKeyRecord {
 	const details = edits.details ?? old.details;
@@ -19,10 +19,7 @@ export function replacement(
 		name: edits.name ?? old.name,
 		secretHash: made.secretHash,
 		createdAt: made.createdAt,
-		expiresAt:
-			lifetimeMs === null
-				? null
-				: new Date(made.createdAt.getTime() + lifetimeMs),
+		expiresAt,
 		lastUsedAt: null,
 		revokedAt: null,
 		scopes: [...scopes],

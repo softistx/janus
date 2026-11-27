@@ -14,7 +14,7 @@ import {
 	loadCreator,
 	type Settings,
 } from './create/checks';
-import { checkServiceLifetime } from './create/service-checks';
+import { checkServiceExpiry, expiryOf } from './create/service-checks';
 import { checkEdits, checkGrace, findOwnedStanding } from './edit-checks';
 import { checkRotation } from './rotate-checks';
 import { claimOld, endAtOnce } from './rotate-claim';
@@ -41,13 +41,20 @@ export async function rotateOwnedKey(
 	const { clock } = context;
 	assertFreshCreator(context, settings, current, WHERE);
 	const edits = checkEdits(input, WHERE);
-	const lifetimeMs = checkServiceLifetime(settings, input?.lifetime, WHERE);
 	const graceMs = checkGrace(input?.grace, service.maxGraceMs, WHERE);
 	boundMethods(keys, WHERE);
 	const { update } = updateMethods(keys, WHERE);
 
 	const user = await loadCreator(context, settings, current, WHERE);
 	const old = await findOwnedStanding(keys, owner, id, clock.now(), WHERE);
+	// With no lifetime and no instant, the new key ends when the old one did.
+	const expiry = checkServiceExpiry(
+		settings,
+		input,
+		clock.now(),
+		WHERE,
+		old.expiresAt === null ? { lifetimeMs: null } : { at: old.expiresAt },
+	);
 	const bound = { type: owner.type, id: owner.id };
 	const scopes = edits.scopes ?? old.scopes ?? [];
 	await checkRotation(keys, service, {
@@ -60,10 +67,15 @@ export async function rotateOwnedKey(
 	});
 
 	const secret = mintSecret();
-	const record = replacement(old, edits, scopes, bound, lifetimeMs, {
-		secretHash: hashSecret(secret),
-		createdAt: clock.now(),
-	});
+	const createdAt = clock.now();
+	const record = replacement(
+		old,
+		edits,
+		scopes,
+		bound,
+		expiryOf(expiry, createdAt),
+		{ secretHash: hashSecret(secret), createdAt },
+	);
 	// The new key first: a failure before the claim revokes it, and the old key is untouched.
 	// A claim write that fails and cannot be read back is the one unsure case (see claimOld).
 	await keys.insertApiKey(record);

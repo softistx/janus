@@ -99,3 +99,17 @@ async function allowedServiceKeys() {
 }
 
 export { allowedServiceKeys, serviceKeyMistakes };
+
+// An exact expiry is an alternative to the lifetime (the exclusion is a runtime refusal too).
+async function exactExpiryShapes() {
+	const current = await withService.authenticate(request);
+	if (current === null) return;
+	await withService.apiKeys.createService(current, {
+		name: 'k',
+		owner: boundTo,
+		scopes: ['mail:send'],
+		expiresAt: new Date(),
+	});
+	await withService.apiKeys.rotateOwned(current, boundTo, 'id', {});
+}
+void exactExpiryShapes;
