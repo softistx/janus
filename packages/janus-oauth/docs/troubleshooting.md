@@ -18,7 +18,7 @@ Each entry is headed by the text you see. Protocol refusals are an
 - Protocol: [no `refresh_token` in the token response](#no-refresh_token-in-the-token-response), [`unauthorized_client` on the code grant](#unauthorized_client-this-client-is-not-registered-for-the-authorization-code-grant), [`unauthorized_client` on the refresh grant](#unauthorized_client-this-client-is-not-registered-for-the-refresh-token-grant), [`resource is required (RFC 8707)`](#invalid_target-resource-is-required-rfc-8707), [`resource is not one this server issues tokens for`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for), [`resource differs from the one the token was issued for`](#invalid_target-resource-differs-from-the-one-the-token-was-issued-for), [`redirect_uri is not one the client registered`](#redirect_uri-is-not-one-the-client-registered), [`scope is required`](#invalid_scope-scope-is-required-ask-for-at-least-one-scope-this-resource-offers), [`scope is longer than 1024 characters`](#scope-is-longer-than-1024-characters--state-is-longer-than-1024-characters), [issuer mismatch](#the-iss-or-the-metadata-issuer-is-not-the-public-origin)
 - Client metadata documents: [`the client metadata document could not be fetched or is not valid`](#invalid_client-the-client-metadata-document-could-not-be-fetched-or-is-not-valid), [address refusals](#clientmetadataerror-hostname-is-not-a-public-address--is-a-local-name--does-not-resolve), [response refusals](#clientmetadataerror-a-redirect-is-not-followed--answered-status--the-content-type-is-not-applicationjson), [document refusals](#clientmetadataerror-client_id-in-the-document-is-not-the-url-it-was-fetched-from--redirect_uris-), [a changed document is not seen](#a-changed-metadata-document-is-not-picked-up)
 - Client authentication: [`client authentication failed` / `is required`](#invalid_client-client-authentication-failed--is-required), [a public client sent a secret](#invalid_client-this-client-is-public-token_endpoint_auth_method-none), [`client_secret in the body`](#invalid_client-client_secret-in-the-body-is-not-supported), [an unreadable Authorization header](#invalid_client-the-authorization-header-must-be-http-basic), [`client_id differs`](#invalid_request-client_id-differs-from-the-one-in-the-authorization-header), [`createClient: …`](#typeerror-createclient-), [`the caller is not allowed to introspect tokens`](#invalid_client-the-caller-is-not-allowed-to-introspect-tokens)
-- Hooks: [`accessTokens.claims …`](#typeerror-createoauthserver-accesstokensclaims-), [`the tokenResponse hook …`](#typeerror-the-tokenresponse-hook-returned--a-standard-token-field-it-may-not-set)
+- Hooks: [`accessTokens.claims …`](#typeerror-createoauthserver-accesstokensclaims-), [`accessTokens.scopes …`](#typeerror-createoauthserver-accesstokensscopes-), [`no scope is allowed for this token`](#invalid_scope-no-scope-is-allowed-for-this-token), [`the tokenResponse hook …`](#typeerror-the-tokenresponse-hook-returned--a-standard-token-field-it-may-not-set)
 - Dynamic registration: [`invalid_redirect_uri`](#invalid_redirect_uri), [`invalid_client_metadata`](#invalid_client_metadata)
 - Operation: [`temporarily_unavailable: no current signing key`](#temporarily_unavailable-createoauthserver-no-current-signing-key-run-rotatesigningkeys-before-issuing-jwt-access-tokens)
 - Wiring: [`createOAuthServer: …`](#typeerror-createoauthserver-), [`createOAuthEndpoints: …`](#typeerror-createoauthendpoints-), [`oauth store: …`](#typeerror-oauth-store-pass-an-oauthstore--the-store-has-no-method-method), [`is not a sha256 hex hash`](#typeerror--is-not-a-sha256-hex-hash--a-store-holds-hashes-never-a-code-or-a-token-hashoauthsecret), [`rotateSigningKeys: every must be longer than lead`](#typeerror-rotatesigningkeys-every-must-be-longer-than-lead), [`signing key store: …`](#typeerror-signing-key-store-pass-a-signingkeystore--the-store-has-no-method-method), [`authenticate: …`](#typeerror-authenticate--is-not-one-of-the-resources-given-to-createoauthserver), [`createOAuthIssuers: …`](#typeerror-createoauthissuers-)
@@ -336,6 +336,35 @@ reaches you with its own error).
 
 **Fix:** return only your own claims (`roles`, `tenant`, …) and wire `claims`
 beside `format: 'jwt'` and `keys`.
+
+### `TypeError: createOAuthServer: accessTokens.scopes …`
+
+**When:** the `accessTokens.scopes` hook returns a scope the token was not
+granted (`cannot widen the granted scopes: 'admin' was not granted`) or
+something that is not an array of strings; or `scopes` is not a function. An
+empty result answers `invalid_scope` instead.
+
+**Why:** the hook only narrows, so a bug cannot give a token a scope the user
+never consented to. The request is rejected before any token is stored. An
+authorization code or a device approval is already spent, so the client has to
+start the flow again; a refresh token is not rotated and still works once the
+hook is fixed.
+
+**Fix:** return a subset of the `scopes` the hook is given, for example
+`scopes.filter((scope) => allowed.has(scope))`. To refuse the token, return `[]`.
+
+### `invalid_scope`: `no scope is allowed for this token`
+
+**When:** the `accessTokens.scopes` hook returned `[]` for a code, refresh,
+device, token exchange or client credentials request.
+
+**Why:** a token with no scope is useless, so the request is refused instead of
+issuing it. Nothing is stored. A code or device approval is spent; a refresh
+token stays valid and is not rotated.
+
+**Fix:** this is the hook doing its job (the subject has lost every right).
+Return at least one of the granted `scopes` when the subject still has a right,
+or let the client answer the user with a sign-in that asks for fewer scopes.
 
 ### `TypeError: the tokenResponse hook returned "…", a standard token field it may not set`
 

@@ -132,7 +132,7 @@ export async function exchangeDeviceCode(
 			authorizationDetails: standing.authorizationDetails,
 		},
 	);
-	const answer = await tokenResponse(ctx, tokens, scopes, {
+	const answer = await tokenResponse(ctx, tokens, {
 		...source,
 		grantType: DEVICE_GRANT,
 		now,

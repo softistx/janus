@@ -132,7 +132,7 @@ async function issueExchanged(
 			...(decision.mode === 'delegation' ? { actor: i.actor } : {}),
 		},
 	);
-	const answer = await tokenResponse(ctx, tokens, decision.scopes, {
+	const answer = await tokenResponse(ctx, tokens, {
 		grantType: TOKEN_EXCHANGE_GRANT,
 		grantId: subject.token.grantId,
 		userId: subject.token.userId,
@@ -155,7 +155,7 @@ async function issueExchanged(
 			grantId: subject.token.grantId,
 			resource: target.resource,
 			mode: decision.mode,
-			scopes: decision.scopes,
+			scopes: [...tokens.pair.accessToken.scopes],
 		},
 	});
 	return answer;

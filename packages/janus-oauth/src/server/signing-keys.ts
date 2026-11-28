@@ -2,6 +2,7 @@
 
 import type { AccessTokenClaimsHook } from '../jwt/sign';
 import { assertSigningKeyStore, type SigningKeyStore } from '../keys/store';
+import type { AccessTokenScopesHook } from './access-token-scopes';
 
 /**
  * The format of the access tokens. Opaque (a random string, looked up by its
@@ -14,6 +15,8 @@ export type OAuthAccessTokens =
 			readonly format?: 'opaque';
 			readonly keys?: undefined;
 			readonly claims?: undefined;
+			/** Narrows the scopes of every access token; see `AccessTokenScopesHook`. */
+			readonly scopes?: AccessTokenScopesHook;
 	  }
 	| {
 			readonly format: 'jwt';
@@ -23,6 +26,8 @@ export type OAuthAccessTokens =
 			 * signing time; see `AccessTokenClaimsHook`.
 			 */
 			readonly claims?: AccessTokenClaimsHook;
+			/** Narrows the scopes of every access token, before `claims`; see `AccessTokenScopesHook`. */
+			readonly scopes?: AccessTokenScopesHook;
 	  };
 
 /** The hook that adds claims to JWT access tokens, or `null`. */

@@ -210,7 +210,7 @@ async function issue(
 		bindingFor(client, v.jkt),
 		{ refresh: false },
 	);
-	const answer = await tokenResponse(ctx, tokens, scopes, {
+	const answer = await tokenResponse(ctx, tokens, {
 		grantType: CLIENT_CREDENTIALS_GRANT,
 		grantId: grant.id,
 		userId: client.id,
@@ -225,10 +225,11 @@ async function issue(
 		tokens.pair.accessToken,
 		now,
 	);
+	const issued = [...tokens.pair.accessToken.scopes];
 	await emitOAuthEvent(ctx, {
 		type: 'oauth.token.issued',
 		clientId: client.id,
-		data: { grantId: grant.id, resource: target, scopes: [...scopes] },
+		data: { grantId: grant.id, resource: target, scopes: issued },
 	});
 	return answer;
 }

@@ -149,6 +149,10 @@ export {
 } from './registration/redirect-uri';
 export { hashOAuthSecret, mintOAuthSecret } from './secrets';
 export type {
+	AccessTokenScopesContext,
+	AccessTokenScopesHook,
+} from './server/access-token-scopes';
+export type {
 	OAuthAuthenticateInput,
 	OAuthAuthenticateOptions,
 	OAuthAuthentication,

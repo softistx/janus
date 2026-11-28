@@ -100,6 +100,46 @@ const oauth = createOAuthServer({
   JWT, and the answer stays the fixed RFC 7662 fields. A resource server that
   needs the claims reads the verified JWT.
 
+## Narrowing the scopes per token
+
+The token carries every scope the grant allows. To drop some for a subject (a
+user who lost a right since consent), give `accessTokens.scopes` a function. It
+works with opaque and JWT tokens, and runs before `claims`.
+
+```ts
+const oauth = createOAuthServer({
+	auth, store, issuer, resources,
+	accessTokens: {
+		scopes: async ({ subject, scopes }) => {
+			// scopesOf is your own lookup: the scopes this subject may still use.
+			const allowed = await scopesOf(subject);
+			return scopes.filter((scope) => allowed.includes(scope));
+		},
+	},
+});
+```
+
+- It is given `subject`, `subjectType` (`'client'` for a client-only token,
+  absent for a user), `clientId`, `audience` and `scopes`: the most this token
+  may carry (a copy). It may return a promise.
+- It runs on every code, refresh, device code, token exchange and client
+  credentials exchange. Its result is the access token's `scope` (claim and
+  stored record) and the `scope` of the token response; the `claims` and
+  `tokenResponse` hooks see the narrowed scopes.
+- The result is de-duplicated and sorted alphabetically, in the `scope` claim,
+  the stored record and the token response.
+- **Narrow only**: a scope that is not in `scopes` throws a `TypeError` and no
+  token is stored. An empty result answers `invalid_scope`. It is not called
+  when the token has no scope to begin with.
+- **A refresh keeps the original grant as the upper bound**: the refresh token
+  is stored with the grant's scopes, only the access token is narrowed, so a
+  later refresh carries a scope again once the hook allows it. `scopes` is then
+  what the refresh asked for, at most the grant.
+- The authorization code and the device approval are spent before the hook
+  answers: a refusal (`invalid_scope` or a `TypeError`) costs the client its
+  code, and it starts the flow again. A refused refresh leaves the refresh
+  token valid and not rotated, so the client can retry once the hook allows it.
+
 ## Client tokens (`client_credentials`)
 
 A token from the [client credentials grant](client-credentials.md) has `sub` and `client_id` both equal to the client id, `aud` the resource and no `act`. The `claims` hook sees `subjectType: 'client'` (absent for a user token), so it can add claims for a service and none for a user:

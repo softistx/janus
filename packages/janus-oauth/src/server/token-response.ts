@@ -119,9 +119,10 @@ const copyOfGrant = (grant: OAuthGrantRecord): OAuthGrantRecord => ({
 export async function tokenResponse(
 	ctx: ServerContext,
 	tokens: MintedTokens,
-	scopes: readonly string[],
 	input: TokenResponseInput,
 ): Promise<OAuthTokenResponse> {
+	// The access token's own scopes: a `scopes` hook may have narrowed them.
+	const scopes = tokens.pair.accessToken.scopes;
 	const details = tokens.pair.accessToken.authorizationDetails ?? [];
 	const standard: OAuthTokenResponse = {
 		access_token: tokens.accessToken,

@@ -23,7 +23,7 @@ these pages give the detail.
 | [Several issuers](guide/issuers.md) | One process serves several tenants, each with its own issuer, store and keys: `createOAuthIssuers()`, the cache, versions, the GraphQL function form, and the traps |
 | [The store](guide/store.md) | You use `createMemoryOAuthStore()` or write an adapter for a database: the records, the rules, the atomic operations, a test |
 | [Signing keys](guide/keys.md) | You rotate the keys that will sign JWT access tokens, serve their JWKS, or write a `SigningKeyStore` adapter |
-| [JWT access tokens](guide/jwt.md) | You issue RFC 9068 access tokens: the option, the claims, serving the JWKS, introspection, verifying in the API and what an offline check misses |
+| [JWT access tokens](guide/jwt.md) | You issue RFC 9068 access tokens: the option, the claims, narrowing scopes per token (opaque tokens too), serving the JWKS, introspection, verifying in the API and what an offline check misses |
 | [Troubleshooting](troubleshooting.md) | You paste an error message into a search box: `invalid_target`, an issuer mismatch, a refused client metadata document, a wiring `TypeError` |
 | [Roadmap](roadmap.md) | You want to know what is coming and what shipped |
 

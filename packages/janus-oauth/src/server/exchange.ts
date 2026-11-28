@@ -163,7 +163,7 @@ export async function exchangeCode(
 			accessAuthorizationDetails: accessDetails,
 		},
 	);
-	const answer = await tokenResponse(ctx, tokens, scopes, {
+	const answer = await tokenResponse(ctx, tokens, {
 		...stored,
 		grantType: 'authorization_code',
 		now,

@@ -183,7 +183,7 @@ export async function exchangeRefreshToken(
 		// The successor keeps the predecessor's key: a store keeps what it is given.
 		...(current.jkt === undefined ? {} : { refreshJkt: current.jkt }),
 	});
-	const answer = await tokenResponse(ctx, tokens, accessScopes, {
+	const answer = await tokenResponse(ctx, tokens, {
 		...current,
 		grantType: 'refresh_token',
 		now,
