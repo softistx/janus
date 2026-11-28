@@ -111,6 +111,7 @@ const oauth = createOAuthServer({
 	auth, store, issuer, resources,
 	accessTokens: {
 		scopes: async ({ subject, scopes }) => {
+			// scopesOf is your own lookup: the scopes this subject may still use.
 			const allowed = await scopesOf(subject);
 			return scopes.filter((scope) => allowed.includes(scope));
 		},
@@ -132,8 +133,10 @@ const oauth = createOAuthServer({
   is stored with the grant's scopes, only the access token is narrowed, so a
   later refresh carries a scope again once the hook allows it. `scopes` is then
   what the refresh asked for, at most the grant.
-- The code, the device code and the refresh token are spent before the hook
-  answers: a refusal costs the client its code.
+- The authorization code and the device approval are spent before the hook
+  answers: a refusal (`invalid_scope` or a `TypeError`) costs the client its
+  code, and it starts the flow again. A refused refresh leaves the refresh
+  token valid and not rotated, so the client can retry once the hook allows it.
 
 ## Client tokens (`client_credentials`)
 

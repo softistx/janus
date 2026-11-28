@@ -642,6 +642,19 @@ access token's scopes per subject, never widens them, for opaque tokens too
 ([guide](docs/guide/jwt.md#narrowing-the-scopes-per-token)).
 
 ```ts
+// Opaque or JWT: drop the scopes a subject lost since consent.
+const oauth = createOAuthServer({
+	auth, store, issuer, resources,
+	accessTokens: {
+		scopes: async ({ subject, scopes }) => {
+			const allowed = await scopesOf(subject); // your own lookup
+			return scopes.filter((scope) => allowed.includes(scope));
+		},
+	},
+});
+```
+
+```ts
 import {
 	createMemorySigningKeys,
 	createOAuthEndpoints,
@@ -726,7 +739,7 @@ example to copy.
 | `SigningKeyStore`, `createMemorySigningKeys()`, `assertSigningKeyStore()` | The signing-key port (`findKeys(now)`, `findCurrentKey(now)`, `findPublicKeys(now)`, `insertKey`, atomic `promote`, `retire`), its in-memory reference and the wiring-time check |
 | `rotateSigningKeys(store, { now, lead, retireAfter, every?, alg? })` | One rotation step: inserts the first `current` key, a `next` key `lead` ahead, and promotes it when due; answers `{ inserted, promoted }` |
 | `publicJwks(store, now)` | `{ keys }`: current, next and not-yet-expired retired keys, public members only |
-| `OAuthAccessTokens`, `OAuthIntrospectionOptions`, `OAuthIntrospectionCaller`, `OAuthIntrospection`, `OAuthIntrospectOptions` | The `accessTokens` option (`{ format: 'jwt', keys }`); the introspection endpoint's option, with `authorize(request, client)` answering `boolean \| { resources }` for an authenticated confidential client; and the RFC 7662 answer of `oauth.introspect(params, { resources? })` |
+| `OAuthAccessTokens` (`scopes?` works with opaque tokens too), `OAuthIntrospectionOptions`, `OAuthIntrospectionCaller`, `OAuthIntrospection`, `OAuthIntrospectOptions` | The `accessTokens` option (`{ format: 'jwt', keys }`); the introspection endpoint's option, with `authorize(request, client)` answering `boolean \| { resources }` for an authenticated confidential client; and the RFC 7662 answer of `oauth.introspect(params, { resources? })` |
 | `OAuthResourceSelector`, `OAuthResourceRevocation` | The argument and the answer of `store.revokeGrantsByResource(selector, at, { dryRun? })`: `{ equals }` or `{ differs }` (exactly one, a string), and the `{ grants, accessTokens, refreshTokens }` counts it revoked or, with `dryRun`, would revoke |
 | `AccessTokenScopesHook`, `AccessTokenScopesContext` | The `accessTokens.scopes` option: `{ subject, subjectType?, clientId, audience, scopes }` in, a subset of `scopes` out (narrow only: a wider result is a `TypeError`, an empty one `invalid_scope`) |
 | `AccessTokenClaimsHook`, `AccessTokenClaimsContext`, `RESERVED_ACCESS_TOKEN_CLAIMS` | The `accessTokens.claims` option: `{ subject, clientId, scopes, audience, authorizationDetails, authTime?, acr?, amr? }` in, extra JWT claims out; the thirteen reserved claims (`cnf`, `act` and `may_act` included) are refused with a `TypeError` |
@@ -741,6 +754,8 @@ example to copy.
 | `@softistx/janus-oauth/conformance` | The suite an `OAuthStore` runs: `describeOAuthStores({ name, harness, runner })`, `runOAuthStoreCase`, the cases as data, `referenceOAuthStoreHarness()`, `SKIP_REASONS`, and the `OAuthStoreNeed` type of a case's `needs` (a list: normalise it with `[needs ?? []].flat()`); for a `SigningKeyStore`: `describeSigningKeyStores()`, `runSigningKeyStoreCase`, `signingKeyCases`, `referenceSigningKeyStoreHarness()` |
 
 ## Traps
+
+**`accessTokens.scopes` spends the code before it answers.** An authorization code or a device approval is consumed before the hook runs, so a refusal (`invalid_scope` on an empty result, a `TypeError` on a widening or a bad answer) costs the client its code. A refused refresh leaves the refresh token valid and not rotated. The refresh token keeps the grant's scopes as the upper bound; only the access token is narrowed.
 
 **A store that drops authorization details widens a grant.** A transaction-scoped grant (a payment of one amount to one account) read back without its `authorizationDetails` is a broader grant than the user approved. Keep them on every record and answer a corrupt value with a throw, never as absent: the conformance cases check it ([store guide](docs/guide/store.md#authorization-details)). `upsertGrant` replaces a grant's details and removes them when the new grant has none. `OAuthServer` gains a required `authorizationDetailsTypes` (`[]` for none): a hand-built server double must add it.
 
@@ -894,7 +909,7 @@ replayable secret.
 
 ## Type safety, counted
 
-**One hundred and thirteen plausible mistakes, one hundred and thirteen refused at compile time.**
+**One hundred and sixteen plausible mistakes, one hundred and sixteen refused at compile time.**
 `test/types/` (`server/`, `keys/`) holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (`createOAuthServer` over `janus()`'s result,
 `oauthResolvers`, both registration policies): a `freshWithin` written as a bare

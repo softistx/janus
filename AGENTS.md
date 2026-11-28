@@ -246,6 +246,11 @@ Declared here so the review agent does not flag them on every pass.
   Token hook throws a `TypeError` when the provider was wired for another issuer
   than the OAuth server's (`src/id-token/hook.ts`), a wiring mistake that would
   otherwise sign a token with the wrong `iss`.
+  An eleventh: the `accessTokens.scopes` and `accessTokens.claims` hooks of
+  `@softistx/janus-oauth` answering outside their contract (a result that is
+  not an array of strings, a scope that was not granted, a reserved claim) is
+  a `TypeError` at call time (`packages/janus-oauth/src/server/access-token-scopes.ts`),
+  because the hook is the application's own code, never a value from a request.
 - A message reports a **shape and never a value**, names the call the consumer
   wrote, and **never contains a URI** — a connection string holds a password.
 - `process.emitWarning` is the only logging channel. A library does not own
