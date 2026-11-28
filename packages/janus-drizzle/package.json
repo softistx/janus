@@ -50,7 +50,7 @@
 		]
 	},
 	"devDependencies": {
-		"@electric-sql/pglite": "0.6.0",
+		"@electric-sql/pglite": "0.6.1",
 		"@softistx/drizzle": "0.8.1",
 		"@softistx/janus": "workspace:^",
 		"@types/bun": "^1.4.5",
