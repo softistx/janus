@@ -55,23 +55,27 @@ export async function narrowedAccessScopes(
 		...context,
 		scopes: [...context.scopes],
 	});
-	if (
-		!Array.isArray(returned) ||
-		returned.some((scope) => typeof scope !== 'string')
-	) {
+	if (!Array.isArray(returned)) {
+		throw new TypeError(
+			'createOAuthServer: accessTokens.scopes must return an array of scopes',
+		);
+	}
+	// One copy: what is validated is what is returned, whatever the hook keeps.
+	const list: unknown[] = [...returned];
+	if (!list.every((scope): scope is string => typeof scope === 'string')) {
 		throw new TypeError(
 			'createOAuthServer: accessTokens.scopes must return an array of scopes',
 		);
 	}
 	const granted = new Set(context.scopes);
-	for (const scope of returned as string[]) {
+	for (const scope of list as string[]) {
 		if (!granted.has(scope)) {
 			throw new TypeError(
 				`createOAuthServer: accessTokens.scopes cannot widen the granted scopes: '${scope}' was not granted`,
 			);
 		}
 	}
-	const kept = [...new Set(returned as string[])];
+	const kept = [...new Set(list as string[])].sort();
 	if (kept.length === 0) {
 		throw new OAuthError('invalid_scope', 'no scope is allowed for this token');
 	}

@@ -155,7 +155,7 @@ async function issueExchanged(
 			grantId: subject.token.grantId,
 			resource: target.resource,
 			mode: decision.mode,
-			scopes: decision.scopes,
+			scopes: [...tokens.pair.accessToken.scopes],
 		},
 	});
 	return answer;

@@ -66,3 +66,66 @@ createOAuthServer({
 	// @ts-expect-error claims need format 'jwt': an opaque token carries none
 	accessTokens: { format: 'opaque', claims: () => ({}) },
 });
+
+// The scopes hook: narrow only, on both formats; data in (read-only), a list of scopes out.
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	accessTokens: { scopes: ({ scopes }) => scopes.filter((s) => s !== 'write') },
+});
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	accessTokens: { scopes: async ({ scopes }) => [...scopes] },
+});
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	accessTokens: {
+		format: 'jwt',
+		keys,
+		scopes: ({ scopes }) => scopes.slice(0, 1),
+	},
+});
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	accessTokens: { format: 'jwt', keys, scopes: async () => ['read'] },
+});
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	accessTokens: {
+		scopes: (context) => {
+			// @ts-expect-error the granted scopes are read-only: return a subset instead
+			context.scopes.push('admin');
+			return context.scopes;
+		},
+	},
+});
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	// @ts-expect-error the hook answers a list of scopes, not a space-separated string
+	accessTokens: { scopes: () => 'read write' },
+});
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	// @ts-expect-error scopes is a function of the token's context, not a fixed list
+	accessTokens: { scopes: ['read'] },
+});
