@@ -249,7 +249,7 @@ Declared here so the review agent does not flag them on every pass.
   An eleventh: the `accessTokens.scopes` and `accessTokens.claims` hooks of
   `@softistx/janus-oauth` answering outside their contract (a result that is
   not an array of strings, a scope that was not granted, a reserved claim) is
-  a `TypeError` at call time (`packages/janus-oauth/src/server/access-token-scopes.ts`),
+  a `TypeError` at call time (`packages/janus-oauth/src/server/access-token-scopes.ts`; the reserved-claims check in `packages/janus-oauth/src/jwt/sign.ts`),
   because the hook is the application's own code, never a value from a request.
 - A message reports a **shape and never a value**, names the call the consumer
   wrote, and **never contains a URI** — a connection string holds a password.

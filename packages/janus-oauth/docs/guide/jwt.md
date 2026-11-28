@@ -126,6 +126,8 @@ const oauth = createOAuthServer({
   credentials exchange. Its result is the access token's `scope` (claim and
   stored record) and the `scope` of the token response; the `claims` and
   `tokenResponse` hooks see the narrowed scopes.
+- The result is de-duplicated and sorted alphabetically, in the `scope` claim,
+  the stored record and the token response.
 - **Narrow only**: a scope that is not in `scopes` throws a `TypeError` and no
   token is stored. An empty result answers `invalid_scope`. It is not called
   when the token has no scope to begin with.
