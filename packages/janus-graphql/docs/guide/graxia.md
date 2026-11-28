@@ -5,7 +5,7 @@ This page is for a server built on [`@softistx/graxia`](https://github.com/softi
 Yoga/envelop plugin of the main entry point is unchanged; the graxia entry
 point, `@softistx/janus-graphql/graxia`, is beside it.
 
-`@softistx/graxia` `^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0` is an **optional peer**: `bun add @softistx/graxia` only for this entry
+`@softistx/graxia` `^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0 || ^0.19.0 || ^0.20.0` is an **optional peer**: `bun add @softistx/graxia` only for this entry
 point. It needs `graphql` `^17.1.0`. `@softistx/graxia-envelop`'s `fromEnvelop(useJanus())` does not work, since
 `useJanus()` carries Yoga's `onResponse` hook, which `fromEnvelop` refuses at
 boot.
@@ -14,7 +14,7 @@ boot.
 
 graxia moved to the `@softistx` scope at 0.15.0; the old `@graxia/*` names get
 no further releases. From `@softistx/janus-graphql` 0.38.0 the optional peer is
-`@softistx/graxia` `^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0`, and `janusGraxia` imports from it. Swap the
+`@softistx/graxia` `^0.15.0 || ^0.16.0 || ^0.17.0 || ^0.18.0 || ^0.19.0 || ^0.20.0`, and `janusGraxia` imports from it. Swap the
 package and its imports, nothing else changes:
 
 ```bash
