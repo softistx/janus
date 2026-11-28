@@ -16,6 +16,7 @@ import type {
 	OAuthRefreshTokenRecord,
 	OAuthTokenActor,
 } from '../store/types';
+import { narrowedAccessScopes } from './access-token-scopes';
 import type { OAuthAuthorizationDetail } from './authorization-details/types';
 import { clientSubject } from './client-subject';
 import type { ServerContext } from './options';
@@ -63,7 +64,14 @@ export async function buildAccess(
 	ctx: ServerContext,
 	basis: TokenBasis,
 ): Promise<{ accessToken: string; record: OAuthAccessTokenRecord }> {
-	const accessScopes = [...(basis.accessScopes ?? basis.scopes)];
+	// The hook only narrows: the refresh token keeps `basis.scopes`, the upper bound.
+	const accessScopes = await narrowedAccessScopes(ctx.accessTokenScopes, {
+		subject: basis.userId,
+		...clientSubject(basis),
+		clientId: basis.clientId,
+		audience: basis.resource,
+		scopes: basis.accessScopes ?? basis.scopes,
+	});
 	const accessDetails =
 		basis.accessAuthorizationDetails ?? basis.authorizationDetails ?? [];
 	const accessExpiresAt = new Date(

@@ -11,6 +11,10 @@ import {
 } from '../registration/metadata';
 import { assertOAuthStore } from '../store/methods';
 import type { OAuthStore } from '../store/types';
+import {
+	type AccessTokenScopesHook,
+	resolveAccessTokenScopes,
+} from './access-token-scopes';
 import { resolveDetailTypes } from './authorization-details/options';
 import { resolveClientCredentials } from './client-credentials-options';
 import {
@@ -141,6 +145,8 @@ export interface ServerContext {
 	readonly signingKeys: SigningKeyStore | null;
 	/** The hook that adds claims to JWT access tokens, or `null`. */
 	readonly accessTokenClaims: AccessTokenClaimsHook | null;
+	/** The hook that narrows the scopes of access tokens, or `null`. */
+	readonly accessTokenScopes: AccessTokenScopesHook | null;
 	/** The resource a request without one is for, or `null`: refused. */
 	readonly defaultResource: string | null;
 	/** The hook that adds fields to the token answer, or `null`. */
@@ -229,6 +235,7 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 				: createClientMetadataFetcher(documents === true ? {} : documents),
 		signingKeys,
 		accessTokenClaims: resolveAccessTokenClaims(options.accessTokens),
+		accessTokenScopes: resolveAccessTokenScopes(options.accessTokens),
 		defaultResource,
 		tokenResponse: options.tokenResponse ?? null,
 		device: resolveDevice(options, lifetimes),

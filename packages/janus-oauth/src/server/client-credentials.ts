@@ -210,7 +210,7 @@ async function issue(
 		bindingFor(client, v.jkt),
 		{ refresh: false },
 	);
-	const answer = await tokenResponse(ctx, tokens, scopes, {
+	const answer = await tokenResponse(ctx, tokens, {
 		grantType: CLIENT_CREDENTIALS_GRANT,
 		grantId: grant.id,
 		userId: client.id,
