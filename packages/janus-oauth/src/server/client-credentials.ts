@@ -225,14 +225,11 @@ async function issue(
 		tokens.pair.accessToken,
 		now,
 	);
+	const issued = [...tokens.pair.accessToken.scopes];
 	await emitOAuthEvent(ctx, {
 		type: 'oauth.token.issued',
 		clientId: client.id,
-		data: {
-			grantId: grant.id,
-			resource: target,
-			scopes: [...tokens.pair.accessToken.scopes],
-		},
+		data: { grantId: grant.id, resource: target, scopes: issued },
 	});
 	return answer;
 }
