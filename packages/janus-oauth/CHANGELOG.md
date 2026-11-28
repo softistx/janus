@@ -1,5 +1,11 @@
 # @nxgt/janus-oauth
 
+## 0.29.0
+
+### Minor Changes
+
+- [#1089](https://github.com/softistx/janus/pull/1089) [`be69a65`](https://github.com/softistx/janus/commit/be69a65c6acfeac46f147edf18219b4909a01ccb) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `accessTokens.scopes`, a narrow-only hook that sets the scopes of each access token. It receives `{ subject, subjectType?, clientId, audience, scopes }` and returns a subset of `scopes`; the result is the token's `scope` claim and record, and the token response's `scope`. It runs before `claims` on the code, refresh, device code, token exchange and client credentials grants, for opaque and JWT tokens. The result is de-duplicated and sorted alphabetically (the `scope` claim and the response). A scope outside `scopes` throws a `TypeError` (never widened), an empty result answers `invalid_scope`, and a refresh token keeps the grant's scopes as the upper bound. Without the hook nothing changes. Exports `AccessTokenScopesHook` and `AccessTokenScopesContext`.
+
 ## 0.28.5
 
 ### Patch Changes
