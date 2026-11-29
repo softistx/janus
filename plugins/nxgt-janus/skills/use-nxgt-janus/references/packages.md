@@ -229,7 +229,7 @@ The Redis adapter for @softistx/janus on @softistx/redis: sessions and one-time 
 
 ## @softistx/janus-social
 
-Social sign-in providers for @softistx/janus on oauth4webapi: Google, GitHub and Microsoft presets, and OpenID Connect and OAuth 2.0 providers of your own
+Social sign-in providers for @softistx/janus on oauth4webapi: Google, GitHub, Microsoft and strict PAR and DPoP presets, and OpenID Connect and OAuth 2.0 providers of your own
 
 - Entry points: `@softistx/janus-social`
 - Peers: `@softistx/janus` `^`, `typescript` `^6.0.3 || ^7.0.0`
@@ -243,6 +243,7 @@ Social sign-in providers for @softistx/janus on oauth4webapi: Google, GitHub and
   - `node_modules/@softistx/janus-social/docs/guide/oidc-connections.md`: OIDC connections
   - `node_modules/@softistx/janus-social/docs/guide/oidc-step-up.md`: OIDC with step-up
   - `node_modules/@softistx/janus-social/docs/guide/par-dpop.md`: Servers that require PAR or DPoP
+  - `node_modules/@softistx/janus-social/docs/guide/strict-oidc-preset.md`: A strict OpenID Connect preset (PAR and DPoP)
   - `node_modules/@softistx/janus-social/docs/roadmap.md`: Roadmap
   - `node_modules/@softistx/janus-social/docs/troubleshooting.md`: Troubleshooting `@softistx/janus-social`
 

@@ -141,3 +141,32 @@ export interface OidcStepUpOptions
 	 */
 	readonly federatedAmr?: FederatedAmr;
 }
+
+/** "Sign in with Clavix": the options of `clavixProvider`. */
+export interface ClavixProviderOptions {
+	/** The Clavix tenant's issuer URL (`https`). */
+	readonly issuer: string;
+	/** The client id Clavix issued for this application. */
+	readonly clientId: string;
+	/**
+	 * The path of a file holding the client secret, read once when the
+	 * provider is built. Only its owner may access it (`chmod 600`); a secret is
+	 * never an option value, so it never reaches a log or a config dump.
+	 */
+	readonly clientSecretFile: string;
+	/** The callback URL registered with Clavix, byte for byte. `https`, or `http` on a loopback host. */
+	readonly redirectUri: string;
+	/** Scopes to ask for; `openid` is always added. `['openid', 'email', 'profile']` when absent. */
+	readonly scopes?: readonly string[];
+	/**
+	 * When the ID token's `acr` or `amr` shows a second factor (Clavix's
+	 * `urn:clavix:acr:mfa`, `phr` or an `amr` of `mfa`), record `mfa` in the
+	 * session's `amr`, so the application can skip its own second-factor step.
+	 * Off when absent: Clavix's word on the user's factors is then not trusted.
+	 */
+	readonly trustProviderMfa?: boolean;
+	/** Replaces the global `fetch` for every request to Clavix. */
+	readonly fetch?: SocialFetch;
+	/** Milliseconds each request to Clavix may take. `10000` when absent. */
+	readonly timeout?: number;
+}

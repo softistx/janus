@@ -2,7 +2,7 @@
 
 Social sign-in providers for [`@softistx/janus`](https://github.com/softistx/janus/tree/develop/packages/janus),
 on [oauth4webapi](https://github.com/panva/oauth4webapi): presets for Google, GitHub,
-Microsoft and OpenID Connect with a step-up, and providers of your own for any OpenID Connect or OAuth 2.0
+Microsoft, Clavix and OpenID Connect with a step-up, and providers of your own for any OpenID Connect or OAuth 2.0
 identity provider. `@softistx/janus` owns the flow (the secret, the cookie, the
 links, the sessions); this package only talks to the identity provider.
 
@@ -82,6 +82,7 @@ One entry point, `@softistx/janus-social`. Every function answers the core's
 | `github(options)` | `clientId`, `clientSecret`, `redirectUri`, optional `fetch`, `timeout` | the numeric user id; the e-mail is the primary address, and only when GitHub says it is verified |
 | `microsoft(options)` | the same, and optional `tenant` | `sub` (pairwise per app registration); the e-mail counts when the `xms_edov` claim is `true` |
 | `oidcStepUp(options)` | the credentials, the tenant's `issuer`, optional `acrValues`, `maxAge`, `federatedAmr`, `pushedAuthorization`, `dpop` | `sub`; the e-mail counts when `email_verified` is true; with `acrValues` or `maxAge`, the ID token's `acr` and `auth_time` must prove them |
+| `clavixProvider(options)` | `issuer`, `clientId`, `clientSecretFile` (a path, never the secret), `redirectUri`, optional `scopes`, `trustProviderMfa`, `fetch`, `timeout` | `sub`; pushed authorization requests and DPoP always on; a sign-in whose ID token carries an unverified e-mail is refused; with `trustProviderMfa`, a second factor in the ID token's `acr` / `amr` records `mfa` in the session's `amr` |
 | `oidcProvider(options)` | the credentials, an `issuer`, optional `scopes`, `federatedAmr`, `pushedAuthorization`, `dpop` | `sub`; the e-mail counts when `email_verified` is true; `federatedAmr` maps its `acr` / `amr` into the session's `amr` |
 | `oauth2Provider(options)` | the credentials, `authorizationEndpoint`, `tokenEndpoint`, `scopes`, `identity`, optional `clientAuthentication` | whatever your `identity` callback answers |
 | `oidcConnections(options)` | the `source` (a `ConnectionSource`), `redirectUri` (a string, or a function of the record for a URL per connection), optional `fetch` (when absent, requests connect only to the addresses the URL guard checked), `timeout`, `allowUrl` (an `AllowUrl`), `cache` (an `IssuerCacheSetting`), `clock`, `resolveHost` (a `ResolveHost`, for specs) | `{ resolve, forEmail, callback, advertisesIssParameter }`: `callback(id, parameters)` binds a callback to the connection its URL names and `advertisesIssParameter({ issuer })` reads whether the provider advertises the RFC 9207 `iss` parameter, both against an [identity provider mix-up](docs/guide/oidc-connections.md#identity-provider-mix-up); `resolve(name)` answers a provider built from the stored record (`null` when absent), for `social.resolveProvider`; `forEmail(email)` is home-realm discovery (the connection id owning the address's domain, or `null`); nothing is kept per connection. The account is `sub`; the e-mail counts per the record's `emailTrust`; the ID token's signature is always verified. The helpers `domainOfEmail(address)` and `normalizeDomain(value)` (the normaliser `forEmail` uses, `string | null`) are exported so your own domain rules match it. The types `OidcConnection`, `ConnectionSource`, `ConnectionClient`, `ConnectionAlgorithm`, `EmailTrust`, `ClaimNames`, `OidcConnections`, `OidcConnectionsOptions`, `AllowUrl`, `ResolveHost` and `IssuerCacheSetting` are exported too |
@@ -140,6 +141,23 @@ interface ProviderCredentials {
   ```ts
   oidcProvider({ ...credentials, issuer,
     dpop: true, pushedAuthorization: 'always' });
+  ```
+- **`clavixProvider`**: "Sign in with Clavix" in the issuer, the client, the secret's
+  file and the callback. It is `oidcStepUp`'s engine with `pushedAuthorization: 'always'`
+  and `dpop: true` fixed, `https` for the issuer, the secret read once from a file only
+  its owner can access (`chmod 600`), and a sign-in refused when the ID token has an
+  `email` that `email_verified` does not vouch for (`PROVIDER_ERROR`). `trustProviderMfa: true`
+  records `mfa` in the session's `amr` when the ID token's `acr` is `urn:clavix:acr:mfa` or
+  `phr`, or its `amr` holds `mfa`, so your own second-factor step can be skipped for that
+  sign-in (`isMultiFactor(session)`); off by default. See [the strict preset guide](docs/guide/strict-oidc-preset.md).
+
+  ```ts
+  clavixProvider({
+    issuer: 'https://acme.clavix.example.com', // yours: the tenant's issuer
+    clientId: process.env.CLAVIX_CLIENT_ID!, // yours
+    clientSecretFile: '/run/secrets/clavix_client_secret', // yours: mode 0600
+    redirectUri: 'https://app.example.com/auth/clavix/callback', // yours
+  });
   ```
 - **`clientAuthentication`** (`oauth2Provider`): `'post'` (default) or `'basic'`.
   `oidcProvider` takes `client_secret_post` when the provider lists it, else basic.
