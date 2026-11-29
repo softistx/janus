@@ -7,6 +7,7 @@ import { emit } from '../events';
 import type { SocialLinkRecord, SocialLinkStore } from '../port/types';
 import type { SocialLink } from '../types';
 import { afterFlow, type Ending } from './finish';
+import { profileOf } from './profile';
 
 /** The wired link store: `janus()` refused to start without it. */
 export function linkStore(context: Context): SocialLinkStore {
@@ -64,7 +65,10 @@ export async function attachLink(
 		createdAt: now,
 	});
 	if (stored.userId !== user.id) return { taken: true };
-	await emit(context, 'user.socialLinked', user, now, { provider });
+	await emit(context, 'user.socialLinked', user, now, {
+		provider,
+		profile: profileOf(identity),
+	});
 	return { taken: false, link: stored, won: true };
 }
 

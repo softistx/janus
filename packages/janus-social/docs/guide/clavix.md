@@ -182,7 +182,7 @@ The init container's `runAsUser: 0` needs a namespace that does not enforce
 | `accountId` | the ID token's `sub` |
 | `email` | the `email` claim, or `null` when absent |
 | `emailVerified` | `true` only when the `email_verified` claim is `true` |
-| `name`, `picture` | the `name` and `picture` claims, when present |
+| `name`, `picture` | the `name` and `picture` claims, when present. `picture` needs the `profile` scope (a default) and is **per tenant**: `https://<tenant>.clavixid.com/media/avatar/<key>`, a new URL for a new photo, absent when the user has none. The core hands a valid `https:` one to your application as `profile.picture`; it never downloads it: see [the provider's picture as the user's avatar](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/avatars.md#use-the-providers-picture-as-the-users-avatar) |
 
 **An e-mail Clavix does not vouch for is handed to the core as unverified.** When `email_verified` is not
 `true`, the identity carries `emailVerified: false` and the core's own rules decide: a sign-up or a first link

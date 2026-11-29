@@ -57,7 +57,7 @@ The words — **user event**, **listener** — are defined in
 | `user.newDeviceSignedIn` | `signIn`, `secondFactor.confirm`, `secondFactor.recover`, `signInCode.confirm`, `magicLink.confirm` and `signInProven`, given a `device` whose token did not prove this user signed in there — once the sign-in is complete. It carries `sessionId`, the new session's. See [devices](devices.md) | for `signUp`, which mints the first token; for a call given no `device`; for a known device; for a challenge, which opens no session; for a sign-in refused — a wrong password, or a `signIn` refused after its session opened because a password was written meanwhile |
 | `user.avatarChanged` | `avatar.set`, when it wrote an id different from the user's current one. It carries `formerAvatarId`, the id replaced, `null` for a first avatar | for the same id set again; for a refused id (`AVATAR_ID_INVALID`) |
 | `user.avatarRemoved` | `avatar.remove`, or the first proof of an e-mail (`verifyEmail.proveFirst`, a code, a link, `social.complete` replacing an unverified holder), when the user had an avatar. It carries `formerAvatarId`, the id it had | for a user with no avatar |
-| `user.socialLinked` | `social.complete`, when it linked an account: a link flow, an existing user matched by a verified e-mail, or the user a social sign-up created (after `user.created`). It carries `provider`, never the account's id. See [social sign-in](social.md) | for an account already linked to that user; for a refused link (`SOCIAL_ACCOUNT_TAKEN`, `EMAIL_NOT_VERIFIED_FOR_LINK`) |
+| `user.socialLinked` | `social.complete`, when it linked an account: a link flow, an existing user matched by a verified e-mail, or the user a social sign-up created (after `user.created`). It carries `provider`, never the account's id, and `profile` (the provider's checked `name` and `picture`; in the process only). See [social sign-in](social.md) | for an account already linked to that user; for a refused link (`SOCIAL_ACCOUNT_TAKEN`, `EMAIL_NOT_VERIFIED_FOR_LINK`) |
 | `user.socialUnlinked` | `social.unlink`, when it deleted a link; `social.complete` replacing an unverified holder ([`social.unverifiedHolder`](social.md#an-unverified-user-holds-the-e-mail)), once per link it deleted. It carries `provider` | for a link that is not the user's or not there (`false`); for a refused unlink (`LAST_SIGN_IN_METHOD`) |
 | `user.passkeyAdded` | `passkeys.register`, once the passkey is stored. It carries `passkey: { credentialId, name }` | for `registrationOptions`, which stores nothing; for a registration refused (`PASSKEY_INVALID`, `PASSKEY_TAKEN`, a spent challenge) |
 | `user.passkeyRemoved` | `passkeys.remove`, when it deleted a passkey; `secondFactor.disable` (and a first proof that removed an active TOTP), once for each passkey it took with the factor. It carries `passkey: { credentialId, name }` | for a passkey that is not the user's or not there (`false`) |
@@ -258,6 +258,10 @@ delete the image from the `events` listener, in the process that wrote — the
 **The fourth is `provider`, on `user.socialLinked` and `user.socialUnlinked` only**:
 the application's name for the provider (`'google'`). Never the provider's
 account id, nor its e-mail: read the links with `auth.social.list(userId)`.
+`user.socialLinked` also carries `profile`, `{ name?, picture? }`: what the
+provider reported about the person, checked (`picture` an absolute `https:` URL,
+dropped otherwise). Data, never a trust signal; it stays in the process, like
+`formerEmail`, and `@softistx/janus-webhooks` does not deliver it.
 
 **The fifth is `count`, on `user.apiKeyRevoked` only**: how many keys the call
 revoked. A bulk revoke (`revokeAll`, `revokeAllBound`, a password reset) sends

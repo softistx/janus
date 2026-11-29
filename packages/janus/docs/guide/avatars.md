@@ -326,8 +326,85 @@ The directive's ids, loaders and the `null`-on-deny alternative are in
   no avatar id: read `user.avatar?.id` before calling `delete`, and remove
   that image once it answered.
 
+## Use the provider's picture as the user's avatar
+
+A social sign-in can tell you the person's photo: `social.complete` answers
+`profile.picture` (and the `user.socialLinked` event carries it). It is a URL at the
+provider. **Janus fetches nothing and stores nothing from it**: the image becomes the
+user's avatar only when your application downloads it into its own storage and calls
+`avatar.set`. The core checks the URL's shape (an absolute `https:` URL of at most
+2048 characters, else the claim is left out), not what it points at.
+
+```ts
+const done = await auth.social.complete({ callback, flow, current });
+if (done.status === 'signedIn' || done.status === 'linked') {
+	const picture = done.profile.picture; // string | undefined
+	const userId = done.user.id;
+	if (picture !== undefined) void importProviderAvatar(userId, done.provider, picture); // never blocks the sign-in
+}
+```
+
+**When to import.** Never silently overwrite a photo the user chose:
+
+- import when the user has **no avatar yet** (`done.user.avatar === null`), or
+- on an **explicit choice** ("use my Google photo", a button that calls your route
+  with the provider's current `profile.picture`);
+- re-import **only when the URL changed** since the last import: keep the last
+  imported URL per user and provider (a column or a small collection of your own).
+  A provider whose URLs are content-addressed gives a new URL for a new picture, so
+  an unchanged URL needs no download; one with a stable URL for a changing photo
+  needs an explicit choice or a revalidation of your own.
+- a user who removed their avatar (`avatar.remove`) or uploaded their own is not
+  overwritten by a later sign-in: remember that choice next to the last URL.
+
+**How to download.** The URL came from a third party, so treat it as untrusted input:
+
+```ts
+async function importProviderAvatar(userId: string, provider: string, url: string) {
+	const target = new URL(url);
+	if (target.protocol !== 'https:') return; // the core checked it; stay defensive
+	// Block private and loopback addresses (SSRF): resolve the host and refuse them, or
+	// go through an egress proxy that does.
+	const response = await fetch(target, {
+		redirect: 'error', // or follow a few hops, checking each one
+		signal: AbortSignal.timeout(5_000),
+		headers: { accept: 'image/png,image/jpeg,image/webp' },
+	});
+	const type = response.headers.get('content-type')?.split(';')[0];
+	if (!response.ok || type === undefined || !['image/png', 'image/jpeg', 'image/webp'].includes(type)) return;
+	const declared = Number(response.headers.get('content-length') ?? 0);
+	if (declared > MAX_BYTES) return;
+	const bytes = await readAtMost(response.body, MAX_BYTES); // stop reading past the cap
+	if (bytes === null) return;
+	// Process and store the bytes as the upload route does (decode, resize, re-encode):
+	// never serve the provider's bytes as they came.
+	const imageId = crypto.randomUUID(); // a new id for every import
+	await store.put({ imageId }, bytes);
+	try {
+		await auth.avatar.set(userId, { id: imageId });
+	} catch (error) {
+		await store.remove({ imageId });
+		throw error;
+	}
+	await rememberImported(userId, provider, url); // the URL, for the "only when it changed" test
+}
+```
+
+- **Limits are yours**: a size cap (a few hundred KB to 2 MB), a type allow-list
+  checked on the **decoded bytes**, not only the `Content-Type` header, a timeout,
+  and a cap on redirects.
+- **Server-side only**: never put the provider's URL in an `<img src>` of your pages
+  (it leaks the visitor to the provider and the image can change), and never have the
+  browser upload it back.
+- **Failure is not a sign-in failure**: do the import after the answer, from the
+  `user.socialLinked` listener or a job, and log a failed one. The former image is
+  deleted by the `avatarChanged` listener above.
+- **Clavix and similar**: a content-addressed URL changes with the photo, which makes
+  the "only when the URL changed" test exact.
+
 ## See also
 
+- [Social sign-in](social.md) — `profile.picture` on `social.complete`
 - [User events](events.md) — `user.avatarChanged`, `user.avatarRemoved` and `formerAvatarId`
 - [Users](users.md) — `user.avatar` and the reserved name
 - [Permissions](permissions.md) — `defineModel`, `fromField`, `grant`, `can`

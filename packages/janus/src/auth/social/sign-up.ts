@@ -15,6 +15,7 @@ import { insert } from '../users/insert';
 import { accountTaken, attachLink } from './attach';
 import { afterFlow, type Ending, finishSocial } from './finish';
 import { linkHolder } from './link-holder';
+import { profileOf } from './profile';
 
 /**
  * Creates the user `social.signUp` describes, verified and with no password,
@@ -90,6 +91,7 @@ export async function signUpNew(
 		created: true,
 		linked: true,
 		replaced: false,
+		profile: profileOf(identity),
 	});
 }
 

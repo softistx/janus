@@ -1795,12 +1795,13 @@ core keeps, so the provider only checks them.
 ```ts
 interface SocialFlowStart { readonly url: string; readonly flow: string; readonly expiresAt: Date; readonly setCookie: string }
 type SocialCompleted<U, Challenge extends SecondFactorRequired = SecondFactorRequired> =
-	| (SignedIn<U> & { provider: string; created: boolean; linked: boolean; replaced: boolean; returnTo: string | null; stepUp: SocialStepUpProof | null })
+	| (SignedIn<U> & { provider: string; created: boolean; linked: boolean; replaced: boolean; profile: SocialProfileClaims; returnTo: string | null; stepUp: SocialStepUpProof | null })
 	| (Challenge & { provider: string; returnTo: string | null; stepUp: SocialStepUpProof | null })
 	| SocialLinked<U>;
-interface SocialLinked<U> { status: 'linked'; user: U; link: SocialLink; returnTo: string | null; stepUp: SocialStepUpProof | null }
+interface SocialLinked<U> { status: 'linked'; user: U; link: SocialLink; profile: SocialProfileClaims; returnTo: string | null; stepUp: SocialStepUpProof | null }
 interface SocialStepUpProof { acrValues: readonly string[] | null; maxAge: number | null; acr: string | null; authTime: Date | null }
 interface SocialLink { provider: string; accountId: string; email: string | null; linkedAt: Date }
+interface SocialProfileClaims { readonly name?: string; readonly picture?: string }
 ```
 
 - **`social: { providers?, resolveProvider?, signUp?, unverifiedHolder?, freshWithin? }`** (one of `providers` and `resolveProvider` required) on a user type
@@ -1819,6 +1820,16 @@ interface SocialLink { provider: string; accountId: string; email: string | null
   never proved it: see the trap below. `freshWithin` (`'10m'`) is how recent the
   session must be to `link`. `tokens: { socialFlow }` (`'10m'`) is how long a
   flow waits for its callback. The store needs the `socialLinks` slot.
+- **The provider's profile (`profile`)** is on the `signedIn` and `linked` answers of
+  `social.complete`, and on the `user.socialLinked` event: `{ name?, picture? }`, each
+  present only when the provider sent it **and** it passes a check. `picture` must be
+  an absolute `https:` URL of at most 2048 characters (an `http:`, `javascript:`,
+  `data:` or relative value is dropped), `name` a non-blank string of at most 256.
+  It is data, never a trust signal: the core fetches nothing and stores nothing, so
+  an application that wants the picture as the user's avatar downloads it into its
+  own storage and calls `avatar.set` (recipe:
+  [the provider's picture as the avatar](docs/guide/avatars.md#use-the-providers-picture-as-the-users-avatar)).
+  A `secondFactor` challenge carries no profile: no session exists yet.
 - **`social.start`** answers `{ url, flow, expiresAt, setCookie }`; `type` is
   needed only when several user types configure `social`. `returnTo` must be a
   path of your site, else `RETURN_TO_INVALID`. `stepUp: { acrValues?, maxAge? }`
@@ -1901,7 +1912,7 @@ await auth.signUp({ email, password }); // the listener has the event before thi
 | `user.newDeviceSignedIn` | `signIn`, `secondFactor.confirm`, `secondFactor.recover`, `signInCode.confirm` and `magicLink.confirm`, given a `device` its token did not prove, once the sign-in is complete — carrying `sessionId`, the new session's. Never `signUp`, nor a call given no device |
 | `user.avatarChanged` | `avatar.set`, when it wrote a different id — carrying `formerAvatarId`, the id replaced (`null` for a first avatar) |
 | `user.avatarRemoved` | `avatar.remove`, when the user had one — carrying `formerAvatarId` |
-| `user.socialLinked` | `social.complete`, when it linked an account: a link flow, a user matched by a verified e-mail, or the user a social sign-up created — carrying `provider`. Not for an account already linked to that user |
+| `user.socialLinked` | `social.complete`, when it linked an account: a link flow, a user matched by a verified e-mail, or the user a social sign-up created — carrying `provider` and `profile` (in the process only). Not for an account already linked to that user |
 | `user.socialUnlinked` | `social.unlink`, when it deleted a link; `social.complete` replacing an unverified holder (`social.unverifiedHolder`), once per link it deleted — carrying `provider` |
 | `user.passkeyAdded` | `passkeys.register`, once the passkey is stored — carrying `passkey: { credentialId, name }` |
 | `user.passkeyRemoved` | `passkeys.remove`, when it deleted a passkey; `secondFactor.disable`, once per passkey it removed with the factor — carrying `passkey` |

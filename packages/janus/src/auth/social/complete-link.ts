@@ -5,6 +5,7 @@ import type { SocialIdentity } from '../config';
 import { getRecord, toUser } from '../context';
 import { accountTaken, attachLink, toSocialLink } from './attach';
 import { afterFlow, type Ending } from './finish';
+import { profileOf } from './profile';
 import type { Redeemed } from './redeem';
 
 /**
@@ -50,6 +51,7 @@ export async function completeLink(
 		status: 'linked' as const,
 		user: toUser(context, record),
 		link: toSocialLink(attached.link),
+		profile: profileOf(identity),
 		returnTo,
 		stepUp,
 	};

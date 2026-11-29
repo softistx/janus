@@ -23,7 +23,16 @@ export interface SocialIdentity {
 	readonly email: string | null;
 	/** Whether the provider vouches that the account holds `email`. */
 	readonly emailVerified: boolean;
+	/**
+	 * The person's display name, as the provider reports it. Handed on in the
+	 * result's `profile` when non-blank and at most 256 characters.
+	 */
 	readonly name?: string;
+	/**
+	 * The person's picture URL, as the provider reports it. Handed on in the
+	 * result's `profile` only when it is an absolute `https:` URL of at most
+	 * 2048 characters; anything else is dropped. The core never fetches it.
+	 */
 	readonly picture?: string;
 	/**
 	 * The authentication context class the provider reports the sign-in met (an

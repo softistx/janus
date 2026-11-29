@@ -121,6 +121,7 @@ export type {
 	SocialLinked,
 } from './social';
 export type { SocialFlowStart, SocialLink } from './social-flow';
+export type { SocialProfileClaims } from './social-profile';
 export type { SocialStepUp, SocialStepUpProof } from './social-step-up';
 export type {
 	StepUpApi,

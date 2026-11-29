@@ -1,3 +1,5 @@
+import type { SocialProfileClaims } from '../types/social-profile';
+
 /**
  * What a user event carries beyond the user, on the types that do: the
  * values the write replaced and the few facts a notice needs. Each stays in
@@ -45,6 +47,13 @@ export interface EventExtras {
 	 * nor its e-mail. Absent from every other type.
 	 */
 	readonly provider?: string;
+	/**
+	 * On `user.socialLinked` only: the profile the provider reported (`name`,
+	 * `picture`), checked as `SocialProfileClaims` says; `{}` when it reported
+	 * none. Data, never a trust signal. Stays in the process: an event a webhook
+	 * delivers does not carry it. Absent from every other type.
+	 */
+	readonly profile?: SocialProfileClaims;
 	/**
 	 * On the three passkey events only: which passkey, and
 	 * the name the user gave it — for a "passkey added" or "clone suspected"

@@ -57,7 +57,8 @@ import type { EventExtras } from './events/extras';
  * - `user.socialLinked` — by `social.complete` when it linked a social
  *   account: a link flow, an existing user matched by a verified e-mail, or
  *   the account a social sign-up created. Not for an account already linked
- *   to that user. Carries `provider`, never the account's id;
+ *   to that user. Carries `provider`, never the account's id, and `profile`,
+ *   the provider's checked `name` and `picture` (in the process only);
  * - `user.socialUnlinked` — by `social.unlink`, when it deleted a link, and
  *   by `social.complete` replacing an unverified holder
  *   (`social.unverifiedHolder`), once per link it deleted. Carries `provider`;

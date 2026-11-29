@@ -357,11 +357,12 @@ await auth.social.start({ provider: 'acme' }); // any name, known at request tim
 
 ```ts
 type SocialCompleted<U, Challenge extends SecondFactorRequired = SecondFactorRequired> =
-	| (SignedIn<U> & { provider: string; created: boolean; linked: boolean; replaced: boolean; returnTo: string | null; stepUp: SocialStepUpProof | null })
+	| (SignedIn<U> & { provider: string; created: boolean; linked: boolean; replaced: boolean; profile: SocialProfileClaims; returnTo: string | null; stepUp: SocialStepUpProof | null })
 	| (Challenge & { provider: string; returnTo: string | null; stepUp: SocialStepUpProof | null })
 	| SocialLinked<U>;
 
-interface SocialLinked<U> { status: 'linked'; user: U; link: SocialLink; returnTo: string | null; stepUp: SocialStepUpProof | null }
+interface SocialLinked<U> { status: 'linked'; user: U; link: SocialLink; profile: SocialProfileClaims; returnTo: string | null; stepUp: SocialStepUpProof | null }
+interface SocialProfileClaims { name?: string; picture?: string }
 interface SocialLink { provider: string; accountId: string; email: string | null; linkedAt: Date }
 ```
 
@@ -373,6 +374,15 @@ account: a sign-up or an e-mail match; `false` for one linked already) and
 Both sign-in variants carry `provider`, the name you gave the provider that vouched.
 `secondFactor` is a challenge; `linked` answers a link flow. `returnTo` is the
 path the flow was started with, or `null`.
+
+`profile` (on `signedIn` and `linked`) is what the provider reported about the
+person, checked: `name` (non-blank, at most 256 characters) and `picture` (an
+absolute `https:` URL of at most 2048 characters). A claim that is absent or fails
+its check is left out, never an error, so `profile.picture === undefined` means
+"nothing usable". The `user.socialLinked` event carries the same `profile`, for a
+background job; it is sent only when a link is created, so a sign-in through a link
+that already exists is answered by the result alone. The core fetches nothing and
+stores nothing: see [the provider's picture as the user's avatar](avatars.md#use-the-providers-picture-as-the-users-avatar).
 
 For a sign-in flow, the provider's identity decides, in this order:
 
@@ -816,6 +826,7 @@ rows of [the table](#what-complete-decides). Every refusal is a `SocialError` (o
 
 - [Errors](errors.md) — the ten social codes and their statuses
 - [User events](events.md) — `user.socialLinked` and `user.socialUnlinked`
+- [Account avatars](avatars.md#use-the-providers-picture-as-the-users-avatar) — using the provider's `profile.picture` as the avatar
 - [The second factor](second-factor.md), [devices](devices.md) and [step-up](step-up.md) — what `complete` and `link` hand over to
 - [Writing an adapter](adapters.md) — the `socialLinks` slot
 - [Troubleshooting](../troubleshooting.md) — by the message you see
