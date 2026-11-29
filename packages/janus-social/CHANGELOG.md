@@ -1,5 +1,16 @@
 # @softistx/janus-social
 
+## 0.12.0
+
+### Minor Changes
+
+- [#1092](https://github.com/softistx/janus/pull/1092) [`314f05c`](https://github.com/softistx/janus/commit/314f05cdddd0365c8469d488bbd0f6767d60a5e8) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `clavixProvider()`, "Sign in with Clavix" as a preset over `oidcStepUp`'s engine: give the issuer, the client id, the path of the secret file and the callback. Pushed authorization requests and DPoP are always on, the issuer is `https`, and the client secret is read once from a file only its owner can access (mode `0600` or `0400`, never an option value). An unverified e-mail is handed to the core as `emailVerified: false`, and the core's `EMAIL_UNVERIFIED` decides. `trustProviderMfa` (off by default) sends `max_age` (`mfaMaxAge`, 12 hours by default), verifies the ID token's signature (`alg` ES256 or EdDSA only), `azp` and `iat`, and, when its `acr` or `amr` shows a second factor and its `auth_time` is within `mfaMaxAge`, records `mfa` in the session's `amr` and sets `satisfiesSecondFactor`, so the core signs a user with an active second factor in through an existing link without its own challenge (needs `@softistx/janus` with `satisfiesSecondFactor`). Additive. [#1091](https://github.com/softistx/janus/issues/1091)
+
+### Patch Changes
+
+- Updated dependencies [[`314f05c`](https://github.com/softistx/janus/commit/314f05cdddd0365c8469d488bbd0f6767d60a5e8)]:
+  - @softistx/janus@0.86.0
+
 ## 0.11.5
 
 ### Patch Changes
