@@ -22,6 +22,8 @@ export interface OAuthClientInfo {
 	readonly id: string;
 	readonly name: string;
 	readonly redirectUris: readonly string[];
+	/** The URIs a logout may send the user back to; `[]` when the client has none. */
+	readonly postLogoutRedirectUris: readonly string[];
 	readonly tokenEndpointAuthMethod: 'none' | 'client_secret_basic';
 }
 
@@ -58,6 +60,7 @@ export function clientInfo(client: OAuthClientRecord): OAuthClientInfo {
 		id: client.id,
 		name: client.name,
 		redirectUris: [...client.redirectUris],
+		postLogoutRedirectUris: [...(client.postLogoutRedirectUris ?? [])],
 		tokenEndpointAuthMethod: isConfidential(client)
 			? 'client_secret_basic'
 			: 'none',

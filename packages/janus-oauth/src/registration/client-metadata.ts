@@ -34,6 +34,7 @@ export function invalid(description: string): OAuthError {
 /** The fields of an RFC 7591 request this server reads; every value is untrusted. */
 export interface ClientMetadata {
 	readonly redirect_uris?: unknown;
+	readonly post_logout_redirect_uris?: unknown;
 	readonly token_endpoint_auth_method?: unknown;
 	readonly grant_types?: unknown;
 	readonly response_types?: unknown;
@@ -45,7 +46,11 @@ export interface ClientMetadata {
 
 export function stringList(
 	body: ClientMetadata,
-	key: 'redirect_uris' | 'grant_types' | 'response_types',
+	key:
+		| 'redirect_uris'
+		| 'post_logout_redirect_uris'
+		| 'grant_types'
+		| 'response_types',
 ): readonly string[] | undefined {
 	const value = body[key];
 	if (value === undefined) return undefined;

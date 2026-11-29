@@ -49,6 +49,20 @@ native clients (RFC 8252). It carries no fragment, no credentials and no
 wildcard, and is at most 2048 characters. Custom schemes (`myapp://`) are
 refused. `redirectUriProblem(uri)` tells why a URI is not allowed.
 
+## Post-logout redirect URIs
+
+A client may register `post_logout_redirect_uris` (OpenID Connect RP-Initiated
+Logout 1.0 §3.1), the only addresses an end-session endpoint such as
+[`@softistx/janus-oidc`'s](https://github.com/softistx/janus/blob/develop/packages/janus-oidc/docs/guide/end-session.md)
+may send the browser back to. At most 10, each under the redirect URI rules
+above, matched exactly. It is `postLogoutRedirectUris` on the record and on
+`createClient`, `post_logout_redirect_uris` in dynamic registration (stored and
+echoed; with `dynamic: { redirectUris: [...] }` the list also bounds them) and
+in a client metadata document (optional). A bad entry is `invalid_client_metadata`
+(`invalid_redirect_uri` is for `redirect_uris`), a `TypeError` for `createClient`.
+`oauth.client(clientId)` reads a client's public facts (`OAuthClientInfo`, with
+`postLogoutRedirectUris`; `null` for an unknown id).
+
 ## Dynamic Client Registration
 
 `registration.dynamic` is one of:

@@ -140,6 +140,9 @@ export function createClientMetadataFetcher(
 				id: clientId,
 				name: described.name,
 				redirectUris: described.redirectUris,
+				...(described.postLogoutRedirectUris === undefined
+					? {}
+					: { postLogoutRedirectUris: described.postLogoutRedirectUris }),
 				source: 'metadata',
 				createdAt: now,
 				expiresAt: new Date(now.getTime() + ttl),

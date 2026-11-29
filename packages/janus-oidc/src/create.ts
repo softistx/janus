@@ -7,11 +7,18 @@ import {
 import { scopeClaimsOf } from './claims/scopes';
 import {
 	discoveryHandler,
+	endSessionRouteHandler,
 	type HandlerContext,
 	userinfoHandler,
 } from './http/handlers';
 import { issuersSource, type ServerSource, singleSource } from './http/source';
-import { discoveryPath, discoveryUrl, userinfoUrl } from './http/urls';
+import {
+	defaultRedirectUrl,
+	discoveryPath,
+	discoveryUrl,
+	endSessionUrl,
+	userinfoUrl,
+} from './http/urls';
 import { idTokenHook } from './id-token/hook';
 import type {
 	OidcEndpoints,
@@ -20,10 +27,38 @@ import type {
 	OidcProviderOptions,
 } from './types';
 
+function checkedEndSession(options: OidcProviderOptions): void {
+	const end = options.endSession;
+	if (end === undefined) {
+		if (options.paths?.endSession !== undefined) {
+			throw new TypeError(
+				'createOidcProvider: paths.endSession needs the endSession option',
+			);
+		}
+		return;
+	}
+	if (
+		typeof end.endSession !== 'function' ||
+		typeof end.confirm !== 'function'
+	) {
+		throw new TypeError(
+			'createOidcProvider: endSession.endSession and endSession.confirm must be functions',
+		);
+	}
+	if (typeof end.defaultRedirect !== 'string') {
+		throw new TypeError(
+			'createOidcProvider: endSession.defaultRedirect must be a path or an absolute URL',
+		);
+	}
+	defaultRedirectUrl('https://issuer.invalid', end.defaultRedirect);
+	endSessionUrl('https://issuer.invalid', options.paths?.endSession);
+}
+
 function checkedOptions(options: OidcProviderOptions): void {
 	if (typeof options.claims !== 'function') {
 		throw new TypeError('createOidcProvider: claims must be a function');
 	}
+	checkedEndSession(options);
 	const acr = options.acrValuesSupported;
 	if (
 		acr !== undefined &&
@@ -38,28 +73,36 @@ function checkedOptions(options: OidcProviderOptions): void {
 	}
 }
 
-/** Requests the two routes of one issuer answer, by pathname; `null` for any other. */
+/** Requests the routes of one issuer answer, by pathname; `null` for any other. */
 function routeOf(
 	request: Request,
 	issuer: string,
-	userinfoPath: string | undefined,
-): 'discovery' | 'userinfo' | null {
+	ctx: HandlerContext,
+): 'discovery' | 'userinfo' | 'endSession' | null {
 	const path = new URL(request.url).pathname;
 	if (path === discoveryPath(issuer)) return 'discovery';
-	if (path === userinfoUrl(issuer, userinfoPath).pathname) return 'userinfo';
+	if (path === userinfoUrl(issuer, ctx.userinfoPath).pathname)
+		return 'userinfo';
+	if (
+		ctx.endSession !== null &&
+		path === endSessionUrl(issuer, ctx.endSession.path).pathname
+	) {
+		return 'endSession';
+	}
 	return null;
 }
 
 function issuersOf(ctx: HandlerContext, source: ServerSource): OidcIssuers {
 	const discovery = discoveryHandler(ctx, source);
 	const userinfo = userinfoHandler(ctx, source);
+	const endSession = endSessionRouteHandler(ctx, source);
+	const handlers = { discovery, userinfo, endSession };
 	return {
 		async handle(request) {
 			const oauth = await source.serverFor(request);
 			if (oauth === null) return null;
-			const route = routeOf(request, oauth.issuer, ctx.userinfoPath);
-			if (route === null) return null;
-			return route === 'discovery' ? discovery(request) : userinfo(request);
+			const route = routeOf(request, oauth.issuer, ctx);
+			return route === null ? null : handlers[route](request);
 		},
 	};
 }
@@ -84,7 +127,7 @@ function endpointsOf(
 	const discovery = discoveryHandler(ctx, source);
 	const userinfo = userinfoHandler(ctx, source);
 	const userinfoAt = userinfoUrl(oauth.issuer, ctx.userinfoPath);
-	return {
+	const base = {
 		discovery,
 		userinfo,
 		urls: { discovery: discoveryUrl(oauth.issuer), userinfo: userinfoAt.href },
@@ -92,6 +135,19 @@ function endpointsOf(
 			{ method: 'GET', path: discoveryPath(oauth.issuer), handler: discovery },
 			{ method: 'GET', path: userinfoAt.pathname, handler: userinfo },
 			{ method: 'POST', path: userinfoAt.pathname, handler: userinfo },
+		],
+	} satisfies OidcEndpoints;
+	if (ctx.endSession === null) return base;
+	const endSession = endSessionRouteHandler(ctx, source);
+	const endAt = endSessionUrl(oauth.issuer, ctx.endSession.path);
+	return {
+		...base,
+		endSession,
+		urls: { ...base.urls, endSession: endAt.href },
+		routes: [
+			...base.routes,
+			{ method: 'GET', path: endAt.pathname, handler: endSession },
+			{ method: 'POST', path: endAt.pathname, handler: endSession },
 		],
 	};
 }
@@ -121,6 +177,10 @@ export function createOidcProvider(options: OidcProviderOptions): OidcProvider {
 		claims: options.claims,
 		scopeClaims: scopeClaimsOf(options.scopeClaims),
 		userinfoPath: options.paths?.userinfo,
+		endSession:
+			options.endSession === undefined
+				? null
+				: { hooks: options.endSession, path: options.paths?.endSession },
 		acrValuesSupported: [...new Set(options.acrValuesSupported ?? [])],
 		hooked: new Set<string>(),
 	};

@@ -161,6 +161,14 @@ export interface OAuthServer {
 		options?: AuthenticateClientOptions,
 	): Promise<OAuthClientInfo | null>;
 	/**
+	 * The client `clientId` names, without authenticating it: `null` when it is
+	 * unknown. A client known by a metadata document is fetched when its stored
+	 * copy lapsed (`invalid_client` when the document cannot be used). Public
+	 * data only (never the secret hash): for an endpoint that must read a
+	 * client's registered URIs, such as RP-initiated logout.
+	 */
+	client(clientId: string): Promise<OAuthClientInfo | null>;
+	/**
 	 * Creates a client from your own code (an admin screen, a seed). A
 	 * `client_secret_basic` client's plain secret is answered here **once**:
 	 * the store keeps its hash. `TypeError` for a name or redirect URI the

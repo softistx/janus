@@ -14,7 +14,7 @@ import {
 	type OAuthStore,
 } from '../store/types';
 import { asMetadata, checkedMetadata } from './client-metadata';
-import { checkedRedirectUris } from './redirect-policy';
+import { checkedPostLogoutUris, checkedRedirectUris } from './redirect-policy';
 import { redirectUriProblem } from './redirect-uri';
 
 /**
@@ -38,6 +38,8 @@ export interface OAuthRegisteredClient {
 	readonly client_id_issued_at: number;
 	readonly client_name: string;
 	readonly redirect_uris: readonly string[];
+	/** Echoed when the request sent it (RP-Initiated Logout 1.0 §3.1). */
+	readonly post_logout_redirect_uris?: readonly string[];
 	readonly token_endpoint_auth_method: 'none' | 'client_secret_basic';
 	/** Only for `client_secret_basic`, **only in this answer**: the server keeps its hash, never the secret. */
 	readonly client_secret?: string;
@@ -128,12 +130,16 @@ export async function registerClient(
 	);
 	const deviceOnly = isDeviceOnly(grants, input.deviceGrant === true);
 	const uris = checkedRedirectUris(metadata, policy, !deviceOnly);
+	const logoutUris = checkedPostLogoutUris(metadata, policy);
 	const secret = method === 'none' ? null : mintOAuthSecret();
 
 	const record: OAuthClientRecord = {
 		id: mintOAuthSecret(),
 		name: name ?? 'Unnamed client',
 		redirectUris: [...new Set(uris)],
+		...(logoutUris === undefined
+			? {}
+			: { postLogoutRedirectUris: [...new Set(logoutUris)] }),
 		source: 'registered',
 		createdAt: now,
 		expiresAt: null,
@@ -157,6 +163,9 @@ export async function registerClient(
 		client_id_issued_at: Math.floor(now.getTime() / 1000),
 		client_name: record.name,
 		redirect_uris: record.redirectUris,
+		...(record.postLogoutRedirectUris === undefined
+			? {}
+			: { post_logout_redirect_uris: record.postLogoutRedirectUris }),
 		token_endpoint_auth_method: method,
 		...(secret === null
 			? {}

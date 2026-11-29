@@ -152,3 +152,28 @@ describe('the metadata document fetcher', () => {
 		});
 	});
 });
+
+describe('post_logout_redirect_uris of a metadata document', () => {
+	it('keeps them, de-duplicated, and leaves them absent when the document has none', async () => {
+		const out = 'https://client.example/signed-out';
+		const withUris = fetcher(() =>
+			json(document({ post_logout_redirect_uris: [out, out] })),
+		);
+		expect(
+			(await withUris.fetch(clientId, now)).postLogoutRedirectUris,
+		).toEqual([out]);
+		const without = fetcher(() => json(document()));
+		expect(
+			(await without.fetch(clientId, now)).postLogoutRedirectUris,
+		).toBeUndefined();
+	});
+
+	it('refuses a list that is not strings or holds a URI the rules refuse', async () => {
+		for (const bad of [[1], 'https://client.example/out', ['ftp://x.test/o']]) {
+			const { fetch } = fetcher(() =>
+				json(document({ post_logout_redirect_uris: bad })),
+			);
+			expect(await reason(fetch(clientId, now))).toBe('invalid_document');
+		}
+	});
+});

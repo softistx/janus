@@ -15,15 +15,20 @@ export function discoveryUrl(issuer: string): string {
 	return `${new URL(issuer).origin}${discoveryPath(issuer)}`;
 }
 
-/** Userinfo: a path from the origin, an absolute URL, or `<issuer>/userinfo`. */
-export function userinfoUrl(issuer: string, configured?: string): URL {
+/** An endpoint: a path from the origin, an absolute URL, or `<issuer>/<name>`; `option` names it in a refusal. */
+function endpointUrl(
+	issuer: string,
+	configured: string | undefined,
+	name: string,
+	option: string,
+): URL {
 	const base = new URL(issuer);
 	if (configured === undefined) {
-		return new URL(`${base.origin}${trimmed(base.pathname)}/userinfo`);
+		return new URL(`${base.origin}${trimmed(base.pathname)}/${name}`);
 	}
 	if (configured.startsWith('/')) {
 		if (configured.includes('#') || configured.startsWith('//')) {
-			throw new TypeError('createOidcProvider: paths.userinfo is not a path');
+			throw new TypeError(`createOidcProvider: ${option} is not a path`);
 		}
 		return new URL(configured, base.origin);
 	}
@@ -32,7 +37,7 @@ export function userinfoUrl(issuer: string, configured?: string): URL {
 		url = new URL(configured);
 	} catch {
 		throw new TypeError(
-			'createOidcProvider: paths.userinfo is not a path or an absolute URL',
+			`createOidcProvider: ${option} is not a path or an absolute URL`,
 		);
 	}
 	if (
@@ -41,8 +46,23 @@ export function userinfoUrl(issuer: string, configured?: string): URL {
 		configured.includes('#')
 	) {
 		throw new TypeError(
-			'createOidcProvider: paths.userinfo must be an https: URL without a fragment (http: only for localhost)',
+			`createOidcProvider: ${option} must be an https: URL without a fragment (http: only for localhost)`,
 		);
 	}
 	return url;
 }
+
+/** Userinfo: a path from the origin, an absolute URL, or `<issuer>/userinfo`. */
+export const userinfoUrl = (issuer: string, configured?: string): URL =>
+	endpointUrl(issuer, configured, 'userinfo', 'paths.userinfo');
+
+/** End session: a path from the origin, an absolute URL, or `<issuer>/end-session`. */
+export const endSessionUrl = (issuer: string, configured?: string): URL =>
+	endpointUrl(issuer, configured, 'end-session', 'paths.endSession');
+
+/** Where a logout with no `post_logout_redirect_uri` lands, as an absolute URL: `endSession.defaultRedirect` against the issuer. */
+export const defaultRedirectUrl = (
+	issuer: string,
+	configured: string,
+): string =>
+	endpointUrl(issuer, configured, '', 'endSession.defaultRedirect').href;

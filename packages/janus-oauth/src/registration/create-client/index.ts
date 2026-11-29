@@ -11,6 +11,7 @@ import {
 } from '../../store/types';
 import { grantList } from '../client-metadata';
 import { clientName } from '../client-name';
+import { postLogoutProblem } from '../post-logout';
 import { redirectUriProblem } from '../redirect-uri';
 import { checkDetailTypes } from './details';
 import { checkGrantTypes } from './grant-types';
@@ -20,6 +21,12 @@ export interface OAuthNewClient {
 	readonly name: string;
 	/** At least one, unless `grantTypes` is given without `authorization_code` (a device-only client): then `[]` is fine. */
 	readonly redirectUris: readonly string[];
+	/**
+	 * Where an RP-initiated logout may send the user back to
+	 * (`post_logout_redirect_uris`): the same URI rules as `redirectUris`, at
+	 * most ten, matched exactly. Never implied: absent or `[]` means none.
+	 */
+	readonly postLogoutRedirectUris?: readonly string[];
 	/** Default `'none'`: a public client. `'client_secret_basic'` mints a secret. */
 	readonly tokenEndpointAuthMethod?: OAuthClientAuthMethod;
 	/**
@@ -97,6 +104,12 @@ function checkedNewClient(
 			throw new TypeError(`createClient: redirectUris: a URI ${problem}`);
 		}
 	}
+	const logoutProblem = postLogoutProblem(client.postLogoutRedirectUris ?? []);
+	if (logoutProblem !== null) {
+		throw new TypeError(
+			`createClient: postLogoutRedirectUris: ${logoutProblem}`,
+		);
+	}
 	const method = client.tokenEndpointAuthMethod ?? 'none';
 	if (method !== 'none' && method !== 'client_secret_basic') {
 		throw new TypeError(
@@ -169,6 +182,11 @@ export async function createClient(
 		id: mintOAuthSecret(),
 		name,
 		redirectUris: [...new Set(client.redirectUris)],
+		...(client.postLogoutRedirectUris === undefined
+			? {}
+			: {
+					postLogoutRedirectUris: [...new Set(client.postLogoutRedirectUris)],
+				}),
 		source: 'registered',
 		createdAt: input.now,
 		expiresAt: null,

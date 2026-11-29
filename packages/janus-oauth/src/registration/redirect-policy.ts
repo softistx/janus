@@ -1,7 +1,8 @@
 /** The redirect URI checks of an RFC 7591 request: the rules, then the application's policy. */
 
 import { OAuthError } from '../server/errors';
-import { type ClientMetadata, stringList } from './client-metadata';
+import { type ClientMetadata, invalid, stringList } from './client-metadata';
+import { postLogoutProblem } from './post-logout';
 import { redirectUriAllowed, redirectUriProblem } from './redirect-uri';
 
 const MAX_REDIRECT_URIS = 10;
@@ -48,6 +49,32 @@ export function checkedRedirectUris(
 				'redirect_uris: a URI is not one this server accepts',
 			);
 		}
+	}
+	return uris;
+}
+
+/**
+ * The request's `post_logout_redirect_uris` once they pass the rules and the
+ * policy (the same list `redirect_uris` is held to); `invalid_client_metadata`
+ * otherwise (RFC 7591 §3.2.2). `undefined` when the request sent none.
+ */
+export function checkedPostLogoutUris(
+	metadata: ClientMetadata,
+	policy: 'open' | { readonly redirectUris: readonly string[] },
+): readonly string[] | undefined {
+	const uris = stringList(metadata, 'post_logout_redirect_uris');
+	if (uris === undefined) return undefined;
+	const problem = postLogoutProblem(uris);
+	if (problem !== null) {
+		throw invalid(`post_logout_redirect_uris: ${problem}`);
+	}
+	if (
+		policy !== 'open' &&
+		uris.some((uri) => !redirectUriAllowed(uri, policy.redirectUris))
+	) {
+		throw invalid(
+			'post_logout_redirect_uris: a URI is not one this server accepts',
+		);
 	}
 	return uris;
 }

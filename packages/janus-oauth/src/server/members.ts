@@ -2,6 +2,7 @@ import { createClient } from '../registration/create-client';
 import { registerClient } from '../registration/dynamic';
 import { supportedDetailTypes } from './authorization-details/options';
 import { authenticateClient, clientInfo } from './client-auth';
+import { resolveClient } from './clients';
 import { deleteClientOf } from './delete-client';
 import { authorizeDevice } from './device/authorize';
 import { approveDevice, denyDevice, deviceRequest } from './device/decide';
@@ -30,6 +31,7 @@ export function endpointMembers(
 	| 'exchange'
 	| 'revoke'
 	| 'authenticateClient'
+	| 'client'
 > {
 	return {
 		exchangeCode: (params, credentials, dpop) =>
@@ -56,6 +58,10 @@ export function endpointMembers(
 				credentials,
 				authOptions,
 			);
+			return client === null ? null : clientInfo(client);
+		},
+		async client(clientId) {
+			const client = await resolveClient(ctx, clientId);
 			return client === null ? null : clientInfo(client);
 		},
 	};

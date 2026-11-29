@@ -38,3 +38,16 @@ export const methodNotAllowed = (allow: string): Response =>
 		405,
 		{ allow },
 	);
+
+/** A 302 to `location`; the answer names no user, but is never cached. */
+export const redirect = (location: string): Response =>
+	new Response(null, {
+		status: 302,
+		headers: { location, 'cache-control': 'no-store', pragma: 'no-cache' },
+	});
+
+export const invalidRequest = (description: string): Response =>
+	privateJson(
+		{ error: 'invalid_request', error_description: description },
+		400,
+	);
