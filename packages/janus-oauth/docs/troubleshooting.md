@@ -1411,6 +1411,7 @@ Revoking a client-only grant (`revokeForClient`) does not cut the client off: it
 - The store conformance suite has a new case, `clients.postLogoutRedirectUrisRoundTrip` (the field survives `createClient` and a read).
 - `OAuthClientInfo.postLogoutRedirectUris` is optional (absent means none), so a hand-built `OAuthClientInfo` still compiles.
 - The Mongo `oauthClients` validator now allows the field: run `syncMongoOAuth(db)` before deploying, or a write is refused with code 121.
+- Nothing changes for a client that registers no `postLogoutRedirectUris`: a logout that sends no `post_logout_redirect_uri` still ends the session and lands on `defaultRedirect`, and one that sends a URI is a 400 `invalid_request` (nothing is ended), since no URI is registered.
 
 **Fix:**
 
