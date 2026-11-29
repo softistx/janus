@@ -35,6 +35,7 @@ describe('profileOf', () => {
 		['protocol-relative', '//example.test/a.png'],
 		['not a URL', 'not a url'],
 		['empty', ''],
+		['credentialed', 'https://user:pw@example.test/a.png'],
 		['NUL', 'https://example.test/a\u0000.png'],
 		['oversized', `https://example.test/${'a'.repeat(PICTURE_URL_MAX)}`],
 	])('drops a %s picture', (_label, value) => {
@@ -96,6 +97,20 @@ describe('social.complete: the provider profile', () => {
 		expect(result.user.id).toBe(user.id);
 		expect(result.profile).toEqual({ picture });
 		expect(harness.received.map((e) => e.profile)).toEqual([{ picture }]);
+	});
+
+	it('exposes the picture on an e-mail match of a verified user, and its event', async () => {
+		const harness = social();
+		const { user } = await harness.auth.signUp({ ...ada, password });
+		await harness.auth.verifyEmail.proveFirst(user);
+		harness.received.length = 0;
+		const result = await signInThrough(harness, { ...adaGoogle, picture });
+		if (result.status !== 'signedIn') throw new Error('expected a session');
+		expect(result.linked).toBe(true);
+		expect(result.profile.picture).toBe(picture);
+		expect(
+			harness.received.find((e) => e.type === 'user.socialLinked')?.profile,
+		).toEqual({ name: ada.name, picture });
 	});
 
 	it.each([

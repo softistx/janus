@@ -22,7 +22,10 @@ function checkedPicture(picture: unknown): string | undefined {
 	}
 	try {
 		const url = new URL(picture);
-		return url.protocol === 'https:' && url.hostname !== ''
+		return url.protocol === 'https:' &&
+			url.hostname !== '' &&
+			url.username === '' &&
+			url.password === ''
 			? picture
 			: undefined;
 	} catch {

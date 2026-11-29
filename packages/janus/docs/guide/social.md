@@ -377,7 +377,7 @@ path the flow was started with, or `null`.
 
 `profile` (on `signedIn` and `linked`) is what the provider reported about the
 person, checked: `name` (non-blank, at most 256 characters) and `picture` (an
-absolute `https:` URL of at most 2048 characters). A claim that is absent or fails
+absolute `https:` URL of at most 2048 characters, with no user or password). A claim that is absent or fails
 its check is left out, never an error, so `profile.picture === undefined` means
 "nothing usable". The `user.socialLinked` event carries the same `profile`, for a
 background job; it is sent only when a link is created, so a sign-in through a link
