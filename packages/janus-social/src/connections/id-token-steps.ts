@@ -26,7 +26,7 @@ export function idTokenSteps(
 	policy: IdTokenPolicy,
 	verifyKeys: (answer: Response) => Promise<void>,
 ): IdTokenSteps {
-	const algorithms = algorithmsOf(policy.algorithm);
+	const algorithms = algorithmsOf(policy.algorithm, policy.algorithms);
 	const now = policy.now ?? Date.now;
 	/** The `alg` the signature step already read, by token response, so the header is parsed once. */
 	const read = new WeakMap<object, string>();

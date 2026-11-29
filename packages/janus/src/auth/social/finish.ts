@@ -19,6 +19,13 @@ export interface Ending {
 	readonly stepUp: SocialStepUpProof | null;
 	/** The session's methods: `fed`, plus what the provider's `federatedAmr` granted. */
 	readonly amr: readonly string[];
+	/**
+	 * Whether the provider's proof could stand for the second factor: it set
+	 * `satisfiesSecondFactor` and the session's `amr` is multi-factor. It
+	 * counts only when the sign-in goes through a link that already existed
+	 * (`outcome.existing`): the first link by e-mail is always challenged.
+	 */
+	readonly satisfied: boolean;
 	readonly where: string;
 }
 
@@ -37,7 +44,9 @@ export function afterFlow(ending: Pick<Ending, 'returnTo'>, provider?: string) {
 /**
  * Refuses an inactive user, then finishes: a session, or a second-factor
  * challenge when their factor is active — the provider's proof is a first
- * factor, as a password is. A new device is reported once the session opened.
+ * factor, as a password is, unless the provider opted in to
+ * `satisfiesSecondFactor` and the sign-in goes through an existing link. A
+ * new device is reported once the session opened.
  */
 export async function finishSocial(
 	ending: Ending,
@@ -48,10 +57,14 @@ export async function finishSocial(
 		readonly linked: boolean;
 		/** Whether an unverified holder of the e-mail was taken over. */
 		readonly replaced: boolean;
+		/** The sign-in went through a link that already existed, not a first link. */
+		readonly existing?: boolean;
 	},
 ) {
 	const { context, type, finish, device, returnTo, stepUp, amr, where } =
 		ending;
+	const { existing, ...reported } = outcome;
+	const satisfied = ending.satisfied && existing === true;
 	if (!record.active) {
 		throw new UserInactiveError(`${where}: the user is inactive`, {
 			userId: record.id,
@@ -64,9 +77,10 @@ export async function finishSocial(
 		where,
 		device,
 		amr,
+		{ satisfied },
 	);
 	await reportNewDevice(context, result);
 	return result.status === 'signedIn'
-		? { ...result, ...outcome, returnTo, stepUp }
-		: { ...result, provider: outcome.provider, returnTo, stepUp };
+		? { ...result, ...reported, returnTo, stepUp }
+		: { ...result, provider: reported.provider, returnTo, stepUp };
 }

@@ -3,10 +3,11 @@
  * — the instances the other files in this folder are written against. Checked
  * by `tsc --noEmit`, never run (see `../refusals.ts`).
  *
- * **Twenty-three plausible mistakes, twenty-three refused**, numbered `S1…`
- * across `mistakes.ts`, `step-up.ts` and `unverified-holder.ts`; the shapes
- * that must keep compiling are in `allowed.ts`. Add a case whenever the social surface gains something it should refuse; never
- * delete one to make a change pass.
+ * **Twenty-four plausible mistakes, twenty-four refused**, numbered `S1…`
+ * across `mistakes.ts`, `step-up.ts`, `unverified-holder.ts` and
+ * `satisfies-second-factor.ts`; the shapes that must keep compiling are in
+ * `allowed.ts`. Add a case whenever the social surface gains something it
+ * should refuse; never delete one to make a change pass.
  */
 
 import { z } from 'zod';

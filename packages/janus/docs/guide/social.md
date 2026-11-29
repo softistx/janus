@@ -180,10 +180,45 @@ oidcProvider({
   core reads at most 16 `amr` values and ignores one that is not an array of
   strings. `oidcProvider` and `oidcStepUp` read both from the ID
   token; a provider you write sets them itself.
-- It records methods on the sign-in's session only. A user whose type has a
-  second factor still answers its challenge: the upstream `mfa` does not
-  replace it. The core keeps no separate `acr` on the session; `amr` is the
-  record.
+- It records methods on the sign-in's session only. By default a user whose
+  type has a second factor still answers its challenge: the upstream `mfa`
+  does not replace it. The core keeps no separate `acr` on the session; `amr`
+  is the record.
+
+### Skipping the second factor on a provider's word
+
+A provider that has itself asked for a second factor can say so to the core
+with `satisfiesSecondFactor: true`, set where you wire the provider:
+
+```ts
+const idp = {
+	// …the provider's own two calls, and
+	federatedAmr: { acr: { 'urn:example:mfa': ['mfa'] } },
+	satisfiesSecondFactor: true,
+};
+```
+
+- **Off by default, and both conditions are needed.** The core opens the
+  session with no challenge only when the provider sets the flag **and** the
+  methods the mapping granted for this sign-in are multi-factor
+  (`isMultiFactor`: `mfa`, or `hwk` with `user`). A sign-in whose evidence is
+  one factor, unmapped, or absent is challenged as before, and so is every
+  sign-in of a provider without the flag.
+- **The first link by e-mail is always challenged.** The flag counts only for
+  an account that is already linked. When the sign-in finds a user by e-mail
+  and links the provider's account to it for the first time, a user with an
+  active second factor answers it whatever the provider proved: the e-mail is
+  the only thing tying the two, and the second factor is what stops a provider
+  that vouches for an address from taking over its holder's account.
+- **It is a trust decision about the issuer.** It holds for an issuer whose
+  configuration your own operators control, and the flag is checked like the
+  mapping: a value that is not a boolean is a `TypeError`, at wiring or when
+  `resolveProvider` answers the provider. Never derive it from a request or a
+  tenant record.
+- **Freshness is yours to ask.** The flag trusts the issuer's signed word that
+  a second factor happened; pair it with `stepUp: { maxAge }` to require a
+  recent one.
+- `clavixProvider({ trustProviderMfa: true })` sets it for you.
 
 ## Configuration
 

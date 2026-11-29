@@ -9,6 +9,7 @@ core calls; these pages give the detail, one per provider and one for connection
 | [GitHub](guide/github.md) | You register an OAuth app or a GitHub App, and need to know which e-mail GitHub gives you and when it gives none |
 | [Microsoft](guide/microsoft.md) | You register an app in Microsoft Entra: work, school or personal accounts, the tenant to choose, and the `xms_edov` claim that makes the e-mail count |
 | [OIDC step-up](guide/oidc-step-up.md) | You sign in with an OpenID Connect tenant, and want to require a level of assurance (`acr`) or a recent authentication (`max_age`) |
+| [Sign in with Clavix](guide/clavix.md) | You add "Sign in with Clavix" with `clavixProvider`: the secret file, PAR and DPoP, the e-mail rule, and skipping your own second factor when Clavix already asked for one |
 | [PAR and DPoP](guide/par-dpop.md) | Your OpenID Connect server requires pushed authorization requests (`invalid_request` at the authorize page) or wants DPoP-bound tokens |
 | [OIDC connections](guide/oidc-connections.md) | Your customers bring their own OpenID Connect identity provider (Entra ID, Okta, Google Workspace) and you store the connections in your database: wiring, the record, e-mail trust, home-realm discovery, a callback URL per connection against an identity provider mix-up, a per-connection Google Workspace hosted-domain (`hd`) check |
 | [Your own provider](guide/custom-providers.md) | You sign in with another OpenID Connect provider (`oidcProvider`), a plain OAuth 2.0 one (`oauth2Provider`), or write a `SocialProvider` by hand |
@@ -28,7 +29,7 @@ keep their meaning. This package adds:
 | Word | Means | Not |
 | --- | --- | --- |
 | **provider** | A `SocialProvider`: the object under `social.providers` with `authorizationUrl` and `exchange`. Also the identity provider it talks to, where the sentence says so | "strategy", "connector" |
-| **preset** | `google()`, `github()`, `microsoft()` or `oidcStepUp()`: a provider with its endpoints and rules already known | "adapter" |
+| **preset** | `google()`, `github()`, `microsoft()`, `oidcStepUp()` or `clavixProvider()`: a provider with its endpoints and rules already known | "adapter" |
 | **app registration** | What you create in the identity provider's console to get a client id and a secret | "app" alone, "project" |
 | **OIDC connection** | One tenant's identity provider as your application stores it (`OidcConnection`), read through a `ConnectionSource` and answered by `oidcConnections` as a provider named by its `id`. Not a database connection | "tenant provider", "SSO config" |
 | **redirect URI** | The callback URL of your application, registered with the identity provider and given as `redirectUri`. They must be the same string | "callback URL" for the registration field only |

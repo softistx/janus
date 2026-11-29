@@ -2,7 +2,7 @@
 
 Social sign-in providers for [`@softistx/janus`](https://github.com/softistx/janus/tree/develop/packages/janus),
 on [oauth4webapi](https://github.com/panva/oauth4webapi): presets for Google, GitHub,
-Microsoft and OpenID Connect with a step-up, and providers of your own for any OpenID Connect or OAuth 2.0
+Microsoft, Clavix and OpenID Connect with a step-up, and providers of your own for any OpenID Connect or OAuth 2.0
 identity provider. `@softistx/janus` owns the flow (the secret, the cookie, the
 links, the sessions); this package only talks to the identity provider.
 
@@ -82,6 +82,7 @@ One entry point, `@softistx/janus-social`. Every function answers the core's
 | `github(options)` | `clientId`, `clientSecret`, `redirectUri`, optional `fetch`, `timeout` | the numeric user id; the e-mail is the primary address, and only when GitHub says it is verified |
 | `microsoft(options)` | the same, and optional `tenant` | `sub` (pairwise per app registration); the e-mail counts when the `xms_edov` claim is `true` |
 | `oidcStepUp(options)` | the credentials, the tenant's `issuer`, optional `acrValues`, `maxAge`, `federatedAmr`, `pushedAuthorization`, `dpop` | `sub`; the e-mail counts when `email_verified` is true; with `acrValues` or `maxAge`, the ID token's `acr` and `auth_time` must prove them |
+| `clavixProvider(options)` | `issuer`, `clientId`, `clientSecretFile` (a path, never the secret), `redirectUri`, optional `scopes`, `trustProviderMfa`, `mfaMaxAge`, `fetch`, `timeout` | `sub`; pushed authorization requests and DPoP always on; an unverified e-mail is handed to the core as `emailVerified: false`; with `trustProviderMfa`, the ID token's signature is verified and a second factor in its `acr` / `amr`, with an `auth_time` within `mfaMaxAge` (12 h), records `mfa` in the session's `amr` and skips the core's challenge for an existing link |
 | `oidcProvider(options)` | the credentials, an `issuer`, optional `scopes`, `federatedAmr`, `pushedAuthorization`, `dpop` | `sub`; the e-mail counts when `email_verified` is true; `federatedAmr` maps its `acr` / `amr` into the session's `amr` |
 | `oauth2Provider(options)` | the credentials, `authorizationEndpoint`, `tokenEndpoint`, `scopes`, `identity`, optional `clientAuthentication` | whatever your `identity` callback answers |
 | `oidcConnections(options)` | the `source` (a `ConnectionSource`), `redirectUri` (a string, or a function of the record for a URL per connection), optional `fetch` (when absent, requests connect only to the addresses the URL guard checked), `timeout`, `allowUrl` (an `AllowUrl`), `cache` (an `IssuerCacheSetting`), `clock`, `resolveHost` (a `ResolveHost`, for specs) | `{ resolve, forEmail, callback, advertisesIssParameter }`: `callback(id, parameters)` binds a callback to the connection its URL names and `advertisesIssParameter({ issuer })` reads whether the provider advertises the RFC 9207 `iss` parameter, both against an [identity provider mix-up](docs/guide/oidc-connections.md#identity-provider-mix-up); `resolve(name)` answers a provider built from the stored record (`null` when absent), for `social.resolveProvider`; `forEmail(email)` is home-realm discovery (the connection id owning the address's domain, or `null`); nothing is kept per connection. The account is `sub`; the e-mail counts per the record's `emailTrust`; the ID token's signature is always verified. The helpers `domainOfEmail(address)` and `normalizeDomain(value)` (the normaliser `forEmail` uses, `string | null`) are exported so your own domain rules match it. The types `OidcConnection`, `ConnectionSource`, `ConnectionClient`, `ConnectionAlgorithm`, `EmailTrust`, `ClaimNames`, `OidcConnections`, `OidcConnectionsOptions`, `AllowUrl`, `ResolveHost` and `IssuerCacheSetting` are exported too |
@@ -141,50 +142,29 @@ interface ProviderCredentials {
   oidcProvider({ ...credentials, issuer,
     dpop: true, pushedAuthorization: 'always' });
   ```
-- **`clientAuthentication`** (`oauth2Provider`): `'post'` (default) or `'basic'`.
-  `oidcProvider` takes `client_secret_post` when the provider lists it, else basic.
-- **Errors.** The package defines no error class. A wiring mistake is a
-  `TypeError` that names the option and never its value. A failure during a
-  flow is the core's `SocialError` with the code `PROVIDER_ERROR` and a
-  `reason` for your logs: `'denied'` (the visitor refused), `'refused'` (the
-  provider refused or answered something unusable) or `'unreachable'`. The
-  message says the step and the reason, never a URL, a token or what the
-  provider wrote; the original failure is the `cause`.
+- **`clavixProvider`**: "Sign in with Clavix" in the issuer, the client, the secret's
+  file and the callback. It is `oidcStepUp`'s engine with `pushedAuthorization: 'always'`
+  and `dpop: true` fixed, `https` for the issuer, and the secret read once from a file only
+  its owner can access (`chmod 600`). An `email` that `email_verified` does not vouch for
+  is handed to the core as `emailVerified: false`, and the core's `EMAIL_UNVERIFIED` decides.
+  `scopes` default to `openid email profile` and `timeout` to 10 seconds.
+  `trustProviderMfa: true` verifies the ID token's signature and, when its `acr` is
+  `urn:clavix:acr:mfa` or `phr`, or its `amr` holds `mfa`, and its `auth_time` is within
+  `mfaMaxAge` seconds (12 hours by default, sent as `max_age`), records `mfa` in the session's
+  `amr` and has the core skip its own second-factor challenge for a link that already
+  existed (it needs `@softistx/janus` with `satisfiesSecondFactor`); off by default.
+  The secret file must belong to the process's user, with mode `0400` or `0600` (no group or
+  other bit); a symbolic link is followed and its target is the file checked. See [Sign in with Clavix](docs/guide/clavix.md).
 
-```ts
-import { SocialError } from '@softistx/janus';
-
-declare const logger: { warn(entry: object): void };
-declare const error: unknown;
-
-if (error instanceof SocialError && error.code === 'PROVIDER_ERROR') {
-	logger.warn({ provider: error.provider, reason: error.reason, cause: error.cause });
-}
-```
-
-Per-provider detail: [OIDC connections](docs/guide/oidc-connections.md), [Google](docs/guide/google.md), [GitHub](docs/guide/github.md),
-[Microsoft](docs/guide/microsoft.md), [OIDC step-up](docs/guide/oidc-step-up.md), [PAR and DPoP](docs/guide/par-dpop.md), [your own provider](docs/guide/custom-providers.md).
-
-### OIDC connections
-
-Identity providers your customers bring, stored in your database and read at sign-in, with no restart
-([guide](docs/guide/oidc-connections.md)):
-
-```ts
-import { oidcConnections, type ConnectionSource } from '@softistx/janus-social';
-
-declare const source: ConnectionSource; // yours: findConnection(id) and findConnectionByDomain(domain) over your table
-
-const connections = oidcConnections({
-	source,
-	redirectUri: 'https://app.example.com/auth/sso/callback', // yours: one route for every connection; a function gives one per connection (see the mix-up trap below)
-});
-
-// in janus({ social: { … } }): providers looked up when a flow starts and when its callback arrives
-const social = { resolveProvider: connections.resolve };
-
-const id = await connections.forEmail('ada@acme.example'); // 'acme-corp', or null: home-realm discovery
-```
+  ```ts
+  clavixProvider({
+    issuer: 'https://acme.clavix.example.com', // yours: the tenant's issuer
+    clientId: 'your-client-id', // yours: from the client you registered
+    clientSecretFile: '/run/secrets/clavix_client_secret', // yours: mode 0400 or 0600
+    redirectUri: 'https://app.example.com/auth/clavix/callback', // yours
+    // trustProviderMfa: true, // optional: skip your own second factor when Clavix asked for one
+  });
+  ```
 
 Validate every record on your admin write path with `checkConnection(record)`.
 
@@ -196,11 +176,15 @@ Set `timeout` (milliseconds) on the provider to change it. It applies to discove
 the token request, the JWKS, GitHub's API calls and the `fetch` handed to your
 `identity`, each call with its own timeout.
 
+**`trustProviderMfa` trusts the issuer's signed word; pair it with `maxAge` for a fresh second factor.**
+It skips your own second factor for a sign-in whose ID token shows one, so turn it on only for an
+issuer whose operators you trust, and start the flow with `stepUp: { maxAge }` when the factor must be recent.
+
 **`redirectUri` must match the registration byte for byte.** Scheme, host, port,
 path and trailing slash: the provider answers `redirect_uri_mismatch` (or its
 own words) and the flow ends in `PROVIDER_ERROR`.
 
-**The presets do not verify the ID token's signature; OIDC connections do.** For the
+**The presets do not verify the ID token's signature; OIDC connections do, and so does `clavixProvider` with `trustProviderMfa`.** For the
 presets the code goes to the token endpoint over TLS and OpenID Connect Core 3.1.3.7
 lets a client trust the issuer that answered; oauth4webapi does not verify it either. `iss`, `aud`,
 `exp` and `nonce` are checked. Use `fetch` only to reach the provider, never to
@@ -356,7 +340,7 @@ Each has its symptom in [troubleshooting](docs/troubleshooting.md).
 
 ## Type safety, counted
 
-**Thirty-five plausible mistakes, thirty-five refused at compile time.**
+**Forty-two plausible mistakes, forty-two refused at compile time.**
 `test/types/presets.ts` holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (each preset as a `SocialProvider` under
 `social.providers`, the global `fetch` and a plain function as `fetch`): a
@@ -366,7 +350,10 @@ missing secret, a missing `redirectUri`, `oidcProvider` without an `issuer`,
 `google`, an `allowInsecureRequests` option, an `identity` that does not say
 `emailVerified`, and, for `pushedAuthorization` and `dpop`: an unknown mode,
 `dpop: false`, an algorithm other than `ES256` or `EdDSA`, and either option on
-`google`, `microsoft`, `github` and `oauth2Provider` (eleven in all).
+`google`, `microsoft`, `github` and `oauth2Provider` (eleven in all). `clavixProvider` adds six: a `clientSecret` value instead of
+`clientSecretFile`, a missing `clientSecretFile`, a missing `redirectUri`, a
+`trustProviderMfa` that is not a boolean, and `dpop` or `pushedAuthorization`
+passed (both are always on).
 `test/types/connections.ts` adds fourteen: eight for the OIDC connection record (a missing
 `issuer`, the algorithms `none` and `HS256`, an unknown `emailTrust`, `domains` given as a
 string, a `revision` of the wrong type, a `requireIssParameter` given as text, and a source

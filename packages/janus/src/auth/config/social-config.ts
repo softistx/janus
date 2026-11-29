@@ -131,6 +131,15 @@ export interface SocialProvider {
 	 * (`acr`, `amr`) after verifying the ID token.
 	 */
 	readonly federatedAmr?: FederatedAmr;
+	/**
+	 * Opt in to the provider's proof standing for the user's second factor:
+	 * when the session's `amr` (from `federatedAmr`) is multi-factor
+	 * (`isMultiFactor`: `mfa`, or `hwk` with `user`), a user with an active
+	 * second factor is signed in without the challenge. Off by default and
+	 * **set by the application on a provider it trusts**, never from a
+	 * request or a tenant's data; without `federatedAmr` it never applies.
+	 */
+	readonly satisfiesSecondFactor?: boolean;
 }
 
 /**

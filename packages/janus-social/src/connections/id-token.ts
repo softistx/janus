@@ -54,6 +54,8 @@ export interface IdTokenPolicy {
 	readonly clientId: string;
 	/** `client.idTokenSignedResponseAlg`: the one algorithm, when pinned. */
 	readonly algorithm?: ConnectionAlgorithm | undefined;
+	/** The algorithms accepted when none is pinned; {@link DEFAULT_ALGORITHMS} when absent. */
+	readonly algorithms?: readonly ConnectionAlgorithm[] | undefined;
 	readonly stepUp?: FixedStepUp | undefined;
 	/** Epoch milliseconds; `Date.now()` when absent (oauth4webapi reads it too). */
 	readonly now?: (() => number) | undefined;
@@ -64,11 +66,15 @@ export function refused(check: string): SocialError {
 	return providerError('the ID token', 'refused', { check });
 }
 
-/** The algorithms the connection accepts: its pinned one, else {@link DEFAULT_ALGORITHMS}. */
+/**
+ * The algorithms the connection accepts: its pinned one, else `accepted`
+ * (`DEFAULT_ALGORITHMS` by default).
+ */
 export function algorithmsOf(
 	pinned: ConnectionAlgorithm | undefined,
+	accepted: readonly ConnectionAlgorithm[] = DEFAULT_ALGORITHMS,
 ): readonly ConnectionAlgorithm[] {
-	if (pinned === undefined) return DEFAULT_ALGORITHMS;
+	if (pinned === undefined) return accepted;
 	if (!CONNECTION_ALGORITHMS.includes(pinned)) {
 		throw new TypeError(
 			'oidcConnections: "client.idTokenSignedResponseAlg" is not an accepted algorithm',

@@ -40,6 +40,7 @@ export async function signInAccount(
 				created: false,
 				linked: false,
 				replaced: false,
+				existing: true,
 			});
 		}
 		// The link outlived its user (a sign-up that was taken back mid-race):

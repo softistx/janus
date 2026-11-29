@@ -13,11 +13,11 @@ defines no error class. The refusals the core itself decides (`EMAIL_UNVERIFIED`
 
 ## Index
 
-- Wiring: [`"<name>" must be a non-empty string`](#where-name-must-be-a-non-empty-string), [`"<name>" must be an https URL`](#where-name-must-be-an-https-url), [`"redirectUri" must be an https URL (http only on localhost)`](#where-redirecturi-must-be-an-https-url-http-only-on-localhost), [`"scopes" must be an array of scope names with no spaces`](#where-scopes-must-be-an-array-of-scope-names-with-no-spaces), [`"fetch" must be a function`](#where-fetch-must-be-a-function), [`oauth2Provider: "identity" must be a function`](#oauth2provider-identity-must-be-a-function), [`oauth2Provider: "clientAuthentication" must be 'post' or 'basic'`](#oauth2provider-clientauthentication-must-be-post-or-basic), [`oidcStepUp: "acrValues" must be a non-empty array of values with no spaces`](#oidcstepup-acrvalues-must-be-a-non-empty-array-of-values-with-no-spaces), [`oidcStepUp: "maxAge" must be a non-negative integer (seconds)`](#oidcstepup-maxage-must-be-a-non-negative-integer-seconds), [`"pushedAuthorization" must be 'auto' or 'always'`](#where-pushedauthorization-must-be-auto-or-always), [`"dpop" must be true or …`](#where-dpop-must-be-true-or--algorithm-es256--eddsa-), [`microsoft: "tenant" must be common, organizations, …`](#microsoft-tenant-must-be-common-organizations-consumers-a-tenant-id-or-a-domain)
+- Wiring: [`"<name>" must be a non-empty string`](#where-name-must-be-a-non-empty-string), [`"<name>" must be an https URL`](#where-name-must-be-an-https-url), [`"redirectUri" must be an https URL (http only on localhost)`](#where-redirecturi-must-be-an-https-url-http-only-on-localhost), [`"scopes" must be an array of scope names with no spaces`](#where-scopes-must-be-an-array-of-scope-names-with-no-spaces), [`"fetch" must be a function`](#where-fetch-must-be-a-function), [`oauth2Provider: "identity" must be a function`](#oauth2provider-identity-must-be-a-function), [`oauth2Provider: "clientAuthentication" must be 'post' or 'basic'`](#oauth2provider-clientauthentication-must-be-post-or-basic), [`oidcStepUp: "acrValues" must be a non-empty array of values with no spaces`](#oidcstepup-acrvalues-must-be-a-non-empty-array-of-values-with-no-spaces), [`oidcStepUp: "maxAge" must be a non-negative integer (seconds)`](#oidcstepup-maxage-must-be-a-non-negative-integer-seconds), [`clavixProvider: "clientSecretFile" must …`](#clavixprovider-clientsecretfile-), [`clavixProvider: "trustProviderMfa" must be a boolean`](#clavixprovider-trustprovidermfa-must-be-a-boolean), [`clavixProvider: "mfaMaxAge" must be a positive integer`](#clavixprovider-mfamaxage-must-be-a-positive-integer), [`"pushedAuthorization" must be 'auto' or 'always'`](#where-pushedauthorization-must-be-auto-or-always), [`"dpop" must be true or …`](#where-dpop-must-be-true-or--algorithm-es256--eddsa-), [`microsoft: "tenant" must be common, organizations, …`](#microsoft-tenant-must-be-common-organizations-consumers-a-tenant-id-or-a-domain)
 - Flow: [`<step>: the visitor refused the authorization`](#step-the-visitor-refused-the-authorization), [`the authorization response: the identity provider refused …`](#the-authorization-response-the-identity-provider-refused-or-answered-something-unusable), [`the token request: …`](#the-token-request-the-identity-provider-refused-or-answered-something-unusable), [`the token response: …`](#the-token-response-the-identity-provider-refused-or-answered-something-unusable), [`the ID token: …`](#the-id-token-the-identity-provider-refused-or-answered-something-unusable), [`the account request: …` / `GitHub /user…`](#the-account-request--github-user--github-useremails-the-identity-provider-refused-or-answered-something-unusable), [`discovery: …` / `authorization URL: …`](#discovery--authorization-url-the-identity-provider-refused-or-answered-something-unusable), [`the pushed authorization request: …`](#the-pushed-authorization-request-the-identity-provider-refused-or-answered-something-unusable), [`the token response: …` with `use_dpop_nonce`](#the-token-response--with-use_dpop_nonce-in-the-cause), [`the token response: …` with a Bearer token](#the-token-response--with-a-bearer-token-while-dpop-is-on), [`this runtime cannot generate a "EdDSA" DPoP key`](#this-runtime-cannot-generate-a-eddsa-dpop-key), [`<step>: the identity provider could not be reached`](#step-the-identity-provider-could-not-be-reached)
 - OIDC connections: [the record's `TypeError`s](#checkconnection-the-record-must-be-an-object), [`"claims" must be an object`](#checkconnection-claims-must-be-an-object), [the options'](#oidcconnections-the-options-must-be-an-object), [the stored connection is refused](#oidcconnections-the-stored-connection-id-is-malformed-and-is-refused), [a callback that is not the connection's](#the-authorization-response-the-identity-provider-refused-or-answered-something-unusable-with-no-cause-connections), [`callback`'s `TypeError`s](#oidcconnectionscallback-the-id-must-be-a-provider-name), [`"requireIssParameter" must be a boolean`](#checkconnection-requireissparameter-must-be-a-boolean), [discovery](#discovery-the-identity-provider-refused-or-answered-something-unusable-connections), [the ID token `check`](#the-id-token-the-identity-provider-refused-or-answered-something-unusable-with-check-in-the-cause-connections), [the userinfo request](#the-userinfo-request-the-identity-provider-refused-or-answered-something-unusable-connections), [`"hostedDomain" must be a domain`](#hosteddomain-must-be-a-domain-checkconnection-and-google), [`"userinfo" must be a boolean`](#checkconnection-userinfo-must-be-a-boolean), [`"userinfo" cannot be combined with "dpop"`](#checkconnection-userinfo-cannot-be-combined-with-dpop-userinfo-is-called-with-a-bearer-token-only), [e-mail not vouched for](#email_unverified-or-email_not_verified_for_link-after-an-oidc-connection-sign-in)
 - At the provider's page: [`redirect_uri_mismatch`](#redirect_uri_mismatch-or-the-providers-own-words)
-- After the sign-in: [`EMAIL_UNVERIFIED` after a Microsoft sign-up](#email_unverified-after-a-microsoft-sign-up), [`EMAIL_UNVERIFIED` after a GitHub sign-up](#email_unverified-after-a-github-sign-up), [every Microsoft user signs up again](#every-microsoft-user-is-a-new-account-after-a-new-app-registration)
+- After the sign-in: [`EMAIL_UNVERIFIED` after a Clavix sign-in](#email_unverified-after-a-clavix-sign-in), [second factor still asked after a Clavix sign-in](#second-factor-still-asked-after-a-clavix-sign-in), [`EMAIL_UNVERIFIED` after a Microsoft sign-up](#email_unverified-after-a-microsoft-sign-up), [`EMAIL_UNVERIFIED` after a GitHub sign-up](#email_unverified-after-a-github-sign-up), [every Microsoft user signs up again](#every-microsoft-user-is-a-new-account-after-a-new-app-registration)
 
 ---
 
@@ -49,7 +49,7 @@ export const provider = google({
 
 ### `<where>: "<name>" must be an https URL`
 
-`TypeError`, for `issuer` (`oidcProvider`, `oidcStepUp`), `authorizationEndpoint` and `tokenEndpoint` (`oauth2Provider`).
+`TypeError`, for `issuer` (`oidcProvider`, `oidcStepUp`, `clavixProvider`), `authorizationEndpoint` and `tokenEndpoint` (`oauth2Provider`).
 
 **When:** at wiring.
 **Why:** the value is not an absolute URL, or its scheme is `http`. Endpoints that carry a secret are `https` only; there is no option to allow insecure requests.
@@ -74,6 +74,102 @@ oidcStepUp({ ...options, acrValues: ['urn:example:mfa'] }); // yours: the values
 **When:** at wiring.
 **Why:** `maxAge` is negative, fractional, `NaN`, or not a number (`'300'`).
 **Fix:** pass whole seconds, such as `maxAge: 300`; `0` asks for a fresh authentication every time.
+
+### `clavixProvider: "clientSecretFile" …`
+
+`TypeError`, thrown by `clavixProvider()`. The message names the option, never the path's content or the secret.
+
+**When:** at wiring.
+**Why:** one of these, by the end of the message:
+
+- `must be a non-empty string`: the option is missing, blank or not a string (there is no `clientSecret` option: the secret is never an option value).
+- `names a file that does not exist`, `names a file this process may not read`, `must name a file that can be read`: the path is wrong, the file's permissions refuse this process, or the read failed.
+- `must name a regular file`: the path is a directory, a FIFO, a socket or a device. A symbolic link is followed, so its target is what is checked.
+- `must be readable by its owner only (chmod 600)`: group or others hold a permission bit on the file (`0640` and `0644` are refused; `0600` and `0400` are accepted). Not checked on Windows.
+- `must be owned by the user this process runs as`: another user owns the file. Not checked on Windows.
+- `must name a file that is not empty`: the file holds only whitespace.
+
+**Fix:** write the secret to a file only the application's user can read, and give its path.
+
+```sh
+install -m 600 /dev/null /run/secrets/clavix_client_secret
+printf '%s' "$SECRET" > /run/secrets/clavix_client_secret   # from your secret store, never a command line you log
+```
+
+In Docker Compose, a file secret keeps the host file's owner and mode, so give the file to the container's user on the host, then mount it:
+
+```sh
+# once, on the host: copy the secret (kept in ./clavix_client_secret.src)
+# so the file belongs to the container's user and only it can read it
+mkdir -p ./secrets
+sudo install -m 0400 -o 10001 ./clavix_client_secret.src ./secrets/clavix_client_secret
+rm ./clavix_client_secret.src
+```
+
+```yaml
+services:
+  app:
+    user: '10001' # the user the application runs as
+    secrets:
+      - clavix_client_secret
+secrets:
+  clavix_client_secret:
+    file: ./secrets/clavix_client_secret
+```
+
+The `install` step needs a Linux Docker engine: Docker Desktop on macOS shows a mounted secret as owned by root (uid 0)
+whatever the host's owner, so the owner check cannot pass in a container there. Run the application on the host
+while you develop.
+
+In Kubernetes, a Secret volume belongs to root and `fsGroup` adds a group bit, so copy it with an init container into an in-memory `emptyDir` as a `0400` file owned by the application's user, and point `clientSecretFile` at the copy (fragments of the pod spec):
+
+```yaml
+initContainers:
+  - name: clavix-secret
+    image: busybox:1.37
+    command:
+      - sh
+      - -c
+      - install -m 0400 -o 10001 /in/clavix_client_secret /run/clavix/clavix_client_secret
+    securityContext:
+      runAsUser: 0 # only to give the copy to the application's user
+    volumeMounts:
+      - { name: clavix-in, mountPath: /in, readOnly: true }
+      - { name: clavix, mountPath: /run/clavix }
+containers:
+  - name: app
+    securityContext:
+      runAsUser: 10001
+    volumeMounts:
+      - { name: clavix, mountPath: /run/clavix, readOnly: true }
+volumes:
+  - name: clavix-in
+    secret:
+      secretName: clavix-client
+  - name: clavix
+    emptyDir:
+      medium: Memory
+```
+
+Its `runAsUser: 0` needs a namespace that does not enforce `runAsNonRoot`.
+
+The file is read once, when `clavixProvider()` runs: a rotated secret needs a restart.
+
+### `clavixProvider: "trustProviderMfa" must be a boolean`
+
+`TypeError`, thrown by `clavixProvider()`.
+
+**When:** at wiring.
+**Why:** the value is not `true` or `false`.
+**Fix:** pass `true` or `false`, or leave it out (off).
+
+### `clavixProvider: "mfaMaxAge" must be a positive integer`
+
+`TypeError`, thrown by `clavixProvider()`.
+
+**When:** at wiring.
+**Why:** the value is not a number, or is `0`, negative or not an integer: each of them throws.
+**Fix:** pass whole seconds above zero, such as `mfaMaxAge: 3600`, or leave it out (`43200`, 12 hours).
 
 ### `<where>: "redirectUri" must be an https URL (http only on localhost)`
 
@@ -225,6 +321,7 @@ The three sentences are `the visitor refused the authorization` (`reason`
 - **Google `hostedDomain`**: the `hd` claim is not the domain you asked for (a personal Gmail account, or another Workspace).
 - **Microsoft**: the token has no usable `tid`, or the account's tenant is not the one `tenant` allows (`consumers` admits only personal accounts; `organizations` refuses them; a tenant id admits only that organization). It means the wrong kind of account tried to sign in, or `tenant` is wrong.
 - **`acrValues` / `maxAge` of `oidcStepUp`**: no longer here. A fixed step-up the ID token does not prove is [`SOCIAL_STEP_UP_UNMET`](#social_step_up_unmet-from-oidcstepup) since 0.5.0.
+- **`clavixProvider` with `trustProviderMfa`**: the ID token is signed with anything but `ES256` or `EdDSA`, or its signature does not verify against the issuer's keys (a token signed by another party, a key the issuer rotated away, or an unreachable JWKS). An unverified e-mail is not refused here: the preset hands it over as `emailVerified: false` and the core answers `EMAIL_UNVERIFIED` (see [after the sign-in](#email_unverified-after-a-clavix-sign-in)).
 - **No `sub`**: the ID token does not name an account.
 - **No ID token** at all, from an OpenID Connect provider (the `openid` scope was not granted).
 
@@ -647,7 +744,7 @@ await auth.social.complete({ callback: connections.callback(id, received), flow 
 **When:** `social.complete` through a connection, after the token response.
 **Why:** `check` says which rule the ID token broke, never its content:
 
-- **`alg`**: the header's algorithm is `none`, `HS*`, missing, or not the one the record pins (or not in `RS256`, `PS256`, `ES256`, `EdDSA`).
+- **`alg`**: the header's algorithm is `none`, `HS*`, missing, or not the one the record pins (or not in `RS256`, `PS256`, `ES256`, `EdDSA`; `clavixProvider` with `trustProviderMfa` accepts `ES256` or `EdDSA` only).
 - **`iss`**: the token's issuer is not the record's. A tenant-specific issuer, or the wrong connection.
 - **`sub`**: absent, empty or over 255 characters.
 - **`hd`**: the record sets `hostedDomain` and the token's `hd` claim is missing (a personal Google account), not a string, or another domain. `hd` in the authorization URL is only a hint; this check is what enforces.
@@ -689,6 +786,27 @@ Core codes.
 ---
 
 ## After the sign-in
+
+### `EMAIL_UNVERIFIED` after a Clavix sign-in
+
+`SocialError`, 403, from `social.complete`.
+
+**When:** a stranger signs in with Clavix and nobody is created, or an existing user's e-mail is not linked (`EMAIL_NOT_VERIFIED_FOR_LINK`).
+**Why:** the ID token's `email_verified` is not `true`. `clavixProvider` hands the address to the core as `emailVerified: false` and the core decides; the message carries no e-mail.
+**Fix:** the user verifies the address in Clavix, then signs in again. A token with no `email` at all still signs in, with `email: null`, and links by `sub` only.
+
+### Second factor still asked after a Clavix sign-in
+
+No error: `social.complete` answers `secondFactor` for a user who has an active second factor.
+
+**Why:** the core skips its challenge only when all of these hold:
+
+- `trustProviderMfa` is `true` (the default is off);
+- the ID token shows a second factor: an `acr` of `urn:clavix:acr:mfa` or `phr`, or an `amr` holding `mfa` (a first factor alone, `urn:clavix:acr:1fa`, grants nothing; an `otp` on its own is one factor, and Clavix reports an e-mailed code as `email`);
+- its `auth_time` is present and within `mfaMaxAge` seconds (12 hours by default), so a stale or undated proof is challenged;
+- the sign-in goes through a link that already existed: the first link by e-mail is always challenged.
+
+**Fix:** turn `trustProviderMfa` on, ask for the level at sign-in (`social.start({ stepUp: { acrValues: ['urn:clavix:acr:mfa'] } })`), raise `mfaMaxAge` if 12 hours is too short for you, and make sure `@softistx/janus` has `satisfiesSecondFactor`. The next sign-in then skips the challenge. See [Sign in with Clavix](guide/clavix.md#skipping-your-second-factor).
 
 ### `EMAIL_UNVERIFIED` after a Microsoft sign-up
 

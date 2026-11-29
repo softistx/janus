@@ -128,11 +128,19 @@ function requestParams(
 	const stepUp = engine.perRequestStepUp
 		? stepUpParams(combineStepUp(engine.fixedStepUp ?? {}, requested))
 		: {};
-	return {
+	const merged = {
 		...engine.authorizationParams,
 		...hostedDomainParams(engine.hostedDomain),
 		...stepUp,
 	};
+	const preset = engine.authorizationParams?.['max_age'];
+	if (preset !== undefined && stepUp['max_age'] !== undefined) {
+		// both must hold: the smaller `max_age`, as `combineStepUp` does
+		merged['max_age'] = String(
+			Math.min(Number(preset), Number(stepUp['max_age'])),
+		);
+	}
+	return merged;
 }
 
 /** Builds the `SocialProvider` of an OpenID Connect engine. */

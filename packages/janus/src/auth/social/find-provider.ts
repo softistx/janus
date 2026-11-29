@@ -7,7 +7,7 @@
 
 import type { ResolvedSocial, SocialProvider } from '../config';
 import { isSocialProvider, PROVIDER_NAME } from '../config/resolve-social';
-import { checkFederatedAmr } from './federated-amr';
+import { checkFederatedAmr, checkSatisfies } from './federated-amr';
 
 /**
  * The provider called `name`, or `null` when the type configures none:
@@ -47,5 +47,9 @@ export async function findProvider(
 		);
 	}
 	checkFederatedAmr(resolved.federatedAmr, `social.resolveProvider("${name}")`);
+	checkSatisfies(
+		resolved.satisfiesSecondFactor,
+		`social.resolveProvider("${name}")`,
+	);
 	return resolved;
 }
