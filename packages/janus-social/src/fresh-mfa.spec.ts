@@ -5,7 +5,7 @@ import { withFreshMfa } from './fresh-mfa';
 const NOW = Date.UTC(2026, 10, 29);
 const MAX_AGE = 600;
 
-/** A provider whose identity was authenticated `offset` seconds after `NOW` (or with `authTime`). */
+/** A provider whose identity carries this `authTime`. */
 const answering = (authTime: Date | undefined): SocialProvider => ({
 	authorizationUrl: async () => new URL('https://idp.example.test/'),
 	exchange: async () => ({
@@ -44,6 +44,8 @@ describe('withFreshMfa', () => {
 
 	test('tolerates a little clock skew into the future, not much', async () => {
 		expect(await kept(at(30))).toBe(true);
+		expect(await kept(at(60))).toBe(true);
+		expect(await kept(at(61))).toBe(false);
 		expect(await kept(at(120))).toBe(false);
 	});
 

@@ -99,8 +99,11 @@ printf '%s' "$SECRET" > /run/secrets/clavix_client_secret   # from your secret s
 In Docker Compose, a file secret keeps the host file's owner and mode, so give the file to the container's user on the host, then mount it:
 
 ```sh
-# once, on the host: copy the secret (from ./clavix_client_secret.src) so the file belongs to the container's user and only it can read it
+# once, on the host: copy the secret (kept in ./clavix_client_secret.src)
+# so the file belongs to the container's user and only it can read it
+mkdir -p ./secrets
 sudo install -m 0400 -o 10001 ./clavix_client_secret.src ./secrets/clavix_client_secret
+rm ./clavix_client_secret.src
 ```
 
 ```yaml
@@ -114,7 +117,7 @@ secrets:
     file: ./secrets/clavix_client_secret
 ```
 
-The chown step needs a Linux Docker engine: Docker Desktop on macOS shows a mounted secret as owned by root (uid 0)
+The `install` step needs a Linux Docker engine: Docker Desktop on macOS shows a mounted secret as owned by root (uid 0)
 whatever the host's owner, so the owner check cannot pass in a container there. Run the application on the host
 while you develop.
 
@@ -318,7 +321,7 @@ The three sentences are `the visitor refused the authorization` (`reason`
 - **Google `hostedDomain`**: the `hd` claim is not the domain you asked for (a personal Gmail account, or another Workspace).
 - **Microsoft**: the token has no usable `tid`, or the account's tenant is not the one `tenant` allows (`consumers` admits only personal accounts; `organizations` refuses them; a tenant id admits only that organization). It means the wrong kind of account tried to sign in, or `tenant` is wrong.
 - **`acrValues` / `maxAge` of `oidcStepUp`**: no longer here. A fixed step-up the ID token does not prove is [`SOCIAL_STEP_UP_UNMET`](#social_step_up_unmet-from-oidcstepup) since 0.5.0.
-- **`clavixProvider` with `trustProviderMfa`**: the ID token's signature does not verify against the issuer's keys (a token signed by another party, a key the issuer rotated away, or an unreachable JWKS). An unverified e-mail is not refused here: the preset hands it over as `emailVerified: false` and the core answers `EMAIL_UNVERIFIED` (see [after the sign-in](#email_unverified-after-a-clavix-sign-in)).
+- **`clavixProvider` with `trustProviderMfa`**: the ID token is signed with anything but `ES256` or `EdDSA`, or its signature does not verify against the issuer's keys (a token signed by another party, a key the issuer rotated away, or an unreachable JWKS). An unverified e-mail is not refused here: the preset hands it over as `emailVerified: false` and the core answers `EMAIL_UNVERIFIED` (see [after the sign-in](#email_unverified-after-a-clavix-sign-in)).
 - **No `sub`**: the ID token does not name an account.
 - **No ID token** at all, from an OpenID Connect provider (the `openid` scope was not granted).
 
@@ -741,7 +744,7 @@ await auth.social.complete({ callback: connections.callback(id, received), flow 
 **When:** `social.complete` through a connection, after the token response.
 **Why:** `check` says which rule the ID token broke, never its content:
 
-- **`alg`**: the header's algorithm is `none`, `HS*`, missing, or not the one the record pins (or not in `RS256`, `PS256`, `ES256`, `EdDSA`).
+- **`alg`**: the header's algorithm is `none`, `HS*`, missing, or not the one the record pins (or not in `RS256`, `PS256`, `ES256`, `EdDSA`; `clavixProvider` with `trustProviderMfa` accepts `ES256` or `EdDSA` only).
 - **`iss`**: the token's issuer is not the record's. A tenant-specific issuer, or the wrong connection.
 - **`sub`**: absent, empty or over 255 characters.
 - **`hd`**: the record sets `hostedDomain` and the token's `hd` claim is missing (a personal Google account), not a string, or another domain. `hd` in the authorization URL is only a hint; this check is what enforces.

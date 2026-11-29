@@ -33,7 +33,7 @@ export async function authorizationUrl(
 	const query = url.searchParams;
 	// Only the query response mode is read back: the flow cookie is SameSite=Lax.
 	query.delete('response_mode');
-	// `extra` includes the step-up parameters (`acr_values`, `max_age`), which
+	// `extra` includes the step-up parameters (`acr_values`, `max_age`: the smaller of the two), which
 	// the engine sets over a preset's own `authorizationParams`.
 	for (const [name, value] of Object.entries(request.extra ?? {})) {
 		query.set(name, value);

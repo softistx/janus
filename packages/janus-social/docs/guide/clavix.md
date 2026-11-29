@@ -114,8 +114,11 @@ In Docker Compose, a file secret keeps the host file's owner and mode (only Swar
 `mode`), so give the file to the container's user on the host, then mount it:
 
 ```sh
-# once, on the host: copy the secret (from ./clavix_client_secret.src) so the file belongs to the container's user and only it can read it
+# once, on the host: copy the secret (kept in ./clavix_client_secret.src)
+# so the file belongs to the container's user and only it can read it
+mkdir -p ./secrets
 sudo install -m 0400 -o 10001 ./clavix_client_secret.src ./secrets/clavix_client_secret
+rm ./clavix_client_secret.src
 ```
 
 ```yaml
@@ -131,7 +134,7 @@ secrets:
 
 Set `clientSecretFile` to `/run/secrets/clavix_client_secret`.
 
-The chown step needs a Linux Docker engine: Docker Desktop on macOS shows a mounted secret as owned by root (uid 0)
+The `install` step needs a Linux Docker engine: Docker Desktop on macOS shows a mounted secret as owned by root (uid 0)
 whatever the host's owner, so the owner check cannot pass in a container there. Run the application on the host
 while you develop.
 
@@ -167,7 +170,10 @@ volumes:
       medium: Memory
 ```
 
-Set `clientSecretFile` to `/run/clavix/clavix_client_secret`. Its `runAsUser: 0` needs a namespace that does not enforce `runAsNonRoot`.
+Set `clientSecretFile` to `/run/clavix/clavix_client_secret`.
+
+The init container's `runAsUser: 0` needs a namespace that does not enforce
+`runAsNonRoot`.
 
 ## The identity and the e-mail
 

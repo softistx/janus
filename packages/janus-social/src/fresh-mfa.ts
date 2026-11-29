@@ -8,7 +8,7 @@ const SKEW = 60;
 /**
  * `provider` whose identity keeps its `acr` and `amr` only when the visitor
  * authenticated within `maxAge` seconds: an `auth_time` that is absent, older
- * than that or in the future drops both, so no `mfa` is recorded and the core
+ * than that or more than 60 s in the future drops both, so no `mfa` is recorded and the core
  * asks its own second factor. The sign-in itself is never refused for it.
  */
 export function withFreshMfa(
