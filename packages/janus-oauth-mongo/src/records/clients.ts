@@ -64,6 +64,14 @@ const credentialScopes = (r: {
 		: { defaultScopes: [...r.defaultScopes] }),
 });
 
+/** The post-logout redirect URIs a client has, only when it has them (an empty list stays empty). */
+const postLogoutUris = (r: {
+	readonly postLogoutRedirectUris?: readonly string[] | undefined;
+}) =>
+	r.postLogoutRedirectUris === undefined
+		? {}
+		: { postLogoutRedirectUris: [...r.postLogoutRedirectUris] };
+
 export type ClientDocument = DocumentOf<typeof oauthClients>;
 
 export const toClientDocument = (r: OAuthClientRecord): ClientDocument => ({
@@ -79,6 +87,7 @@ export const toClientDocument = (r: OAuthClientRecord): ClientDocument => ({
 	...dpopBound(r),
 	...detailsTypes(r),
 	...credentialScopes(r),
+	...postLogoutUris(r),
 });
 
 export const toClient = (d: ClientDocument): OAuthClientRecord => ({
@@ -94,4 +103,5 @@ export const toClient = (d: ClientDocument): OAuthClientRecord => ({
 	...dpopBound(d),
 	...detailsTypes(d),
 	...credentialScopes(d),
+	...postLogoutUris(d),
 });

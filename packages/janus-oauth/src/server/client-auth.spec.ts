@@ -150,6 +150,7 @@ describe('authenticateClient', () => {
 			id: confidentialId,
 			name: 'Confidential client',
 			redirectUris: ['https://client.example.test/callback'],
+			postLogoutRedirectUris: [],
 			tokenEndpointAuthMethod: 'client_secret_basic',
 		});
 	});

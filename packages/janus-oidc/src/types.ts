@@ -35,7 +35,84 @@ export interface OidcClaimsContext {
 /** The claim names each scope releases: `{ roles: ['roles'] }`. */
 export type OidcScopeClaims = Readonly<Record<string, readonly string[]>>;
 
+/** What `endSession` is asked: the end user a valid `id_token_hint` names, to log out. */
+export interface OidcEndSessionContext {
+	/** The logout request, for the session cookie the application reads. Its form body, if any, is still unread. */
+	readonly request: Request;
+	/** The issuer the request went through. */
+	readonly issuer: string;
+	/** The hint's `sub`: the user the relying party wants logged out. */
+	readonly subject: string;
+	/** The hint's `sid`, when the ID Token carried one. */
+	readonly sid?: string;
+	/** The client the hint was issued to (its `aud`). */
+	readonly clientId: string;
+}
+
+/** What `endSession` answers: the session was ended, or it belongs to someone else and nothing was ended. */
+export type OidcEndSessionResult = 'ended' | 'otherUser';
+
+/**
+ * Why a logout needs the end user's confirmation instead of going ahead:
+ * no hint, a hint that is not this issuer's (or contradicts `client_id`), a
+ * valid hint with several audiences and no `client_id`, or a session of
+ * another user.
+ */
+export type OidcConfirmReason =
+	| 'missingHint'
+	| 'invalidHint'
+	| 'ambiguousClient'
+	| 'otherUser';
+
+/** What `confirm` is asked: render or redirect to the application's page; it ends the session itself once the user agrees. */
+export interface OidcConfirmContext {
+	readonly request: Request;
+	readonly issuer: string;
+	readonly reason: OidcConfirmReason;
+	/** The user the hint names; `null` without a valid hint. */
+	readonly subject: string | null;
+	/** The client the request names (`client_id`, or the hint's `aud`); `null` when it names none. */
+	readonly clientId: string | null;
+	/** Where to send the user once logged out: the checked `post_logout_redirect_uri` with its `state`, else `defaultRedirect`. Always an absolute URL the provider already validated. */
+	readonly redirectTo: string;
+	/** The request's `logout_hint`, untrusted. */
+	readonly logoutHint?: string;
+	/** The request's `ui_locales`, untrusted. */
+	readonly uiLocales?: string;
+}
+
+/** RP-initiated logout (OpenID Connect RP-Initiated Logout 1.0): the hooks and the page it falls back to. */
+export interface OidcEndSessionOptions {
+	/**
+	 * Ends the end user's session when the `id_token_hint` is valid (signed by
+	 * this issuer, expiry ignored). Answer `'otherUser'`, ending nothing, when
+	 * the browser's session is another user's: `confirm` then runs. A failure
+	 * rejects.
+	 */
+	readonly endSession: (
+		context: OidcEndSessionContext,
+	) => OidcEndSessionResult | Promise<OidcEndSessionResult>;
+	/**
+	 * The answer when the hint is missing, invalid or names another user: the
+	 * application's own page (or a redirect to it). Nothing was ended.
+	 */
+	readonly confirm: (
+		context: OidcConfirmContext,
+	) => Response | Promise<Response>;
+	/**
+	 * Where the user lands when the request names no `post_logout_redirect_uri`:
+	 * a path from the issuer's origin or an absolute `https:` URL (`http:` on
+	 * localhost).
+	 */
+	readonly defaultRedirect: string;
+}
+
 export interface OidcProviderOptions {
+	/**
+	 * Turns on RP-initiated logout: the endpoint, its route and
+	 * `end_session_endpoint` in discovery. Unset: none of them exists.
+	 */
+	readonly endSession?: OidcEndSessionOptions;
 	/**
 	 * The user's claims, given every claim you know: the provider keeps only
 	 * those the granted `scopes` release (OpenID Connect Core §5.4). Called for
@@ -82,7 +159,11 @@ export interface OidcProviderOptions {
 		readonly includeClaims?: boolean;
 	};
 	/** Where userinfo is served: a path from the origin or an absolute URL. Default `<issuer>/userinfo`. */
-	readonly paths?: { readonly userinfo?: string };
+	readonly paths?: {
+		readonly userinfo?: string;
+		/** Where the end-session endpoint is served; default `<issuer>/end-session`. Only with `endSession`. */
+		readonly endSession?: string;
+	};
 }
 
 /** What signs the ID Tokens of one issuer. */
@@ -109,14 +190,21 @@ export interface OidcEndpoints {
 	readonly discovery: OAuthHandler;
 	/** GET and POST with a bearer token: `sub` and the claims the token's scopes release. */
 	readonly userinfo: OAuthHandler;
-	readonly urls: { readonly discovery: string; readonly userinfo: string };
-	/** Both handlers, with method and pathname, to mount in a loop. */
+	/** GET and POST: RP-initiated logout; present only with the `endSession` option. */
+	readonly endSession?: OAuthHandler;
+	readonly urls: {
+		readonly discovery: string;
+		readonly userinfo: string;
+		/** Present only with the `endSession` option. */
+		readonly endSession?: string;
+	};
+	/** Every handler, with method and pathname, to mount in a loop. */
 	readonly routes: readonly OAuthRoute[];
 }
 
 /** The handlers of several issuers behind `createOAuthIssuers`. */
 export interface OidcIssuers {
-	/** The response of the discovery or userinfo route of the request's issuer, or `null` for any other request: pass it on to `issuers.handle`. */
+	/** The response of the discovery, userinfo or end-session route of the request's issuer, or `null` for any other request: pass it on to `issuers.handle`. */
 	handle(request: Request): Promise<Response | null>;
 }
 

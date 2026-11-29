@@ -21,11 +21,12 @@ Nothing yet.
 - **Implicit and hybrid flows** (`id_token` or `token` response types). `janus-oauth` is the authorization-code flow with PKCE only.
 - **Request objects and the `claims` request parameter** (`request`, `request_uri`, `claims`). The discovery document says they are not supported.
 - **Pairwise subjects.** `sub` is the user id (`subject_types_supported: ['public']`).
-- **Dynamic client registration of OpenID metadata, logout and session management.** Out of scope for the first version.
+- **Dynamic client registration of OpenID metadata, session management, front-channel and back-channel logout.** Out of scope.
 - **Error classes of its own.** A wiring mistake is a `TypeError`; a failure is the underlying error.
 
 ## Shipped
 
+- **RP-Initiated Logout** — `createOidcProvider({ endSession })` adds the `end_session_endpoint`: an `id_token_hint` accepted expired, `post_logout_redirect_uris` matched exactly on the client, a `confirm` hook for a missing or invalid hint or another user's session. [#1095](https://github.com/softistx/janus/issues/1095)
 - **`scopeClaims` adds to the standard scopes** (next minor) — a `scopeClaims` key naming `profile`, `email`, `address` or `phone` is joined to that scope's standard claims (no duplicates) instead of replacing them, and `STANDARD_SCOPE_CLAIMS` is exported read-only. [#1049](https://github.com/softistx/janus/issues/1049)
 - **`scopeClaims` per issuer** (next minor) — `scopeClaims` also takes a function `({ issuer }) => table` (sync or async), so tenants that declare their own claims and the scope releasing each one at run time get them in the ID Token, at userinfo and in `claims_supported`. [#1046](https://github.com/softistx/janus/issues/1046)
 - **No ID Token on a client credentials token** (next patch) — with `@softistx/janus-oauth`'s `clientCredentials` on, the `tokenResponse` hook adds no `id_token` to that grant's answer, even when the scopes include `openid`: the token has no user.

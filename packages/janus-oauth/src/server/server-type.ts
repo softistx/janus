@@ -21,6 +21,7 @@ import type {
 	AuthenticateClientOptions,
 	OAuthClientCredentials,
 	OAuthClientInfo,
+	OAuthClientLookup,
 } from './client-auth';
 import type {
 	Approved,
@@ -48,7 +49,7 @@ export interface Consent {
 	>;
 }
 
-export interface OAuthServer {
+export interface OAuthServer extends OAuthClientLookup {
 	/** The issuer identifier, as given to `createOAuthServer` (RFC 8414 `issuer`). */
 	readonly issuer: string;
 	/** Every scope any resource offers, sorted: the metadata's `scopes_supported`. */
@@ -152,8 +153,7 @@ export interface OAuthServer {
 	 * Proves who a caller of the token, revocation or introspection endpoint
 	 * is, as those do: answers the client, or throws `OAuthError`
 	 * `invalid_client`. `confidential: true` refuses a public client.
-	 * Answers `null` for a `client_id` no client has when no credentials were
-	 * sent (and `confidential` is not asked).
+	 * Answers `null` for an unknown `client_id` sent without credentials.
 	 */
 	authenticateClient(
 		params: OAuthParams,

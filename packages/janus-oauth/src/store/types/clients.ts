@@ -39,6 +39,14 @@ export interface OAuthClientRecord {
 	readonly name: string;
 	/** Exact-match redirect URIs; a request naming another is refused. */
 	readonly redirectUris: readonly string[];
+	/**
+	 * Exact-match URIs the end user may be sent back to after an RP-initiated
+	 * logout (`post_logout_redirect_uris`, OpenID Connect RP-Initiated Logout
+	 * 1.0 §3). **Never implied**: absent or `[]` means none, so a logout request
+	 * naming one is refused. A store keeps the list as written; absent stays
+	 * absent.
+	 */
+	readonly postLogoutRedirectUris?: readonly string[];
 	readonly source: OAuthClientSource;
 	readonly createdAt: Date;
 	/** When a `metadata` client must be fetched again; `null` for a registered one. */

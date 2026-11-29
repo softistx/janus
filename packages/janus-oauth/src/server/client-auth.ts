@@ -22,7 +22,20 @@ export interface OAuthClientInfo {
 	readonly id: string;
 	readonly name: string;
 	readonly redirectUris: readonly string[];
+	/** The URIs a logout may send the user back to; absent or `[]` when the client has none. */
+	readonly postLogoutRedirectUris?: readonly string[];
 	readonly tokenEndpointAuthMethod: 'none' | 'client_secret_basic';
+}
+
+/** Reading a client without authenticating it. */
+export interface OAuthClientLookup {
+	/**
+	 * The client `clientId` names: `null` when it is unknown. A client known by
+	 * a metadata document is fetched when its stored copy lapsed
+	 * (`invalid_client` when the document cannot be used). Public data only,
+	 * for an endpoint that reads registered URIs, such as RP-initiated logout.
+	 */
+	client(clientId: string): Promise<OAuthClientInfo | null>;
 }
 
 export interface AuthenticateClientOptions {
@@ -58,6 +71,7 @@ export function clientInfo(client: OAuthClientRecord): OAuthClientInfo {
 		id: client.id,
 		name: client.name,
 		redirectUris: [...client.redirectUris],
+		postLogoutRedirectUris: [...(client.postLogoutRedirectUris ?? [])],
 		tokenEndpointAuthMethod: isConfidential(client)
 			? 'client_secret_basic'
 			: 'none',

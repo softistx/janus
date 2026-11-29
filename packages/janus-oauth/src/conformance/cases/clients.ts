@@ -29,6 +29,33 @@ export const clientCases: readonly OAuthStoreCase[] = [
 		},
 	},
 	{
+		id: 'clients.postLogoutRedirectUrisRoundTrip',
+		group,
+		name: 'answers the post-logout redirect URIs of a client exactly as written: the order, an empty list, and an absent one stays absent',
+		async run({ store }) {
+			const lists = [
+				['https://app.example.test/out'],
+				['https://b.example.test/out', 'https://a.example.test/out'],
+				[],
+			] as const;
+			for (const postLogoutRedirectUris of lists) {
+				await store.upsertClient(clientOf({ postLogoutRedirectUris }));
+				equal(
+					(await store.findClient('client-1'))?.postLogoutRedirectUris,
+					postLogoutRedirectUris,
+					`findClient answers ${JSON.stringify(postLogoutRedirectUris)} as written`,
+				);
+			}
+			await store.upsertClient(clientOf());
+			const found = await store.findClient('client-1');
+			equal(
+				found !== null && 'postLogoutRedirectUris' in found,
+				false,
+				'a client upserted without them has none (no key)',
+			);
+		},
+	},
+	{
 		id: 'clients.grantTypesRoundTrip',
 		group,
 		name: 'answers the grant types of a client exactly as written: the order, an empty list, and an absent one stays absent',

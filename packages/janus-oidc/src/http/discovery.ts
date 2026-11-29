@@ -1,4 +1,4 @@
-/** The discovery document (OpenID Connect Discovery §3): the OAuth metadata plus what OpenID Connect adds. */
+/** The discovery document (OpenID Connect Discovery §3, RP-Initiated Logout 1.0 §2.1): the OAuth metadata plus what OpenID Connect adds. */
 
 import { DEFAULT_SIGNING_ALG, type OAuthServer } from '@softistx/janus-oauth';
 import { releasableClaims, type ScopeClaimsOf } from '../claims/scopes';
@@ -32,6 +32,7 @@ export async function discoveryDocument(
 	oauth: OAuthServer,
 	metadata: Readonly<Record<string, unknown>>,
 	userinfoEndpoint: string,
+	endSessionEndpoint: string | null,
 ): Promise<Response> {
 	if (oauth.jwks === undefined) {
 		throw new Error(
@@ -52,6 +53,9 @@ export async function discoveryDocument(
 		...metadata,
 		issuer: oauth.issuer,
 		userinfo_endpoint: userinfoEndpoint,
+		...(endSessionEndpoint === null
+			? {}
+			: { end_session_endpoint: endSessionEndpoint }),
 		id_token_signing_alg_values_supported: algs,
 		subject_types_supported: ['public'],
 		response_types_supported: ['code'],

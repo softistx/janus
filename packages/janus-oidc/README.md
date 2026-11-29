@@ -73,7 +73,7 @@ everything at `/.well-known/openid-configuration`.
 | --- | --- |
 | `createOidcProvider(options)` | Makes the provider. Synchronous, no I/O; wrong options are a `TypeError`. |
 | `provider.tokenResponse({ issuer, keys })` | The `tokenResponse` hook for `createOAuthServer`: adds `id_token` when the granted scopes include `openid`, **except on the token-exchange grant** (RFC 8693, `@softistx/janus-oauth`'s `tokenExchange`), which gets none even with `openid`: the exchanging client never saw the user authenticate (to confirm, the exchange answer's `scope` can include `openid` and the answer still has no `id_token`). **Nor on the client credentials grant** (`clientCredentials`): a client-only token has no user to identify, and `userinfo` answers it 401 `invalid_token`. One per issuer. |
-| `provider.endpoints(oauth, endpoints, { resource })` | `{ discovery, userinfo, urls, routes }` for one server. |
+| `provider.endpoints(oauth, endpoints, { resource })` | `{ discovery, userinfo, urls, routes }` for one server. With the `endSession` option it adds `endSession` (the handler), `urls.endSession` and the `GET` and `POST` routes. |
 | `provider.issuers(issuers, { resource })` | `{ handle(request) }` for `createOAuthIssuers`: the response of the discovery or userinfo route, or `null` for any other request. |
 | `STANDARD_SCOPE_CLAIMS` | The standard scopes (`profile`, `email`, `address`, `phone`) and the claims each releases, read-only. A `scopeClaims` key naming one of them adds to its claims. |
 
@@ -87,10 +87,12 @@ Options of `createOidcProvider`:
 | `idToken.lifetime` | the access token's | A duration: `'10m'`. |
 | `idToken.includeClaims` | `false` | Put the released claims in the ID Token too (Core §5.4); by default they are at userinfo. |
 | `paths.userinfo` | `<issuer>/userinfo` | A path from the origin or an absolute URL. |
+| `endSession` | off | `{ endSession(ctx), confirm(ctx), defaultRedirect }`: turns on RP-Initiated Logout 1.0. `endSession` answers `'ended'` or `'otherUser'`, `confirm` returns the `Response` that asks the user, `defaultRedirect` is where a logout with no redirect URI lands. See [Logout](docs/guide/end-session.md). |
+| `paths.endSession` | `<issuer>/end-session` | Needs `endSession`. |
 
 Types: `OidcClaims`, `OidcStandardClaims`, `OidcAddress`, `OidcSubject`, `OidcClaimsContext`, `OidcScopeClaims`,
 `OidcProviderOptions`, `OidcProvider`, `OidcEndpoints`, `OidcIssuers`,
-`OidcTokenSource`, `OidcEndpointOptions`, `OidcIssuersOptions`.
+`OidcTokenSource`, `OidcEndpointOptions`, `OidcIssuersOptions`, `OidcEndSessionOptions`, `OidcEndSessionContext`, `OidcEndSessionResult`, `OidcConfirmContext`, `OidcConfirmReason`.
 
 ## What is in the ID Token
 
@@ -147,6 +149,8 @@ original `auth_time` and no `nonce`.
   `temporarily_unavailable`), which the token endpoint answers `503`.
 - **A failure rejects.** A `claims` or store failure is thrown for your
   framework's error handling (answer 503), never turned into a 401. The same holds for a `scopeClaims` function.
+- **`post_logout_redirect_uris` is exact and checked first.** A URI the client did not register is a 400 `invalid_request` with no redirect, and nothing is ended. Register it on the client (`postLogoutRedirectUris`); a trailing slash is another URI.
+- **`id_token_hint` is accepted expired**, as RP-Initiated Logout asks; only its signature, `iss`, `aud`, a non-empty `sub` and `typ` (absent or `JWT`: an access token is no hint) are checked. Without a usable hint, `confirm` decides: never end a session for an unproven request.
 - **A `scopeClaims` function runs on every discovery and userinfo request** (and each ID Token with `includeClaims`): cache what it reads.
 
 ## Documentation
@@ -155,12 +159,13 @@ original `auth_time` and no `nonce`.
 - [Claims and scopes](docs/guide/claims.md) — what each scope releases
 - [Discovery](docs/guide/discovery.md) — the document and what `oauth4webapi` reads from it
 - [Several issuers](docs/guide/issuers.md) — one provider, an isolated issuer per tenant
+- [Logout](docs/guide/end-session.md) — RP-Initiated Logout and its `end_session_endpoint`
 - [Troubleshooting](docs/troubleshooting.md) — every error message and its fix
 - [Roadmap](docs/roadmap.md) — what is next, and what is not planned
 
 ## Type safety, counted
 
-**Twenty-three plausible mistakes, twenty-three refused at compile time.**
+**Twenty-seven plausible mistakes, twenty-seven refused at compile time.**
 `test/types/refusals.ts` holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (claims sync or async with custom claims, the
 hook in `createOAuthServer`, `endpoints()` and `issuers()`): no `claims`,
@@ -171,7 +176,7 @@ record, `scopeClaims` as a string, or a function of the issuer returning a strin
 with a JWKS for keys, `endpoints()` without a resource or with the endpoints'
 options, `issuers()` with a single server, without `endpoints` or a resource,
 or with a per-issuer resource that is not a function of the issuer string,
-reassigning the URLs, and treating `handle` as always answering.
+reassigning the URLs, treating `handle` as always answering, and an `endSession` option whose hook answers a boolean, or that lacks `confirm` or `defaultRedirect`, or whose `defaultRedirect` is not a string.
 
 ## Licence
 

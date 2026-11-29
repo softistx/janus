@@ -172,3 +172,42 @@ createOidcProvider({
 	// @ts-expect-error a scopeClaims function returns lists of claim names
 	scopeClaims: () => ({ roles: 'roles' }),
 });
+
+// RP-initiated logout: what fits, then the plausible mistakes.
+const hooks = {
+	endSession: async () => 'ended' as const,
+	confirm: () => new Response('confirm'),
+	defaultRedirect: '/signed-out',
+};
+createOidcProvider({ claims: () => ({}), endSession: hooks });
+createOidcProvider({
+	claims: () => ({}),
+	endSession: { ...hooks, endSession: () => 'otherUser' },
+});
+
+createOidcProvider({
+	claims: () => ({}),
+	endSession: {
+		...hooks,
+		// @ts-expect-error the hook answers 'ended' or 'otherUser', not a boolean
+		endSession: async () => true,
+	},
+});
+
+createOidcProvider({
+	claims: () => ({}),
+	// @ts-expect-error defaultRedirect is required: a logout without a redirect URI needs somewhere to land
+	endSession: { endSession: hooks.endSession, confirm: hooks.confirm },
+});
+
+createOidcProvider({
+	claims: () => ({}),
+	// @ts-expect-error confirm is required: a missing or invalid hint needs the application's page
+	endSession: { endSession: hooks.endSession, defaultRedirect: '/out' },
+});
+
+createOidcProvider({
+	claims: () => ({}),
+	// @ts-expect-error defaultRedirect is a string, not a URL object
+	endSession: { ...hooks, defaultRedirect: new URL('https://x.example.test') },
+});

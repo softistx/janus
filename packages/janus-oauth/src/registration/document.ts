@@ -3,6 +3,7 @@
 import { CLIENT_CREDENTIALS_GRANT, TOKEN_EXCHANGE_GRANT } from '../store/types';
 import { clientName } from './client-name';
 import { ClientMetadataError } from './errors';
+import { postLogoutOfDocument } from './post-logout';
 import { redirectUriProblem } from './redirect-uri';
 
 export function describeDocument(
@@ -22,6 +23,7 @@ export function describeDocument(
 	const body = document as {
 		readonly client_id?: unknown;
 		readonly redirect_uris?: unknown;
+		readonly post_logout_redirect_uris?: unknown;
 		readonly token_endpoint_auth_method?: unknown;
 		readonly client_name?: unknown;
 		readonly grant_types?: unknown;
@@ -42,6 +44,10 @@ export function describeDocument(
 		const problem =
 			typeof uri === 'string' ? redirectUriProblem(uri) : 'is not a string';
 		if (problem !== null) throw fail(`redirect_uris: a URI ${problem}`);
+	}
+	const logout = postLogoutOfDocument(body.post_logout_redirect_uris);
+	if ('problem' in logout) {
+		throw fail(`post_logout_redirect_uris: ${logout.problem}`);
 	}
 	const method = body.token_endpoint_auth_method;
 	if (method !== undefined && method !== 'none') {
@@ -73,5 +79,6 @@ export function describeDocument(
 	return {
 		name: name.name ?? hostname,
 		redirectUris: [...new Set(uris as string[])],
+		postLogoutRedirectUris: logout.uris,
 	};
 }

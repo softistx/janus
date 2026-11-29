@@ -107,6 +107,8 @@ pointer per package; the README is the only copy.
 - [janus-webhooks](https://github.com/softistx/janus/blob/develop/packages/janus-webhooks/README.md#traps)
 - [janus-webhooks-redis](https://github.com/softistx/janus/blob/develop/packages/janus-webhooks-redis/README.md#traps)
 
+Logout (`endSession` of janus-oidc) has its own traps: never end sessions by `sub` alone, keep the confirm page's target server-side, protect its POST against CSRF. Read `node_modules/@softistx/janus-oidc/docs/guide/end-session.md` before wiring it.
+
 The links name the source repository (private: GitHub access needed); in the
 app, the same text is `node_modules/@softistx/<pkg>/README.md`, section Traps.
 

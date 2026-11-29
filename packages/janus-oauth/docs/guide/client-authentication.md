@@ -79,6 +79,8 @@ const client = await oauth.authenticateClient(params, credentials); // OAuthClie
 `client_id` no client has when no credentials were sent; the grant checks then
 refuse it as before, with the one uniform answer.
 
+To read a client without authenticating it (an endpoint that needs its registered URIs, such as RP-Initiated Logout), use `oauth.client(clientId)`: the same public `OAuthClientInfo`, `null` for an unknown client, and `invalid_client` when a metadata document client cannot be refetched. See [`OAuthServer.client()`](registration.md#post-logout-redirect-uris).
+
 ## The client credentials grant
 
 A machine client authenticates at `/token` with the same Basic header and asks for a token of its own with `grant_type=client_credentials`: see [Client credentials](client-credentials.md). Only `client_secret_basic` is supported (not `client_secret_post` or `private_key_jwt`), and a public client is refused with `invalid_client` even when its record lists the grant.

@@ -16,6 +16,7 @@ or stated:
 | --- | --- |
 | `issuer` | The server's issuer, the one every `iss` carries |
 | `userinfo_endpoint` | `<issuer>/userinfo`, or `paths.userinfo` |
+| `end_session_endpoint` | `<issuer>/end-session`, or `paths.endSession`; present only with the `endSession` option ([Logout](end-session.md)) |
 | `jwks_uri` | From `janus-oauth` |
 | `id_token_signing_alg_values_supported` | The algorithms of the published keys (`['ES256']`, `['EdDSA']`, or both during a switch) |
 | `subject_types_supported` | `['public']` |
@@ -28,7 +29,7 @@ or stated:
 
 ## Urls
 
-`openid.urls.discovery` and `openid.urls.userinfo` are the absolute URLs. The
+`openid.urls.discovery` and `openid.urls.userinfo` are the absolute URLs, and `openid.urls.endSession` too when the `endSession` option is set. The
 document is built on each request from the server's metadata, so it follows a
 key rotation (the algorithms) without a restart.
 

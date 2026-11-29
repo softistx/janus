@@ -16,8 +16,13 @@ export { createOidcProvider } from './create';
 export type {
 	OidcClaims,
 	OidcClaimsContext,
+	OidcConfirmContext,
+	OidcConfirmReason,
 	OidcEndpointOptions,
 	OidcEndpoints,
+	OidcEndSessionContext,
+	OidcEndSessionOptions,
+	OidcEndSessionResult,
 	OidcIssuers,
 	OidcIssuersOptions,
 	OidcProvider,

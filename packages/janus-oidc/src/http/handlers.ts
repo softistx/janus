@@ -4,9 +4,10 @@ import type { OAuthHandler } from '@softistx/janus-oauth';
 import type { ScopeClaimsOf } from '../claims/scopes';
 import type { OidcClaims, OidcClaimsContext, OidcSubject } from '../types';
 import { discoveryDocument } from './discovery';
+import { type EndSessionContext, endSessionHandler } from './end-session';
 import { methodNotAllowed, notFound } from './respond';
 import type { ServerSource } from './source';
-import { discoveryPath, userinfoUrl } from './urls';
+import { discoveryPath, endSessionUrl, userinfoUrl } from './urls';
 import { userinfo } from './userinfo';
 
 export interface HandlerContext {
@@ -17,6 +18,10 @@ export interface HandlerContext {
 		context: OidcClaimsContext,
 	) => OidcClaims | Promise<OidcClaims>;
 	readonly userinfoPath: string | undefined;
+	/** RP-initiated logout: its hooks and where it is served; `null` when `endSession` is not set. */
+	readonly endSession:
+		| (EndSessionContext & { readonly path: string | undefined })
+		| null;
 	/** The `acr_values_supported` discovery publishes; empty publishes none. */
 	readonly acrValuesSupported: readonly string[];
 	/** The issuers a `tokenResponse` hook was made for: a server of another one signs no ID Token. */
@@ -55,6 +60,9 @@ export function discoveryHandler(
 			oauth,
 			await source.metadata(request, oauth),
 			userinfoUrl(oauth.issuer, ctx.userinfoPath).href,
+			ctx.endSession === null
+				? null
+				: endSessionUrl(oauth.issuer, ctx.endSession.path).href,
 		);
 	};
 }
@@ -67,5 +75,17 @@ export function userinfoHandler(
 		const oauth = await serverOf(ctx, source, request);
 		if (oauth === null) return notFound();
 		return userinfo(ctx, oauth, source.resource(oauth), request);
+	};
+}
+
+/** The end-session handler; every request is a 404 while `endSession` is not set. */
+export function endSessionRouteHandler(
+	ctx: HandlerContext,
+	source: ServerSource,
+): OAuthHandler {
+	return async (request) => {
+		const oauth = await serverOf(ctx, source, request);
+		if (oauth === null || ctx.endSession === null) return notFound();
+		return endSessionHandler(ctx.endSession, oauth, request);
 	};
 }
