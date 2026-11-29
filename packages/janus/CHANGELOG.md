@@ -1,5 +1,11 @@
 # @nxgt/janus
 
+## 0.87.0
+
+### Minor Changes
+
+- [#1099](https://github.com/softistx/janus/pull/1099) [`a729972`](https://github.com/softistx/janus/commit/a729972295c2a399ddade144c9ef16da89fbf82b) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `social.complete` now gives the application the provider's profile: a `profile: { name?, picture? }` on the `signedIn` and `linked` answers and on the `user.socialLinked` event (exported type `SocialProfileClaims`). `picture` is kept only as an absolute `https:` URL of at most 2048 characters and `name` as a non-blank string of at most 256; anything else is dropped. Data, never a trust signal: the core fetches and stores nothing, so an application that wants the picture as the avatar downloads it and calls `avatar.set` (new recipe in the avatars guide).
+
 ## 0.86.0
 
 ### Minor Changes

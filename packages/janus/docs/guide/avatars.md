@@ -340,9 +340,11 @@ const done = await auth.social.complete({ callback, flow, current });
 if (done.status === 'signedIn' || done.status === 'linked') {
 	const picture = done.profile.picture; // string | undefined
 	const userId = done.user.id;
+	// a sign-in names the provider; a link flow carries it on its link
+	const provider = done.status === 'signedIn' ? done.provider : done.link.provider;
 	if (picture !== undefined) {
 		// importProviderAvatar is yours (below); it never blocks the sign-in
-		importProviderAvatar(userId, done.provider, picture).catch((error) => logger.warn({ error }));
+		importProviderAvatar(userId, provider, picture).catch((error) => logger.warn({ error }));
 	}
 }
 ```
