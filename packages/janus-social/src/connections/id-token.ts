@@ -66,7 +66,10 @@ export function refused(check: string): SocialError {
 	return providerError('the ID token', 'refused', { check });
 }
 
-/** The algorithms the connection accepts: its pinned one, else `accepted` (`DEFAULT_ALGORITHMS` by default). */
+/**
+ * The algorithms the connection accepts: its pinned one, else `accepted`
+ * (`DEFAULT_ALGORITHMS` by default).
+ */
 export function algorithmsOf(
 	pinned: ConnectionAlgorithm | undefined,
 	accepted: readonly ConnectionAlgorithm[] = DEFAULT_ALGORITHMS,
