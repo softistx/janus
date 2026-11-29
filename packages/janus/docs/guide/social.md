@@ -191,7 +191,7 @@ A provider that has itself asked for a second factor can say so to the core
 with `satisfiesSecondFactor: true`, set where you wire the provider:
 
 ```ts
-const clavix = {
+const idp = {
 	// …the provider's own two calls, and
 	federatedAmr: { acr: { 'urn:example:mfa': ['mfa'] } },
 	satisfiesSecondFactor: true,
@@ -204,6 +204,12 @@ const clavix = {
   (`isMultiFactor`: `mfa`, or `hwk` with `user`). A sign-in whose evidence is
   one factor, unmapped, or absent is challenged as before, and so is every
   sign-in of a provider without the flag.
+- **The first link by e-mail is always challenged.** The flag counts only for
+  an account that is already linked. When the sign-in finds a user by e-mail
+  and links the provider's account to it for the first time, a user with an
+  active second factor answers it whatever the provider proved: the e-mail is
+  the only thing tying the two, and the second factor is what stops a provider
+  that vouches for an address from taking over its holder's account.
 - **It is a trust decision about the issuer.** It holds for an issuer whose
   configuration your own operators control, and the flag is checked like the
   mapping: a value that is not a boolean is a `TypeError`, at wiring or when

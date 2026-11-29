@@ -4,11 +4,13 @@ import { afterAll, beforeAll, beforeEach } from 'bun:test';
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { SocialError, type SocialProvider } from '@softistx/janus';
 import { type Call, json, startFake } from '../test/fake-provider';
 import {
 	approved,
 	FLOW,
 	type OidcServer,
+	rejection,
 	serveOidc,
 } from '../test/oidc-server';
 import { clavixProvider } from './clavix';
@@ -34,6 +36,13 @@ export function proofOf(call: Call | undefined): {
 	return { header: decode(head), payload: decode(body) };
 }
 
+/** The `code` of the `SocialError` a call rejects with; fails when it rejects with anything else. */
+export async function socialCode(run: Promise<unknown>): Promise<string> {
+	const error = await rejection(run);
+	if (!(error instanceof SocialError)) throw error;
+	return error.code;
+}
+
 /**
  * Starts the fake and registers the hooks that reset it before each spec.
  * Call it once at the top of a spec file; read `idp` and `nonces` from the
@@ -43,11 +52,14 @@ export function clavixRig() {
 	const fake = startFake();
 	const dir = mkdtempSync(join(tmpdir(), 'clavix-spec-'));
 	const secretFile = join(dir, 'secret');
+	let idp: OidcServer;
 	const rig = {
 		fake,
 		dir,
 		secretFile,
-		idp: undefined as unknown as OidcServer,
+		get idp(): OidcServer {
+			return idp;
+		},
 		/** The nonce the token endpoint asks the first proof to carry. */
 		nonces: [] as string[],
 		writeSecret(content: string, mode = 0o600): void {
@@ -63,6 +75,18 @@ export function clavixRig() {
 				fetch: fake.fetch,
 				...more,
 			}),
+		/** The provider built from options that need not type-check, to spec the wiring errors. */
+		build: (more: Record<string, unknown>): SocialProvider =>
+			Reflect.apply(clavixProvider, undefined, [
+				{
+					issuer: ISSUER,
+					clientId: 'clavix-client',
+					clientSecretFile: secretFile,
+					redirectUri: 'https://app.example.test/auth/clavix/callback',
+					fetch: fake.fetch,
+					...more,
+				},
+			]),
 		signIn: (more: Partial<ClavixProviderOptions> = {}) =>
 			rig.provider(more).exchange({ callback: approved(), ...FLOW }),
 		callsTo: (path: string) => fake.calls.filter((c) => c.path === path),
@@ -76,7 +100,7 @@ export function clavixRig() {
 		fake.calls.length = 0;
 		rig.nonces = [];
 		rig.writeSecret(`${SECRET}\n`);
-		rig.idp = serveOidc(fake, {
+		idp = serveOidc(fake, {
 			host: HOST,
 			issuer: ISSUER,
 			clientId: 'clavix-client',

@@ -83,7 +83,7 @@ oidcStepUp({ ...options, acrValues: ['urn:example:mfa'] }); // yours: the values
 **Why:** one of these, by the end of the message:
 
 - `must be a non-empty string`: the option is missing (there is no `clientSecret` option: the secret is never an option value).
-- `must name a file that does not exist`, `must name a file this process may not read`: the path is wrong, or the file's permissions refuse this process.
+- `names a file that does not exist`, `names a file this process may not read`, `must name a file that can be read`: the path is wrong, the file's permissions refuse this process, or the read failed.
 - `must name a regular file`: the path is a directory. A symbolic link is followed, so its target is what is checked.
 - `must be readable by its owner only (chmod 600)`: group or others hold a permission bit on the file (`0640` and `0644` are refused; `0600` and `0400` are accepted). Not checked on Windows.
 - `must be owned by the user this process runs as`: another user owns the file. Not checked on Windows.
@@ -96,28 +96,57 @@ install -m 600 /dev/null /run/secrets/clavix_client_secret
 printf '%s' "$SECRET" > /run/secrets/clavix_client_secret   # from your secret store, never a command line you log
 ```
 
-In Docker Compose, give the secret the application's user and a mode only it can read:
+In Docker Compose, a file secret keeps the host file's owner and mode, so give the file to the container's user on the host, then mount it:
+
+```sh
+# once, on the host: the file belongs to the container's user and only it can read it
+sudo chown 10001 ./secrets/clavix_client_secret
+chmod 0400 ./secrets/clavix_client_secret
+```
 
 ```yaml
 services:
   app:
+    user: '10001' # the user the application runs as
     secrets:
-      - source: clavix_client_secret
-        target: clavix_client_secret
-        uid: '10001' # the user the application runs as
-        mode: 0400
+      - clavix_client_secret
+secrets:
+  clavix_client_secret:
+    file: ./secrets/clavix_client_secret
 ```
 
-In Kubernetes, mount the Secret with `defaultMode: 0400` and a `runAsUser` that owns it (`fsGroup` adds a group bit, which is refused):
+The chown step needs a Linux Docker engine: Docker Desktop on macOS shows a mounted secret as owned by root (uid 0)
+whatever the host's owner, so the owner check cannot pass in a container there. Run the application on the host
+while you develop.
+
+In Kubernetes, a Secret volume belongs to root and `fsGroup` adds a group bit, so copy it with an init container into an in-memory `emptyDir` as a `0400` file owned by the application's user, and point `clientSecretFile` at the copy:
 
 ```yaml
-securityContext:
-  runAsUser: 10001
+initContainers:
+  - name: clavix-secret
+    image: busybox:1.37
+    command:
+      - sh
+      - -c
+      - install -m 0400 -o 10001 /in/clavix_client_secret /run/clavix/clavix_client_secret
+    securityContext:
+      runAsUser: 0 # only to give the copy to the application's user
+    volumeMounts:
+      - { name: clavix-in, mountPath: /in, readOnly: true }
+      - { name: clavix, mountPath: /run/clavix }
+containers:
+  - name: app
+    securityContext:
+      runAsUser: 10001
+    volumeMounts:
+      - { name: clavix, mountPath: /run/clavix, readOnly: true }
 volumes:
-  - name: clavix
+  - name: clavix-in
     secret:
       secretName: clavix-client
-      defaultMode: 0400
+  - name: clavix
+    emptyDir:
+      medium: Memory
 ```
 
 The file is read once, when `clavixProvider()` runs: a rotated secret needs a restart.
@@ -744,7 +773,7 @@ Core codes.
 
 ## After the sign-in
 
-### `EMAIL_UNVERIFIED` after a Clavix sign-up
+### `EMAIL_UNVERIFIED` after a Clavix sign-in
 
 `SocialError`, 403, from `social.complete`.
 
@@ -756,8 +785,20 @@ Core codes.
 
 No error: `social.complete` answers `secondFactor` for a user who has an active second factor.
 
-**Why:** the core skips its challenge only when `trustProviderMfa` is `true` **and** the ID token shows a second factor: an `acr` of `urn:clavix:acr:mfa` or `phr`, or an `amr` holding `mfa`. A first factor alone (`urn:clavix:acr:1fa`; an `otp` on its own is one factor, and Clavix reports an e-mailed code as `email`) grants nothing, and neither does a connection where `trustProviderMfa` is off (the default).
-**Fix:** turn `trustProviderMfa` on, ask for the level at sign-in (`social.start({ stepUp: { acrValues: ['urn:clavix:acr:mfa'] } })`), and make sure `@softistx/janus` has `satisfiesSecondFactor`. See [Sign in with Clavix](guide/clavix.md#skipping-your-second-factor).
+**Why:** the core skips its challenge only when all of these hold:
+
+- `trustProviderMfa` is `true` (the default is off);
+- the ID token shows a second factor: an `acr` of `urn:clavix:acr:mfa` or `phr`, or an `amr` holding `mfa` (a first factor alone, `urn:clavix:acr:1fa`, grants nothing; an `otp` on its own is one factor, and Clavix reports an e-mailed code as `email`);
+- its `auth_time` is present and within `mfaMaxAge` seconds (12 hours by default), so a stale or undated proof is challenged;
+- the sign-in goes through a link that already existed: the first link by e-mail is always challenged.
+
+**Fix:** turn `trustProviderMfa` on, ask for the level at sign-in (`social.start({ stepUp: { acrValues: ['urn:clavix:acr:mfa'] } })`), raise `mfaMaxAge` if 12 hours is too short for you, and make sure `@softistx/janus` has `satisfiesSecondFactor`. The next sign-in then skips the challenge. See [Sign in with Clavix](guide/clavix.md#skipping-your-second-factor).
+
+### `clavixProvider: "mfaMaxAge" must be a positive integer`
+
+`TypeError`, thrown by `clavixProvider()`.
+
+**Fix:** pass whole seconds above zero, such as `mfaMaxAge: 3600`, or leave it out (`43200`, 12 hours).
 
 ### `EMAIL_UNVERIFIED` after a Microsoft sign-up
 

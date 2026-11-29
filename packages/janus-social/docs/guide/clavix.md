@@ -81,7 +81,8 @@ Register `redirectUri` with Clavix byte for byte (scheme, case, trailing slash).
 | `clientSecretFile` | `string` | required | Path of the file holding the client secret |
 | `redirectUri` | `string` | required | `https`, or `http` on a loopback host; registered exactly |
 | `scopes` | `string[]` | `['openid', 'email', 'profile']` | Scopes to ask for; `openid` is always added |
-| `trustProviderMfa` | `boolean` | `false` | Record `mfa` in the session's `amr` when Clavix reports a second factor |
+| `trustProviderMfa` | `boolean` | `false` | Record `mfa` in the session's `amr` when Clavix reports a recent second factor |
+| `mfaMaxAge` | `number` | `43200` | With `trustProviderMfa`: seconds since the visitor authenticated (sent as `max_age`) for the second factor to count |
 | `fetch` | `SocialFetch` | global `fetch` | Used for every request to Clavix |
 | `timeout` | `number` | `10000` | Milliseconds each request may take |
 
@@ -109,33 +110,65 @@ install -m 600 /dev/null /run/secrets/clavix_client_secret
 printf '%s' "$CLAVIX_SECRET" > /run/secrets/clavix_client_secret
 ```
 
-In Docker Compose, mount the secret with the application's user as owner and a mode only it can read:
+In Docker Compose, a file secret keeps the host file's owner and mode (only Swarm lets a secret set its `uid` and
+`mode`), so give the file to the container's user on the host, then mount it:
+
+```sh
+# once, on the host: the file belongs to the container's user and only it can read it
+sudo chown 10001 ./secrets/clavix_client_secret
+chmod 0400 ./secrets/clavix_client_secret
+```
 
 ```yaml
 services:
   app:
+    user: '10001' # the user the application runs as
     secrets:
-      - source: clavix_client_secret
-        target: clavix_client_secret
-        uid: '10001' # the user the application runs as
-        mode: 0400
+      - clavix_client_secret
 secrets:
   clavix_client_secret:
     file: ./secrets/clavix_client_secret
 ```
 
-In Kubernetes, mount the Secret with `defaultMode: 0400` and a `runAsUser` that owns it (`fsGroup` would add a
-group bit, which is refused):
+Set `clientSecretFile` to `/run/secrets/clavix_client_secret`.
+
+The chown step needs a Linux Docker engine: Docker Desktop on macOS shows a mounted secret as owned by root (uid 0)
+whatever the host's owner, so the owner check cannot pass in a container there. Run the application on the host
+while you develop.
+
+In Kubernetes, a Secret volume belongs to root and `fsGroup` adds a group bit, so the check cannot pass on the
+mounted file. Copy it with an init container into an in-memory `emptyDir` as a `0400` file owned by the
+application's user, and read that copy:
 
 ```yaml
-securityContext:
-  runAsUser: 10001
+initContainers:
+  - name: clavix-secret
+    image: busybox:1.37
+    command:
+      - sh
+      - -c
+      - install -m 0400 -o 10001 /in/clavix_client_secret /run/clavix/clavix_client_secret
+    securityContext:
+      runAsUser: 0 # only to give the copy to the application's user
+    volumeMounts:
+      - { name: clavix-in, mountPath: /in, readOnly: true }
+      - { name: clavix, mountPath: /run/clavix }
+containers:
+  - name: app
+    securityContext:
+      runAsUser: 10001
+    volumeMounts:
+      - { name: clavix, mountPath: /run/clavix, readOnly: true }
 volumes:
-  - name: clavix
+  - name: clavix-in
     secret:
       secretName: clavix-client
-      defaultMode: 0400
+  - name: clavix
+    emptyDir:
+      medium: Memory
 ```
+
+Set `clientSecretFile` to `/run/clavix/clavix_client_secret`.
 
 ## The identity and the e-mail
 
@@ -154,8 +187,10 @@ signs in, with `email: null`, and links by `sub` only. See the core guide's "lin
 
 ## Skipping your second factor
 
-With `trustProviderMfa: true`, the preset verifies the ID token's signature against the issuer's keys (a token
-signed by anyone else is refused as a `PROVIDER_ERROR`) and reads the second factor from it:
+With `trustProviderMfa: true`, the preset sends `max_age` (`mfaMaxAge`), verifies the ID token's signature against
+the issuer's keys (a token signed by anyone else, with an `alg` outside RS256, PS256, ES256 and EdDSA, with an `azp`
+that is not your client or an `iat` in the future, is refused as a `PROVIDER_ERROR`) and reads the second factor
+from it:
 
 | ID token | Session `amr` |
 | --- | --- |
@@ -168,11 +203,16 @@ A lone `otp` is one factor and grants nothing: Clavix reports an e-mailed code a
 own is a first factor. Nothing else in the token, and nothing in the request, can add to this: the mapping is
 fixed in the preset and is the issuer's signed word, so turn it on only for a Clavix whose operators you trust.
 
+The mapping holds only when the token's `auth_time` is present and within `mfaMaxAge` seconds (`43200`, 12 hours,
+by default; it is also sent to Clavix as `max_age`). A stale or undated proof is not refused: the user simply meets
+your own second factor, as if `trustProviderMfa` were off.
+
 The provider also sets `satisfiesSecondFactor` (see the
 [core guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/social.md#skipping-the-second-factor-on-a-providers-word)):
 when the session's `amr` is multi-factor, `social.complete` signs a user who has an active second factor in with
-no challenge. A sign-in whose token shows one factor only is still challenged, and so is every sign-in with
-`trustProviderMfa` off.
+no challenge, **through a link that already exists**. The first link by e-mail is always challenged: Clavix's word
+about its own user does not prove that this holder of the e-mail owns the application's account. A sign-in whose
+token shows one factor only is still challenged, and so is every sign-in with `trustProviderMfa` off.
 
 ```ts
 const done = await auth.social.complete({ callback, flow });
@@ -189,11 +229,15 @@ await auth.social.start({
 });
 ```
 
-**It trusts the issuer's signed word that a second factor happened, not that it was recent.** Pair it with
-`stepUp: { maxAge: 300 }` when the factor must be fresh.
+**It trusts the issuer's signed word that a second factor happened, within `mfaMaxAge`.** Lower `mfaMaxAge` when
+the factor must be fresher, or pair it with `stepUp: { maxAge: 300 }` to refuse the sign-in itself unless it is.
+
+**Why no `dpop_jkt` on the authorization request.** Clavix's client is confidential: it authenticates with its
+secret, the request is pushed (PAR) and bound by PKCE, and DPoP binds the token request. A `dpop_jkt` would bind
+the authorization code to a key a confidential client does not need it for, so it is not sent.
 
 If a sign-in still meets your second factor, see
-[troubleshooting](../troubleshooting.md#clavixprovider-signed-in-but-the-application-still-asks-for-a-second-factor).
+[troubleshooting](../troubleshooting.md#second-factor-still-asked-after-a-clavix-sign-in).
 
 ## Linking an account
 

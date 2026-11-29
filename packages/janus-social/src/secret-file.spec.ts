@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, test } from 'bun:test';
+import { execFileSync } from 'node:child_process';
 import {
 	chmodSync,
 	mkdirSync,
@@ -25,7 +26,8 @@ const message = (path: string): string => {
 	try {
 		read(path);
 	} catch (error) {
-		return (error as TypeError).message;
+		if (error instanceof TypeError) return error.message;
+		throw error;
 	}
 	throw new Error('should have thrown');
 };
@@ -61,6 +63,15 @@ describe('readSecretFile', () => {
 		symlinkSync(target, link);
 		expect(message(link)).toContain('owner only');
 	});
+
+	test.skipIf(process.platform === 'win32')(
+		'refuses a FIFO at once instead of hanging on it',
+		() => {
+			const fifo = join(dir, 'pipe');
+			execFileSync('mkfifo', ['-m', '600', fifo]);
+			expect(message(fifo)).toContain('must name a regular file');
+		},
+	);
 
 	test('refuses a directory, an empty file and a missing file', () => {
 		const sub = join(dir, 'sub');

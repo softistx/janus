@@ -1,7 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { SocialError } from '@softistx/janus';
-import { rejection } from '../test/oidc-server';
-import { clavixRig, ISSUER, proofOf } from './clavix.fixtures';
+import { clavixRig, ISSUER, proofOf, socialCode } from './clavix.fixtures';
 
 const rig = clavixRig();
 
@@ -36,7 +34,6 @@ describe('clavixProvider: DPoP', () => {
 			token_type: 'Bearer',
 			expires_in: 300,
 		};
-		const error = await rejection(rig.signIn());
-		expect((error as SocialError).code).toBe('PROVIDER_ERROR');
+		expect(await socialCode(rig.signIn())).toBe('PROVIDER_ERROR');
 	});
 });

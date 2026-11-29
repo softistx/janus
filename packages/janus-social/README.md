@@ -82,7 +82,7 @@ One entry point, `@softistx/janus-social`. Every function answers the core's
 | `github(options)` | `clientId`, `clientSecret`, `redirectUri`, optional `fetch`, `timeout` | the numeric user id; the e-mail is the primary address, and only when GitHub says it is verified |
 | `microsoft(options)` | the same, and optional `tenant` | `sub` (pairwise per app registration); the e-mail counts when the `xms_edov` claim is `true` |
 | `oidcStepUp(options)` | the credentials, the tenant's `issuer`, optional `acrValues`, `maxAge`, `federatedAmr`, `pushedAuthorization`, `dpop` | `sub`; the e-mail counts when `email_verified` is true; with `acrValues` or `maxAge`, the ID token's `acr` and `auth_time` must prove them |
-| `clavixProvider(options)` | `issuer`, `clientId`, `clientSecretFile` (a path, never the secret), `redirectUri`, optional `scopes`, `trustProviderMfa`, `fetch`, `timeout` | `sub`; pushed authorization requests and DPoP always on; an unverified e-mail is handed to the core as `emailVerified: false`; with `trustProviderMfa`, the ID token's signature is verified and a second factor in its `acr` / `amr` records `mfa` in the session's `amr` and skips the core's challenge |
+| `clavixProvider(options)` | `issuer`, `clientId`, `clientSecretFile` (a path, never the secret), `redirectUri`, optional `scopes`, `trustProviderMfa`, `mfaMaxAge`, `fetch`, `timeout` | `sub`; pushed authorization requests and DPoP always on; an unverified e-mail is handed to the core as `emailVerified: false`; with `trustProviderMfa`, the ID token's signature is verified and a second factor in its `acr` / `amr`, with an `auth_time` within `mfaMaxAge` (12 h), records `mfa` in the session's `amr` and skips the core's challenge for an existing link |
 | `oidcProvider(options)` | the credentials, an `issuer`, optional `scopes`, `federatedAmr`, `pushedAuthorization`, `dpop` | `sub`; the e-mail counts when `email_verified` is true; `federatedAmr` maps its `acr` / `amr` into the session's `amr` |
 | `oauth2Provider(options)` | the credentials, `authorizationEndpoint`, `tokenEndpoint`, `scopes`, `identity`, optional `clientAuthentication` | whatever your `identity` callback answers |
 | `oidcConnections(options)` | the `source` (a `ConnectionSource`), `redirectUri` (a string, or a function of the record for a URL per connection), optional `fetch` (when absent, requests connect only to the addresses the URL guard checked), `timeout`, `allowUrl` (an `AllowUrl`), `cache` (an `IssuerCacheSetting`), `clock`, `resolveHost` (a `ResolveHost`, for specs) | `{ resolve, forEmail, callback, advertisesIssParameter }`: `callback(id, parameters)` binds a callback to the connection its URL names and `advertisesIssParameter({ issuer })` reads whether the provider advertises the RFC 9207 `iss` parameter, both against an [identity provider mix-up](docs/guide/oidc-connections.md#identity-provider-mix-up); `resolve(name)` answers a provider built from the stored record (`null` when absent), for `social.resolveProvider`; `forEmail(email)` is home-realm discovery (the connection id owning the address's domain, or `null`); nothing is kept per connection. The account is `sub`; the e-mail counts per the record's `emailTrust`; the ID token's signature is always verified. The helpers `domainOfEmail(address)` and `normalizeDomain(value)` (the normaliser `forEmail` uses, `string | null`) are exported so your own domain rules match it. The types `OidcConnection`, `ConnectionSource`, `ConnectionClient`, `ConnectionAlgorithm`, `EmailTrust`, `ClaimNames`, `OidcConnections`, `OidcConnectionsOptions`, `AllowUrl`, `ResolveHost` and `IssuerCacheSetting` are exported too |
@@ -149,9 +149,12 @@ interface ProviderCredentials {
   is handed to the core as `emailVerified: false`, and the core's `EMAIL_UNVERIFIED` decides.
   `scopes` default to `openid email profile` and `timeout` to 10 seconds.
   `trustProviderMfa: true` verifies the ID token's signature and, when its `acr` is
-  `urn:clavix:acr:mfa` or `phr`, or its `amr` holds `mfa`, records `mfa` in the session's
-  `amr` and has the core skip its own second-factor challenge (it needs `@softistx/janus`
-  with `satisfiesSecondFactor`); off by default. See [Sign in with Clavix](docs/guide/clavix.md).
+  `urn:clavix:acr:mfa` or `phr`, or its `amr` holds `mfa`, and its `auth_time` is within
+  `mfaMaxAge` seconds (12 hours by default, sent as `max_age`), records `mfa` in the session's
+  `amr` and has the core skip its own second-factor challenge for a link that already
+  existed (it needs `@softistx/janus` with `satisfiesSecondFactor`); off by default.
+  The secret file must belong to the process's user, with mode `0400` or `0600` (no group or
+  other bit); a symbolic link is followed and its target is the file checked. See [Sign in with Clavix](docs/guide/clavix.md).
 
   ```ts
   clavixProvider({

@@ -1,6 +1,12 @@
 /** Reading a client secret from a file, never from the environment. */
 
-import { closeSync, fstatSync, openSync, readFileSync } from 'node:fs';
+import {
+	closeSync,
+	constants,
+	fstatSync,
+	openSync,
+	readFileSync,
+} from 'node:fs';
 import { requireText } from './check-options';
 
 /** The permission bits that must be clear: anything group or others hold. */
@@ -26,9 +32,11 @@ export function readSecretFile(
 	const refuse = (why: string) => new TypeError(`${where}: "${name}" ${why}`);
 	let fd: number;
 	try {
-		fd = openSync(path, 'r');
+		// O_NONBLOCK: a FIFO then opens at once and is refused as not a regular file.
+		fd = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK);
 	} catch (failure) {
-		const code = (failure as NodeJS.ErrnoException).code;
+		const code =
+			failure instanceof Error && 'code' in failure ? failure.code : undefined;
 		throw refuse(
 			code === 'ENOENT'
 				? 'names a file that does not exist'

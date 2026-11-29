@@ -1,10 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { clavixRig, ISSUER } from './clavix.fixtures';
-import type { ClavixProviderOptions } from './options';
 
 const rig = clavixRig();
-const bad = (more: Record<string, unknown>) => () =>
-	rig.provider(more as Partial<ClavixProviderOptions>);
+const bad = (more: Record<string, unknown>) => () => rig.build(more);
 
 describe('clavixProvider: wiring', () => {
 	test('the issuer is https only', () => {

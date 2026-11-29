@@ -13,11 +13,8 @@ const mapping = {
 	amr: { otp: ['otp'] },
 } as const;
 
-/** A user with an active authenticator app who signs in through google with `evidence`. */
-async function signIn(
-	options: Parameters<typeof social>[0],
-	evidence: { acr?: string; amr?: string[] },
-) {
+/** A user with an active authenticator app, not yet linked to google. */
+async function member(options: Parameters<typeof social>[0]) {
 	const harness = social({ secondFactor: true, ...options });
 	const { user } = await harness.auth.signUp({ ...ada, password });
 	await harness.auth.verifyEmail.proveFirst(user);
@@ -26,6 +23,20 @@ async function signIn(
 		user,
 		codeAt(fromBase32(enrolment.secret), stepAt(harness.clock.now())),
 	);
+	return harness;
+}
+
+/**
+ * Signs that user in through google with `evidence`, the second time: the first
+ * sign-in links the account (and meets the challenge whatever it proves).
+ */
+async function signIn(
+	options: Parameters<typeof social>[0],
+	evidence: { acr?: string; amr?: string[] },
+) {
+	const harness = await member(options);
+	const first = await signInThrough(harness, { ...adaGoogle, ...evidence });
+	expect(first.status).toBe('secondFactor');
 	return signInThrough(harness, { ...adaGoogle, ...evidence });
 }
 
@@ -40,6 +51,15 @@ describe('social.complete: satisfiesSecondFactor', () => {
 		expect(result.status).toBe('signedIn');
 		if (result.status !== 'signedIn') return;
 		expect(result.session.amr).toEqual(['fed', 'mfa']);
+	});
+
+	it('always challenges the first link by e-mail, even on a provider mfa', async () => {
+		const harness = await member({
+			federatedAmr: mapping,
+			satisfiesSecondFactor: true,
+		});
+		const first = await signInThrough(harness, { ...adaGoogle, ...MFA });
+		expect(first.status).toBe('secondFactor');
 	});
 
 	it('is off by default: the same mfa still meets the challenge', async () => {

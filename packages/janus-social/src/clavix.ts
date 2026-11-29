@@ -4,14 +4,19 @@ import type { SocialProvider } from '@softistx/janus';
 import * as oauth from 'oauth4webapi';
 import { checkCredentials, checkScopes, requireHttps } from './check-options';
 import { identityOf, isTrue } from './claims';
+import { idTokenSteps } from './connections/id-token-steps';
 import { discover } from './discovery';
 import { inStep } from './failure';
+import { withFreshMfa } from './fresh-mfa';
 import { createOidcProvider, type EngineServer } from './oidc-engine';
 import type { ClavixProviderOptions } from './options';
 import { readSecretFile } from './secret-file';
 import { transport } from './transport';
 
 const DEFAULT_SCOPES = ['openid', 'email', 'profile'];
+
+/** How old (seconds) the visitor's authentication may be for `trustProviderMfa` to rely on it: 12 hours. */
+const DEFAULT_MFA_MAX_AGE = 43_200;
 
 /**
  * What Clavix's `acr` and `amr` earn the session when `trustProviderMfa` is
@@ -36,11 +41,13 @@ const MFA = {
  * `email_verified` is true; the core's `EMAIL_UNVERIFIED` decides what an
  * unverified one may do.
  *
- * With `trustProviderMfa`, the ID token's signature is verified against the
- * issuer's keys, and an `acr` or `amr` that shows a second factor records
+ * With `trustProviderMfa`, `max_age` (`mfaMaxAge`) is sent, the ID token's
+ * signature is verified against the issuer's keys (its `alg` among RS256,
+ * PS256, ES256 and EdDSA, its `azp` and `iat` checked), and an `acr` or `amr`
+ * that shows a second factor, with an `auth_time` within `mfaMaxAge`, records
  * `mfa` in the session's `amr` and sets `satisfiesSecondFactor`, so the core
- * signs a user with an active second factor in without its challenge. Off by
- * default.
+ * signs a user with an active second factor in through an existing link
+ * without its challenge. Off by default.
  */
 export function clavixProvider(options: ClavixProviderOptions): SocialProvider {
 	const where = 'clavixProvider';
@@ -55,6 +62,10 @@ export function clavixProvider(options: ClavixProviderOptions): SocialProvider {
 	if (trustProviderMfa !== undefined && typeof trustProviderMfa !== 'boolean') {
 		throw new TypeError(`${where}: "trustProviderMfa" must be a boolean`);
 	}
+	const { mfaMaxAge = DEFAULT_MFA_MAX_AGE } = options;
+	if (!Number.isSafeInteger(mfaMaxAge) || mfaMaxAge <= 0) {
+		throw new TypeError(`${where}: "mfaMaxAge" must be a positive integer`);
+	}
 	const scopes = checkScopes(where, options.scopes ?? DEFAULT_SCOPES);
 	const http = transport(options.fetch, options.timeout);
 	const discovered = discover(options.issuer, http);
@@ -66,14 +77,13 @@ export function clavixProvider(options: ClavixProviderOptions): SocialProvider {
 					return {
 						server: as,
 						http,
-						idToken: {
-							clientExtras: {},
-							verifySignature: (answer) =>
+						idToken: idTokenSteps(
+							{ issuer: as.issuer, clientId: options.clientId },
+							(answer) =>
 								inStep('the ID token signature', () =>
 									oauth.validateApplicationLevelSignature(as, answer, http),
 								),
-							checkIdToken: () => {},
-						},
+						),
 					};
 				},
 			}
@@ -90,9 +100,16 @@ export function clavixProvider(options: ClavixProviderOptions): SocialProvider {
 		scopes: scopes.includes('openid') ? scopes : ['openid', ...scopes],
 		...server,
 		perRequestStepUp: true,
-		...(trust ? { federatedAmr: MFA } : {}),
+		...(trust
+			? {
+					federatedAmr: MFA,
+					authorizationParams: { ['max_age']: String(mfaMaxAge) },
+				}
+			: {}),
 		identity: (claims) =>
 			identityOf(claims, isTrue(claims, 'email_verified'), 'the ID token'),
 	});
-	return trust ? { ...provider, satisfiesSecondFactor: true } : provider;
+	return trust
+		? withFreshMfa({ ...provider, satisfiesSecondFactor: true }, mfaMaxAge)
+		: provider;
 }

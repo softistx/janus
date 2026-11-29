@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import type { SocialError } from '@softistx/janus';
-import { FLOW, rejection, serveOidc } from '../test/oidc-server';
-import { clavixRig, HOST, ISSUER, SECRET } from './clavix.fixtures';
+import { FLOW, serveOidc } from '../test/oidc-server';
+import { clavixRig, HOST, ISSUER, SECRET, socialCode } from './clavix.fixtures';
 
 const rig = clavixRig();
 
@@ -39,8 +38,9 @@ describe('clavixProvider: pushed authorization requests', () => {
 			issuer: ISSUER,
 			clientId: 'clavix-client',
 		});
-		const error = await rejection(rig.provider().authorizationUrl(FLOW));
-		expect((error as SocialError).code).toBe('PROVIDER_ERROR');
+		expect(await socialCode(rig.provider().authorizationUrl(FLOW))).toBe(
+			'PROVIDER_ERROR',
+		);
 	});
 
 	test('scopes add openid and replace the default', async () => {
