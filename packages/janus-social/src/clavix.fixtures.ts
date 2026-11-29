@@ -104,7 +104,10 @@ export function clavixRig() {
 			host: HOST,
 			issuer: ISSUER,
 			clientId: 'clavix-client',
+			algorithm: 'ES256',
 			metadata: {
+				// lists RS256 too, to show the provider's own list is not widened by it
+				id_token_signing_alg_values_supported: ['ES256', 'RS256'],
 				pushed_authorization_request_endpoint: `${ISSUER}/par`,
 				require_pushed_authorization_requests: true,
 			},

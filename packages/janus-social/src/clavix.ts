@@ -15,6 +15,9 @@ import { transport } from './transport';
 
 const DEFAULT_SCOPES = ['openid', 'email', 'profile'];
 
+/** The algorithms Clavix signs ID tokens with: ES256 by default, EdDSA per tenant. */
+const CLAVIX_ALGORITHMS = ['ES256', 'EdDSA'] as const;
+
 /** How old (seconds) the visitor's authentication may be for `trustProviderMfa` to rely on it: 12 hours. */
 const DEFAULT_MFA_MAX_AGE = 43_200;
 
@@ -42,8 +45,8 @@ const MFA = {
  * unverified one may do.
  *
  * With `trustProviderMfa`, `max_age` (`mfaMaxAge`) is sent, the ID token's
- * signature is verified against the issuer's keys (its `alg` among RS256,
- * PS256, ES256 and EdDSA, its `azp` and `iat` checked), and an `acr` or `amr`
+ * signature is verified against the issuer's keys (its `alg` ES256 or
+ * EdDSA, its `azp` and `iat` checked), and an `acr` or `amr`
  * that shows a second factor, with an `auth_time` within `mfaMaxAge`, records
  * `mfa` in the session's `amr` and sets `satisfiesSecondFactor`, so the core
  * signs a user with an active second factor in through an existing link
@@ -78,7 +81,11 @@ export function clavixProvider(options: ClavixProviderOptions): SocialProvider {
 						server: as,
 						http,
 						idToken: idTokenSteps(
-							{ issuer: as.issuer, clientId: options.clientId },
+							{
+								issuer: as.issuer,
+								clientId: options.clientId,
+								algorithms: CLAVIX_ALGORITHMS,
+							},
 							(answer) =>
 								inStep('the ID token signature', () =>
 									oauth.validateApplicationLevelSignature(as, answer, http),

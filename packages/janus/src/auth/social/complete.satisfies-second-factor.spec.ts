@@ -51,6 +51,7 @@ describe('social.complete: satisfiesSecondFactor', () => {
 		expect(result.status).toBe('signedIn');
 		if (result.status !== 'signedIn') return;
 		expect(result.session.amr).toEqual(['fed', 'mfa']);
+		expect('existing' in result).toBe(false);
 	});
 
 	it('always challenges the first link by e-mail, even on a provider mfa', async () => {

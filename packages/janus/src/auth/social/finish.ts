@@ -45,7 +45,8 @@ export function afterFlow(ending: Pick<Ending, 'returnTo'>, provider?: string) {
  * Refuses an inactive user, then finishes: a session, or a second-factor
  * challenge when their factor is active — the provider's proof is a first
  * factor, as a password is, unless the provider opted in to
- * `satisfiesSecondFactor` and the sign-in goes through an existing link. A new device is reported once the session opened.
+ * `satisfiesSecondFactor` and the sign-in goes through an existing link. A
+ * new device is reported once the session opened.
  */
 export async function finishSocial(
 	ending: Ending,
@@ -62,7 +63,8 @@ export async function finishSocial(
 ) {
 	const { context, type, finish, device, returnTo, stepUp, amr, where } =
 		ending;
-	const satisfied = ending.satisfied && outcome.existing === true;
+	const { existing, ...reported } = outcome;
+	const satisfied = ending.satisfied && existing === true;
 	if (!record.active) {
 		throw new UserInactiveError(`${where}: the user is inactive`, {
 			userId: record.id,
@@ -79,6 +81,6 @@ export async function finishSocial(
 	);
 	await reportNewDevice(context, result);
 	return result.status === 'signedIn'
-		? { ...result, ...outcome, returnTo, stepUp }
-		: { ...result, provider: outcome.provider, returnTo, stepUp };
+		? { ...result, ...reported, returnTo, stepUp }
+		: { ...result, provider: reported.provider, returnTo, stepUp };
 }

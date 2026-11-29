@@ -153,6 +153,19 @@ describe('clavixProvider: mfaMaxAge', () => {
 		);
 	});
 
+	test('the smaller of mfaMaxAge and a flow stepUp.maxAge is sent', async () => {
+		const sent = async (stepUpMaxAge: number) => {
+			rig.fake.calls.length = 0;
+			await rig.provider({ trustProviderMfa: true }).authorizationUrl({
+				...FLOW,
+				stepUp: { acrValues: null, maxAge: stepUpMaxAge },
+			});
+			return rig.callsTo('/par')[0]?.form.get('max_age');
+		};
+		expect(await sent(86_400)).toBe('43200');
+		expect(await sent(300)).toBe('300');
+	});
+
 	test('off, no max_age is sent', async () => {
 		expect(await maxAge({})).toBeNull();
 	});
@@ -176,6 +189,14 @@ describe('clavixProvider: the ID token checks of trustProviderMfa', () => {
 	test('on: an azp that is not this client, or an iat in the future, is refused', async () => {
 		expect(await claim({ azp: 'another-client' })).toBe('PROVIDER_ERROR');
 		expect(await claim({ iat: nowSeconds() + 3600 })).toBe('PROVIDER_ERROR');
+	});
+
+	test('on: an RS256 ID token is refused before any key is fetched', async () => {
+		rig.idp.signAs = 'RS256';
+		expect(await socialCode(rig.signIn({ trustProviderMfa: true }))).toBe(
+			'PROVIDER_ERROR',
+		);
+		expect(rig.callsTo('/jwks')).toHaveLength(0);
 	});
 
 	test('on: an azp that is this client passes', async () => {

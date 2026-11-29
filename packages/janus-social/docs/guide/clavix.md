@@ -1,8 +1,8 @@
 # Sign in with Clavix
 
 This page is for adding "Sign in with Clavix" to an application that keeps `@softistx/janus` for its own
-users and sessions: the wiring, what the preset fixes for you, how the e-mail is trusted, and how to skip your
-own second-factor challenge when Clavix already asked for one.
+users and sessions: the wiring, what the preset fixes for you, how the e-mail is trusted, and the callback.
+It also shows how to skip your own second-factor challenge when Clavix already asked for one.
 
 `clavixProvider` is `oidcStepUp`'s engine (see [OIDC with step-up](oidc-step-up.md)) with what Clavix asks of a
 client already set. You give the issuer, the client, the secret's file and the callback.
@@ -114,9 +114,8 @@ In Docker Compose, a file secret keeps the host file's owner and mode (only Swar
 `mode`), so give the file to the container's user on the host, then mount it:
 
 ```sh
-# once, on the host: the file belongs to the container's user and only it can read it
-sudo chown 10001 ./secrets/clavix_client_secret
-chmod 0400 ./secrets/clavix_client_secret
+# once, on the host: copy the secret (from ./clavix_client_secret.src) so the file belongs to the container's user and only it can read it
+sudo install -m 0400 -o 10001 ./clavix_client_secret.src ./secrets/clavix_client_secret
 ```
 
 ```yaml
@@ -138,7 +137,7 @@ while you develop.
 
 In Kubernetes, a Secret volume belongs to root and `fsGroup` adds a group bit, so the check cannot pass on the
 mounted file. Copy it with an init container into an in-memory `emptyDir` as a `0400` file owned by the
-application's user, and read that copy:
+application's user, and read that copy (fragments of the pod spec):
 
 ```yaml
 initContainers:
@@ -168,7 +167,7 @@ volumes:
       medium: Memory
 ```
 
-Set `clientSecretFile` to `/run/clavix/clavix_client_secret`.
+Set `clientSecretFile` to `/run/clavix/clavix_client_secret`. Its `runAsUser: 0` needs a namespace that does not enforce `runAsNonRoot`.
 
 ## The identity and the e-mail
 
@@ -188,7 +187,7 @@ signs in, with `email: null`, and links by `sub` only. See the core guide's "lin
 ## Skipping your second factor
 
 With `trustProviderMfa: true`, the preset sends `max_age` (`mfaMaxAge`), verifies the ID token's signature against
-the issuer's keys (a token signed by anyone else, with an `alg` outside RS256, PS256, ES256 and EdDSA, with an `azp`
+the issuer's keys (a token signed by anyone else, with an `alg` other than ES256 or EdDSA, with an `azp`
 that is not your client or an `iat` in the future, is refused as a `PROVIDER_ERROR`) and reads the second factor
 from it:
 
@@ -214,6 +213,12 @@ no challenge, **through a link that already exists**. The first link by e-mail i
 about its own user does not prove that this holder of the e-mail owns the application's account. A sign-in whose
 token shows one factor only is still challenged, and so is every sign-in with `trustProviderMfa` off.
 
+An existing link counts: a link made before the user enrolled a second factor keeps skipping it once
+`trustProviderMfa` vouches for the sign-in.
+
+With `trustProviderMfa` off the ID token's signature is not checked (the code flow runs over TLS, by design), and
+the token's `acr` and `amr` are ignored.
+
 ```ts
 const done = await auth.social.complete({ callback, flow });
 // 'signedIn' for a Clavix mfa sign-in; 'secondFactor' (the core's challenge) otherwise
@@ -232,9 +237,9 @@ await auth.social.start({
 **It trusts the issuer's signed word that a second factor happened, within `mfaMaxAge`.** Lower `mfaMaxAge` when
 the factor must be fresher, or pair it with `stepUp: { maxAge: 300 }` to refuse the sign-in itself unless it is.
 
-**Why no `dpop_jkt` on the authorization request.** Clavix's client is confidential: it authenticates with its
-secret, the request is pushed (PAR) and bound by PKCE, and DPoP binds the token request. A `dpop_jkt` would bind
-the authorization code to a key a confidential client does not need it for, so it is not sent.
+**Why no `dpop_jkt` on the authorization request.** A confidential client already proves itself at the token
+endpoint with its secret, and the request is pushed and bound by PKCE; binding the code to the DPoP key as well
+(RFC 9449 §10) adds nothing here.
 
 If a sign-in still meets your second factor, see
 [troubleshooting](../troubleshooting.md#second-factor-still-asked-after-a-clavix-sign-in).
@@ -242,10 +247,11 @@ If a sign-in still meets your second factor, see
 ## Linking an account
 
 The first sign-in creates or links the user by the rules of the core's `social` configuration (`signUp`,
-`unverifiedHolder`). The core links by a verified e-mail only, and an unverified one never reaches that step. See the [core guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/social.md).
+`unverifiedHolder`). See the
+[core guide](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/social.md).
 
 ## Errors
 
-See [troubleshooting](../troubleshooting.md#clavixprovider-clientsecretfile-must-): the secret file's
+See [troubleshooting](../troubleshooting.md#clavixprovider-clientsecretfile-): the secret file's
 `TypeError`s, the pushed request and DPoP refusals (the same entries as for `oidcProvider`), the ID token's refusals (an
 unverified e-mail among them), and a second factor your application still asks for.

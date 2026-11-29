@@ -4,9 +4,10 @@
  * by `tsc --noEmit`, never run (see `../refusals.ts`).
  *
  * **Twenty-four plausible mistakes, twenty-four refused**, numbered `S1…`
- * across `mistakes.ts`, `step-up.ts`, `unverified-holder.ts` and `satisfies-second-factor.ts`; the shapes
- * that must keep compiling are in `allowed.ts`. Add a case whenever the social surface gains something it should refuse; never
- * delete one to make a change pass.
+ * across `mistakes.ts`, `step-up.ts`, `unverified-holder.ts` and
+ * `satisfies-second-factor.ts`; the shapes that must keep compiling are in
+ * `allowed.ts`. Add a case whenever the social surface gains something it
+ * should refuse; never delete one to make a change pass.
  */
 
 import { z } from 'zod';

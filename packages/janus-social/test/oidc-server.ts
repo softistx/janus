@@ -39,6 +39,18 @@ const key = keys[0] ?? (await generate());
 /** A key no `/jwks` publishes: a token it signs is a forgery. */
 const stranger = await generate();
 
+const generateEc = () =>
+	crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
+		'sign',
+		'verify',
+	]);
+/** The ES256 key a server that signs with `ES256` publishes, and one it does not. */
+const ecKey = await generateEc();
+const ecStranger = await generateEc();
+
+/** The signature algorithm of a server's ID tokens. */
+export type SigningAlgorithm = 'RS256' | 'ES256';
+
 /** Which key signs an ID token: the published one or the stranger. */
 export type Signer = 'published' | 'stranger';
 
@@ -47,11 +59,22 @@ export function signJwt(
 	claims: Record<string, unknown>,
 	signer: Signer = 'published',
 	index = 0,
+	algorithm: SigningAlgorithm = 'RS256',
 ): Promise<string> {
+	const header = { alg: algorithm, kid: 'k1', typ: 'JWT' };
+	if (algorithm === 'ES256') {
+		const own = signer === 'published' ? ecKey : ecStranger;
+		return signWith(
+			own.privateKey,
+			{ name: 'ECDSA', hash: 'SHA-256' },
+			header,
+			claims,
+		);
+	}
 	return signWith(
 		(signer === 'published' ? (keys[index] ?? key) : stranger).privateKey,
 		'RSASSA-PKCS1-v1_5',
-		{ alg: 'RS256', kid: 'k1', typ: 'JWT' },
+		header,
 		claims,
 	);
 }
@@ -60,6 +83,8 @@ export function signJwt(
 export interface OidcServer {
 	/** Merged over the default claims (a `undefined` value removes one). */
 	claims: Record<string, unknown>;
+	/** Signs the next ID tokens with this algorithm instead of the server's (a mismatch with its published keys). */
+	signAs: SigningAlgorithm | undefined;
 	/** Replaces the token response body when set. */
 	tokenResponse: Record<string, unknown> | undefined;
 	/** Replaces the whole token answer when set. */
@@ -83,6 +108,8 @@ export interface OidcServerOptions {
 	readonly tokenPath?: string | readonly string[];
 	/** Advertise RFC 9207 `authorization_response_iss_parameter_supported`. */
 	readonly issParameter?: boolean;
+	/** The algorithm the ID tokens are signed with and the keys published for; `RS256` when absent. */
+	readonly algorithm?: SigningAlgorithm;
 	/** Which of the fixture signing keys this issuer publishes and signs with (0 to 3); 0 when absent. */
 	readonly keyIndex?: number;
 	/** Merged into the discovery document (a PAR endpoint, `require_pushed_authorization_requests`). */
@@ -100,6 +127,7 @@ export function serveOidc(fake: Fake, options: OidcServerOptions): OidcServer {
 	const tokenPath = tokenPaths[0] ?? '/token';
 	const server: OidcServer = {
 		claims: {},
+		signAs: undefined,
 		tokenResponse: undefined,
 		tokenAnswer: undefined,
 		signer: 'published',
@@ -113,7 +141,7 @@ export function serveOidc(fake: Fake, options: OidcServerOptions): OidcServer {
 				authorization_endpoint: `https://${host}/authorize`,
 				token_endpoint: `https://${host}${tokenPath}`,
 				jwks_uri: `https://${host}/jwks`,
-				id_token_signing_alg_values_supported: ['RS256'],
+				id_token_signing_alg_values_supported: [options.algorithm ?? 'RS256'],
 				...(options.userinfo === true
 					? { userinfo_endpoint: `https://${host}/userinfo` }
 					: {}),
@@ -129,9 +157,11 @@ export function serveOidc(fake: Fake, options: OidcServerOptions): OidcServer {
 		);
 	}
 	fake.on(host, '/jwks', async () => {
-		const own = keys[options.keyIndex ?? 0] ?? key;
+		const algorithm = options.algorithm ?? 'RS256';
+		const own =
+			algorithm === 'ES256' ? ecKey : (keys[options.keyIndex ?? 0] ?? key);
 		const jwk = await crypto.subtle.exportKey('jwk', own.publicKey);
-		return json({ keys: [{ ...jwk, kid: 'k1', alg: 'RS256', use: 'sig' }] });
+		return json({ keys: [{ ...jwk, kid: 'k1', alg: algorithm, use: 'sig' }] });
 	});
 	const token: Handler = async (call) => {
 		const early = options.beforeToken?.(call);
@@ -162,7 +192,12 @@ export function serveOidc(fake: Fake, options: OidcServerOptions): OidcServer {
 				access_token: 'access-token-1',
 				token_type: call.headers.has('dpop') ? 'DPoP' : 'Bearer',
 				expires_in: 300,
-				id_token: await signJwt(claims, server.signer, options.keyIndex ?? 0),
+				id_token: await signJwt(
+					claims,
+					server.signer,
+					options.keyIndex ?? 0,
+					server.signAs ?? options.algorithm,
+				),
 			},
 		);
 	};

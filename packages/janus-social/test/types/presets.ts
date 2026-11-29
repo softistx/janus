@@ -190,6 +190,9 @@ clavixProvider({
 // @ts-expect-error — trustProviderMfa is a boolean
 clavixProvider({ ...clavix, trustProviderMfa: 'yes' });
 
+// @ts-expect-error — mfaMaxAge is a number of seconds
+clavixProvider({ ...clavix, mfaMaxAge: '600' });
+
 // @ts-expect-error — clavixProvider takes no dpop option: it is always on
 clavixProvider({ ...clavix, dpop: true });
 
