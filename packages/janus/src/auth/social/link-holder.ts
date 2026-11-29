@@ -6,6 +6,7 @@ import { emailOf, getRecord } from '../context';
 import type { UserRecord } from '../port/types';
 import { accountTaken, attachLink } from './attach';
 import { afterFlow, type Ending, finishSocial } from './finish';
+import { profileOf } from './profile';
 import { allowsReplacing, replaceHolder } from './replace-holder';
 
 /**
@@ -73,5 +74,6 @@ export async function linkHolder(
 		created: false,
 		linked: attached.won,
 		replaced: record !== read,
+		profile: profileOf(identity),
 	});
 }

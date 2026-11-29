@@ -6,7 +6,11 @@ import type { Context, toUser } from '../context';
 import { type DeviceHint, reportNewDevice } from '../devices';
 import type { Finish } from '../email-sign-in';
 import type { UserRecord } from '../port/types';
-import type { SignInResult, SocialStepUpProof } from '../types';
+import type {
+	SignInResult,
+	SocialProfileClaims,
+	SocialStepUpProof,
+} from '../types';
 
 /** What the sign-in paths hand `finishSocial`: the type's finish, and the call's details. */
 export interface Ending {
@@ -57,6 +61,8 @@ export async function finishSocial(
 		readonly linked: boolean;
 		/** Whether an unverified holder of the e-mail was taken over. */
 		readonly replaced: boolean;
+		/** What the provider reported about the person, checked. */
+		readonly profile: SocialProfileClaims;
 		/** The sign-in went through a link that already existed, not a first link. */
 		readonly existing?: boolean;
 	},

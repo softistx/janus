@@ -228,6 +228,7 @@ export type {
 	SocialFlowStart,
 	SocialLink,
 	SocialLinked,
+	SocialProfileClaims,
 	SocialStepUp,
 	SocialStepUpProof,
 	SpentRecoveryCode,

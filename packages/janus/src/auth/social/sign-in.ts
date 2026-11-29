@@ -8,6 +8,7 @@ import { holderOfEmail } from '../context';
 import { accountTaken, linkStore } from './attach';
 import { type Ending, finishSocial } from './finish';
 import { linkHolder } from './link-holder';
+import { profileOf } from './profile';
 import { signUpNew } from './sign-up';
 
 /**
@@ -40,6 +41,7 @@ export async function signInAccount(
 				created: false,
 				linked: false,
 				replaced: false,
+				profile: profileOf(identity),
 				existing: true,
 			});
 		}

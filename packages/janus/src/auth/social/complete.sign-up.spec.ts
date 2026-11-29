@@ -46,7 +46,15 @@ describe('social.complete: signing up', () => {
 		expect(linked?.provider).toBe('google');
 		expect(JSON.stringify(linked)).not.toContain('google-ada');
 		expect(Object.keys(linked ?? {}).sort()).toEqual(
-			['id', 'occurredAt', 'provider', 'type', 'userId', 'userType'].sort(),
+			[
+				'id',
+				'occurredAt',
+				'profile',
+				'provider',
+				'type',
+				'userId',
+				'userType',
+			].sort(),
 		);
 	});
 

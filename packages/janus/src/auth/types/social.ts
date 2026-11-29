@@ -11,6 +11,7 @@ import type { LoginOf, TypesOf, UserOfType } from './inference';
 import type { Authenticated } from './session';
 import type { SecondFactorRequired, SignedIn, SignInOptions } from './sign-in';
 import type { SocialFlowStart, SocialLink } from './social-flow';
+import type { SocialProfileClaims } from './social-profile';
 import type { SocialStepUp, SocialStepUpProof } from './social-step-up';
 import type { UserRef } from './user';
 
@@ -22,6 +23,8 @@ export interface SocialLinked<U> {
 	readonly status: 'linked';
 	readonly user: U;
 	readonly link: SocialLink;
+	/** What the provider reported about the person; see `SocialProfileClaims`. */
+	readonly profile: SocialProfileClaims;
 	/** The path the flow was started with, or `null`. */
 	readonly returnTo: string | null;
 	/** The step-up the flow asked for and proved, or `null` for a plain flow. */
@@ -44,6 +47,10 @@ export interface SocialLinked<U> {
  *   `secondFactor.confirm`. Present only when `Challenge` is.
  * - `linked`: a link flow completed.
  *
+ * `profile` is on the `signedIn` and `linked` variants: the provider's `name` and
+ * `picture`, each present only when sent and valid (`picture` an absolute
+ * `https:` URL). The core fetches and stores neither.
+ *
  * `returnTo` is the path to send the visitor on to, or `null`. `stepUp` is
  * the proof of the step-up the flow asked for, or `null` for a plain flow;
  * on `secondFactor` it is echoed here, not again at `secondFactor.confirm`.
@@ -57,6 +64,11 @@ export type SocialCompleted<
 			readonly created: boolean;
 			readonly linked: boolean;
 			readonly replaced: boolean;
+			/**
+			 * What the provider reported about the person (`name`, `picture`),
+			 * checked: data for the application, never a trust signal.
+			 */
+			readonly profile: SocialProfileClaims;
 			readonly returnTo: string | null;
 			readonly stepUp: SocialStepUpProof | null;
 	  })
