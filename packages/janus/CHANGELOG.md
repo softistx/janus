@@ -1,5 +1,11 @@
 # @nxgt/janus
 
+## 0.86.0
+
+### Minor Changes
+
+- [#1092](https://github.com/softistx/janus/pull/1092) [`314f05c`](https://github.com/softistx/janus/commit/314f05cdddd0365c8469d488bbd0f6767d60a5e8) Thanks [@SteveGT96](https://github.com/SteveGT96)! - A social provider can opt in to `satisfiesSecondFactor: true`: when its `federatedAmr` mapping grants a multi-factor session (`mfa`, or `hwk` with `user`) for the sign-in, the core opens the session without its own second-factor challenge when the user signs in through a link that already existed (the first link by e-mail is always challenged). Off by default, so every existing provider is challenged as before; a value that is not a boolean is a `TypeError`. Additive. [#1091](https://github.com/softistx/janus/issues/1091)
+
 ## 0.85.0
 
 ### Minor Changes

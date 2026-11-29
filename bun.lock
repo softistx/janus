@@ -15,7 +15,7 @@
     },
     "packages/janus": {
       "name": "@softistx/janus",
-      "version": "0.85.0",
+      "version": "0.86.0",
       "devDependencies": {
         "@types/bun": "^1.4.5",
         "typescript-6": "npm:typescript@~6.0.3",
@@ -27,7 +27,7 @@
     },
     "packages/janus-drizzle": {
       "name": "@softistx/janus-drizzle",
-      "version": "0.30.2",
+      "version": "0.30.3",
       "devDependencies": {
         "@electric-sql/pglite": "0.6.1",
         "@softistx/drizzle": "0.8.1",
@@ -49,7 +49,7 @@
     },
     "packages/janus-graphql": {
       "name": "@softistx/janus-graphql",
-      "version": "0.38.8",
+      "version": "0.38.9",
       "devDependencies": {
         "@envelop/core": "^6.0.1",
         "@graphql-tools/utils": "^13.2.3",
@@ -79,7 +79,7 @@
     },
     "packages/janus-hono": {
       "name": "@softistx/janus-hono",
-      "version": "0.11.46",
+      "version": "0.11.47",
       "devDependencies": {
         "@softistx/janus": "workspace:^",
         "@types/bun": "^1.4.5",
@@ -94,7 +94,7 @@
     },
     "packages/janus-kit": {
       "name": "@softistx/janus-kit",
-      "version": "0.7.2",
+      "version": "0.7.3",
       "dependencies": {
         "@softistx/janus-redis": "workspace:^",
       },
@@ -140,7 +140,7 @@
     },
     "packages/janus-mail": {
       "name": "@softistx/janus-mail",
-      "version": "0.26.29",
+      "version": "0.26.30",
       "devDependencies": {
         "@formatjs/icu-messageformat-parser": "3.5.23",
         "@maizzle/framework": "6.4.1",
@@ -164,7 +164,7 @@
     },
     "packages/janus-mongo": {
       "name": "@softistx/janus-mongo",
-      "version": "0.35.2",
+      "version": "0.35.3",
       "devDependencies": {
         "@softistx/janus": "workspace:^",
         "@softistx/mongo": "^0.31.0",
@@ -183,7 +183,7 @@
     },
     "packages/janus-oauth": {
       "name": "@softistx/janus-oauth",
-      "version": "0.29.0",
+      "version": "0.29.1",
       "dependencies": {
         "jose": "^6.2.18",
       },
@@ -208,7 +208,7 @@
     },
     "packages/janus-oauth-mongo": {
       "name": "@softistx/janus-oauth-mongo",
-      "version": "0.20.8",
+      "version": "0.20.9",
       "devDependencies": {
         "@softistx/janus": "workspace:^",
         "@softistx/janus-oauth": "workspace:^",
@@ -229,7 +229,7 @@
     },
     "packages/janus-oidc": {
       "name": "@softistx/janus-oidc",
-      "version": "0.6.6",
+      "version": "0.6.7",
       "dependencies": {
         "jose": "^6.2.18",
       },
@@ -248,7 +248,7 @@
     },
     "packages/janus-passkeys": {
       "name": "@softistx/janus-passkeys",
-      "version": "0.3.33",
+      "version": "0.3.34",
       "dependencies": {
         "@simplewebauthn/server": "^14.0.3",
       },
@@ -263,7 +263,7 @@
     },
     "packages/janus-redis": {
       "name": "@softistx/janus-redis",
-      "version": "0.11.5",
+      "version": "0.11.6",
       "devDependencies": {
         "@softistx/janus": "workspace:^",
         "@softistx/redis": "0.24.1",
@@ -279,7 +279,7 @@
     },
     "packages/janus-social": {
       "name": "@softistx/janus-social",
-      "version": "0.11.5",
+      "version": "0.12.0",
       "dependencies": {
         "oauth4webapi": "^3.8.9",
       },
@@ -295,7 +295,7 @@
     },
     "packages/janus-telemetry": {
       "name": "@softistx/janus-telemetry",
-      "version": "0.22.1",
+      "version": "0.22.2",
       "devDependencies": {
         "@softistx/janus": "workspace:^",
         "@softistx/janus-oauth": "workspace:^",
@@ -311,7 +311,7 @@
     },
     "packages/janus-webhooks": {
       "name": "@softistx/janus-webhooks",
-      "version": "0.18.1",
+      "version": "0.18.2",
       "devDependencies": {
         "@softistx/janus": "workspace:^",
         "@types/bun": "^1.4.5",
@@ -324,7 +324,7 @@
     },
     "packages/janus-webhooks-redis": {
       "name": "@softistx/janus-webhooks-redis",
-      "version": "0.15.1",
+      "version": "0.15.2",
       "devDependencies": {
         "@softistx/janus": "workspace:^",
         "@softistx/janus-webhooks": "workspace:^",
