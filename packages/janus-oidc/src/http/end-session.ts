@@ -1,6 +1,10 @@
 /** The end-session endpoint (OpenID Connect RP-Initiated Logout 1.0 §2-3): GET and POST. */
 
-import { OAuthError, type OAuthServer } from '@softistx/janus-oauth';
+import {
+	type OAuthClientInfo,
+	OAuthError,
+	type OAuthServer,
+} from '@softistx/janus-oauth';
 import { type IdTokenHint, readHint } from '../id-token/hint';
 import type { OidcConfirmReason, OidcEndSessionOptions } from '../types';
 import { invalidRequest, methodNotAllowed, redirect } from './respond';
@@ -96,7 +100,7 @@ async function registeredRedirect(
 	clientId: string | null,
 	uri: string,
 ): Promise<string | Response> {
-	let client: Awaited<ReturnType<OAuthServer['client']>> = null;
+	let client: OAuthClientInfo | null = null;
 	if (clientId !== null) {
 		try {
 			client = await oauth.client(clientId);

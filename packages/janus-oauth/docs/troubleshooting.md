@@ -1402,6 +1402,25 @@ const caller = await bearerCaller({ oauth, clientCredentials: true })(request);
 
 Revoking a client-only grant (`revokeForClient`) does not cut the client off: it asks for a new token at once. Delete the client, drop `client_credentials` from its `grantTypes`, or rotate its secret.
 
+### Upgrading to RP-Initiated Logout
+
+**When:** you bump `@softistx/janus-oauth` (and `@softistx/janus-oauth-mongo`) to the version that adds `postLogoutRedirectUris` and `oauth.client()`.
+**Why:** the release is a minor on 0.x and carries type and store changes:
+
+- `OAuthServer.client()` is a new required member (through `OAuthClientLookup`): a hand-built `OAuthServer` double must add it.
+- The store conformance suite has a new case, `clients.postLogoutRedirectUrisRoundTrip` (the field survives `createClient` and a read).
+- `OAuthClientInfo.postLogoutRedirectUris` is optional (absent means none), so a hand-built `OAuthClientInfo` still compiles.
+- The Mongo `oauthClients` validator now allows the field: run `syncMongoOAuth(db)` before deploying, or a write is refused with code 121.
+
+**Fix:**
+
+```ts
+const oauth: OAuthServer = {
+	// …
+	client: async () => null, // or delegate to your store
+};
+```
+
 ## DPoP
 
 Sender-constrained tokens ([guide](guide/dpop.md)). A refused proof is an `OAuthError` `invalid_dpop_proof` (status 400 at `/token` and `/par`; a 401 `DPoP error="invalid_dpop_proof", error_description="…"` challenge at a resource, with the same description); `use_dpop_nonce` is the same with a `DPoP-Nonce` header. Wiring mistakes are `TypeError`s.

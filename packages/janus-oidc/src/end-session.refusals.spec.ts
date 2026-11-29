@@ -89,4 +89,17 @@ describe('end-session: refusals', () => {
 		expect(res.status).toBe(400);
 		expect(env.ended).toHaveLength(0);
 	});
+
+	test('a multibyte POST body past the cap in bytes: 400', async () => {
+		const env = await ready();
+		const res = await env.end(
+			new Request(env.provider.urls.endSession ?? '', {
+				method: 'POST',
+				headers: { 'content-type': 'application/x-www-form-urlencoded' },
+				body: `state=${'é'.repeat(9_000)}`,
+			}),
+		);
+		expect(res.status).toBe(400);
+		expect(env.ended).toHaveLength(0);
+	});
 });

@@ -159,6 +159,7 @@ original `auth_time` and no `nonce`.
 - [Claims and scopes](docs/guide/claims.md) — what each scope releases
 - [Discovery](docs/guide/discovery.md) — the document and what `oauth4webapi` reads from it
 - [Several issuers](docs/guide/issuers.md) — one provider, an isolated issuer per tenant
+- [Logout](docs/guide/end-session.md) — RP-Initiated Logout and its `end_session_endpoint`
 - [Troubleshooting](docs/troubleshooting.md) — every error message and its fix
 - [Roadmap](docs/roadmap.md) — what is next, and what is not planned
 

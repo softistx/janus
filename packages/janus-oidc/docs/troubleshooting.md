@@ -104,7 +104,7 @@ class of its own.
 
 **When:** one of the two hooks is missing or is not a function.
 
-**Fix:** `endSession: { endSession: async (ctx) => 'ended', confirm: (ctx) => new Response(...), defaultRedirect: '/signed-out' }`.
+**Fix:** `endSession: { endSession: async (ctx) => 'ended', confirm: (ctx) => new Response('Sign out?', { status: 200 }), defaultRedirect: '/signed-out' }`.
 
 ### `createOidcProvider: endSession.defaultRedirect …`
 

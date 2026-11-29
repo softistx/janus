@@ -6,6 +6,7 @@ a client sends the user's browser there, the provider ends the session, and the
 browser comes back to the client. It is off until you pass the option.
 
 ```ts
+// sessions, flash, audit and claims stand for your own code
 const oidc = createOidcProvider({
 	claims,
 	endSession: {
@@ -18,7 +19,7 @@ const oidc = createOidcProvider({
 			return 'ended';
 		},
 		// a page that asks "sign out of the app?", used when the hint cannot be trusted
-		confirm: async ({ request, reason, redirectTo }) => {
+		confirm: async ({ request, redirectTo }) => {
 			// keep the target on the server (a session flash), never in the URL
 			await flash.set(request, { logoutRedirect: redirectTo });
 			return new Response(null, {

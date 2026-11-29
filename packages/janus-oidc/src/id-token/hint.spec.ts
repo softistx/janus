@@ -107,4 +107,47 @@ describe('readHint', () => {
 			audiences: [clientId],
 		});
 	});
+
+	test('an Ed25519 key published without alg is read as EdDSA', async () => {
+		const e = await setup({}, 'EdDSA');
+		const key = await e.keys.findCurrentKey(new Date());
+		if (key === null) throw new Error('no key');
+		const secret = await importJWK({ ...key.privateJwk }, key.alg);
+		const hint = await new SignJWT({})
+			.setProtectedHeader({ alg: 'EdDSA', kid: key.kid, typ: 'JWT' })
+			.setIssuer(issuer)
+			.setSubject('user-1')
+			.setAudience(clientId)
+			.setIssuedAt()
+			.setExpirationTime('1m')
+			.sign(secret);
+		const published = (await e.oauth.jwks?.()) ?? { keys: [] };
+		const bare = {
+			...e.oauth,
+			jwks: async () => ({
+				keys: published.keys.map(({ alg: _alg, ...rest }) => rest),
+			}),
+		};
+		expect(await readHint(bare as unknown as OAuthServer, hint)).toEqual({
+			subject: 'user-1',
+			audiences: [clientId],
+		});
+	});
+
+	test('a key of an unknown type published without alg is skipped', async () => {
+		const e = await env();
+		const published = (await e.oauth.jwks?.()) ?? { keys: [] };
+		const odd = {
+			...e.oauth,
+			jwks: async () => ({
+				keys: published.keys.map(({ alg: _alg, ...rest }) => ({
+					...rest,
+					kty: 'RSA',
+				})),
+			}),
+		};
+		expect(
+			await readHint(odd as unknown as OAuthServer, await e.sign()),
+		).toBeNull();
+	});
 });
