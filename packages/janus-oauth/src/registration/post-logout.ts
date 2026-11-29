@@ -15,3 +15,15 @@ export function postLogoutProblem(uris: readonly string[]): string | null {
 	}
 	return null;
 }
+
+/** The `post_logout_redirect_uris` member of a metadata document: the de-duplicated list (`undefined` when absent), or why it is refused. */
+export function postLogoutOfDocument(
+	value: unknown,
+): { readonly uris: string[] | undefined } | { readonly problem: string } {
+	if (value === undefined) return { uris: undefined };
+	if (!Array.isArray(value) || !value.every((uri) => typeof uri === 'string')) {
+		return { problem: 'must be a list of strings' };
+	}
+	const problem = postLogoutProblem(value);
+	return problem === null ? { uris: [...new Set<string>(value)] } : { problem };
+}

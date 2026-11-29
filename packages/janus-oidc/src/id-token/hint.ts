@@ -19,6 +19,14 @@ function audiencesOf(aud: unknown): readonly string[] | null {
 	return null;
 }
 
+/** The key's `alg`, or the one its curve implies when a store left it out. */
+function algOf(key: { alg?: string; kty: string; crv: string }): string | null {
+	if (key.alg !== undefined) return key.alg;
+	if (key.kty === 'EC' && key.crv === 'P-256') return 'ES256';
+	if (key.kty === 'OKP' && key.crv === 'Ed25519') return 'EdDSA';
+	return null;
+}
+
 function payloadOf(bytes: Uint8Array): Record<string, unknown> | null {
 	try {
 		const payload: unknown = JSON.parse(new TextDecoder().decode(bytes));
@@ -42,13 +50,24 @@ export async function readHint(
 ): Promise<IdTokenHint | null> {
 	if (oauth.jwks === undefined) return null;
 	const published = await oauth.jwks();
-	const algorithms = [...new Set(published.keys.map((key) => key.alg))];
+	const algorithms = [
+		...new Set(
+			published.keys.flatMap((key) => {
+				const alg = algOf(key);
+				return alg === null ? [] : [alg];
+			}),
+		),
+	];
 	let bytes: Uint8Array;
 	try {
 		const keys = createLocalJWKSet({
 			keys: published.keys.map((key) => ({ ...key })),
 		});
-		bytes = (await compactVerify(token, keys, { algorithms })).payload;
+		const verified = await compactVerify(token, keys, { algorithms });
+		// RFC 9068 access tokens share the keys: only an ID Token (typ absent or JWT) is a hint.
+		const typ = verified.protectedHeader.typ;
+		if (typ !== undefined && typ !== 'JWT') return null;
+		bytes = verified.payload;
 	} catch {
 		return null;
 	}

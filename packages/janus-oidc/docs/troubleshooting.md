@@ -25,6 +25,8 @@ class of its own.
 - [`createOidcProvider: paths.endSession needs the endSession option`](#createoidcprovider-pathsendsession-needs-the-endsession-option)
 - [`createOidcProvider: endSession.endSession and endSession.confirm must be functions`](#createoidcprovider-endsessionendsession-and-endsessionconfirm-must-be-functions)
 - [`createOidcProvider: endSession.defaultRedirect …`](#createoidcprovider-endsessiondefaultredirect-)
+- [`createOidcProvider: paths.endSession …`](#createoidcprovider-pathsendsession-)
+- [A logout without `post_logout_redirect_uri` reaches your `confirm` page](#a-logout-without-post_logout_redirect_uri-reaches-your-confirm-page)
 - [`post_logout_redirect_uri is not registered for this client: no redirect is made`](#post_logout_redirect_uri-is-not-registered-for-this-client-no-redirect-is-made)
 - [The end-session endpoint answers 400 or 405](#the-end-session-endpoint-answers-400-or-405)
 - [Userinfo answers 401, 403 or 405](#userinfo-answers-401-403-or-405)
@@ -106,21 +108,35 @@ class of its own.
 
 ### `createOidcProvider: endSession.defaultRedirect …`
 
-**Messages:** `endSession.defaultRedirect must be a path or an absolute URL`, `is not a path`, `is not a path or an absolute URL`, `must be an https: URL without a fragment (http: only for localhost)`.
+**Messages:** `createOidcProvider: endSession.defaultRedirect must be a path or an absolute URL` (not a string), `createOidcProvider: endSession.defaultRedirect is not a path` (it starts with `//` or holds `#`), `createOidcProvider: endSession.defaultRedirect is not a path or an absolute URL`, `createOidcProvider: endSession.defaultRedirect must be an https: URL without a fragment (http: only for localhost)`.
 
 **Fix:** a path from the origin (`/signed-out`) or an absolute `https:` URL.
+
+### `createOidcProvider: paths.endSession …`
+
+**Messages:** `createOidcProvider: paths.endSession is not a path` (it starts with `//` or holds `#`), `createOidcProvider: paths.endSession is not a path or an absolute URL`, `createOidcProvider: paths.endSession must be an https: URL without a fragment (http: only for localhost)`.
+
+**Fix:** a path from the origin (`/oidc/end-session`) or an absolute `https:` URL.
+
+### A logout without `post_logout_redirect_uri` reaches your `confirm` page
+
+**When:** the request has no `post_logout_redirect_uri`, and `confirm` runs with `reason: 'invalidHint'` (or `'missingHint'`, or `'ambiguousClient'`) instead of the session ending.
+
+**Why:** the hint is missing, was not signed by this issuer's keys, is an access token (`typ: at+jwt`), has another `iss`, or names a client other than `client_id`. When the hint is valid but has several audiences and the request names no `client_id`, no client can be identified: `reason: 'ambiguousClient'`. Nothing was ended.
+
+**Fix:** send the ID Token the provider issued as `id_token_hint`, with `client_id` when it has several audiences. Otherwise end the session in your `confirm` route once the user agrees.
 
 ### `post_logout_redirect_uri is not registered for this client: no redirect is made`
 
 **When:** the end-session endpoint answers `400 invalid_request` with this description.
 
-**Why:** the URI is not in the client's `postLogoutRedirectUris` (matched exactly: scheme, host, path, query and a trailing slash), or no client could be identified (no `client_id`, and a hint with several audiences or none). Nothing was ended and no redirect was made.
+**Why:** the URI is not in the client's `postLogoutRedirectUris` (matched exactly: scheme, host, path, query and a trailing slash), or no client could be identified (no `client_id`, and no hint or one with several audiences). Nothing was ended and no redirect was made.
 
 **Fix:** register the URI on the client (`createClient({ postLogoutRedirectUris })`, `post_logout_redirect_uris` in dynamic registration or the metadata document), and send `client_id` or an `id_token_hint`.
 
 ### The end-session endpoint answers 400 or 405
 
-**Descriptions:** `send the parameters as application/x-www-form-urlencoded` (a `POST` with another content type), `<name> must not be repeated` (a parameter sent twice). A method other than GET or POST is a 405 with `Allow: GET, POST`.
+**Descriptions:** `send the parameters as application/x-www-form-urlencoded` (a `POST` with another content type), `<name> must not be repeated` (a parameter sent twice), `the body is too large` (a `POST` body over 16 KiB). A URL `client_id` whose metadata document cannot be fetched answers `post_logout_redirect_uri is not registered …` too. A method other than GET or POST is a 405 with `Allow: GET, POST`.
 
 **Fix:** send each parameter once, in the query (GET) or a form body (POST).
 

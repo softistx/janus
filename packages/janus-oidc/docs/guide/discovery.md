@@ -29,7 +29,7 @@ or stated:
 
 ## Urls
 
-`openid.urls.discovery`, `openid.urls.userinfo` (and `openid.urls.endSession` when enabled) are the absolute URLs. The
+`openid.urls.discovery` and `openid.urls.userinfo` are the absolute URLs, and `openid.urls.endSession` too when the `endSession` option is set. The
 document is built on each request from the server's metadata, so it follows a
 key rotation (the algorithms) without a restart.
 

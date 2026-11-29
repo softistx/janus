@@ -169,6 +169,7 @@ export type {
 	AuthenticateClientOptions,
 	OAuthClientCredentials,
 	OAuthClientInfo,
+	OAuthClientLookup,
 } from './server/client-auth';
 export {
 	type Consent,

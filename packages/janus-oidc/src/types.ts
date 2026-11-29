@@ -52,8 +52,17 @@ export interface OidcEndSessionContext {
 /** What `endSession` answers: the session was ended, or it belongs to someone else and nothing was ended. */
 export type OidcEndSessionResult = 'ended' | 'otherUser';
 
-/** Why a logout needs the end user's confirmation instead of going ahead. */
-export type OidcConfirmReason = 'missingHint' | 'invalidHint' | 'otherUser';
+/**
+ * Why a logout needs the end user's confirmation instead of going ahead:
+ * no hint, a hint that is not this issuer's (or contradicts `client_id`), a
+ * valid hint with several audiences and no `client_id`, or a session of
+ * another user.
+ */
+export type OidcConfirmReason =
+	| 'missingHint'
+	| 'invalidHint'
+	| 'ambiguousClient'
+	| 'otherUser';
 
 /** What `confirm` is asked: render or redirect to the application's page; it ends the session itself once the user agrees. */
 export interface OidcConfirmContext {

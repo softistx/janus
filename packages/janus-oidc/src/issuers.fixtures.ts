@@ -10,6 +10,7 @@ import {
 	tenant,
 } from '../test/flow';
 import { createOidcProvider } from './create';
+import type { OidcProviderOptions } from './types';
 
 export const hosts = { a: 'a.example.test', b: 'b.example.test' } as const;
 export const issuerOf = (name: keyof typeof hosts) => `https://${hosts[name]}`;
@@ -23,9 +24,12 @@ export const at = (
 		headers: { host: hosts[name], ...init?.headers },
 	});
 
-export async function wire() {
+export async function wire(over: Partial<OidcProviderOptions> = {}) {
 	const oidc = createOidcProvider(
-		rawOptions({ claims: ({ id }) => ({ email: `${id}@example.test` }) }),
+		rawOptions({
+			claims: ({ id }) => ({ email: `${id}@example.test` }),
+			...over,
+		}),
 	);
 	const tenants = { a: await tenant(), b: await tenant('EdDSA') } as Record<
 		keyof typeof hosts,

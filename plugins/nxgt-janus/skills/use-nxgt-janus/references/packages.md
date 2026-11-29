@@ -195,6 +195,7 @@ An OpenID Connect provider on top of @softistx/janus-oauth: ID Tokens signed wit
   - `node_modules/@softistx/janus-oidc/docs/README.md`: @softistx/janus-oidc — documentation
   - `node_modules/@softistx/janus-oidc/docs/guide/claims.md`: Claims and scopes
   - `node_modules/@softistx/janus-oidc/docs/guide/discovery.md`: Discovery
+  - `node_modules/@softistx/janus-oidc/docs/guide/end-session.md`: Logout (RP-Initiated Logout)
   - `node_modules/@softistx/janus-oidc/docs/guide/getting-started.md`: Getting started
   - `node_modules/@softistx/janus-oidc/docs/guide/issuers.md`: Several issuers
   - `node_modules/@softistx/janus-oidc/docs/roadmap.md`: Roadmap

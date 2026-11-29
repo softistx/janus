@@ -1,6 +1,6 @@
 /** The end-session endpoint (OpenID Connect RP-Initiated Logout 1.0 §2-3): GET and POST. */
 
-import type { OAuthServer } from '@softistx/janus-oauth';
+import { OAuthError, type OAuthServer } from '@softistx/janus-oauth';
 import { type IdTokenHint, readHint } from '../id-token/hint';
 import type { OidcConfirmReason, OidcEndSessionOptions } from '../types';
 import { invalidRequest, methodNotAllowed, redirect } from './respond';
@@ -29,6 +29,28 @@ const NAMES = {
 	uiLocales: 'ui_locales',
 } as const;
 
+/** 16 KiB, as the token endpoint: a logout request is a few hundred bytes. */
+const MAX_BODY_BYTES = 16 * 1024;
+
+/** The body as text, or `null` past the cap (read as it streams, never whole). */
+async function cappedText(request: Request): Promise<string | null> {
+	const reader = request.clone().body?.getReader();
+	if (reader === undefined) return '';
+	const decoder = new TextDecoder();
+	let size = 0;
+	let text = '';
+	for (;;) {
+		const { done, value } = await reader.read();
+		if (done) return text + decoder.decode();
+		size += value.byteLength;
+		if (size > MAX_BODY_BYTES) {
+			await reader.cancel();
+			return null;
+		}
+		text += decoder.decode(value, { stream: true });
+	}
+}
+
 /** The request's parameters: the query of a GET, the form of a POST. A repeated one is `invalid_request`. */
 async function paramsOf(request: Request): Promise<LogoutParams | Response> {
 	let source: URLSearchParams;
@@ -41,7 +63,9 @@ async function paramsOf(request: Request): Promise<LogoutParams | Response> {
 				'send the parameters as application/x-www-form-urlencoded',
 			);
 		}
-		source = new URLSearchParams(await request.clone().text());
+		const body = await cappedText(request);
+		if (body === null) return invalidRequest('the body is too large');
+		source = new URLSearchParams(body);
 	}
 	const found: Record<string, string> = {};
 	for (const [key, name] of Object.entries(NAMES)) {
@@ -72,8 +96,16 @@ async function registeredRedirect(
 	clientId: string | null,
 	uri: string,
 ): Promise<string | Response> {
-	const client = clientId === null ? null : await oauth.client(clientId);
-	if (client === null || !client.postLogoutRedirectUris.includes(uri)) {
+	let client: Awaited<ReturnType<OAuthServer['client']>> = null;
+	if (clientId !== null) {
+		try {
+			client = await oauth.client(clientId);
+		} catch (error) {
+			// a client known by a metadata document that cannot be used (invalid_client)
+			if (!(error instanceof OAuthError)) throw error;
+		}
+	}
+	if (client === null || !(client.postLogoutRedirectUris ?? []).includes(uri)) {
 		return invalidRequest(
 			'post_logout_redirect_uri is not registered for this client: no redirect is made',
 		);
@@ -140,10 +172,14 @@ async function logout(
 				? {}
 				: { uiLocales: params.uiLocales }),
 		});
-	if (hint === null || clientId === null) {
+	if (hint === null) {
 		return confirm(
 			params.idTokenHint === undefined ? 'missingHint' : 'invalidHint',
 		);
+	}
+	if (clientId === null) {
+		const several = params.clientId === undefined && hint.audiences.length > 1;
+		return confirm(several ? 'ambiguousClient' : 'invalidHint');
 	}
 	const ended = await ctx.hooks.endSession({
 		request,

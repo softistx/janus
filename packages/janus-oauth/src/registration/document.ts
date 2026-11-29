@@ -3,7 +3,7 @@
 import { CLIENT_CREDENTIALS_GRANT, TOKEN_EXCHANGE_GRANT } from '../store/types';
 import { clientName } from './client-name';
 import { ClientMetadataError } from './errors';
-import { postLogoutProblem } from './post-logout';
+import { postLogoutOfDocument } from './post-logout';
 import { redirectUriProblem } from './redirect-uri';
 
 export function describeDocument(
@@ -45,15 +45,9 @@ export function describeDocument(
 			typeof uri === 'string' ? redirectUriProblem(uri) : 'is not a string';
 		if (problem !== null) throw fail(`redirect_uris: a URI ${problem}`);
 	}
-	const logout = body.post_logout_redirect_uris;
-	if (logout !== undefined) {
-		const problem =
-			Array.isArray(logout) && logout.every((uri) => typeof uri === 'string')
-				? postLogoutProblem(logout)
-				: 'must be a list of strings';
-		if (problem !== null) {
-			throw fail(`post_logout_redirect_uris: ${problem}`);
-		}
+	const logout = postLogoutOfDocument(body.post_logout_redirect_uris);
+	if ('problem' in logout) {
+		throw fail(`post_logout_redirect_uris: ${logout.problem}`);
 	}
 	const method = body.token_endpoint_auth_method;
 	if (method !== undefined && method !== 'none') {
@@ -85,7 +79,6 @@ export function describeDocument(
 	return {
 		name: name.name ?? hostname,
 		redirectUris: [...new Set(uris as string[])],
-		postLogoutRedirectUris:
-			logout === undefined ? undefined : [...new Set(logout as string[])],
+		postLogoutRedirectUris: logout.uris,
 	};
 }
