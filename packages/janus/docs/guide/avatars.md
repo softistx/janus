@@ -340,7 +340,10 @@ const done = await auth.social.complete({ callback, flow, current });
 if (done.status === 'signedIn' || done.status === 'linked') {
 	const picture = done.profile.picture; // string | undefined
 	const userId = done.user.id;
-	if (picture !== undefined) void importProviderAvatar(userId, done.provider, picture); // never blocks the sign-in
+	if (picture !== undefined) {
+		// importProviderAvatar is yours (below); it never blocks the sign-in
+		importProviderAvatar(userId, done.provider, picture).catch((error) => logger.warn({ error }));
+	}
 }
 ```
 
@@ -359,6 +362,9 @@ if (done.status === 'signedIn' || done.status === 'linked') {
 
 **How to download.** The URL came from a third party, so treat it as untrusted input:
 
+`MAX_BYTES`, `readAtMost` (reads a stream and gives up past the cap), `rememberImported`
+and `logger` are yours: the snippets are schematic.
+
 ```ts
 async function importProviderAvatar(userId: string, provider: string, url: string) {
 	const target = new URL(url);
@@ -376,10 +382,10 @@ async function importProviderAvatar(userId: string, provider: string, url: strin
 	if (declared > MAX_BYTES) return;
 	const bytes = await readAtMost(response.body, MAX_BYTES); // stop reading past the cap
 	if (bytes === null) return;
-	// Process and store the bytes as the upload route does (decode, resize, re-encode):
-	// never serve the provider's bytes as they came.
+	// Store the bytes as the upload route does: `store.replace` decodes, resizes and
+	// re-encodes them, so the provider's bytes are never served as they came.
 	const imageId = crypto.randomUUID(); // a new id for every import
-	await store.put({ imageId }, bytes);
+	await store.replace({ imageId }, bytes);
 	try {
 		await auth.avatar.set(userId, { id: imageId });
 	} catch (error) {
@@ -396,8 +402,10 @@ async function importProviderAvatar(userId: string, provider: string, url: strin
 - **Server-side only**: never put the provider's URL in an `<img src>` of your pages
   (it leaks the visitor to the provider and the image can change), and never have the
   browser upload it back.
-- **Failure is not a sign-in failure**: do the import after the answer, from the
-  `user.socialLinked` listener or a job, and log a failed one. The former image is
+- **Failure is not a sign-in failure**: do the import after the answer and log a failed
+  one. Read `done.profile` from the `social.complete` answer: it comes on every sign-in,
+  which the "no avatar yet" and "URL changed" tests need. The `user.socialLinked`
+  listener hears only the first link, enough for a job that imports once. The former image is
   deleted by the `avatarChanged` listener above.
 - **Clavix and similar**: a content-addressed URL changes with the photo, which makes
   the "only when the URL changed" test exact.

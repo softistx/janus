@@ -2896,6 +2896,7 @@ await auth.social.start({ provider: 'google', returnTo: '/billing?plan=pro' });
 **Fix:** read `done.profile.picture`; when it is a string, download it server-side into your storage and call `avatar.set` (the whole recipe, with limits and when to import: [the provider's picture as the avatar](guide/avatars.md#use-the-providers-picture-as-the-users-avatar)). When it is `undefined`, check the provider's scopes (`profile` for an OIDC provider) and log `identity.picture` in your provider's `exchange`:
 
 ```ts
+// importAvatar is yours: download, store, avatar.set
 if (done.status === 'signedIn' || done.status === 'linked') {
 	if (done.profile.picture !== undefined) await importAvatar(done.user.id, done.profile.picture);
 }
