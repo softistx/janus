@@ -1,6 +1,6 @@
 /** Reading a client secret from a file, never from the environment. */
 
-import { readFileSync, statSync } from 'node:fs';
+import { closeSync, fstatSync, openSync, readFileSync } from 'node:fs';
 import { requireText } from './check-options';
 
 /** The permission bits that must be clear: anything group or others hold. */
@@ -8,10 +8,14 @@ const OTHERS = 0o077;
 
 /**
  * The secret in `path`, read once when the provider is built: the file must
- * be a regular file that only its owner can access (`chmod 600`), and hold
- * a non-empty secret (trailing whitespace is dropped). **A message names the
- * option, never the path's content**, so a refusal is safe to log. On Windows
- * the permission bits mean nothing and are not checked.
+ * be a regular file that only its owner can access (`chmod 600` or `0400`),
+ * owned by the process's user when the platform says who that is, and hold a
+ * non-empty secret (trailing whitespace is dropped). The file is opened once
+ * and checked through that descriptor, so what is checked is what is read.
+ * **A symlink is followed** (a Kubernetes secret volume is one); the checks
+ * apply to its target. **A message names the option, never the path or the
+ * file's content**, so a refusal is safe to log. On Windows the permission
+ * bits and the owner mean nothing and are not checked.
  */
 export function readSecretFile(
 	where: string,
@@ -19,34 +23,41 @@ export function readSecretFile(
 	path: unknown,
 ): string {
 	requireText(where, name, path);
-	let info: ReturnType<typeof statSync>;
+	const refuse = (why: string) => new TypeError(`${where}: "${name}" ${why}`);
+	let fd: number;
 	try {
-		info = statSync(path);
-	} catch {
-		throw new TypeError(
-			`${where}: "${name}" must name a file that can be read`,
+		fd = openSync(path, 'r');
+	} catch (failure) {
+		const code = (failure as NodeJS.ErrnoException).code;
+		throw refuse(
+			code === 'ENOENT'
+				? 'names a file that does not exist'
+				: code === 'EACCES' || code === 'EPERM'
+					? 'names a file this process may not read'
+					: 'must name a file that can be read',
 		);
 	}
-	if (!info.isFile()) {
-		throw new TypeError(`${where}: "${name}" must name a regular file`);
-	}
-	if (process.platform !== 'win32' && (info.mode & OTHERS) !== 0) {
-		throw new TypeError(
-			`${where}: "${name}" must be readable by its owner only (chmod 600)`,
-		);
-	}
-	let secret: string;
 	try {
-		secret = readFileSync(path, 'utf8').trim();
-	} catch {
-		throw new TypeError(
-			`${where}: "${name}" must name a file that can be read`,
-		);
+		const info = fstatSync(fd);
+		if (!info.isFile()) throw refuse('must name a regular file');
+		if (process.platform !== 'win32') {
+			if ((info.mode & OTHERS) !== 0) {
+				throw refuse('must be readable by its owner only (chmod 600)');
+			}
+			const owner = process.getuid?.();
+			if (owner !== undefined && info.uid !== owner) {
+				throw refuse('must be owned by the user this process runs as');
+			}
+		}
+		let secret: string;
+		try {
+			secret = readFileSync(fd, 'utf8').trim();
+		} catch {
+			throw refuse('must name a file that can be read');
+		}
+		if (secret === '') throw refuse('must name a file that is not empty');
+		return secret;
+	} finally {
+		closeSync(fd);
 	}
-	if (secret === '') {
-		throw new TypeError(
-			`${where}: "${name}" must name a file that is not empty`,
-		);
-	}
-	return secret;
 }

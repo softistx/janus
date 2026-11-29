@@ -3,6 +3,7 @@
 // `@softistx/janus-social` and `@softistx/janus` alone (TS2883 otherwise).
 import type { SocialProvider } from '@softistx/janus';
 import {
+	clavixProvider,
 	createMemoryConnections,
 	github,
 	google,
@@ -23,6 +24,12 @@ export const providers = {
 	github: github(credentials),
 	microsoft: microsoft(credentials),
 	oidc: oidcProvider({ ...credentials, issuer: 'https://idp.example.test' }),
+	clavix: clavixProvider({
+		issuer: 'https://idp.example.test',
+		clientId: 'id',
+		clientSecretFile: '/run/secrets/clavix',
+		redirectUri: credentials.redirectUri,
+	}),
 	custom: oauth2Provider({
 		...credentials,
 		authorizationEndpoint: 'https://idp.example.test/authorize',

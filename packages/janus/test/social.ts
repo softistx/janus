@@ -41,6 +41,7 @@ export function fakeProvider(
 	name = 'idp',
 	supportsStepUp = false,
 	federatedAmr?: FederatedAmr,
+	satisfiesSecondFactor?: boolean,
 ) {
 	const asked: Asked[] = [];
 	const exchanged: Asked[] = [];
@@ -50,6 +51,7 @@ export function fakeProvider(
 	const provider: SocialProvider = {
 		...(supportsStepUp ? { supportsStepUp } : {}),
 		...(federatedAmr === undefined ? {} : { federatedAmr }),
+		...(satisfiesSecondFactor === undefined ? {} : { satisfiesSecondFactor }),
 		async authorizationUrl(flow) {
 			if (unreachable) throw new Error('connect ECONNREFUSED');
 			asked.push(flow);
@@ -122,6 +124,8 @@ export function social(
 		stepUp?: boolean;
 		/** The google fake's `federatedAmr`. */
 		federatedAmr?: FederatedAmr;
+		/** The google fake's `satisfiesSecondFactor`. */
+		satisfiesSecondFactor?: boolean;
 		/** `social.unverifiedHolder`; left out, the default (`'refuse'`). */
 		unverifiedHolder?: SocialConfig['unverifiedHolder'];
 	} = {},
@@ -130,6 +134,7 @@ export function social(
 		'google',
 		options.stepUp === true,
 		options.federatedAmr,
+		options.satisfiesSecondFactor,
 	);
 	const github = fakeProvider('github', options.stepUp === true);
 	const clock = fixedClock(Date.UTC(2026, 10, 4));

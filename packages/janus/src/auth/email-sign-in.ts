@@ -23,6 +23,12 @@ export type Finish = (
 	device: DeviceHint,
 	/** What the sign-in proved, as `SessionRecord.amr`; none when omitted. */
 	amr?: readonly string[],
+	/**
+	 * `satisfied: true` when the sign-in's first proof already counts as the
+	 * second factor (a provider that opted in and reported a multi-factor
+	 * `amr`): an active factor is not challenged.
+	 */
+	options?: { readonly satisfied?: boolean },
 ) => Promise<SignInResult<AnyUser>>;
 
 /**

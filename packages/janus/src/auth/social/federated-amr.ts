@@ -102,3 +102,10 @@ export function federatedMethods(
 	}
 	return methods;
 }
+
+/** Throws a `TypeError` unless `value` is absent or a boolean. */
+export function checkSatisfies(value: unknown, at: string): void {
+	if (value !== undefined && typeof value !== 'boolean') {
+		throw new TypeError(`${at}: satisfiesSecondFactor must be a boolean`);
+	}
+}

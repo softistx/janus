@@ -108,6 +108,9 @@ describe('the package index', () => {
 	});
 });
 
+/** Lowercase names of private apps no plugin file may carry. Clavix is a public product and is not listed. */
+const PRIVATE_APPS: readonly string[] = [];
+
 describe('the skill and the agents', () => {
 	const skillPath = 'plugins/nxgt-janus/skills/use-nxgt-janus/SKILL.md';
 
@@ -124,7 +127,9 @@ describe('the skill and the agents', () => {
 			PLUGINS.map((name) => `plugins/${name}/.claude-plugin/plugin.json`),
 		);
 		for (const file of files) {
-			expect(read(file).toLowerCase(), file).not.toContain('clavix');
+			for (const name of PRIVATE_APPS) {
+				expect(read(file).toLowerCase(), file).not.toContain(name);
+			}
 		}
 	});
 

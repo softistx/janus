@@ -1837,6 +1837,9 @@ interface SocialLink { provider: string; accountId: string; email: string | null
   (`{ acr?, amr? }`, upstream value to RFC 8176 methods, fixed by your configuration) and report
   `SocialIdentity.acr` / `amr`; the session's `amr` then holds `fed` and what the mapping grants.
   See [the guide](docs/guide/social.md#recording-the-providers-proof-in-the-session-federatedamr).
+- **Skipping the second factor on a provider's word**: `SocialProvider.satisfiesSecondFactor: true` (off by
+  default) opens the session with no challenge when the mapping granted a multi-factor `amr` for that
+  sign-in. See [the guide](docs/guide/social.md#skipping-the-second-factor-on-a-providers-word).
 - **`social.complete({ callback, flow, current?, purpose? }, options?)`** takes the
   callback's query parameters and the cookie's value (`purpose`: `'signIn'` or
   `'link'`, the kind of flow the endpoint accepts, else `FLOW_PURPOSE_MISMATCH`;

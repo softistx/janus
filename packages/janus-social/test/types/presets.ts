@@ -12,6 +12,7 @@ import {
 } from '@softistx/janus';
 import { z } from 'zod';
 import {
+	clavixProvider,
 	github,
 	google,
 	microsoft,
@@ -156,10 +157,50 @@ oauth2Provider({
 	pushedAuthorization: 'always',
 });
 
+const clavix = {
+	issuer: idp,
+	clientId: 'id',
+	clientSecretFile: '/run/secrets/clavix',
+	redirectUri: 'https://app.example.test/callback',
+};
+
+clavixProvider({
+	issuer: idp,
+	clientId: 'id',
+	// @ts-expect-error — clavixProvider reads its secret from a file: no clientSecret value
+	clientSecret: 'secret',
+	clientSecretFile: '/run/secrets/clavix',
+	redirectUri: clavix.redirectUri,
+});
+
+// @ts-expect-error — clavixProvider needs the path of its secret file
+clavixProvider({
+	issuer: idp,
+	clientId: 'id',
+	redirectUri: clavix.redirectUri,
+});
+
+// @ts-expect-error — clavixProvider needs a redirectUri
+clavixProvider({
+	issuer: idp,
+	clientId: 'id',
+	clientSecretFile: clavix.clientSecretFile,
+});
+
+// @ts-expect-error — trustProviderMfa is a boolean
+clavixProvider({ ...clavix, trustProviderMfa: 'yes' });
+
+// @ts-expect-error — clavixProvider takes no dpop option: it is always on
+clavixProvider({ ...clavix, dpop: true });
+
+// @ts-expect-error — clavixProvider takes no pushedAuthorization option: it is always on
+clavixProvider({ ...clavix, pushedAuthorization: 'always' });
+
 // These keep compiling.
 const secured: SocialProvider[] = [
 	oidcProvider({ ...credentials, issuer: idp, dpop: true }),
 	oidcProvider({ ...credentials, issuer: idp, dpop: { algorithm: 'EdDSA' } }),
 	oidcStepUp({ ...credentials, issuer: idp, pushedAuthorization: 'always' }),
+	clavixProvider({ ...clavix, trustProviderMfa: true }),
 ];
 void secured;

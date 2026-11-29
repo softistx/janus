@@ -19,6 +19,11 @@ export interface Ending {
 	readonly stepUp: SocialStepUpProof | null;
 	/** The session's methods: `fed`, plus what the provider's `federatedAmr` granted. */
 	readonly amr: readonly string[];
+	/**
+	 * Whether the provider's proof stands for the second factor: it set
+	 * `satisfiesSecondFactor` and the session's `amr` is multi-factor.
+	 */
+	readonly satisfied: boolean;
 	readonly where: string;
 }
 
@@ -52,6 +57,7 @@ export async function finishSocial(
 ) {
 	const { context, type, finish, device, returnTo, stepUp, amr, where } =
 		ending;
+	const { satisfied } = ending;
 	if (!record.active) {
 		throw new UserInactiveError(`${where}: the user is inactive`, {
 			userId: record.id,
@@ -64,6 +70,7 @@ export async function finishSocial(
 		where,
 		device,
 		amr,
+		{ satisfied },
 	);
 	await reportNewDevice(context, result);
 	return result.status === 'signedIn'

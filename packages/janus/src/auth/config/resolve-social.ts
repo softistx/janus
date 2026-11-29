@@ -1,7 +1,7 @@
 /** Resolves a user type's `social` block: the providers, the resolver, `signUp`, `unverifiedHolder` and the freshness link demands. */
 
 import { parseDuration } from '../../time/duration';
-import { checkFederatedAmr } from '../social/federated-amr';
+import { checkFederatedAmr, checkSatisfies } from '../social/federated-amr';
 import type { ResolvedSocial } from './resolved-config';
 import type { SocialConfig, SocialProvider } from './social-config';
 
@@ -47,6 +47,10 @@ export function resolveSocial(
 			);
 		}
 		checkFederatedAmr(provider.federatedAmr, `${at}: social.providers.${name}`);
+		checkSatisfies(
+			provider.satisfiesSecondFactor,
+			`${at}: social.providers.${name}`,
+		);
 		providers.set(name, provider);
 	}
 

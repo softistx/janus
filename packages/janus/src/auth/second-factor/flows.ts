@@ -58,8 +58,9 @@ export function secondFactorFlows(
 			where: string,
 			device: DeviceHint,
 			amr: readonly string[] = [],
+			options?: { readonly satisfied?: boolean },
 		): Promise<SignInResult<AnyUser>> =>
-			isActive(record.secondFactor)
+			isActive(record.secondFactor) && options?.satisfied !== true
 				? challenges.issue(record, where, amr)
 				: openSession(context, type, record, device, false, amr),
 	};

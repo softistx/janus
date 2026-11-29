@@ -1,16 +1,12 @@
 /** `clavixProvider`: "Sign in with Clavix", the preset over `oidcStepUp`'s engine. */
 
 import type { SocialProvider } from '@softistx/janus';
-import {
-	checkCredentials,
-	checkScopes,
-	requireHttps,
-	requireText,
-} from './check-options';
-import { identityOf, isTrue, text } from './claims';
+import * as oauth from 'oauth4webapi';
+import { checkCredentials, checkScopes, requireHttps } from './check-options';
+import { identityOf, isTrue } from './claims';
 import { discover } from './discovery';
-import { providerError } from './failure';
-import { createOidcProvider } from './oidc-engine';
+import { inStep } from './failure';
+import { createOidcProvider, type EngineServer } from './oidc-engine';
 import type { ClavixProviderOptions } from './options';
 import { readSecretFile } from './secret-file';
 import { transport } from './transport';
@@ -20,8 +16,8 @@ const DEFAULT_SCOPES = ['openid', 'email', 'profile'];
 /**
  * What Clavix's `acr` and `amr` earn the session when `trustProviderMfa` is
  * on: its `urn:clavix:acr:mfa` (two factors) and `phr` (a user-verified
- * passkey) and an `amr` of `mfa`. A lone `otp` is not mapped: Clavix also
- * reports it for an e-mailed first-factor code.
+ * passkey) and an `amr` of `mfa`. A lone `otp` is one factor and is not
+ * mapped: Clavix reports an e-mailed code as `email`.
  */
 const MFA = {
 	acr: {
@@ -35,19 +31,20 @@ const MFA = {
  * Sign-in with Clavix, as a few options. It is `oidcStepUp`'s engine with
  * what Clavix asks of a client fixed: pushed authorization requests always,
  * DPoP on the token request (a fresh ES256 key per exchange, one retry on
- * the server's nonce), the issuer on `https`, the secret read from a file only
- * its owner can access, and a sign-in refused when the ID token's e-mail is
- * not verified (an e-mail the provider does not vouch for never reaches the
- * core's linking).
+ * the server's nonce), the issuer on `https` and the secret read from a file
+ * only its owner can access. The ID token's e-mail counts when
+ * `email_verified` is true; the core's `EMAIL_UNVERIFIED` decides what an
+ * unverified one may do.
  *
- * With `trustProviderMfa`, an ID token whose `acr` or `amr` shows a second
- * factor records `mfa` in the session's `amr`, so an application can skip its
- * own second-factor step (`isMultiFactor(session)`). Off by default.
+ * With `trustProviderMfa`, the ID token's signature is verified against the
+ * issuer's keys, and an `acr` or `amr` that shows a second factor records
+ * `mfa` in the session's `amr` and sets `satisfiesSecondFactor`, so the core
+ * signs a user with an active second factor in without its challenge. Off by
+ * default.
  */
 export function clavixProvider(options: ClavixProviderOptions): SocialProvider {
 	const where = 'clavixProvider';
 	requireHttps(where, 'issuer', options.issuer);
-	requireText(where, 'clientId', options.clientId);
 	const clientSecret = readSecretFile(
 		where,
 		'clientSecretFile',
@@ -59,7 +56,29 @@ export function clavixProvider(options: ClavixProviderOptions): SocialProvider {
 		throw new TypeError(`${where}: "trustProviderMfa" must be a boolean`);
 	}
 	const scopes = checkScopes(where, options.scopes ?? DEFAULT_SCOPES);
-	return createOidcProvider({
+	const http = transport(options.fetch, options.timeout);
+	const discovered = discover(options.issuer, http);
+	const trust = trustProviderMfa === true;
+	const server: EngineServer = trust
+		? {
+				session: async () => {
+					const as = await discovered();
+					return {
+						server: as,
+						http,
+						idToken: {
+							clientExtras: {},
+							verifySignature: (answer) =>
+								inStep('the ID token signature', () =>
+									oauth.validateApplicationLevelSignature(as, answer, http),
+								),
+							checkIdToken: () => {},
+						},
+					};
+				},
+			}
+		: { server: discovered };
+	const provider = createOidcProvider({
 		credentials: {
 			clientId: options.clientId,
 			clientSecret,
@@ -69,17 +88,11 @@ export function clavixProvider(options: ClavixProviderOptions): SocialProvider {
 		},
 		security: { pushedAuthorization: 'always', dpop: true },
 		scopes: scopes.includes('openid') ? scopes : ['openid', ...scopes],
-		server: discover(options.issuer, transport(options.fetch, options.timeout)),
+		...server,
 		perRequestStepUp: true,
-		...(trustProviderMfa === true ? { federatedAmr: MFA } : {}),
-		identity: (claims) => {
-			if (
-				text(claims, 'email') !== undefined &&
-				!isTrue(claims, 'email_verified')
-			) {
-				throw providerError('the ID token', 'refused');
-			}
-			return identityOf(claims, true, 'the ID token');
-		},
+		...(trust ? { federatedAmr: MFA } : {}),
+		identity: (claims) =>
+			identityOf(claims, isTrue(claims, 'email_verified'), 'the ID token'),
 	});
+	return trust ? { ...provider, satisfiesSecondFactor: true } : provider;
 }

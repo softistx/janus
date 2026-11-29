@@ -4,6 +4,7 @@ import type { SocialIdentity } from '../config';
 import type { Context } from '../context';
 import { deviceHint } from '../devices';
 import type { Finish } from '../email-sign-in';
+import { isMultiFactor } from '../sessions/amr';
 import type { SignInOptions } from '../types';
 import { completeLink } from './complete-link';
 import { federatedMethods } from './federated-amr';
@@ -90,6 +91,7 @@ export async function completeFlow(
 		meta,
 	);
 	const stepUp = stepUpOutcome(meta, identity, context.clock.now(), WHERE);
+	const amr = federatedMethods(configured.federatedAmr, identity);
 	const ending: Ending = {
 		context,
 		type,
@@ -97,7 +99,9 @@ export async function completeFlow(
 		device,
 		returnTo: meta.returnTo,
 		stepUp,
-		amr: federatedMethods(configured.federatedAmr, identity),
+		amr,
+		satisfied:
+			configured.satisfiesSecondFactor === true && isMultiFactor({ amr }),
 		where: WHERE,
 	};
 	return endFlow(ending, redeemed, identity);
