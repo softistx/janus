@@ -1,5 +1,11 @@
 # @nxgt/janus-oauth
 
+## 0.31.0
+
+### Minor Changes
+
+- [#1102](https://github.com/softistx/janus/pull/1102) [`5dc7d50`](https://github.com/softistx/janus/commit/5dc7d50118992f68343e3038253c4ca73458fe99) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `pushedAuthorizationRequests.required` and `dpop.required` also take a function of the client, `(client: OAuthClientInfo) => boolean`, so a server can require PAR or DPoP by default and exempt named clients (an older confidential client, a device or CLI client): `true` requires it of that client, `false` exempts it. A client's own `requirePushedAuthorizationRequests` or `dpopBoundAccessTokens` still adds the requirement, and an unknown client stays required. The function is called per request at `/authorize` and at the code, refresh, device, client credentials and token exchange grants. Discovery advertises `require_pushed_authorization_requests: true` only for `required: true`, and `oauth.pushedAuthorizationRequests.required` and `oauth.dpop.required` read `true` only then (a function reads `false`). Additive: a boolean keeps its meaning.
+
 ## 0.30.1
 
 ### Patch Changes
