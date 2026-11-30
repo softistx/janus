@@ -10,6 +10,11 @@ import {
 } from '../../../test/flow';
 import { CLIENT_CREDENTIALS_GRANT } from '../../store/types';
 import { creds, openResources, request } from '../client-credentials.fixtures';
+import {
+	exchangerId,
+	policyOption,
+	withExchanger,
+} from '../token-exchange/grant.fixtures';
 import { dpopOf, dpopSetup, holder } from './endpoint-proof.fixtures';
 
 const exceptPublic = {
@@ -134,5 +139,101 @@ describe('token endpoint with a per-client dpop.required', () => {
 				)
 			).token_type,
 		).toBe('DPoP');
+	});
+
+	it('keeps a request of an unknown client required', async () => {
+		const env = await dpopSetup({}, { required: () => false });
+		expect(
+			await refused(
+				env.oauth.exchange(
+					{ ...tokenRequest('nope'), client_id: 'nobody' },
+					null,
+				),
+			),
+		).toMatchObject({ code: 'invalid_dpop_proof' });
+	});
+
+	it('refuses an exempted client refreshing a DPoP-bound refresh token without a proof', async () => {
+		let strict = true;
+		const env = await dpopSetup({}, { required: () => strict });
+		const first = await env.oauth.exchange(
+			tokenRequest(await env.newCode()),
+			null,
+			dpopOf(await env.key.sign()),
+		);
+		strict = false;
+		expect(
+			await refused(env.oauth.exchange(refresh(refreshOf(first)), null)),
+		).toMatchObject({ code: 'invalid_grant' });
+	});
+
+	it('exempts a client on the token exchange grant', async () => {
+		for (const [strict, outcome] of [
+			[false, 'Bearer'],
+			[true, 'invalid_dpop_proof'],
+		] as const) {
+			let on = false;
+			const env = await withExchanger(
+				await dpopSetup(
+					{ tokenExchange: policyOption() },
+					{
+						required: (c: { id: string }) =>
+							on && (strict || c.id !== exchangerId),
+					},
+				),
+			);
+			const { token } = await env.issue();
+			on = true;
+			if (outcome === 'Bearer') {
+				expect((await env.exchange(token)).token_type).toBe('Bearer');
+			} else {
+				expect(await refused(env.exchange(token))).toMatchObject({
+					code: outcome,
+				});
+			}
+		}
+	});
+
+	it('reads false on oauth.dpop.required for a function', async () => {
+		const env = await dpopSetup({}, { required: () => true });
+		expect(env.oauth.dpop).toMatchObject({ required: false });
+	});
+
+	it('fails closed when the predicate throws', async () => {
+		const env = await dpopSetup(
+			{},
+			{
+				required: () => {
+					throw new Error('policy down');
+				},
+			},
+		);
+		expect(
+			await refused(
+				env.oauth.exchange(tokenRequest(await env.newCode()), null),
+			),
+		).toMatchObject({ message: 'policy down' });
+	});
+
+	for (const answer of [Promise.resolve(false), undefined, 1, 'true']) {
+		it(`is a TypeError when the predicate answers ${String(answer)}`, async () => {
+			const env = await dpopSetup(
+				{},
+				{ required: (() => answer) as unknown as () => boolean },
+			);
+			const error = await env.oauth
+				.exchange(tokenRequest(await env.newCode()), null)
+				.catch((caught: unknown) => caught);
+			expect(error).toBeInstanceOf(TypeError);
+			expect((error as TypeError).message).toBe(
+				'createOAuthServer: a required function must answer a boolean, synchronously',
+			);
+		});
+	}
+
+	it('refuses a required that is neither a boolean nor a function at wiring time', async () => {
+		await expect(
+			dpopSetup({}, { required: 'false' as unknown as boolean }),
+		).rejects.toThrow(TypeError);
 	});
 });

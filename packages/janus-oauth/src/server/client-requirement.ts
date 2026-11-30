@@ -18,5 +18,27 @@ export function requiredFor(
 	client: OAuthClientRecord | null,
 ): boolean {
 	if (typeof required !== 'function') return required;
-	return client === null ? true : required(clientInfo(client)) === true;
+	if (client === null) return true;
+	// A throwing predicate propagates: the request fails closed, never open.
+	const answer: unknown = required(clientInfo(client));
+	if (typeof answer !== 'boolean') {
+		throw new TypeError(
+			'createOAuthServer: a required function must answer a boolean, synchronously',
+		);
+	}
+	return answer;
+}
+
+/** Wiring check: `required` is unset, a boolean or a function; a `TypeError` naming `option` otherwise. */
+export function checkRequirement(
+	required: unknown,
+	option: string,
+): OAuthClientRequirement {
+	if (required === undefined) return false;
+	if (typeof required !== 'boolean' && typeof required !== 'function') {
+		throw new TypeError(
+			`createOAuthServer: ${option} must be a boolean or a function of the client`,
+		);
+	}
+	return required as OAuthClientRequirement;
 }

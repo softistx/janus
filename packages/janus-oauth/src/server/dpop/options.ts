@@ -8,7 +8,10 @@ import {
 	DPOP_ALGORITHMS,
 	type DPoPAlgorithm,
 } from '../../dpop/types';
-import type { OAuthClientRequirement } from '../client-requirement';
+import {
+	checkRequirement,
+	type OAuthClientRequirement,
+} from '../client-requirement';
 import type { OAuthServerOptions } from '../options';
 
 /** `createOAuthServer({ dpop })`: turns on DPoP sender-constrained tokens. */
@@ -81,7 +84,7 @@ export function resolveDPoP(options: OAuthServerOptions): DPoPContext | null {
 			dpop.proofLifetime ?? '60s',
 			'dpop.proofLifetime',
 		),
-		required: dpop.required ?? false,
+		required: checkRequirement(dpop.required, 'dpop.required'),
 		nonces:
 			secret === undefined
 				? null

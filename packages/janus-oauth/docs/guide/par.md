@@ -170,7 +170,7 @@ Either switch is enough, and a client's own flag always adds to the server's:
   does (never its secret hash). The metadata advertises
   `require_pushed_authorization_requests` only for `required: true`, since a
   function is no promise to every client, and `oauth.pushedAuthorizationRequests.required`
-  reads `false` for it.
+  reads `false` for it. Decide by the client's `id`, never its `name` (a registered client chooses it); the function is synchronous, answers a boolean (anything else is a `TypeError`) and must not throw, since a throwing function fails the request closed. See the README's Traps.
 - **A client**: `requirePushedAuthorizationRequests: true`, in
   `oauth.createClient()`, on the record (`store.upsertClient`), or at
   registration as `require_pushed_authorization_requests` (RFC 9126 §6.2;

@@ -1,7 +1,10 @@
 /** The pushed authorization request options (RFC 9126), checked once at wiring time. */
 
 import { parseDuration } from '@softistx/janus';
-import type { OAuthClientRequirement } from '../client-requirement';
+import {
+	checkRequirement,
+	type OAuthClientRequirement,
+} from '../client-requirement';
 import type { OAuthLifetimes, OAuthServerOptions } from '../options';
 
 /** `createOAuthServer({ pushedAuthorizationRequests })`: turns on the `/par` endpoint. */
@@ -41,5 +44,11 @@ export function resolvePar(
 			'createOAuthServer: lifetimes.pushedRequest must not be longer than lifetimes.request',
 		);
 	}
-	return { required: par.required ?? false, pushedRequestMs };
+	return {
+		required: checkRequirement(
+			par.required,
+			'pushedAuthorizationRequests.required',
+		),
+		pushedRequestMs,
+	};
 }

@@ -48,9 +48,9 @@ describe('authorize with a per-client pushedAuthorizationRequests.required', () 
 				},
 			},
 		});
-		await oauth.authorize(query());
+		await oauth.authorize(query({ client_id: confidentialId }));
 		expect(seen).toHaveLength(1);
-		expect(seen[0]).toMatchObject({ id: clientId });
+		expect(seen[0]).toMatchObject({ id: confidentialId });
 		expect(seen[0]).not.toHaveProperty('secretHash');
 	});
 
@@ -77,5 +77,45 @@ describe('authorize with a per-client pushedAuthorizationRequests.required', () 
 		});
 		expect(on.oauth.pushedAuthorizationRequests).toEqual({ required: true });
 		expect(fn.oauth.pushedAuthorizationRequests).toEqual({ required: false });
+	});
+
+	it('fails closed when the predicate throws', async () => {
+		const { oauth } = await parSetup({
+			pushedAuthorizationRequests: {
+				required: () => {
+					throw new Error('policy down');
+				},
+			},
+		});
+		expect(await refused(oauth.authorize(query()))).toMatchObject({
+			message: 'policy down',
+		});
+	});
+
+	for (const answer of [Promise.resolve(false), undefined, 1, 'true']) {
+		it(`is a TypeError when the predicate answers ${String(answer)}`, async () => {
+			const { oauth } = await parSetup({
+				pushedAuthorizationRequests: {
+					required: (() => answer) as unknown as () => boolean,
+				},
+			});
+			const error = await oauth
+				.authorize(query())
+				.catch((caught: unknown) => caught);
+			expect(error).toBeInstanceOf(TypeError);
+			expect((error as TypeError).message).toBe(
+				'createOAuthServer: a required function must answer a boolean, synchronously',
+			);
+		});
+	}
+
+	it('refuses a required that is neither a boolean nor a function at wiring time', () => {
+		expect(() =>
+			parSetup({
+				pushedAuthorizationRequests: {
+					required: 'false' as unknown as boolean,
+				},
+			}),
+		).toThrow(TypeError);
 	});
 });

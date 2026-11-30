@@ -762,6 +762,8 @@ example to copy.
 
 **The client credentials grant is opt-in at every level, and revoking its grant does not cut a client off.** A server needs `clientCredentials: true` and a resource with `clientCredentials: true` (else `invalid_target`, `defaultResource` included); an API takes the tokens only with `bearerCaller({ clientCredentials: true })` or `authenticate(request, { resource, clientCredentials: true })`, else 401 `invalid_token`. `grants.revokeForClient` / `revoke` close the tokens a client-only grant holds, but the client's next request reopens the grant: cut a client off by deleting it, dropping `client_credentials` from its `grantTypes` or rotating its secret. The upgrade notes (a new required `OAuthServer.clientCredentials`, the `OAuthPrincipal` union, new enum members, a conformance case) are in [Troubleshooting](docs/troubleshooting.md#upgrading-to-the-client_credentials-grant).
 
+**A `required` function is read per client, by `id`, synchronously.** `oauth.pushedAuthorizationRequests.required` and `oauth.dpop.required` read `false` when `required` is a function, and the metadata advertises `require_pushed_authorization_requests` only for `required: true`. Decide by the client's `id` only, never its `name`, which a registered client chooses itself. The function must answer a boolean synchronously (a promise, `undefined` or a string is a `TypeError` at the request) and must not throw: a throwing function fails the request closed. The type is exported as `OAuthClientRequirement`. [PAR](docs/guide/par.md#requiring-it), [DPoP](docs/guide/dpop.md#requiring-dpop)
+
 **DPoP needs a replay cache or a nonce, and one cache across instances.** `dpop: {}` is a `TypeError`; the memory cache is per process, so several instances behind a load balancer each accept a proof once. Use `createMongoDPoPReplayCache(db)` (and `syncMongoOAuth(db)` first: four validators change). Behind a proxy the proof's `htu` is the public URL: set `issuer` to the public origin, and pass the public `url` to `authenticateRequest`. [Troubleshooting](docs/troubleshooting.md#dpop)
 
 **`protectedResource({ dpop: { required: true } })` refuses nothing.** It shapes the challenge and the metadata; `bearerCaller` refuses an unbound bearer token (API keys pass), a caller of `authenticate` / `authenticateRequest` checks `principal.jkt !== null` itself, and tokens issued before `required` stay valid until they lapse.
@@ -910,7 +912,7 @@ replayable secret.
 
 ## Type safety, counted
 
-**One hundred and eighteen plausible mistakes, one hundred and eighteen refused at compile time.**
+**One hundred and twenty-two plausible mistakes, one hundred and twenty-two refused at compile time.**
 `test/types/` (`server/`, `keys/`) holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (`createOAuthServer` over `janus()`'s result,
 `oauthResolvers`, both registration policies): a `freshWithin` written as a bare

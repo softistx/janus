@@ -171,6 +171,7 @@ export type {
 	OAuthClientInfo,
 	OAuthClientLookup,
 } from './server/client-auth';
+export type { OAuthClientRequirement } from './server/client-requirement';
 export {
 	type Consent,
 	createOAuthServer,

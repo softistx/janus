@@ -1429,8 +1429,8 @@ Sender-constrained tokens ([guide](guide/dpop.md)). A refused proof is an `OAuth
 ### `invalid_dpop_proof`: `this server requires DPoP-bound access tokens: send a DPoP proof` / `this client requires DPoP-bound access tokens: send a DPoP proof`
 
 **When:** a token request (any grant) with no `DPoP` header.
-**Why:** `dpop: { required: true }` on the server, or `dpopBoundAccessTokens: true` on the client. Nothing was consumed: the code is not spent and the refresh token is not rotated.
-**Fix:** the client sends a proof ([the client's side](guide/dpop.md#a-clients-side-with-jose)). To lift it, unset `required`, or `store.upsertClient({ ...client, dpopBoundAccessTokens: false })`.
+**Why:** `dpop: { required: true }` on the server (or a `required` function that answered `true` for this client), or `dpopBoundAccessTokens: true` on the client. Nothing was consumed: the code is not spent and the refresh token is not rotated.
+**Fix:** the client sends a proof ([the client's side](guide/dpop.md#a-clients-side-with-jose)). To lift it, unset `required`, make the `required` function answer `false` for this client, or `store.upsertClient({ ...client, dpopBoundAccessTokens: false })`.
 
 ### `invalid_dpop_proof`: `the request has more than one DPoP proof`
 
