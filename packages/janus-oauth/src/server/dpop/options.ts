@@ -8,6 +8,10 @@ import {
 	DPOP_ALGORITHMS,
 	type DPoPAlgorithm,
 } from '../../dpop/types';
+import {
+	checkRequirement,
+	type OAuthClientRequirement,
+} from '../client-requirement';
 import type { OAuthServerOptions } from '../options';
 
 /** `createOAuthServer({ dpop })`: turns on DPoP sender-constrained tokens. */
@@ -16,8 +20,13 @@ export interface OAuthDPoPOptions {
 	readonly algorithms?: readonly DPoPAlgorithm[];
 	/** How old a proof may be. Default `'60s'`. */
 	readonly proofLifetime?: Duration;
-	/** Refuse every access token request without a proof. Default `false`. */
-	readonly required?: boolean;
+	/**
+	 * Refuse every access token request without a proof. Default `false`. A
+	 * function decides per client (`true` requires, `false` exempts that client
+	 * from the server-wide requirement); a client's own `dpopBoundAccessTokens`
+	 * still adds it.
+	 */
+	readonly required?: OAuthClientRequirement;
 	/** Turns on stateless server nonces, keyed by `secret`. */
 	readonly nonce?: { readonly secret: string };
 	/**
@@ -33,7 +42,7 @@ export interface DPoPContext {
 	readonly algorithms: readonly DPoPAlgorithm[];
 	/** How old a proof may be, in milliseconds. */
 	readonly proofLifetimeMs: number;
-	readonly required: boolean;
+	readonly required: OAuthClientRequirement;
 	/** The nonces, or `null` when they are off. */
 	readonly nonces: DPoPNonces | null;
 	/** The replay cache, or `null` when none was given (nonces only). */
@@ -75,7 +84,7 @@ export function resolveDPoP(options: OAuthServerOptions): DPoPContext | null {
 			dpop.proofLifetime ?? '60s',
 			'dpop.proofLifetime',
 		),
-		required: dpop.required === true,
+		required: checkRequirement(dpop.required, 'dpop.required'),
 		nonces:
 			secret === undefined
 				? null

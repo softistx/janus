@@ -16,6 +16,7 @@ import {
 	checkRedirectUri,
 	checkState,
 } from './authorize-params';
+import { requiredFor } from './client-requirement';
 import { resolveClient } from './clients';
 import { fail, OAuthError, type OAuthErrorCode } from './errors';
 import type { ServerContext } from './options';
@@ -112,7 +113,10 @@ export async function authorize(
 	// The server option, or the client's own flag: a client that requires PAR on a
 	// server with PAR off cannot be served, so it is refused here the same way.
 	const clientRequires = client.requirePushedAuthorizationRequests === true;
-	if (ctx.par?.required === true || clientRequires) {
+	if (
+		clientRequires ||
+		(ctx.par !== null && requiredFor(ctx.par.required, client))
+	) {
 		const redirectUri = checkRedirectUri(client, params);
 		const state = checkState(params);
 		throw redirected(

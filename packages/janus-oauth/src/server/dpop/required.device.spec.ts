@@ -54,3 +54,39 @@ describe('token endpoint DPoP: requirement on the device grant', () => {
 		expect(answer.token_type).toBe('Bearer');
 	});
 });
+
+describe('token endpoint DPoP: per-client requirement on the device grant', () => {
+	it('lets the exempted client poll without a proof', async () => {
+		const { clock, replay } = dpopClock();
+		const env = await deviceSetup({
+			clock,
+			dpop: { replay, required: () => false },
+		});
+		await upsertDeviceClient(env.store, env.clock, {});
+		const request = await env.oauth.authorizeDevice(deviceParams(), null);
+		await env.oauth.approveDevice(env.user, request.user_code);
+		env.clock.advance(6_000);
+		const answer = await env.oauth.exchangeDeviceCode(
+			pollParams(request.device_code),
+			null,
+		);
+		expect(answer.token_type).toBe('Bearer');
+	});
+
+	it('refuses the client the predicate names', async () => {
+		const { clock, replay } = dpopClock();
+		const env = await deviceSetup({
+			clock,
+			dpop: { replay, required: () => true },
+		});
+		await upsertDeviceClient(env.store, env.clock, {});
+		const request = await env.oauth.authorizeDevice(deviceParams(), null);
+		await env.oauth.approveDevice(env.user, request.user_code);
+		env.clock.advance(6_000);
+		expect(
+			await refused(
+				env.oauth.exchangeDeviceCode(pollParams(request.device_code), null),
+			),
+		).toMatchObject({ code: 'invalid_dpop_proof' });
+	});
+});

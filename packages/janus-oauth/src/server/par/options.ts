@@ -1,6 +1,10 @@
 /** The pushed authorization request options (RFC 9126), checked once at wiring time. */
 
 import { parseDuration } from '@softistx/janus';
+import {
+	checkRequirement,
+	type OAuthClientRequirement,
+} from '../client-requirement';
 import type { OAuthLifetimes, OAuthServerOptions } from '../options';
 
 /** `createOAuthServer({ pushedAuthorizationRequests })`: turns on the `/par` endpoint. */
@@ -8,15 +12,17 @@ export interface OAuthPushedRequestOptions {
 	/**
 	 * Refuse an `/authorize` request that does not carry a `request_uri`
 	 * pushed to `/par` first. Default `false`; a client can also require it
-	 * for itself.
+	 * for itself. A function decides per client (`true` requires, `false`
+	 * exempts that client from the server-wide requirement); a client's own
+	 * `requirePushedAuthorizationRequests` still adds it.
 	 */
-	readonly required?: boolean;
+	readonly required?: OAuthClientRequirement;
 }
 
 /** What the pushed authorization flows read from the server context. */
 export interface ParContext {
-	/** Whether every client must push its requests. */
-	readonly required: boolean;
+	/** Whether every client must push its requests, or a function of the client. */
+	readonly required: OAuthClientRequirement;
 	/** How long a pushed request lives, in milliseconds. */
 	readonly pushedRequestMs: number;
 }
@@ -38,5 +44,11 @@ export function resolvePar(
 			'createOAuthServer: lifetimes.pushedRequest must not be longer than lifetimes.request',
 		);
 	}
-	return { required: par.required === true, pushedRequestMs };
+	return {
+		required: checkRequirement(
+			par.required,
+			'pushedAuthorizationRequests.required',
+		),
+		pushedRequestMs,
+	};
 }

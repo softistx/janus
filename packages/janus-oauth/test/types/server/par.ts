@@ -4,6 +4,7 @@
  */
 
 import {
+	createMemoryDPoPReplayCache,
 	createOAuthServer,
 	type OAuthPushedAuthorization,
 	type OAuthPushedRequestOptions,
@@ -58,6 +59,58 @@ createOAuthServer({
 		// @ts-expect-error '60 seconds' is not a Duration
 		pushedRequest: '60 seconds',
 	},
+});
+
+// `required` is a flag or a function of the client, not a word or a string answer.
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	pushedAuthorizationRequests: { required: (client) => client.id !== 'legacy' },
+});
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	// @ts-expect-error the function answers a boolean, not a string
+	pushedAuthorizationRequests: { required: () => 'yes' },
+});
+
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	// @ts-expect-error the function answers synchronously, not a promise
+	pushedAuthorizationRequests: { required: async () => false },
+});
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	dpop: {
+		replay: createMemoryDPoPReplayCache(),
+		required: (c) => c.id !== 'x',
+	},
+});
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	// @ts-expect-error the function answers a boolean, not a string
+	dpop: { replay: createMemoryDPoPReplayCache(), required: () => 'yes' },
+});
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	// @ts-expect-error the function answers synchronously, not a promise
+	dpop: { replay: createMemoryDPoPReplayCache(), required: async () => false },
 });
 
 // A client's flag is a boolean, not a word.

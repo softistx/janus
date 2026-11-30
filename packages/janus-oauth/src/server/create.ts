@@ -56,11 +56,14 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 		tokenExchange: ctx.tokenExchange !== false,
 		clientCredentials: ctx.clientCredentials,
 		pushedAuthorizationRequests:
-			ctx.par === null ? false : { required: ctx.par.required },
+			ctx.par === null ? false : { required: ctx.par.required === true },
 		dpop:
 			ctx.dpop === null
 				? false
-				: { required: ctx.dpop.required, algorithms: ctx.dpop.algorithms },
+				: {
+						required: ctx.dpop.required === true,
+						algorithms: ctx.dpop.algorithms,
+					},
 		...endpointMembers(ctx),
 		...registrationMembers(ctx),
 		introspect: (params, introspectOptions) =>
