@@ -1,6 +1,7 @@
 /** Whether a token request must carry a DPoP proof: the server's `dpop.required` or the client's `dpopBoundAccessTokens` (RFC 9449 §5.2). */
 
 import type { OAuthClientRecord } from '../../store/types';
+import { requiredFor } from '../client-requirement';
 import { fail } from '../errors';
 import type { ServerContext } from '../options';
 import { type DPoPRequest, endpointProofJkt } from './endpoint-proof';
@@ -24,7 +25,11 @@ export async function requiredProofJkt(
 		);
 	}
 	const jkt = await endpointProofJkt(ctx, dpop);
-	if (jkt === undefined && (clientRequires || ctx.dpop?.required === true)) {
+	if (
+		jkt === undefined &&
+		(clientRequires ||
+			(ctx.dpop !== null && requiredFor(ctx.dpop.required, client)))
+	) {
 		throw fail('invalid_dpop_proof')(
 			clientRequires
 				? 'this client requires DPoP-bound access tokens: send a DPoP proof'

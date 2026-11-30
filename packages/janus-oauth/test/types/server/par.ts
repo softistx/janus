@@ -60,6 +60,23 @@ createOAuthServer({
 	},
 });
 
+// `required` is a flag or a function of the client, not a word or a string answer.
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	pushedAuthorizationRequests: { required: (client) => client.id !== 'legacy' },
+});
+createOAuthServer({
+	auth,
+	store,
+	issuer,
+	resources,
+	// @ts-expect-error the function answers a boolean, not a string
+	pushedAuthorizationRequests: { required: () => 'yes' },
+});
+
 // A client's flag is a boolean, not a word.
 void oauth.createClient({
 	name: 'App',

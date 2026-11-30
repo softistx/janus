@@ -1098,8 +1098,8 @@ Pushed authorization requests ([guide](guide/par.md)); every refusal is an `OAut
 ### `invalid_request`: `pushed authorization request required`
 
 **When:** `/authorize` without a `request_uri`; the full text is "pushed authorization request required: push the request to the pushed authorization request endpoint first". It is redirected to the client with `state` and `iss`.
-**Why:** the server has `pushedAuthorizationRequests: { required: true }`, or this client has `requirePushedAuthorizationRequests: true` (registered as `require_pushed_authorization_requests`).
-**Fix:** the client POSTs the request to `/par` (the metadata's `pushed_authorization_request_endpoint`) and sends the user with `client_id` and `request_uri` only. To lift it, unset `required`, or `store.upsertClient({ ...client, requirePushedAuthorizationRequests: false })`.
+**Why:** the server has `pushedAuthorizationRequests: { required: true }` (or a `required` function that answered `true` for this client), or this client has `requirePushedAuthorizationRequests: true` (registered as `require_pushed_authorization_requests`).
+**Fix:** the client POSTs the request to `/par` (the metadata's `pushed_authorization_request_endpoint`) and sends the user with `client_id` and `request_uri` only. To lift it, unset `required`, make the `required` function answer `false` for this client, or `store.upsertClient({ ...client, requirePushedAuthorizationRequests: false })`.
 
 ### `invalid_request`: `this client requires pushed authorization requests, which this server does not offer`
 

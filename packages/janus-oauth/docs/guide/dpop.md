@@ -30,7 +30,7 @@ A client that sends a `DPoP` proof with its token request now gets `token_type: 
 | --- | --- | --- | --- |
 | `algorithms` | `readonly DPoPAlgorithm[]` | `['ES256', 'EdDSA']` | The proof algorithms accepted, from `'ES256' \| 'ES384' \| 'EdDSA' \| 'PS256'`. A proof signed with another is `invalid_dpop_proof`. An empty or unknown list is a `TypeError`. |
 | `proofLifetime` | `Duration` | `'60s'` | How old a proof's `iat` may be. 5 seconds of clock skew are allowed either way, so a proof lives at most `proofLifetime + 5 s`. |
-| `required` | `boolean` | `false` | Every token request must carry a proof. See [Requiring DPoP](#requiring-dpop). |
+| `required` | `boolean \| (client: OAuthClientInfo) => boolean` | `false` | Every token request must carry a proof, or the ones of the clients the function answers `true` for. See [Requiring DPoP](#requiring-dpop). |
 | `nonce` | `{ secret: string }` | off | Turns on stateless server nonces. See [Replay cache or nonce](#replay-cache-or-nonce). |
 | `replay` | `DPoPReplayCache` | none | Where spent proofs are remembered. **Required unless `nonce` is set.** |
 
@@ -102,6 +102,8 @@ The same field is the RFC 9449 §5.2 client metadata `dpop_bound_access_tokens`,
 ### Requiring DPoP
 
 `dpop: { required: true }` refuses every token request (code, refresh and device grants) that carries no proof, for every client. A client's `dpopBoundAccessTokens` does the same for that client alone. The refusal comes before anything is consumed, so a code is not spent and a refresh token is not rotated:
+
+To keep one client on the plain flow, pass a function: `dpop: { required: (client) => client.id !== 'cli-tool' }` requires a proof of every client but the ones it answers `false` for. It runs once the client is known, on the code, refresh, device, client credentials and token exchange grants, and gets the client as `oauth.client()` does. A client's own `dpopBoundAccessTokens: true` still requires a proof whatever the function says, and a request whose client is unknown stays required. `oauth.dpop.required` reads `true` only for `required: true`.
 
 ```
 invalid_dpop_proof: this server requires DPoP-bound access tokens: send a DPoP proof

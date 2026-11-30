@@ -41,6 +41,7 @@ const endpoints = createOAuthEndpoints(oauth, { consentUrl: '/consent' });
 | --- | --- |
 | `pushedAuthorizationRequests: {}` | Turns the endpoint on. Unset, `oauth.pushAuthorizationRequest()` throws `invalid_request` and the route is absent |
 | `pushedAuthorizationRequests: { required: true }` | Every `/authorize` request must carry a `request_uri`. The metadata then says `require_pushed_authorization_requests: true` |
+| `pushedAuthorizationRequests: { required: (client) => boolean }` | The same, for the clients the function answers `true` for; `false` exempts a client. The metadata says nothing |
 | `lifetimes.pushedRequest` | How long a pushed request lives, from the push to its use. Default `'60s'`; above zero and **not longer than `lifetimes.request`**, else a wiring `TypeError` |
 | `endpoints.pushedAuthorizationRequest` (option of `createOAuthEndpoints`) | The path or absolute `https:` URL of the endpoint. Default `/par` under the issuer's path |
 
@@ -159,10 +160,17 @@ is the price of a one-use value without a transaction across two writes.
 
 ## Requiring it
 
-Two switches, either is enough:
+Either switch is enough, and a client's own flag always adds to the server's:
 
 - **The server**: `pushedAuthorizationRequests: { required: true }`. Every
   client must push.
+- **A function of the client**: `pushedAuthorizationRequests: { required: (client) => client.id !== 'legacy-app' }`
+  requires it of every client but the ones it answers `false` for. It runs at
+  `/authorize` once the client is known, and gets the client as `oauth.client()`
+  does (never its secret hash). The metadata advertises
+  `require_pushed_authorization_requests` only for `required: true`, since a
+  function is no promise to every client, and `oauth.pushedAuthorizationRequests.required`
+  reads `false` for it.
 - **A client**: `requirePushedAuthorizationRequests: true`, in
   `oauth.createClient()`, on the record (`store.upsertClient`), or at
   registration as `require_pushed_authorization_requests` (RFC 9126 §6.2;
