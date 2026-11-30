@@ -176,6 +176,13 @@ Either switch is enough, and a client's own flag always adds to the server's:
   registration as `require_pushed_authorization_requests` (RFC 9126 §6.2;
   [Client registration](registration.md)).
 
+```ts
+createOAuthServer({
+	// ...store, keys
+	pushedAuthorizationRequests: { required: (client) => client.id !== 'legacy-app' },
+});
+```
+
 An `/authorize` request with no `request_uri` for such a client is refused
 `invalid_request` ("pushed authorization request required: …"). The client and
 its redirect URI are checked first, so the refusal is **redirected** to the
