@@ -101,13 +101,13 @@ Types: `OidcClaims`, `OidcStandardClaims`, `OidcAddress`, `OidcSubject`, `OidcCl
 `iss`, `sub` (the user id), `aud` (the `client_id`), `exp`, `iat`; `auth_time`
 (from the authentication you pass to `approve`), `nonce` (when the request had
 one), `at_hash` (left half of the access token's hash: SHA-256 for ES256,
-SHA-512 for EdDSA), and `amr` / `acr` when `approve` was given them. The header
+SHA-512 for EdDSA), `sid` (the janus session id of the `Authenticated` given to `approve`, or the `sid` you pass it) and `amr` / `acr` when `approve` was given them. The header
 carries the key's `alg` and `kid`. A refresh answers a new ID Token with the
 original `auth_time` and no `nonce`.
 
 ## Traps
 
-- **Back-channel URIs come from client registrations.** The default transport refuses private, loopback and link-local addresses (`allowPrivateAddresses: true` turns that off); the app supplies the `clientIds` and, only if it issues one through `claims()`, the `sid`, since the provider keeps no sessions and the ID Tokens carry none.
+- **Back-channel URIs come from client registrations.** The default transport refuses private, loopback and link-local addresses (`allowPrivateAddresses: true` turns that off); the app supplies the `clientIds`, since the provider keeps no sessions, and the `sid` its ID Tokens carry (the janus session id of the approval; `sid` is reserved, `claims()` cannot set it). Discovery then publishes `backchannel_logout_session_supported`.
 - **The hook goes into `createOAuthServer`, the handlers come after it.**
   `createOidcProvider` cannot take the server, because the server needs its
   hook; `provider.endpoints(oauth, …)` attaches afterwards.
@@ -126,7 +126,7 @@ original `auth_time` and no `nonce`.
   `email`, … when you want them: `authorize` refuses a scope no resource offers.
 - **`claims` may return everything; the scopes release.** A claim no granted
   scope names is dropped, and `sub`, `iss`, `aud`, `exp`, `iat`, `nonce`,
-  `at_hash`, `auth_time`, `amr`, `acr` can never be set from it.
+  `at_hash`, `auth_time`, `amr`, `acr`, `sid` can never be set from it.
 - **`acr_values`, `max_age`, `prompt` and `login_hint` are kept, not enforced.** `janus-oauth` stores them on the pending request and shows them on `AuthorizationView` (`acrValues`, `maxAge`, `prompt`, `loginHint`). The package neither forces a
   re-authentication nor answers `login_required` / `consent_required`: the
   consent screen you write must handle them (ask again when the session is

@@ -46,6 +46,7 @@ export const RESERVED_CLAIMS: readonly string[] = [
 	'c_hash',
 	'amr',
 	'acr',
+	'sid',
 	'azp',
 ];
 

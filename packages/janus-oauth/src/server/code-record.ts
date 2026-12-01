@@ -22,10 +22,11 @@ export function codeRecordOf(
 		readonly authTime: Date | undefined;
 		readonly amr: readonly string[] | undefined;
 		readonly acr: string | undefined;
+		readonly sid: string | undefined;
 		readonly now: Date;
 	},
 ): OAuthCodeRecord {
-	const { taken, authTime, amr, acr, now, authorizationDetails } = input;
+	const { taken, authTime, amr, acr, sid, now, authorizationDetails } = input;
 	return {
 		codeHash: hashOAuthSecret(input.code),
 		clientId: taken.clientId,
@@ -43,6 +44,7 @@ export function codeRecordOf(
 			: { authTime: new Date(authTime.getTime()) }),
 		...(amr === undefined ? {} : { amr: [...amr] }),
 		...(acr === undefined ? {} : { acr }),
+		...(sid === undefined ? {} : { sid }),
 		codeChallenge: taken.codeChallenge,
 		codeChallengeMethod: 'S256',
 		...(taken.dpopJkt === undefined ? {} : { dpopJkt: taken.dpopJkt }),

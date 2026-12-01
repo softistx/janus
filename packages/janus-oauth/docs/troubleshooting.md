@@ -31,7 +31,7 @@ Each entry is headed by the text you see. Protocol refusals are an
 - Client credentials: [`unsupported_grant_type`](#unsupported_grant_type-the-client_credentials-grant-is-not-enabled-on-this-server), [`invalid_client`](#invalid_client-client-authentication-failed-on-the-client-credentials-grant), [`unauthorized_client`](#unauthorized_client-this-client-is-not-registered-for-the-client-credentials-grant), [`invalid_scope`](#invalid_scope-on-the-client-credentials-grant), [`invalid_target`](#invalid_target-on-the-client-credentials-grant), [`authorization_details`](#invalid_request-authorization_details-is-not-accepted-by-the-client_credentials-grant), [`invalid_dpop_proof`](#invalid_dpop_proof-on-the-client-credentials-grant), [a client-only subject token](#invalid_grant-the-subject-token-belongs-to-a-client-not-a-user-it-cannot-be-exchanged), [the wiring `TypeError`s](#typeerror-client-credentials-wiring), [registration refuses the grant](#invalid_client_metadata-grant_types-the-client_credentials-grant-is-not-offered-to-dynamically-registered-clients), [upgrading](#upgrading-to-the-client_credentials-grant)
 - DPoP: [`this server / client requires DPoP-bound access tokens`](#invalid_dpop_proof-this-server-requires-dpop-bound-access-tokens-send-a-dpop-proof--this-client-requires-dpop-bound-access-tokens-send-a-dpop-proof), [the proof's shape and limits](#dpop), [`the proof is too old`](#invalid_dpop_proof-the-proof-is-too-old--the-proof-is-from-the-future), [`htm` / `htu`](#invalid_dpop_proof-htm-does-not-match--htu-does-not-match), [`the proof was already used`](#invalid_dpop_proof-the-proof-was-already-used), [the key a code or refresh token is bound to](#invalid_dpop_proof-the-proof-is-not-from-the-key-the-authorization-request-announced), [`use_dpop_nonce`](#use_dpop_nonce-the-proof-needs-the-current-nonce), [a 401 `DPoP` challenge at a resource](#401-dpop-errorinvalid_token-at-a-resource), [the wiring `TypeError`s](#typeerror-createoauthserver-dpop-needs-dpopreplay-creatememorydpopreplaycache-for-a-single-instance-or-the-mongo-cache-of-janus-oauth-mongo-unless-dpopnonce-is-set), [`required` not a flag or function](#typeerror-createoauthserver-dpoprequired-must-be-a-boolean-or-a-function-of-the-client), [a `required` function that does not answer a boolean](#typeerror-createoauthserver-a-required-function-must-answer-a-boolean-synchronously-1)
 - Events: [`events must be a function`](#typeerror-createoauthserver-events-must-be-a-function-that-takes-an-oauth-event-or-an-array-of-them), [`OAUTH_EVENT_FAILED`](#process-warning-oauth_event_failed-the-events-listener-failed-on-type-id)
-- Consent: [`deny: … is not an authorization error`](#typeerror-deny-error-is-not-an-authorization-error), [`allow at least one scope`](#invalid_scope-allow-at-least-one-scope-or-deny-the-request), [`approve: amr must be an array of strings`](#typeerror-approve-amr-must-be-an-array-of-strings), [`approve: freshWithin is set …`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated), [`STEP_UP_REQUIRED`](#step_up_required-on-approve) (also on the admin revoke), [`Unexpected error.`](#unexpected-error-on-approveoauthrequest-with-a-scope-that-was-not-asked-for)
+- Consent: [`deny: … is not an authorization error`](#typeerror-deny-error-is-not-an-authorization-error), [`allow at least one scope`](#invalid_scope-allow-at-least-one-scope-or-deny-the-request), [`approve: amr must be an array of strings`](#typeerror-approve-amr-must-be-an-array-of-strings), [`approve: sid must be a non-empty string`](#typeerror-approve-sid-must-be-a-non-empty-string), [`approve: freshWithin is set …`](#typeerror-approve-freshwithin-is-set-so-pass-the-authenticated), [`STEP_UP_REQUIRED`](#step_up_required-on-approve) (also on the admin revoke), [`Unexpected error.`](#unexpected-error-on-approveoauthrequest-with-a-scope-that-was-not-asked-for)
 
 ---
 
@@ -684,6 +684,16 @@ A key record whose public JWK is corrupt does not give `null`: it throws, so fix
 **Why:** `amr` (RFC 8176) lands in the ID Token; it is checked before the authorization request is consumed, so the request stays usable.
 
 **Fix:** pass `amr: ['pwd', 'otp']`.
+
+`approveDevice` says `approveDevice: amr must be an array of strings` for the same mistake.
+
+### `TypeError: approve: sid must be a non-empty string`
+
+**When:** `oauth.approve(who, id, { sid })` with `sid` an empty string or not a string. `approveDevice` throws the same with its own name: `TypeError: approveDevice: sid must be a non-empty string`.
+
+**Why:** `sid` lands in the ID Token and names the session for Back-Channel Logout; it is checked before the authorization request (or the device code) is consumed, so the request stays usable. An empty `session.id` of the `Authenticated` is treated as no `sid`, not refused.
+
+**Fix:** leave `sid` out, so the janus `session.id` of the `Authenticated` is used, or pass that `session.id`.
 
 ### `TypeError: approve: freshWithin is set, so pass the Authenticated`
 

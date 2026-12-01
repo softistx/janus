@@ -71,6 +71,7 @@ describe('tokenResponse hook', () => {
 					authTime,
 					amr: ['pwd', 'otp'],
 					acr: 'mfa',
+					sid: 'ses_1',
 				},
 			},
 		);
@@ -94,6 +95,7 @@ describe('tokenResponse hook', () => {
 			authTime,
 			amr: ['pwd', 'otp'],
 			acr: 'mfa',
+			sid: 'ses_1',
 		});
 		expect(JSON.stringify(seen[0]?.client)).not.toContain('secretHash');
 	});
@@ -108,7 +110,10 @@ describe('tokenResponse hook', () => {
 					return { id_token: `for-${context.grantType}` };
 				},
 			},
-			{ nonce: 'n1', decision: { authTime, amr: ['pwd'], acr: 'pw' } },
+			{
+				nonce: 'n1',
+				decision: { authTime, amr: ['pwd'], acr: 'pw', sid: 'ses_1' },
+			},
 		);
 		const first = await oauth.exchange(tokenRequest(code));
 		const next = await oauth.exchange({
@@ -122,6 +127,7 @@ describe('tokenResponse hook', () => {
 			authTime,
 			amr: ['pwd'],
 			acr: 'pw',
+			sid: 'ses_1',
 			tokens: { accessToken: next.access_token },
 		});
 	});

@@ -63,6 +63,7 @@ export async function beforeApprove<Ctx extends OAuthGraphQLContext>(
 		return {
 			...(answered?.amr === undefined ? {} : { amr: answered.amr }),
 			...(answered?.acr === undefined ? {} : { acr: answered.acr }),
+			...(answered?.sid === undefined ? {} : { sid: answered.sid }),
 			...(answered?.authTime === undefined
 				? {}
 				: { authTime: answered.authTime }),

@@ -242,7 +242,7 @@ oauthResolvers({
 
 ### Recording how the viewer authenticated
 
-`approveOptions(approval, ctx)` runs once per approval, right after `beforeApprove`, in both flows, with the same arguments (and may be async). It answers `{ amr, acr, authTime }`, which the resolver passes to `approve` / `approveDevice`, so the code, the tokens and the ID token carry them. Returning `undefined` keeps the default (`authTime` from the session). `approval.request` also carries `acrValues`, `maxAge`, `prompt` and `loginHint` in the authorization-code flow (absent in the device flow), to decide what to record:
+`approveOptions(approval, ctx)` runs once per approval, right after `beforeApprove`, in both flows, with the same arguments (and may be async). It answers `{ amr, acr, authTime, sid }`, which the resolver passes to `approve` / `approveDevice`, so the code, the tokens and the ID token carry them. Returning `undefined` keeps the default (`authTime` from the session). `approval.request` also carries `acrValues`, `maxAge`, `prompt` and `loginHint` in the authorization-code flow (absent in the device flow), to decide what to record:
 
 ```ts
 oauthResolvers({
@@ -362,7 +362,7 @@ The result types are exported, in alphabetical order: `ApproveOAuthDeviceRequest
 | `adminFreshWithin` | off | How recently the session proved who it is, to revoke another account's grant (needs `admin`) |
 | `beforeUserCodeLookup` | none | Runs before every user-code lookup of the device fields; throw to refuse ([Throttling the guesses](#throttling-the-guesses)) |
 | `beforeApprove` | none | Runs once before each approval, in both flows, with the pending request and the viewer's selection; throw to refuse, the request stays pending ([Refusing an approval](#refusing-an-approval)) |
-| `approveOptions` | none | Runs once per approval after `beforeApprove`; answers `{ amr, acr, authTime }` for `approve` / `approveDevice` ([Recording how the viewer authenticated](#recording-how-the-viewer-authenticated)) |
+| `approveOptions` | none | Runs once per approval after `beforeApprove`; answers `{ amr, acr, authTime, sid }` for `approve` / `approveDevice` ([Recording how the viewer authenticated](#recording-how-the-viewer-authenticated)) |
 | `bound` | off | Turns on `approveOAuthRequest(bound:)`: `allowed(viewer, bound, ctx)` says whether the viewer may bind access to that object; `required` makes every approval name one |
 | `admin` | off | Turns on the admin fields; answers whether the viewer may manage that account |
 

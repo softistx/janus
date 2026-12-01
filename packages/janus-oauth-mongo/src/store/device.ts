@@ -50,6 +50,7 @@ function decisionFields(
 			: { authTime: new Date(decision.authTime.getTime()) }),
 		...(decision.amr === undefined ? {} : { amr: [...decision.amr] }),
 		...(decision.acr === undefined ? {} : { acr: decision.acr }),
+		...(decision.sid === undefined ? {} : { sid: decision.sid }),
 		...detailsToDocument(decision),
 	};
 }

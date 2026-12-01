@@ -173,6 +173,7 @@ export async function tokenResponse(
 			...(input.authTime === undefined ? {} : { authTime: input.authTime }),
 			...(input.amr === undefined ? {} : { amr: [...input.amr] }),
 			...(input.acr === undefined ? {} : { acr: input.acr }),
+			...(input.sid === undefined ? {} : { sid: input.sid }),
 		}),
 	);
 	return { ...extras, ...standard };

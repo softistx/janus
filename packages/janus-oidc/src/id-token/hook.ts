@@ -27,7 +27,7 @@ export interface IdTokenContext {
 	) => OidcClaims | Promise<OidcClaims>;
 }
 
-/** `auth_time`, `nonce`, `amr` and `acr` as the record carries them; a refresh states no nonce. */
+/** `auth_time`, `nonce`, `amr`, `acr` and `sid` as the record carries them; a refresh states no nonce. */
 function authenticationClaims(
 	c: OAuthTokenResponseContext,
 ): Record<string, unknown> {
@@ -40,6 +40,7 @@ function authenticationClaims(
 			: { nonce: c.nonce }),
 		...(c.amr === undefined ? {} : { amr: [...c.amr] }),
 		...(c.acr === undefined ? {} : { acr: c.acr }),
+		...(c.sid === undefined ? {} : { sid: c.sid }),
 	};
 }
 

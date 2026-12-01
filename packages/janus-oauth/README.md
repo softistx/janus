@@ -199,7 +199,7 @@ createOAuthEndpoints(oauth, {
 });
 ```
 
-Carry `nonce`, `authTime`, `amr` and `acr` through the flow, and add fields to
+Carry `nonce`, `authTime`, `amr`, `acr` and `sid` (the janus session id, by default) through the flow, and add fields to
 the token answer (what [`@softistx/janus-oidc`](https://github.com/softistx/janus/blob/develop/packages/janus-oidc/README.md) uses for `id_token`; [getting started](https://github.com/softistx/janus/blob/develop/packages/janus-oidc/docs/guide/getting-started.md)):
 
 ```ts
@@ -340,7 +340,7 @@ mutation { approveOAuthDeviceRequest(userCode: "bcdf-ghjk", scopes: ["read"], au
 mutation { denyOAuthDeviceRequest(userCode: "bcdf-ghjk") }
 ```
 
-Install `beforeUserCodeLookup` in `oauthResolvers()` to throttle the guesses ([Traps](#traps)), and `beforeApprove` to refuse an approval from the request's details (throw `new OAuthError('invalid_authorization_details', ...)`: `BAD_USER_INPUT`, the request stays pending; [guide](docs/guide/graphql.md#refusing-an-approval)). `approveOptions` returns `{ amr, acr, authTime }` for each approval ([guide](docs/guide/graphql.md#recording-how-the-viewer-authenticated)). The flow, the user code, the security rules and the polling answers are in the [device guide](docs/guide/device.md).
+Install `beforeUserCodeLookup` in `oauthResolvers()` to throttle the guesses ([Traps](#traps)), and `beforeApprove` to refuse an approval from the request's details (throw `new OAuthError('invalid_authorization_details', ...)`: `BAD_USER_INPUT`, the request stays pending; [guide](docs/guide/graphql.md#refusing-an-approval)). `approveOptions` returns `{ amr, acr, authTime, sid }` for each approval ([guide](docs/guide/graphql.md#recording-how-the-viewer-authenticated)). The flow, the user code, the security rules and the polling answers are in the [device guide](docs/guide/device.md).
 
 ### Pushed authorization requests (RFC 9126)
 
@@ -745,9 +745,9 @@ example to copy.
 | `OAuthResourceSelector`, `OAuthResourceRevocation` | The argument and the answer of `store.revokeGrantsByResource(selector, at, { dryRun? })`: `{ equals }` or `{ differs }` (exactly one, a string), and the `{ grants, accessTokens, refreshTokens }` counts it revoked or, with `dryRun`, would revoke |
 | `AccessTokenScopesHook`, `AccessTokenScopesContext` | The `accessTokens.scopes` option: `{ subject, subjectType?, clientId, audience, scopes }` in, a subset of `scopes` out (narrow only: a wider result is a `TypeError`, an empty one `invalid_scope`) |
 | `AccessTokenClaimsHook`, `AccessTokenClaimsContext`, `RESERVED_ACCESS_TOKEN_CLAIMS` | The `accessTokens.claims` option: `{ subject, clientId, scopes, audience, authorizationDetails, authTime?, acr?, amr? }` in, extra JWT claims out; the thirteen reserved claims (`cnf`, `act` and `may_act` included) are refused with a `TypeError` |
-| `OAuthTokenResponseHook`, `OAuthTokenResponseContext`, `STANDARD_TOKEN_FIELDS` | The `tokenResponse` option: data in (tokens, client, user, scopes, grant, `nonce`, `authTime`, `amr`, `acr`), extra fields out; the five standard fields are refused |
+| `OAuthTokenResponseHook`, `OAuthTokenResponseContext`, `STANDARD_TOKEN_FIELDS` | The `tokenResponse` option: data in (tokens, client, user, scopes, grant, `nonce`, `authTime`, `amr`, `acr`, `sid`), extra fields out; the five standard fields are refused |
 | `OAuthClientCredentials`, `OAuthClientInfo`, `OAuthClientLookup`, `OAuthNewClient`, `OAuthCreatedClient`, `basicCredentials()` | Client authentication: the decoded Basic credentials, a client without its `secretHash`, the `client()` lookup an end-session endpoint needs, `createClient`'s input and answer, and the header reader |
-| `OAuthOpenIdFields`, `OAuthClientAuthMethod` | The optional record fields (`nonce`, `authTime`, `amr`, `acr`) and `'none' \| 'client_secret_basic'` |
+| `OAuthOpenIdFields`, `OAuthClientAuthMethod` | The optional record fields (`nonce`, `authTime`, `amr`, `acr`, `sid`) and `'none' \| 'client_secret_basic'` |
 | `hashOAuthSecret()`, `mintOAuthSecret()`, `s256Challenge()` | The `sha256` hex a store holds, a new secret, and the PKCE challenge of a verifier |
 | `createClientMetadataFetcher()`, `ClientMetadataError` | The guarded fetcher of Client ID Metadata Documents; `ClientMetadataError` carries `reason` and `clientId` as properties, its message names neither |
 | `createOAuthIssuers({ resolve, build, endpoints?, instrument?, cache?, clock? })` | Several issuers in one process (`instrument(server, resolved)` wraps each built server once, e.g. with `instrumentOAuth` from `@softistx/janus-telemetry`): `{ handle(request), serverFor(request), evict(issuer) }` (`handle` only when `endpoints` is given) over a per-issuer LRU cache of built servers (`cache.max` default `100`, `cache.idle` default `'1h'`). `resolve` answers `{ issuer, version }` or `null` (404), `build` answers the `createOAuthServer` options and runs on a miss or a new `version`. [Guide](docs/guide/issuers.md) |
@@ -757,6 +757,8 @@ example to copy.
 | `@softistx/janus-oauth/conformance` | The suite an `OAuthStore` runs: `describeOAuthStores({ name, harness, runner })`, `runOAuthStoreCase`, the cases as data, `referenceOAuthStoreHarness()`, `SKIP_REASONS`, and the `OAuthStoreNeed` type of a case's `needs` (a list: normalise it with `[needs ?? []].flat()`); for a `SigningKeyStore`: `describeSigningKeyStores()`, `runSigningKeyStoreCase`, `signingKeyCases`, `referenceSigningKeyStoreHarness()` |
 
 ## Traps
+
+**Pass the `Authenticated`, or the ID Tokens carry no `sid`.** `approve` and `approveDevice` default `sid` to the janus `session.id` and `authTime` to `session.authenticatedAt` of the `Authenticated` they are given. A bare `{ id }` user, or a hand-built session without an `id`, gives neither, so the code, the tokens and the ID Tokens carry no `sid` unless you pass `{ sid }` yourself; a client that registered `backchannel_logout_session_required` is then never sent a logout token. An empty or non-string `sid` is a `TypeError` before the request is consumed.
 
 **`accessTokens.scopes` spends the code before it answers.** An authorization code or a device approval is consumed before the hook runs, so a refusal (`invalid_scope` on an empty result, a `TypeError` on a widening or a bad answer) costs the client its code. A refused refresh leaves the refresh token valid and not rotated. The refresh token keeps the grant's scopes as the upper bound; only the access token is narrowed.
 
@@ -813,7 +815,7 @@ example to copy.
 **Client authentication and OpenID hooks** ([guide](docs/guide/client-authentication.md#traps)):
 
 - A confidential client's secret is shown once, by `createClient()` or registration; the store keeps `sha256(secret)`. A public client that sends a secret, a secret in the body (`client_secret_post`) or a Basic header that cannot be read is `invalid_client`, never ignored; a failed authentication does not spend a code.
-- `tokenResponse` cannot set `access_token`, `token_type`, `expires_in`, `refresh_token` or `scope` (a `TypeError`); it runs before the tokens are stored, so a failure stores none. The grant record does not carry `nonce`, `authTime`, `amr` or `acr`: the code and the tokens do, and a refresh keeps them.
+- `tokenResponse` cannot set `access_token`, `token_type`, `expires_in`, `refresh_token` or `scope` (a `TypeError`); it runs before the tokens are stored, so a failure stores none. The grant record does not carry `nonce`, `authTime`, `amr`, `acr` or `sid`: the code and the tokens do, and a refresh keeps them.
 - A store written before these fields keeps working but drops them: `describeOAuthStores()` now checks the round trip, so a custom store must persist the optional keys to pass.
 
 **Several issuers** ([guide](docs/guide/issuers.md#traps)):

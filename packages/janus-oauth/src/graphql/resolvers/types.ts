@@ -67,7 +67,7 @@ export interface OAuthApproval {
 /** What `approveOptions` may answer: the authentication facts of `ApproveOptions`. */
 export type OAuthApproveOptions = Pick<
 	ApproveOptions,
-	'amr' | 'acr' | 'authTime'
+	'amr' | 'acr' | 'authTime' | 'sid'
 >;
 
 /** Who is looking, as the hooks see them. */

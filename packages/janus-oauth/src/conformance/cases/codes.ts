@@ -119,13 +119,14 @@ export const codeCases: readonly OAuthStoreCase[] = [
 	{
 		id: 'codes.openIdRoundTrip',
 		group,
-		name: 'answers nonce, authTime, amr and acr as written, the list in order',
+		name: 'answers nonce, authTime, amr, acr and sid as written, the list in order',
 		async run({ store }) {
 			const code = codeOf({
 				nonce: 'n-0S6_WzA2Mj',
 				authTime: at(-5_000),
 				amr: ['pwd', 'otp', 'hwk'],
 				acr: 'urn:example:mfa',
+				sid: 'ses_0S6_WzA2Mj',
 			});
 			await store.insertOAuthCode(code);
 			equal(

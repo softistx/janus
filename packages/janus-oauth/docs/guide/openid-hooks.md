@@ -4,9 +4,9 @@
 issues ID Tokens [`@softistx/janus-oidc`](https://github.com/softistx/janus/blob/develop/packages/janus-oidc/README.md) ([getting started](https://github.com/softistx/janus/blob/develop/packages/janus-oidc/docs/guide/getting-started.md)) needs from it, and they are usable on
 their own.
 
-## `nonce`, `authTime`, `amr`, `acr`
+## `nonce`, `authTime`, `amr`, `acr`, `sid`
 
-Four optional fields travel from the authorization request and the user's
+Five optional fields travel from the authorization request and the user's
 decision to every record the flow writes:
 
 | Field | Comes from | Carried by |
@@ -15,6 +15,7 @@ decision to every record the flow writes:
 | `authTime` | `approve(who, id, { authTime })`; default: `session.authenticatedAt` when you pass the `Authenticated` that `consent()` answered | The code, the tokens |
 | `amr` | `approve(…, { amr: ['pwd', 'otp'] })` (RFC 8176); anything but an array of strings is a `TypeError`, before the request is consumed | The code, the tokens |
 | `acr` | `approve(…, { acr: 'urn:example:mfa' })` | The code, the tokens |
+| `sid` | `approve(…, { sid })`; default: `session.id` when you pass the `Authenticated` that `consent()` answered (a bare user gives none). The OpenID Connect `sid`, what `@softistx/janus-oidc` puts in the ID Token | The code, the tokens (`approveDevice` takes it too) |
 
 `authTime`, `acr` and `amr` also reach the [`accessTokens.claims` hook](jwt.md#custom-claims), so a JWT access token can carry `auth_time`, `acr` and `amr` (opt-in).
 
@@ -52,7 +53,7 @@ The hook is given data (`OAuthTokenResponseContext`): `grantType` (an `OAuthClie
 (`accessToken`, `refreshToken` (`string | null`: `null` when the client's `grantTypes` leaves out `refresh_token`, see [refresh](refresh-and-grants.md#a-clients-granttypes)), `expiresIn`, `scope`), `client` (without its
 secret hash), `issuer` (the server's own: an ID Token hook compares it with the
 issuer it signs for), `user`, `scopes`, `resource`, `grant`, `issuedAt`, and the
-`nonce`, `authTime`, `amr`, `acr` the record carries. It returns an object of
+`nonce`, `authTime`, `amr`, `acr` and `sid` the record carries. It returns an object of
 extra fields, or nothing.
 
 - **It cannot set `access_token`, `token_type`, `expires_in`, `refresh_token` or

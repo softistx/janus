@@ -19,7 +19,7 @@ const oidc = createOidcProvider({
 // when a user signs out, or a session is revoked
 const results = await oidc.backchannelLogout(oauth, {
 	subject: user.id, // the `sub` of the ID Tokens
-	sid: session.id, // only if you issue a `sid` yourself through `claims()` (optional)
+	sid: session.id, // the janus session id the ID Tokens carry as `sid` (optional)
 	clientIds: ['app-a', 'app-b'], // the clients that hold a session of this user
 });
 for (const result of results) {
@@ -89,14 +89,16 @@ registration, a private network).
 A JWT with `typ: logout+jwt`, signed with the issuer's current signing key and
 claims `iss`, `aud` (the client), `iat`, `exp` (2 minutes), `jti`, `events`
 (`http://schemas.openid.net/event/backchannel-logout`) and `sub` and/or `sid`.
-A client that registered `backchannel_logout_session_required` expects a `sid` that matches its ID Token's. This package's ID Tokens carry no `sid`, so such a client is skipped unless you issue a `sid` yourself through `claims()` and pass it. It never carries a `nonce`. The body is `logout_token=<jwt>`,
+A client that registered `backchannel_logout_session_required` expects a `sid` that matches its ID Token's. This package's ID Tokens carry the `sid` of the approval (the janus session id of the `Authenticated` passed to `approve`, or the `sid` you gave it), and discovery publishes `backchannel_logout_session_supported`; pass the same `sid` here, or such a client is skipped. It never carries a `nonce`. The body is `logout_token=<jwt>`,
 `application/x-www-form-urlencoded`, with `Cache-Control: no-store`.
 
 The provider keeps no sessions, so the application says which clients to tell
-(`clientIds`). This package's ID Token hook does not put a `sid` in the ID
-Tokens it issues, so the `sid` you pass can only match one your own code gave
-the client (through `claims()`). Without one, the token carries `sub` alone and
-ends every session of the user at the client.
+(`clientIds`). This package's ID Token hook puts the approval's `sid` in the ID Tokens it
+issues (the janus session id when `approve` got the `Authenticated`), so the
+`sid` you pass matches the one the client holds. An approval made with a bare
+user has no `sid`; the token then carries `sub` alone and ends every session of
+the user at the client. Deriving the `clientIds` of a session from its grants is
+not provided yet: your records say which clients hold it.
 
 ## Results
 
@@ -133,5 +135,6 @@ await oidc.backchannelLogout(serverOfTenantA, {
 
 ## Discovery
 
-With the option, discovery publishes `backchannel_logout_supported: true`. It
-leaves out `backchannel_logout_session_supported`.
+With the option, discovery publishes `backchannel_logout_supported: true` and
+`backchannel_logout_session_supported: true`: the ID Tokens carry the `sid` of the
+janus session the user approved in (the one `backchannelLogout({ sid })` is given).

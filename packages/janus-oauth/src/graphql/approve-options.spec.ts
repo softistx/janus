@@ -97,6 +97,22 @@ describe('approveOptions, authorization code', () => {
 		).toMatchObject(given);
 	});
 
+	it('passes the sid an approveOptions answer gives to the code and the tokens', async () => {
+		const env = await setup(() => ({ sid: 'ses_from_app' }));
+		const { token } = await signedIn(env);
+		const { requestId } = await env.oauth.authorize(query());
+		const { body } = await ask(env.yoga, approveCode, token, {
+			id: requestId,
+		});
+		expect(body.errors).toBeUndefined();
+		const tokens = await env.oauth.exchange(
+			tokenRequest(codeOf(redirectOf(body))),
+		);
+		expect(
+			await env.store.findAccessToken(hashOAuthSecret(tokens.access_token)),
+		).toMatchObject({ sid: 'ses_from_app' });
+	});
+
 	it('keeps today behaviour when it answers undefined', async () => {
 		const env = await setup(() => undefined);
 		const { token } = await signedIn(env);
