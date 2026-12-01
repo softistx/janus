@@ -1,5 +1,23 @@
 # @nxgt/janus-oauth-mongo
 
+## 0.23.0
+
+### Minor Changes
+
+- [#1119](https://github.com/softistx/janus/pull/1119) [`a402dd8`](https://github.com/softistx/janus/commit/a402dd810cf64901c0fdcb042420bc46ea9719f1) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `sid` in ID Tokens, so Back-Channel Logout can advertise session support. `@softistx/janus-oauth` gains an optional `sid` on `OAuthOpenIdFields` and on `ApproveOptions` (`approve`, `approveDevice`, and the GraphQL `approveOptions`); it defaults to the janus session id of the `Authenticated` that `consent()` answered, and travels from the code to the access and refresh tokens like `authTime`, `amr` and `acr`. `OAuthTokenResponseContext` exposes it. `@softistx/janus-oidc` puts it in the ID Token as `sid` (on a refresh too), reserves the `sid` claim so `claims()` cannot forge it, lists it in `claims_supported`, and discovery now publishes `backchannel_logout_session_supported: true` beside `backchannel_logout_supported`, so clients that registered `backchannel_logout_session_required` are reached when `backchannelLogout` gets the same `sid`. An approval made with a bare user (no `Authenticated`) carries none. [#1112](https://github.com/softistx/janus/issues/1112)
+  
+  Migration:
+  
+  - `@softistx/janus-oauth-mongo`: run `syncMongoOAuth(db)` (`syncMongoOAuthPartitioned(db)` in the partitioned layout) before deploying, or the older validators refuse the new `sid` field on codes, tokens and device authorizations (code 121).
+  - A third-party store must keep the optional `sid` on codes, access and refresh tokens and an approved device authorization, and pass the extended conformance cases `codes.openIdRoundTrip`, `tokens.openIdRoundTrip` and `device.approve`.
+  - A `claims()` function that returned `sid` now has it dropped, as `acr` is.
+  - Not included: deriving the `clientIds` of a session from its grants (a follow-up).
+
+### Patch Changes
+
+- Updated dependencies [[`a402dd8`](https://github.com/softistx/janus/commit/a402dd810cf64901c0fdcb042420bc46ea9719f1)]:
+  - @softistx/janus-oauth@0.34.0
+
 ## 0.22.1
 
 ### Patch Changes
