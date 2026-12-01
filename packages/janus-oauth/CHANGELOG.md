@@ -1,5 +1,11 @@
 # @nxgt/janus-oauth
 
+## 0.33.0
+
+### Minor Changes
+
+- [#1115](https://github.com/softistx/janus/pull/1115) [`5dbf0f0`](https://github.com/softistx/janus/commit/5dbf0f02dabf0a114b63ec9c9945b6885bb9b49c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Export `backchannelUriProblem(uri)`, the back-channel logout URI rule that `/register` and `createClient` already apply. It returns the problem as a word or `null`, like `redirectUriProblem`, so an application can check a URI before it registers a client.
+
 ## 0.32.0
 
 ### Minor Changes
