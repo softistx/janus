@@ -109,7 +109,7 @@ pointer per package; the README is the only copy.
 
 Service keys: `apiKeys.createServiceAsSystem({ actor }, input)` is a trap for trusted server code only: it is refused until `apiKeys.service.authorizeSystem` is set, and janus cannot verify the `actor`, so never expose it behind a request. See [janus README#traps](https://github.com/softistx/janus/blob/develop/packages/janus/README.md#traps).
 
-Logout (`endSession` of janus-oidc) has its own traps: never end sessions by `sub` alone, keep the confirm page's target server-side, protect its POST against CSRF. Read `node_modules/@softistx/janus-oidc/docs/guide/end-session.md` before wiring it.
+Logout (`endSession` of janus-oidc) has its own traps: never end sessions by `sub` alone, keep the confirm page's target server-side, protect its POST against CSRF. Read `node_modules/@softistx/janus-oidc/docs/guide/end-session.md` before wiring it. Back-channel logout (`backchannelLogout` of janus-oidc) POSTs a signed logout token to each client's registered `https:` URI: the app supplies the `clientIds` (and a `sid` only if it issues one through `claims()`), the default transport refuses private addresses, and the app reads the per-client results; see `docs/guide/back-channel-logout.md`.
 
 The links name the source repository (private: GitHub access needed); in the
 app, the same text is `node_modules/@softistx/<pkg>/README.md`, section Traps.

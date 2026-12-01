@@ -29,6 +29,13 @@ class of its own.
 - [A logout without `post_logout_redirect_uri` reaches your `confirm` page](#a-logout-without-post_logout_redirect_uri-reaches-your-confirm-page)
 - [`post_logout_redirect_uri is not registered for this client: no redirect is made`](#post_logout_redirect_uri-is-not-registered-for-this-client-no-redirect-is-made)
 - [The end-session endpoint answers 400 or 405](#the-end-session-endpoint-answers-400-or-405)
+- [`createOidcProvider: backchannelLogout needs the backchannelLogout option`](#createoidcprovider-backchannellogout-needs-the-backchannellogout-option)
+- [`createOidcProvider: backchannelLogout.retries must be a whole number from 0 to 5`](#createoidcprovider-backchannellogoutretries-must-be-a-whole-number-from-0-to-5)
+- [`createOidcProvider: backchannelLogout.concurrency must be a whole number from 1 to 64`](#createoidcprovider-backchannellogoutconcurrency-must-be-a-whole-number-from-1-to-64)
+- [`createOidcProvider: backchannelLogout.fetch must be a function`](#createoidcprovider-backchannellogoutfetch-must-be-a-function)
+- [`createOidcProvider: backchannelLogout.now must be a function`](#createoidcprovider-backchannellogoutnow-must-be-a-function)
+- [`createOidcProvider: backchannelLogout.tokenLifetime must be at most '10m'`](#createoidcprovider-backchannellogouttokenlifetime-must-be-at-most-10m)
+- [A client was not told: `skipped` or `failed`](#a-client-was-not-told-skipped-or-failed)
 - [Userinfo answers 401, 403 or 405](#userinfo-answers-401-403-or-405)
 - [A client says the ID Token's `iss` or signature is wrong](#a-client-says-the-id-tokens-iss-or-signature-is-wrong)
 
@@ -66,9 +73,9 @@ class of its own.
 
 ### `createOidcProvider: no tokenResponse hook was made for this server's issuer`
 
-**When:** `endpoints(oauth, …)` (a `TypeError`, at wiring) or a request through `issuers()` (an `Error`, at request time) meets a server whose issuer no `provider.tokenResponse({ issuer, keys })` was called for. **Why:** that server issues no ID Token, so a discovery document for it would lie.
+**When:** `endpoints(oauth, …)` (a `TypeError`, at wiring), a request through `issuers()` (an `Error`, at request time) meets a server whose issuer no `provider.tokenResponse({ issuer, keys })` was called for. **Why:** that server issues no ID Token, so a discovery document for it would lie.
 
-**Fix:** build the server's options with `tokenResponse: oidc.tokenResponse({ issuer, keys })`, from the same provider, and the same `issuer` string. With several issuers, call it inside `build`.
+**Fix:** build the server's options with `tokenResponse: oidc.tokenResponse({ issuer, keys })`, from the same provider, and the same `issuer` string. With several issuers, call it inside `build`. `provider.backchannelLogout` has its own entry for the same cause: [no signing keys for this issuer](#createoidcprovider-no-signing-keys-for-this-issuer-).
 
 ### `createOidcProvider: the provider was wired for another issuer than the OAuth server's; the id_token would carry the wrong iss`
 
@@ -88,7 +95,7 @@ class of its own.
 
 ### `createOidcProvider: no current signing key`
 
-**When:** a token response includes `openid` but the signing-key store has no `current` key. The error is a `NoSigningKeyError` from `@softistx/janus-oauth`, an `OAuthError` of code `temporarily_unavailable` and `status` 503: the token endpoint answers `503 { "error": "temporarily_unavailable" }`, the code is not spent and the client can retry. The server's fault, not the client's. **Fix:** run `rotateSigningKeys` at startup and from a schedule.
+**When:** a token response includes `openid` but the signing-key store has no `current` key. The error is a `NoSigningKeyError` from `@softistx/janus-oauth`, an `OAuthError` of code `temporarily_unavailable` and `status` 503: the token endpoint answers `503 { "error": "temporarily_unavailable" }`, the code is not spent and the client can retry. The server's fault, not the client's. **Fix:** run `rotateSigningKeys` at startup and from a schedule. `provider.backchannelLogout` rejects with the same `NoSigningKeyError` when the issuer's store has no current key (it signs the logout token with it).
 
 ### `createOidcProvider: the OAuth metadata endpoint answered <status>`
 
@@ -139,6 +146,76 @@ class of its own.
 **Descriptions:** `send the parameters as application/x-www-form-urlencoded` (a `POST` with another content type), `<name> must not be repeated` (a parameter sent twice), `the body is too large` (a `POST` body over 16 KiB). A URL `client_id` whose metadata document cannot be fetched answers `post_logout_redirect_uri is not registered …` too. A method other than GET or POST is a 405 with `Allow: GET, POST`.
 
 **Fix:** send each parameter once, in the query (GET) or a form body (POST).
+
+### `createOidcProvider: backchannelLogout needs the backchannelLogout option`
+
+**When:** `provider.backchannelLogout` is called on a provider made without the `backchannelLogout` option.
+
+**Fix:** pass `backchannelLogout: {}` (or valid members) to `createOidcProvider`.
+
+### `createOidcProvider: backchannelLogout.retries must be a whole number from 0 to 5`
+
+**When:** the provider is made with `retries` that is not an integer from 0 to 5.
+
+**Fix:** pass a whole number from 0 (one attempt) to 5.
+
+### `createOidcProvider: backchannelLogout.concurrency must be a whole number from 1 to 64`
+
+**When:** the provider is made with `concurrency` that is not an integer from 1 to 64.
+
+**Fix:** pass a whole number from 1 to 64 (the default is 8).
+
+### `createOidcProvider: backchannelLogout.fetch must be a function`
+
+**When:** the provider is made with a `fetch` that is not a function.
+
+**Fix:** pass `(url, init) => Promise<Response>`, or leave it out for the address-guarded default.
+
+### `createOidcProvider: backchannelLogout.now must be a function`
+
+**When:** the provider is made with a `now` that is not a function.
+
+**Fix:** pass `() => Date`, or leave it out for the system clock.
+
+### `createOidcProvider: backchannelLogout.tokenLifetime must be at most '10m'`
+
+**When:** the provider is made with a `tokenLifetime` over 10 minutes (a logout token is meant to be used at once). A duration that is not one (`timeout`, `retryDelay`, `tokenLifetime`) is refused the same way, naming the member.
+
+**Fix:** pass a duration such as `'2m'`, at most `'10m'`.
+
+### `createOidcProvider: no signing keys for this issuer: …`
+
+**When:** `provider.backchannelLogout` is called for a server.
+
+**Why:** no `tokenResponse` hook was made for that issuer in this process and the request carries no `keys` (a background job after a restart, an issuer from `createOAuthIssuers`).
+
+**Fix:** make the hook first (`createOAuthServer({ tokenResponse: provider.tokenResponse(...) })`), or pass the issuer's `keys` in the request.
+
+### `backchannelLogout: subject must be the non-empty id of the user`
+
+**Why:** the request's `subject` is empty or not a string.
+
+**Fix:** pass the user's id, the `sub` of the ID Tokens.
+
+### `backchannelLogout: sid must be a non-empty string`
+
+**Why:** a `sid` was passed but is empty or not a string.
+
+**Fix:** leave `sid` out, or pass the session id your `claims()` put in the ID Tokens.
+
+### `backchannelLogout: clientIds must be a list of client ids`
+
+**Why:** `clientIds` is not an array of non-empty strings.
+
+**Fix:** pass the ids of the clients that hold a session of the user, for example `['app-a', 'app-b']`.
+
+### A client was not told: `skipped` or `failed`
+
+**When:** `provider.backchannelLogout` returns `outcome: 'skipped'` or `'failed'` for a client.
+
+**Why:** `unknownClient` (not in the store), `noUri` (no `backchannel_logout_uri`), `sidRequired` (the client registered `backchannel_logout_session_required` and you passed no `sid`). `failed` carries a fixed `error`: `network` (a network error), `blocked` (the address guard refused a private or loopback address, or a host or port outside `allowHosts` and `allowPorts`: final; a host that does not resolve is retried first, then reported as `blocked`), `timeout`, `status <n>` (a final 4xx or redirect, never followed, or a 5xx, 408 or 429 after the retries), `store` (reading the client failed), `signing`, or `invalid uri` (a stored URI that is not `https:`; nothing is sent). A client metadata document's fields are ignored.
+
+**Fix:** register the URI on the client, pass a `sid` only if you issue one yourself through `claims()` (a `sidRequired` client is skipped otherwise), and read `status` or `error` of the result. A client that must be reached on a private address needs `allowPrivateAddresses: true` or your own `fetch`.
 
 ### Userinfo answers 401, 403 or 405
 

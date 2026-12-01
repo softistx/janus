@@ -2,7 +2,7 @@ import { type Duration, parseDuration } from '@softistx/janus';
 import type { OAuthClientRecord } from '../../store/types';
 import { type CacheRules, freshnessMs } from '../cache-control';
 import { ClientMetadataError } from '../errors';
-import { systemResolve } from './host';
+import { assertHosts, assertPorts, systemResolve } from './host';
 import { type LoadContext, loadDocument } from './load';
 import { type CheckedAddresses, defaultTransport } from './pinned';
 import { metadataUrl } from './url';
@@ -84,14 +84,8 @@ export function createClientMetadataFetcher(
 		defaultMs: parseDuration(options.defaultTtl ?? '1h', 'defaultTtl'),
 		maxMs: parseDuration(options.maxTtl ?? '24h', 'maxTtl'),
 	};
-	const badPort = (options.allowPorts ?? []).find(
-		(port) => !Number.isInteger(port) || port < 1 || port > 65535,
-	);
-	if (badPort !== undefined) {
-		throw new TypeError(
-			`metadata documents: allowPorts holds ${badPort}, not a port (1 to 65535)`,
-		);
-	}
+	assertPorts('metadata documents', options.allowPorts);
+	assertHosts('metadata documents', options.allowHosts);
 	if (!(timeoutMs > 0) || !(maxBytes > 0)) {
 		throw new TypeError(
 			'metadata documents: timeoutMs and maxBytes must be positive',

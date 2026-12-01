@@ -8,6 +8,7 @@ import {
 	type OAuthClientGrantType,
 	TOKEN_EXCHANGE_GRANT,
 } from '../store/types';
+import { backchannelUriProblem } from './backchannel';
 import { clientName } from './client-name';
 
 const GRANTS: readonly string[] = OAUTH_CLIENT_GRANT_TYPES;
@@ -35,6 +36,8 @@ export function invalid(description: string): OAuthError {
 export interface ClientMetadata {
 	readonly redirect_uris?: unknown;
 	readonly post_logout_redirect_uris?: unknown;
+	readonly backchannel_logout_uri?: unknown;
+	readonly backchannel_logout_session_required?: unknown;
 	readonly token_endpoint_auth_method?: unknown;
 	readonly grant_types?: unknown;
 	readonly response_types?: unknown;
@@ -68,6 +71,28 @@ export function asMetadata(body: unknown): ClientMetadata {
 	return body as ClientMetadata;
 }
 
+/** The back-channel logout members (Back-Channel Logout 1.0 §2.2): an `https:` URI and a boolean that needs it; `invalid_client_metadata` otherwise. */
+function checkedBackchannel(
+	metadata: ClientMetadata,
+): { readonly uri: string; readonly sessionRequired: boolean } | undefined {
+	const uri = metadata.backchannel_logout_uri;
+	const required = metadata.backchannel_logout_session_required;
+	if (required !== undefined && typeof required !== 'boolean') {
+		throw invalid('backchannel_logout_session_required must be a boolean');
+	}
+	if (uri === undefined) {
+		if (required === true) {
+			throw invalid(
+				'backchannel_logout_session_required needs backchannel_logout_uri',
+			);
+		}
+		return undefined;
+	}
+	const problem = backchannelUriProblem(uri);
+	if (problem !== null) throw invalid(`backchannel_logout_uri ${problem}`);
+	return { uri: uri as string, sessionRequired: required === true };
+}
+
 /**
  * Checks the auth method, grants, response types and name; returns the grants
  * asked for and the cleaned name. The device grant's URN is accepted only
@@ -84,6 +109,9 @@ export function checkedMetadata(
 	readonly method: 'none' | 'client_secret_basic';
 	readonly requirePar: boolean | undefined;
 	readonly dpopBound: boolean | undefined;
+	readonly backchannel:
+		| { readonly uri: string; readonly sessionRequired: boolean }
+		| undefined;
 } {
 	const method = metadata.token_endpoint_auth_method ?? 'none';
 	if (method !== 'none' && method !== 'client_secret_basic') {
@@ -132,5 +160,13 @@ export function checkedMetadata(
 	if (dpopBound === true && !dpop) {
 		throw invalid('dpop_bound_access_tokens: this server does not offer DPoP');
 	}
-	return { grants, name: name.name, method, requirePar, dpopBound };
+	const backchannel = checkedBackchannel(metadata);
+	return {
+		grants,
+		name: name.name,
+		method,
+		requirePar,
+		dpopBound,
+		backchannel,
+	};
 }

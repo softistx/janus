@@ -3,7 +3,10 @@ import {
 	assertSigningKeyStore,
 	type OAuthEndpoints,
 	type OAuthServer,
+	type SigningKeyStore,
 } from '@softistx/janus-oauth';
+import { backchannelLogout } from './backchannel/logout';
+import { backchannelOf } from './backchannel/options';
 import { scopeClaimsOf } from './claims/scopes';
 import {
 	discoveryHandler,
@@ -182,8 +185,13 @@ export function createOidcProvider(options: OidcProviderOptions): OidcProvider {
 				? null
 				: { hooks: options.endSession, path: options.paths?.endSession },
 		acrValuesSupported: [...new Set(options.acrValuesSupported ?? [])],
+		backchannelLogout: options.backchannelLogout !== undefined,
 		hooked: new Set<string>(),
 	};
+	const delivery = backchannelOf(options);
+	// One entry per issuer a `tokenResponse` was made for: a handful, wired at
+	// start-up, so the map does not grow with traffic.
+	const keysOf = new Map<string, SigningKeyStore>();
 	if (options.paths?.userinfo !== undefined) {
 		userinfoUrl('https://issuer.invalid', options.paths.userinfo);
 	}
@@ -191,6 +199,7 @@ export function createOidcProvider(options: OidcProviderOptions): OidcProvider {
 		tokenResponse({ issuer, keys }) {
 			assertSigningKeyStore(keys, 'createOidcProvider: keys');
 			base.hooked.add(issuer);
+			keysOf.set(issuer, keys);
 			return idTokenHook({
 				issuer,
 				keys,
@@ -204,5 +213,22 @@ export function createOidcProvider(options: OidcProviderOptions): OidcProvider {
 			endpointsOf(base, oauth, oauthEndpoints, resource),
 		issuers: (issuers, { resource }) =>
 			issuersOf(base, issuersSource(issuers, resource)),
+		async backchannelLogout(oauth, request) {
+			if (delivery === null) {
+				throw new TypeError(
+					'createOidcProvider: backchannelLogout needs the backchannelLogout option',
+				);
+			}
+			const keys = request.keys ?? keysOf.get(oauth.issuer);
+			if (keys === undefined) {
+				throw new TypeError(
+					`createOidcProvider: no signing keys for this issuer: call provider.tokenResponse({ issuer, keys }) for it at wiring, or pass keys in the request`,
+				);
+			}
+			if (request.keys !== undefined) {
+				assertSigningKeyStore(request.keys, 'backchannelLogout: keys');
+			}
+			return backchannelLogout(delivery, oauth, keys, request);
+		},
 	};
 }

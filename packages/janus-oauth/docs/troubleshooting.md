@@ -193,13 +193,21 @@ createOAuthEndpoints(oauth, {
 
 Then see the three entries below by `reason`.
 
-### `ClientMetadataError`: `the host is a non-public address` / `is a local name` / `does not resolve`
+### `ClientMetadataError`: `the host is a non-public address` / `is a local name` / `does not resolve` / `the host is not an allowed host` / `the port is not an allowed port`
 
 **When:** `reason` is `blocked_address`, `unresolvable`, `host_not_allowed` (`the host is not an allowed host`), `port_not_allowed` (`the port is not an allowed port`) or `invalid_client_id` (`not a canonical https: URL with a path`).
 
 **Why:** the fetch refuses loopback, private and link-local addresses, local names, and a name that resolves to one of them (SSRF guard). A `client_id` must be an `https:` URL with a path and no fragment or dot segments.
 
 **Fix:** use a public host and a path (`https://client.example.com/oauth/client.json`). To limit who may be fetched, set `allowHosts`. A `port_not_allowed` means the URL names a port outside your `allowPorts`: serve the document on a listed port (443 when the URL has none), or add the port. Never turn the guard off for a development address; run the client on a public host or register it by hand.
+
+### `<label>: allowHosts holds …, not a host name`
+
+**When:** `createClientMetadataFetcher` or `createGuardedFetch` is built (`metadata documents` or `guarded fetch` is the label), with an `allowHosts` entry that is empty, has a scheme, a path, a port, a bare `*.` or surrounding spaces. Its sibling `allowPorts holds …, not a port (1 to 65535)` is the same for a port.
+
+**Why:** an entry is a host name, not a URL: it would never match, and every host would then be refused.
+
+**Fix:** write an exact name (`client.example.com`), `*.example.com` for subdomains, or a bracketed IPv6 literal in its canonical form (`[2606:4700::1]`; the error names the canonical form of `[::ffff:1.2.3.4]`, which is `[::ffff:102:304]`).
 
 ### `ClientMetadataError`: `a redirect is not followed` / `answered <status>` / `the content type is not application/json`
 
@@ -411,6 +419,14 @@ registration: {
 ```
 
 A server with dynamic registration `'off'` answers `invalid_request`: `dynamic client registration is not offered`.
+
+### `backchannel_logout_uri …`
+
+**When:** a client's Back-Channel Logout settings are refused: dynamic registration answers `invalid_client_metadata` with `backchannel_logout_uri <problem>`, `backchannel_logout_session_required must be a boolean`, or `backchannel_logout_uri: not on the origin of a URI this server accepts` (restricted mode); `createClient` throws `TypeError: createClient: backchannelLogoutUri <problem>` (or `backchannelLogoutSessionRequired must be a boolean` / `needs backchannelLogoutUri`).
+
+**Why:** the URI must be an absolute `https:` URL, at most 2048 characters, with no fragment or credentials; the flag is a boolean and needs a URI; in `dynamic: { redirectUris: [...] }` mode the URI must share the origin of a listed redirect URI. A client metadata document's fields are ignored, not refused.
+
+**Fix:** register an `https:` URI on the client's own origin.
 
 ### `post_logout_redirect_uris: <problem>`
 

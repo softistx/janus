@@ -63,6 +63,21 @@ in a client metadata document (optional). A bad entry is `invalid_client_metadat
 `oauth.client(clientId)` reads a client's public facts (`OAuthClientInfo`, with
 `postLogoutRedirectUris`; `null` for an unknown id).
 
+## Back-channel logout URI
+
+A client may register `backchannel_logout_uri` and
+`backchannel_logout_session_required` (OpenID Connect Back-Channel Logout 1.0):
+where [`@softistx/janus-oidc`](https://github.com/softistx/janus/blob/develop/packages/janus-oidc/docs/guide/back-channel-logout.md)
+POSTs a logout token. The URI is `https:` only, absolute, with no fragment or
+credentials; the flag defaults to `false` and needs a URI. It is
+`backchannelLogoutUri` and `backchannelLogoutSessionRequired` on the record and
+on `createClient` (a `TypeError` when bad), and `backchannel_logout_uri` and
+`backchannel_logout_session_required` in dynamic registration (stored and
+echoed; `invalid_client_metadata` when bad; with `dynamic: { redirectUris: [...] }`
+the URI must be on the origin of one of those redirect URIs). A client metadata
+document ignores both fields, so a third party cannot make the provider POST to
+an address of its choice. `OAuthClientInfo` carries them when a URI is set.
+
 ## Dynamic Client Registration
 
 `registration.dynamic` is one of:
@@ -139,7 +154,7 @@ cannot be used to probe your network (`OAuthError.cause` holds the reason).
 | Rule | `reason` |
 | --- | --- |
 | The `client_id` is a canonical `https:` URL with a path, no fragment, credentials, dot segments or explicit `:443`, at most 2048 characters | `invalid_client_id` |
-| Optional `allowHosts`: exact names, or `*.example.com` for subdomains | `host_not_allowed` |
+| Optional `allowHosts`: exact names, or `*.example.com` for subdomains (an entry with a scheme, path, port or a bare `*.` is a `TypeError` when the fetcher is built) | `host_not_allowed` |
 | Optional `allowPorts`: the ports a document may be served on (a URL without a port is on 443). Default: any port | `port_not_allowed` |
 | The host is not a public address: written as, or resolving to, a loopback, private, link-local (cloud metadata), CGNAT, multicast, documentation or reserved address (IPv4 and IPv6, including IPv4-mapped, NAT64 and 6to4 forms), or a name kept for local use (`localhost`, `.local`, `.internal`, a single label). Every address a name resolves to must be public | `blocked_address`, `unresolvable` |
 | No redirect is followed: any 3xx answer is refused | `redirect` |
@@ -247,6 +262,31 @@ isPublicAddress('93.184.216.34'); // true
 isPublicAddress('::ffff:10.0.0.1'); // false
 isMetadataClientId(url); // true: a canonical https URL with a path
 redirectUriAllowed('http://127.0.0.1:5000/callback', ['http://127.0.0.1/callback']); // true
+```
+
+### A guarded `fetch` for other outbound calls
+
+`createGuardedFetch()` is the same address check as a metadata fetch, as a plain
+`fetch`: for any call to a URL a third party chose (a webhook, a logout URI).
+It requires `https:`, resolves the host once, refuses the name when any address
+is private, loopback or link-local, and connects only to the addresses it
+checked. A refusal is a `ClientMetadataError` (`unresolvable`,
+`blocked_address`, `invalid_document`, or `host_not_allowed` and
+`port_not_allowed` with the options below; an `allowHosts` entry that is empty, or has a scheme, path, port or a bare `*.`, is a `TypeError` when the guard is built). It rejects with the signal's reason
+if `init.signal` aborts during the lookup. The default transport sends a string,
+bytes or `URLSearchParams` body; a Blob, a stream or `FormData` is a `TypeError`.
+
+```ts
+import { createGuardedFetch } from '@softistx/janus-oauth';
+
+const guarded = createGuardedFetch({
+	allowHosts: ['*.example.com'], // optional: only these names (an exact name or *.suffix)
+	allowPorts: [443, 8443], // optional: only these ports (1 to 65535)
+});
+await guarded('https://client.example.com/hook', {
+	method: 'POST',
+	body: new URLSearchParams([['event', 'logout']]),
+});
 ```
 
 ## Authorization details types

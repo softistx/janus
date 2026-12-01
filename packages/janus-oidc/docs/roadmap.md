@@ -10,6 +10,7 @@ Nothing yet.
 ## Next
 
 - **Refresh tokens tied to `offline_access`** — OIDC Core §11: a refresh token only when the request asked for the `offline_access` scope, on top of the client's `grantTypes`. Today `@softistx/janus-oauth` decides from `grantTypes` alone. [#799](https://github.com/softistx/janus/issues/799)
+- **`sid` in ID Tokens** ([#1112](https://github.com/softistx/janus/issues/1112)) — the ID Token hook puts a `sid` claim in the tokens it issues, so a client that registered `backchannel_logout_session_required` can be told, and discovery can publish `backchannel_logout_session_supported`. Today a session-required client is skipped unless the application issues the `sid` through `claims()`.
 - **An end-to-end guide** — a walkthrough with a client library, from discovery to userinfo. [#502](https://github.com/softistx/janus/issues/502)
 
 ## Later
@@ -21,11 +22,12 @@ Nothing yet.
 - **Implicit and hybrid flows** (`id_token` or `token` response types). `janus-oauth` is the authorization-code flow with PKCE only.
 - **Request objects and the `claims` request parameter** (`request`, `request_uri`, `claims`). The discovery document says they are not supported.
 - **Pairwise subjects.** `sub` is the user id (`subject_types_supported: ['public']`).
-- **Dynamic client registration of OpenID metadata, session management, front-channel and back-channel logout.** Out of scope.
+- **Session management and front-channel logout.** Out of scope; back-channel logout shipped.
 - **Error classes of its own.** A wiring mistake is a `TypeError`; a failure is the underlying error.
 
 ## Shipped
 
+- **Back-channel logout** — `createOidcProvider({ backchannelLogout })` adds `provider.backchannelLogout(oauth, { subject, sid?, clientIds })`: a signed `logout+jwt` token POSTed to each client's registered `backchannel_logout_uri` with a timeout, bounded retries and a per-client result, and `backchannel_logout_supported` in discovery, with an address-guarded transport by default. [#1110](https://github.com/softistx/janus/issues/1110)
 - **RP-Initiated Logout** — `createOidcProvider({ endSession })` adds the `end_session_endpoint`: an `id_token_hint` accepted expired, `post_logout_redirect_uris` matched exactly on the client, a `confirm` hook for a missing or invalid hint or another user's session. [#1095](https://github.com/softistx/janus/issues/1095)
 - **`scopeClaims` adds to the standard scopes** (next minor) — a `scopeClaims` key naming `profile`, `email`, `address` or `phone` is joined to that scope's standard claims (no duplicates) instead of replacing them, and `STANDARD_SCOPE_CLAIMS` is exported read-only. [#1049](https://github.com/softistx/janus/issues/1049)
 - **`scopeClaims` per issuer** (next minor) — `scopeClaims` also takes a function `({ issuer }) => table` (sync or async), so tenants that declare their own claims and the scope releasing each one at run time get them in the ID Token, at userinfo and in `claims_supported`. [#1046](https://github.com/softistx/janus/issues/1046)

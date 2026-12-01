@@ -15,7 +15,7 @@ export async function currentKey(
 	const key = await keys.findCurrentKey(now);
 	if (key === null) {
 		throw new NoSigningKeyError(
-			'createOidcProvider: no current signing key: run rotateSigningKeys before issuing ID Tokens',
+			'createOidcProvider: no current signing key: run rotateSigningKeys before issuing ID Tokens or logout tokens',
 		);
 	}
 	return key;

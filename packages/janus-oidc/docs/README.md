@@ -13,6 +13,7 @@ The OpenID Connect hooks this package uses (`nonce`, `authTime`, `amr`, `acr`,
 | [Getting started](guide/getting-started.md) | You turn an OAuth server into an OpenID Provider: keys, the hook, the handlers, a first sign-in |
 | [Claims and scopes](guide/claims.md) | You write `claims`, add scopes of your own, or want the claims in the ID Token |
 | [Discovery](guide/discovery.md) | You need the document's members, its path, or what a client library reads from it |
+| [Back-channel logout](guide/back-channel-logout.md) | You tell clients server to server that a session ended: the option, the registered URI, the logout token, the results |
 | [Logout](guide/end-session.md) | You add the `end_session_endpoint`: the hooks, the client's `post_logout_redirect_uris`, the confirm page |
 | [Several issuers](guide/issuers.md) | One process serves several tenants with `createOAuthIssuers` |
 | [Troubleshooting](troubleshooting.md) | You have an error message or an unexpected status and want its cause and fix |

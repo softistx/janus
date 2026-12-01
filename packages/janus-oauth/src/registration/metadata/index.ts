@@ -11,5 +11,6 @@ export {
 	createClientMetadataFetcher,
 	type OAuthMetadataDocumentOptions,
 } from './fetcher';
+export { createGuardedFetch, type GuardedFetchOptions } from './guarded-fetch';
 export type { CheckedAddresses } from './pinned';
 export { isMetadataClientId } from './url';

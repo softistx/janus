@@ -72,6 +72,21 @@ const postLogoutUris = (r: {
 		? {}
 		: { postLogoutRedirectUris: [...r.postLogoutRedirectUris] };
 
+/** The back-channel logout fields of a client, only the ones it has (`false` stays `false`). */
+const backchannel = (r: {
+	readonly backchannelLogoutUri?: string | undefined;
+	readonly backchannelLogoutSessionRequired?: boolean | undefined;
+}) => ({
+	...(r.backchannelLogoutUri === undefined
+		? {}
+		: { backchannelLogoutUri: r.backchannelLogoutUri }),
+	...(r.backchannelLogoutSessionRequired === undefined
+		? {}
+		: {
+				backchannelLogoutSessionRequired: r.backchannelLogoutSessionRequired,
+			}),
+});
+
 export type ClientDocument = DocumentOf<typeof oauthClients>;
 
 export const toClientDocument = (r: OAuthClientRecord): ClientDocument => ({
@@ -88,6 +103,7 @@ export const toClientDocument = (r: OAuthClientRecord): ClientDocument => ({
 	...detailsTypes(r),
 	...credentialScopes(r),
 	...postLogoutUris(r),
+	...backchannel(r),
 });
 
 export const toClient = (d: ClientDocument): OAuthClientRecord => ({
@@ -104,4 +120,5 @@ export const toClient = (d: ClientDocument): OAuthClientRecord => ({
 	...detailsTypes(d),
 	...credentialScopes(d),
 	...postLogoutUris(d),
+	...backchannel(d),
 });

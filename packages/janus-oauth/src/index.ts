@@ -138,6 +138,8 @@ export {
 	ClientMetadataError,
 	type ClientMetadataFetcher,
 	createClientMetadataFetcher,
+	createGuardedFetch,
+	type GuardedFetchOptions,
 	isMetadataClientId,
 	type MetadataFailure,
 	type OAuthMetadataDocumentOptions,

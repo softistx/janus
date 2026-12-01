@@ -24,6 +24,8 @@ export interface HandlerContext {
 		| null;
 	/** The `acr_values_supported` discovery publishes; empty publishes none. */
 	readonly acrValuesSupported: readonly string[];
+	/** Whether `backchannelLogout` is set: discovery advertises it. */
+	readonly backchannelLogout: boolean;
 	/** The issuers a `tokenResponse` hook was made for: a server of another one signs no ID Token. */
 	readonly hooked: ReadonlySet<string>;
 }

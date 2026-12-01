@@ -2,6 +2,7 @@
 
 import type { Duration } from '@softistx/janus';
 import type {
+	OAuthClientLookup,
 	OAuthEndpoints,
 	OAuthHandler,
 	OAuthIssuers,
@@ -10,6 +11,11 @@ import type {
 	OAuthTokenResponseHook,
 	SigningKeyStore,
 } from '@softistx/janus-oauth';
+import type {
+	OidcBackchannelLogoutOptions,
+	OidcBackchannelLogoutRequest,
+	OidcBackchannelLogoutResult,
+} from './backchannel/types';
 import type { OidcStandardClaims } from './claims/types';
 
 /** The claims of a user: the standard ones, typed, and any claim of your own. */
@@ -108,6 +114,11 @@ export interface OidcEndSessionOptions {
 }
 
 export interface OidcProviderOptions {
+	/**
+	 * Turns on back-channel logout: the `backchannelLogout` function, and
+	 * `backchannel_logout_supported` in discovery. Unset: none of them exists.
+	 */
+	readonly backchannelLogout?: OidcBackchannelLogoutOptions;
 	/**
 	 * Turns on RP-initiated logout: the endpoint, its route and
 	 * `end_session_endpoint` in discovery. Unset: none of them exists.
@@ -222,4 +233,17 @@ export interface OidcProvider {
 	): OidcEndpoints;
 	/** Discovery and userinfo for the issuers `createOAuthIssuers` serves. */
 	issuers(issuers: OAuthIssuers, options: OidcIssuersOptions): OidcIssuers;
+	/**
+	 * Sends each client of `request.clientIds` that registered a
+	 * `backchannel_logout_uri` a logout token signed with the issuer's current
+	 * key, and answers one result per client, in order. Call it when a user is
+	 * disabled or a session is revoked. A client's failure is its result, never
+	 * a throw; it rejects for a wrong request (`TypeError`) or no current
+	 * signing key. Needs the `backchannelLogout` option (a `TypeError`
+	 * otherwise) and a `tokenResponse` made for the server's issuer.
+	 */
+	backchannelLogout(
+		oauth: OAuthClientLookup & { readonly issuer: string },
+		request: OidcBackchannelLogoutRequest,
+	): Promise<readonly OidcBackchannelLogoutResult[]>;
 }

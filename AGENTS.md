@@ -251,6 +251,14 @@ Declared here so the review agent does not flag them on every pass.
   not an array of strings, a scope that was not granted, a reserved claim) is
   a `TypeError` at call time (`packages/janus-oauth/src/server/access-token-scopes.ts`; the reserved-claims check in `packages/janus-oauth/src/jwt/sign.ts`),
   because the hook is the application's own code, never a value from a request.
+  A twelfth: `provider.backchannelLogout` (`@softistx/janus-oidc`) throws a
+  `TypeError` at call time for a bad request (an empty `subject` or `sid`,
+  `clientIds` not a list of ids: `packages/janus-oidc/src/backchannel/logout.ts`),
+  and when called without the `backchannelLogout` option or with no signing
+  keys for the issuer (no `tokenResponse` hook made, no `keys` in the request;
+  `src/create.ts`): the arguments
+  are the application's own values, never a value from a request, and a
+  wiring mistake has no visitor to answer.
 - A message reports a **shape and never a value**, names the call the consumer
   wrote, and **never contains a URI** — a connection string holds a password.
 - `process.emitWarning` is the only logging channel. A library does not own

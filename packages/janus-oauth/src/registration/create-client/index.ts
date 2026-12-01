@@ -13,6 +13,7 @@ import { grantList } from '../client-metadata';
 import { clientName } from '../client-name';
 import { postLogoutProblem } from '../post-logout';
 import { redirectUriProblem } from '../redirect-uri';
+import { checkBackchannel } from './backchannel';
 import { checkDetailTypes } from './details';
 import { checkGrantTypes } from './grant-types';
 import { checkClientScopes } from './scopes';
@@ -27,6 +28,15 @@ export interface OAuthNewClient {
 	 * most ten, matched exactly. Never implied: absent or `[]` means none.
 	 */
 	readonly postLogoutRedirectUris?: readonly string[];
+	/**
+	 * Where the provider POSTs a logout token (`backchannel_logout_uri`,
+	 * Back-Channel Logout 1.0): an absolute `https:` URL with no fragment or
+	 * credentials. Never implied: absent means the client takes no back-channel
+	 * logout. The delivery itself is `@softistx/janus-oidc`'s `backchannelLogout`.
+	 */
+	readonly backchannelLogoutUri?: string;
+	/** The logout token must carry `sid` (`backchannel_logout_session_required`). Default `false`; needs `backchannelLogoutUri`. */
+	readonly backchannelLogoutSessionRequired?: boolean;
 	/** Default `'none'`: a public client. `'client_secret_basic'` mints a secret. */
 	readonly tokenEndpointAuthMethod?: OAuthClientAuthMethod;
 	/**
@@ -110,6 +120,7 @@ function checkedNewClient(
 			`createClient: postLogoutRedirectUris: ${logoutProblem}`,
 		);
 	}
+	checkBackchannel(client);
 	const method = client.tokenEndpointAuthMethod ?? 'none';
 	if (method !== 'none' && method !== 'client_secret_basic') {
 		throw new TypeError(
@@ -186,6 +197,13 @@ export async function createClient(
 			? {}
 			: {
 					postLogoutRedirectUris: [...new Set(client.postLogoutRedirectUris)],
+				}),
+		...(client.backchannelLogoutUri === undefined
+			? {}
+			: {
+					backchannelLogoutUri: client.backchannelLogoutUri,
+					backchannelLogoutSessionRequired:
+						client.backchannelLogoutSessionRequired ?? false,
 				}),
 		source: 'registered',
 		createdAt: input.now,
