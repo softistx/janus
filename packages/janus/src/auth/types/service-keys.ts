@@ -42,6 +42,16 @@ export interface CreateServiceKeyBase {
 	readonly details?: Readonly<Record<string, unknown>>;
 }
 
+/**
+ * A privileged server-side caller of `apiKeys.createServiceAsSystem`: an
+ * operator command, a provisioning job. It is no member and holds no
+ * session; the application vouches for it by being the one that calls.
+ */
+export interface SystemPrincipal {
+	/** Who is acting (`'cli:provision'`, an operator's name): 1 to 200 characters, shown to `service.authorize` as `user.id`. */
+	readonly actor: string;
+}
+
 /** What `apiKeys.updateOwned` changes; a field left out stays as it is. */
 export interface UpdateServiceKeyInput {
 	/** The new name, 1 to 100 characters once trimmed. */
@@ -122,6 +132,25 @@ export interface ServiceKeysApi<
 		 */
 		createService(
 			current: Principal<U>,
+			input: CreateServiceKeyInput<Lifetime>,
+		): Promise<CreatedApiKey<ApiKey>>;
+
+		/**
+		 * Creates a service key for `input.owner` from the server, with no
+		 * member and no session: the caller is a {@link SystemPrincipal}. The
+		 * key is the same as `createService` makes (no user, `userId: null`).
+		 *
+		 * Everything else still applies: the input checks (`API_KEY_INVALID`,
+		 * 400, `field`: also `'actor'` for a caller that is not a string of 1 to
+		 * 200 characters), then `service.authorizeSystem` (`API_KEY_REFUSED`, 403,
+		 * when it answers `false` or is not configured; the refusal has no
+		 * `userId`), then `service.maxActive` (`API_KEY_LIMIT`, 409). The member
+		 * `authorize` hook is never called. No fresh proof, creator or session
+		 * check, and no event. Never reachable from a request: call it from
+		 * trusted server code only.
+		 */
+		createServiceAsSystem(
+			system: SystemPrincipal,
 			input: CreateServiceKeyInput<Lifetime>,
 		): Promise<CreatedApiKey<ApiKey>>;
 

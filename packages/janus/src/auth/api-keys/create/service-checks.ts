@@ -11,6 +11,7 @@ import type { Settings } from './checks';
 import { checkLifetime, checkName } from './values';
 
 export const WHERE = 'apiKeys.createService';
+export const SYSTEM_WHERE = 'apiKeys.createServiceAsSystem';
 const DETAILS_MAX = 4000;
 
 export function limitReached(
@@ -23,10 +24,10 @@ export function limitReached(
 	);
 }
 
-export function checkOwner(owner: unknown) {
+export function checkOwner(owner: unknown, where: string = WHERE) {
 	if (!isBound(owner)) {
 		throw new ApiKeyInvalidError(
-			`${WHERE}: owner must be { type, id }, a type of 1 to 64 characters and an id of 1 to 200`,
+			`${where}: owner must be { type, id }, a type of 1 to 64 characters and an id of 1 to 200`,
 			{ field: 'owner' },
 		);
 	}
@@ -152,16 +153,17 @@ export function checkServiceInput(
 	settings: Settings,
 	input: CreateServiceKeyInput<string | number> | undefined,
 	now: Date,
+	where: string = WHERE,
 ) {
-	const name = checkName(input?.name);
-	const owner = checkOwner(input?.owner);
-	const scopes = checkScopes(input?.scopes, WHERE);
+	const name = checkName(input?.name, where);
+	const owner = checkOwner(input?.owner, where);
+	const scopes = checkScopes(input?.scopes, where);
 	if (scopes === undefined) {
-		throw new ApiKeyInvalidError(`${WHERE}: a service key needs scopes`, {
+		throw new ApiKeyInvalidError(`${where}: a service key needs scopes`, {
 			field: 'scopes',
 		});
 	}
-	const expiry = requireServiceExpiry(settings, input, now);
-	const details = checkDetails(input?.details);
+	const expiry = requireServiceExpiry(settings, input, now, where);
+	const details = checkDetails(input?.details, where);
 	return { name, owner, scopes, expiry, details };
 }

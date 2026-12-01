@@ -290,6 +290,47 @@ await auth.apiKeys.revokeOwned({ type: 'account', id }, apiKey.id);
   meets a principal with no user. `'never'` in `lifetimes` is taken by
   `createService` only: a user's `create` refuses it (`API_KEY_INVALID`,
   `field: 'lifetime'`), as does `createService` when `'never'` is not listed.
+- **From the server, with no member: `createServiceAsSystem`.** An operator
+  command or a provisioning job has no user and no session. Call
+  `auth.apiKeys.createServiceAsSystem({ actor: 'cli:provision' }, input)` with
+  the same `input` as `createService`:
+
+  ```ts
+  const { apiKey, token } = await auth.apiKeys.createServiceAsSystem(
+  	{ actor: 'cli:provision' }, // who is acting, 1 to 200 characters
+  	{
+  		name: 'Mailer',
+  		owner: { type: 'account', id: account.id },
+  		scopes: ['mail:send'],
+  		lifetime: 'never',
+  	},
+  );
+  ```
+
+  The key is the one `createService` makes (`userId: null`, no creator
+  recorded). No fresh session, no user lookup and no session lookup after
+  the insert. The input checks (`API_KEY_INVALID`) and `service.maxActive`
+  (`API_KEY_LIMIT`, the key a race inserted is revoked again) still hold, and
+  every refusal names `apiKeys.createServiceAsSystem`.
+
+  **It is refused until you opt in.** The member `authorize` hook is never
+  called for it: it only ever sees users. Add `service.authorizeSystem`, which
+  gets `{ actor, owner, scopes }` and answers `true` to allow:
+
+  ```ts
+  apiKeys: {
+  	service: {
+  		authorize: ({ user, owner }) => isManagerOf(user, owner),
+  		authorizeSystem: ({ actor, owner }) => isKnownOperator(actor),
+  	},
+  },
+  ```
+
+  With no hook, or a hook answering `false`, the call throws `API_KEY_REFUSED`
+  with no `userId`; a hook that throws propagates its error and nothing is
+  written. Janus cannot tell who called it: the `actor` is a label for your
+  logs, not a proof, so expose the method to trusted server code only, never
+  behind a request. It emits no event.
 - **An exact expiry.** Give `expiresAt: Date` instead of `lifetime`, not with
   it (both is `API_KEY_INVALID`, `field: 'expiresAt'`; neither on creation is
   `field: 'lifetime'`), for a key that ends at a moment the user picked:

@@ -49,6 +49,7 @@ either finds this row.
 | **principal** | Who a request acts as: `Authenticated` (`via: 'session'`) or `KeyAuthenticated` (`via: 'apiKey'`, `session: null`). `authenticate` answers an `Authenticated` unless called with `apiKey: true` | "caller" for the principal's user |
 | **standing key** | An API key that is neither revoked nor lapsed: what `maxActive` counts | "active key" |
 | **scopes** (of a key) | The OAuth scope tokens stored with an API key at `create` and answered as `principal.scopes`, `null` when unset. Janus never enforces them | "permissions", "roles" |
+| **system principal**, **actor** | The caller of `apiKeys.createServiceAsSystem`: `{ actor }`, a label of 1 to 200 characters for trusted server code (a CLI, a job) that has no user and no session. Janus does not verify it; `service.authorizeSystem` decides, and with none the call is refused | "admin user", "service account", "root" |
 | **bound object** | The one object (`{ type, id }`) an API key was created for, answered as `principal.bound`; `listBound` and `revokeAllBound` act on its keys. Janus never enforces it | "owner", "tenant" |
 | **expiry notice** | The one warning a sweep sends before a key lapses: `expiring({ within })` lists the keys due, `markExpiryNotified(id)` claims one so it is sent once | "reminder" |
 | **bearer client** | A client that sends its session token as `Authorization: Bearer` rather than in a cookie | |

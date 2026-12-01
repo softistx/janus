@@ -118,6 +118,14 @@ function resolveService(
 			`${at}.service.authorize must be a function: it decides who may make a service key`,
 		);
 	}
+	if (
+		service.authorizeSystem !== undefined &&
+		typeof service.authorizeSystem !== 'function'
+	) {
+		throw new TypeError(
+			`${at}.service.authorizeSystem must be a function: it decides which system callers may make a service key`,
+		);
+	}
 	const maxActive = service.maxActive ?? 10;
 	if (!Number.isInteger(maxActive) || maxActive < 1 || maxActive > 100) {
 		throw new TypeError(
@@ -128,5 +136,12 @@ function resolveService(
 		service.maxGrace ?? '7d',
 		`${at}.service.maxGrace`,
 	);
-	return { authorize: service.authorize, maxActive, maxGraceMs };
+	return {
+		authorize: service.authorize,
+		...(service.authorizeSystem === undefined
+			? {}
+			: { authorizeSystem: service.authorizeSystem }),
+		maxActive,
+		maxGraceMs,
+	};
 }
