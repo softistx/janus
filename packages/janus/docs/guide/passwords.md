@@ -359,16 +359,17 @@ instance (or `password` in your config) says so.
   current-cost verify, not two.
   - The wait is the estimated cost of one current-cost verify, minus the time
     already spent. The estimate is the median of the last nine such verifies,
-    fed by the dummy verifies of unknown logins; non-positive or absurd values
-    (a clock step) are discarded.
+    fed by the dummy verifies of unknown logins and by the one-off first
+    measure; non-positive or absurd values (a clock step) are discarded.
   - Before any sample exists, one dummy verify is timed once, shared by
     concurrent refusals: that first refusal costs at most the cheap verify
     plus one current-cost verify.
-  - The padding assumes a real-time clock: a frozen custom `clock` without
-    `sleep` measures 0 ms and never waits, but each such refusal still runs
-    one extra real verify, because a 0 ms sample is dropped and measured
-    again. It waits through the clock's
-    optional `sleep(ms)`, or a real timer without it.
+  - The padding assumes a clock that moves in real time. A frozen clock, a
+    `fixedClock()` that nothing advances included, measures 0 ms for a real
+    hasher's verify: it never waits, but each stale-hash refusal still runs one
+    extra real verify, because a 0 ms sample is dropped and measured again. In
+    a spec, give the hasher a stub that advances the clock. The wait goes
+    through the clock's optional `sleep(ms)`, or a real timer without it.
   - A hasher with no `needsRehash` is trusted as current. An old hash costlier
     than the current cost (or a costlier foreign verifier) still makes a
     failure slower than an unknown login: a known limit.

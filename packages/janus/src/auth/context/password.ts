@@ -126,10 +126,10 @@ export async function rehashed(
  * difference between the estimated current cost and the time spent since is
  * waited, so the refusal costs about one verify, not two. Before any sample
  * exists, one dummy verify is timed first: that first refusal costs at most
- * the cheap verify plus one current cost. The pad assumes a real-time clock:
- * a frozen clock without `sleep` measures 0, never waits, and re-measures
- * with one real verify on each such refusal. A hash costlier than the current cost still
- * answers slower; that limit is documented.
+ * the cheap verify plus one current cost. The pad assumes a clock that moves
+ * in real time: a frozen one measures 0, never waits, and re-measures with one
+ * real verify on each such refusal. A hash costlier than the current cost
+ * still answers slower; that limit is documented.
  */
 export async function padToCurrentCost(
 	context: Context,
