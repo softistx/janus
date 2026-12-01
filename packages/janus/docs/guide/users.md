@@ -300,7 +300,7 @@ write to the store.
 Do not run the same import concurrently: two runs that race on one id can
 each see it free, and the loser is refused with `LOGIN_TAKEN` after the
 winner's write. Run an import from one process, and treat that refusal as
-"already imported".
+"already imported" when it is the same user.
 
 ### Several users at once — `findMany`
 
