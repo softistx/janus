@@ -105,18 +105,22 @@ whose tokens were issued under that `sid` (the memory and MongoDB stores of
 not, so check for it):
 
 ```ts
-// store, oauth, oidc, session and user stand for your own code
+// store, oauth, oidc, session, user and knownClientIdsOf stand for your own code
 if (store.listGrantsBySid === undefined) {
-	// No capability: tell the clients your own records name, subject-only
-	// (clients that require a `sid` are skipped).
-	throw new TypeError('this store cannot list the grants of a session');
+	// No capability: a subject-only token (no `sid`) to the clients your own
+	// records name for this user; clients that require a `sid` are skipped.
+	await oidc.backchannelLogout(oauth, {
+		subject: user.id,
+		clientIds: knownClientIdsOf(user),
+	});
+} else {
+	const held = await store.listGrantsBySid(session.id, new Date());
+	await oidc.backchannelLogout(oauth, {
+		subject: user.id,
+		sid: session.id,
+		clientIds: [...new Set(held.map((grant) => grant.clientId))],
+	});
 }
-const held = await store.listGrantsBySid(session.id, new Date());
-const results = await oidc.backchannelLogout(oauth, {
-	subject: user.id,
-	sid: session.id,
-	clientIds: [...new Set(held.map((grant) => grant.clientId))],
-});
 ```
 
 Only grants with a standing token qualify, so a client whose tokens were all
