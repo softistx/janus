@@ -1,5 +1,11 @@
 # @nxgt/janus
 
+## 0.89.3
+
+### Patch Changes
+
+- [#1132](https://github.com/softistx/janus/pull/1132) [`52caf6a`](https://github.com/softistx/janus/commit/52caf6a862257258d7bd184eaf40dd8c982b0549) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Publish on npmjs with public access: no token or scope mapping is needed to install. The published tarballs no longer carry the declaration files of the conformance fixtures.
+
 ## 0.89.2
 
 ### Patch Changes

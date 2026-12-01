@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/janus-social",
-	"version": "0.12.3",
+	"version": "0.12.4",
 	"description": "Social sign-in providers for @softistx/janus on oauth4webapi: Google, GitHub, Microsoft and a ready-made OpenID provider preset, and OpenID Connect and OAuth 2.0 providers of your own",
 	"license": "MIT",
 	"type": "module",
