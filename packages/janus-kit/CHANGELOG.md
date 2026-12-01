@@ -1,5 +1,17 @@
 # @nxgt/janus-kit
 
+## 0.7.7
+
+### Patch Changes
+
+- [#1132](https://github.com/softistx/janus/pull/1132) [`52caf6a`](https://github.com/softistx/janus/commit/52caf6a862257258d7bd184eaf40dd8c982b0549) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Publish on npmjs with public access: no token or scope mapping is needed to install. The published tarballs no longer carry the declaration files of the conformance fixtures.
+- Updated dependencies [[`52caf6a`](https://github.com/softistx/janus/commit/52caf6a862257258d7bd184eaf40dd8c982b0549)]:
+  - @softistx/janus@0.89.3
+  - @softistx/janus-drizzle@0.30.7
+  - @softistx/janus-mongo@0.35.7
+  - @softistx/janus-redis@0.11.10
+  - @softistx/janus-telemetry@0.22.6
+
 ## 0.7.6
 
 ### Patch Changes
