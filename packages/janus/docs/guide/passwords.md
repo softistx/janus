@@ -376,7 +376,10 @@ instance (or `password` in your config) says so.
   inflated (a burst of concurrent unknown logins), so the refusal of a stale
   hash and an unknown login can differ in duration while it lasts. Samples
   older than 60 seconds are not counted; once every sample has expired the
-  estimate falls back to the fastest one seen, since queuing only adds time.
+  estimate falls back to the fastest of the last nine samples, since queuing
+  only adds time. A burst of nine or more slow unknown logins pushes the
+  quiet samples out of that window, so after such a burst the fallback is the
+  fastest of the slow ones.
 - The store's own latency still shows too, and that limit is stated rather
   than denied. For a reset, a sign-in code or a link, `prepare` takes that
   latency off the visitor's request: it counts and looks nobody up, and
