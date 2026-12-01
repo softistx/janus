@@ -1,16 +1,13 @@
 /** Deciding a pending device authorization: what the user sees, `approveDevice` and `denyDevice`. */
 
 import { mintId } from '@softistx/janus';
+import type { ApproveOptions, OAuthApprover } from '../approve-types';
 import { approverFacts } from '../approver-facts';
 import { assertDeviceDetailsStored } from '../authorization-details/stored';
 import type { OAuthAuthorizationDetail } from '../authorization-details/types';
 import { boundLister, checkBound } from '../bound';
 import { consentDecision, emptyConsent } from '../consent-scopes';
-import {
-	type ApproveOptions,
-	assertApproverFresh,
-	type OAuthApprover,
-} from '../decide';
+import { assertApproverFresh } from '../decide';
 import { OAuthError } from '../errors';
 import { emitOAuthEvent } from '../events';
 import type { ServerContext } from '../options';
@@ -100,7 +97,11 @@ export async function approveDevice(
 	) {
 		throw emptyConsent();
 	}
-	const { userId, amr, acr, authTime, sid } = approverFacts(who, options);
+	const { userId, amr, acr, authTime, sid } = approverFacts(
+		who,
+		options,
+		'approveDevice',
+	);
 	const bound = checkBound(options.bound, 'approveDevice');
 	if (bound !== undefined) boundLister(ctx, 'approveDevice');
 	assertApproverFresh(ctx, who, 'approveDevice');

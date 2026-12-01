@@ -50,7 +50,7 @@ describe('device grant: the janus session id becomes the sid', () => {
 			);
 			expect(error).toBeInstanceOf(TypeError);
 			expect((error as Error).message).toBe(
-				'approve: sid must be a non-empty string',
+				'approveDevice: sid must be a non-empty string',
 			);
 		}
 		expect(

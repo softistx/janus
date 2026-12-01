@@ -176,4 +176,23 @@ describe('nonce, authTime, amr and acr', () => {
 		}
 		expect(await store.findAuthorizationRequest(requestId)).not.toBeNull();
 	});
+
+	it('treats an empty session id as no sid, never a sid of an empty string', async () => {
+		const { oauth, store, auth, ready } = setup();
+		await ready;
+		const user = await auth.create(ada);
+		const who = {
+			via: 'session' as const,
+			user,
+			session: { id: '', authenticatedAt: authTime, userId: user.id },
+		};
+		const { requestId } = await oauth.authorize(query());
+		const { redirectTo } = await oauth.approve(who, requestId);
+		const tokens = await oauth.exchange(tokenRequest(codeOf(redirectTo)));
+		const record = await store.findAccessToken(
+			hashOAuthSecret(tokens.access_token),
+		);
+		expect(record).toMatchObject({ authTime });
+		expect(record).not.toHaveProperty('sid');
+	});
 });
