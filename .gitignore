@@ -10,8 +10,9 @@ dist
 logs
 *.log
 
-# coverage
-coverage
+# coverage reports
+/coverage/
+/packages/*/coverage/
 *.lcov
 
 # caches
