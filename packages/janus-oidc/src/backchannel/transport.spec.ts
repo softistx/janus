@@ -17,6 +17,7 @@ const realRequest = realHttps.request;
 describe('backchannelLogout: the real default transport', () => {
 	let server: realHttps.Server;
 	const received: { type: string; length: string; body: string }[] = [];
+	const connected: { host?: unknown; servername?: unknown }[] = [];
 
 	beforeAll(async () => {
 		const dir = mkdtempSync(join(tmpdir(), 'janus-oidc-bcl-'));
@@ -68,8 +69,17 @@ describe('backchannelLogout: the real default transport', () => {
 		}));
 		mock.module('node:https', () => ({
 			...realHttps,
-			request: (options: object, callback: never) =>
-				realRequest({ ...options, host: '127.0.0.1', port, ca }, callback),
+			request: (options: object, callback: never) => {
+				const { host, servername } = options as {
+					host?: unknown;
+					servername?: unknown;
+				};
+				connected.push({ host, servername });
+				return realRequest(
+					{ ...options, host: '127.0.0.1', port, ca },
+					callback,
+				);
+			},
 		}));
 	});
 	afterAll(() => {
@@ -98,6 +108,8 @@ describe('backchannelLogout: the real default transport', () => {
 			clientIds: [clientId],
 		});
 		expect(result).toMatchObject({ outcome: 'delivered', status: 200 });
+		// connected to the address the guard checked, the name kept for the certificate
+		expect(connected).toEqual([{ host: '93.184.216.34', servername: NAME }]);
 		const [got] = received;
 		expect(got?.type).toBe('application/x-www-form-urlencoded');
 		expect(Number(got?.length)).toBeGreaterThan(0);

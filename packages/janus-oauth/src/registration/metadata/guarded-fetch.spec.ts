@@ -88,7 +88,7 @@ describe('createGuardedFetch', () => {
 		controller.abort();
 		await expect(
 			guarded('https://client.example/l', { signal: controller.signal }),
-		).rejects.toBeDefined();
+		).rejects.toMatchObject({ name: 'AbortError' });
 		expect(seen).toHaveLength(0);
 	});
 
@@ -142,6 +142,43 @@ describe('createGuardedFetch', () => {
 					TypeError,
 				);
 			},
+		);
+	});
+
+	describe('allowHosts entries', () => {
+		it.each([
+			'',
+			'  ',
+			'*.',
+			'https://client.example',
+			'client.example/path',
+			'client.example:8443',
+			'*',
+			' client.example',
+		])('refuses %p at wiring', (entry) => {
+			expect(() => createGuardedFetch({ allowHosts: [entry] })).toThrow(
+				TypeError,
+			);
+		});
+		it('takes an exact name and a *.suffix', () => {
+			expect(() =>
+				createGuardedFetch({ allowHosts: ['client.example', '*.example.com'] }),
+			).not.toThrow();
+		});
+	});
+
+	it('words a refusal like the metadata fetcher', async () => {
+		const guarded = createGuardedFetch({
+			allowHosts: ['client.example'],
+			allowPorts: [443],
+			resolve: async () => ['93.184.216.34'],
+			transport: async () => new Response(null),
+		});
+		await expect(guarded('https://other.test/l', {})).rejects.toThrow(
+			'the host is not an allowed host',
+		);
+		await expect(guarded('https://client.example:8443/l', {})).rejects.toThrow(
+			'the port is not an allowed port',
 		);
 	});
 });

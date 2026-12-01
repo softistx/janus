@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { createClientMetadataFetcher } from './index';
 import {
 	clientId,
 	document,
@@ -137,6 +138,17 @@ describe('the metadata document fetcher', () => {
 				resolve: async () => ['10.0.0.1'],
 			});
 			expect(await reason(fetch(clientId, now))).toBe('blocked_address');
+		});
+		it.each([
+			'',
+			'*.',
+			'https://client.example',
+			'client.example/path',
+			'client.example:8443',
+		])('refuses the entry %p at wiring', (entry) => {
+			expect(() =>
+				createClientMetadataFetcher({ allowHosts: [entry] }),
+			).toThrow(TypeError);
 		});
 	});
 });

@@ -45,6 +45,68 @@ export function portAllowed(url: URL, allowed: readonly number[]): boolean {
 	return allowed.includes(url.port === '' ? 443 : Number(url.port));
 }
 
+/** Throws a TypeError for a port that is not a whole number from 1 to 65535. */
+export function assertPorts(
+	label: string,
+	ports: readonly number[] | undefined,
+): void {
+	const bad = (ports ?? []).find(
+		(port) => !Number.isInteger(port) || port < 1 || port > 65535,
+	);
+	if (bad !== undefined) {
+		throw new TypeError(
+			`${label}: allowPorts holds ${bad}, not a port (1 to 65535)`,
+		);
+	}
+}
+
+/** Throws a TypeError for an `allowHosts` entry that is not a host name: empty, with a scheme, a path or a port, or a bare `*.`. */
+export function assertHosts(
+	label: string,
+	hosts: readonly string[] | undefined,
+): void {
+	for (const entry of hosts ?? []) {
+		const name = typeof entry === 'string' ? entry.trim() : '';
+		const suffix = name.startsWith('*.') ? name.slice(2) : name;
+		if (name !== entry || suffix === '' || /[/:\\@?#\s*]/.test(suffix)) {
+			throw new TypeError(
+				`${label}: allowHosts holds ${JSON.stringify(entry)}, not a host name (an exact name or *.example.com, no scheme, path or port)`,
+			);
+		}
+	}
+}
+
+/** Refuses a URL whose host is outside `allowHosts` or whose port is outside `allowPorts`. */
+export function refuseNotAllowed(
+	clientId: string,
+	url: URL,
+	allowed: {
+		readonly allowHosts?: readonly string[] | undefined;
+		readonly allowPorts?: readonly number[] | undefined;
+	},
+): void {
+	if (
+		allowed.allowHosts !== undefined &&
+		!hostAllowed(url.hostname.toLowerCase(), allowed.allowHosts)
+	) {
+		throw new ClientMetadataError(
+			'host_not_allowed',
+			clientId,
+			'the host is not an allowed host',
+		);
+	}
+	if (
+		allowed.allowPorts !== undefined &&
+		!portAllowed(url, allowed.allowPorts)
+	) {
+		throw new ClientMetadataError(
+			'port_not_allowed',
+			clientId,
+			'the port is not an allowed port',
+		);
+	}
+}
+
 /**
  * Refuses a host that is, or resolves to, a non-public address, or a local
  * name. Answers the addresses that passed, for the transport to connect to:

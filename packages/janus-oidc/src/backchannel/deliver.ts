@@ -25,6 +25,12 @@ function retryable(status: number): boolean {
 	return status >= 500 || status === 408 || status === 429;
 }
 
+const FINAL_REFUSALS = new Set([
+	'blocked_address',
+	'host_not_allowed',
+	'port_not_allowed',
+]);
+
 const pause = (ms: number) =>
 	new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -48,9 +54,14 @@ async function attempt(
 		await response.body?.cancel();
 		return { status: response.status };
 	} catch (error) {
-		// the guard refused the address: asking again would be refused again
-		if (error instanceof ClientMetadataError) {
-			return { error: 'blocked', final: true };
+		// the guard refused the URI; a foreign copy of the class is told by its name
+		if (
+			error instanceof ClientMetadataError ||
+			(error instanceof Error && error.name === 'ClientMetadataError')
+		) {
+			const reason = (error as { reason?: unknown }).reason;
+			// a refused address, host or port is final; a DNS failure may pass, so it is retried
+			return { error: 'blocked', final: FINAL_REFUSALS.has(String(reason)) };
 		}
 		const timedOut = error instanceof Error && error.name === 'TimeoutError';
 		return { error: timedOut ? 'timeout' : 'network' };

@@ -208,10 +208,18 @@ describe('the pinned transport', () => {
 				body: 'logout_token=a.b.c',
 			});
 		});
-		it('refuses a stream or FormData with a TypeError', async () => {
+		it('sends any typed-array or DataView view over its own bytes', async () => {
+			const buffer = new Uint8Array([0, 104, 105, 0]).buffer;
+			await post(new Int8Array(buffer, 1, 2));
+			expect(posted.at(-1)).toMatchObject({ length: '2', body: 'hi' });
+			await post(new DataView(buffer, 1, 2));
+			expect(posted.at(-1)).toMatchObject({ length: '2', body: 'hi' });
+		});
+		it('refuses a stream, a Blob or FormData with a TypeError', async () => {
 			const stream = new ReadableStream();
 			await expect(post(stream)).rejects.toThrow(TypeError);
 			await expect(post(new FormData())).rejects.toThrow(TypeError);
+			await expect(post(new Blob(['x']))).rejects.toThrow(TypeError);
 		});
 	});
 	it('stops on the abort signal', async () => {

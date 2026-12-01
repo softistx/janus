@@ -63,8 +63,9 @@ resolves the host once, refuses the whole name when any address is private,
 loopback, link-local or otherwise not public (`isPublicAddress`), and then
 connects only to the addresses it checked, so a second DNS answer cannot send
 the token elsewhere. A refusal is a transport error: the client's result is
-`failed` with `error: 'blocked'`, after one attempt: a refusal is final and is
-not retried.
+`failed` with `error: 'blocked'`. A refused address, host or port is final (one
+attempt); a name that does not resolve may be a passing DNS failure, so it is
+retried like a network error and reported as `blocked` once the attempts are used up.
 
 To route through a proxy, or to test, inject your own `fetch`; to keep the guard
 with another resolver or transport, build one:
@@ -101,14 +102,14 @@ ends every session of the user at the client. A client with
 
 ## Results
 
-Clients are tried `concurrency` at a time (8 by default). The worst case per client is `retries` retries with a doubling pause (about 31 s of waiting at `retries: 5`) plus one timeout per attempt; with many clients, the total is that worst case times the number of waves. `tokenLifetime` is capped at 10 minutes. `error` is a fixed word, never a raw message or a URI: `network`, `timeout`, `status <n>` (a final or last HTTP status), `store` (the store's `client()` threw), `signing`, `invalid uri` or `blocked` (the address guard refused the URI; final, never retried).
+Clients are tried `concurrency` at a time (8 by default). The worst case per client is `retries` retries with a doubling pause (about 31 s of waiting at `retries: 5`) plus one timeout per attempt; with many clients, the total is that worst case times the number of waves. `tokenLifetime` is capped at 10 minutes. `error` is a fixed word, never a raw message or a URI: `network`, `timeout`, `status <n>` (a final or last HTTP status), `store` (the store's `client()` threw), `signing`, `invalid uri` or `blocked` (the address guard refused the URI: final for a refused address, host or port, retried for a DNS failure).
 
 One entry per distinct client id, in order, never a throw for one client:
 
 | `outcome` | `reason` / fields |
 | --- | --- |
 | `delivered` | a 2xx answer; `attempts`, `status` |
-| `failed` | a network error, a timeout, a 5xx, 408 or 429 after the retries, or a final 4xx or redirect; the store's `client()` throwing; an address the guard refused (`blocked`, 1 attempt); or a stored URI that is not `https:` (0 attempts); `attempts`, `status` or `error` |
+| `failed` | a network error, a timeout, a 5xx, 408 or 429 after the retries, or a final 4xx or redirect; the store's `client()` throwing; a URI the guard refused (`blocked`); or a stored URI that is not `https:` (0 attempts); `attempts`, `status` or `error` |
 | `skipped` | `unknownClient`, `noUri` (no `backchannel_logout_uri`) or `sidRequired` |
 
 A 4xx and a 3xx are final (a redirect is never followed). Only a transport

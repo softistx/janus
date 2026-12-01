@@ -272,7 +272,7 @@ It requires `https:`, resolves the host once, refuses the name when any address
 is private, loopback or link-local, and connects only to the addresses it
 checked. A refusal is a `ClientMetadataError` (`unresolvable`,
 `blocked_address`, `invalid_document`, or `host_not_allowed` and
-`port_not_allowed` with the options below). It rejects with the signal's reason
+`port_not_allowed` with the options below; an `allowHosts` entry with a scheme, path, port or a bare `*.` is a `TypeError` when the guard is built). It rejects with the signal's reason
 if `init.signal` aborts during the lookup. The default transport sends a string,
 bytes or `URLSearchParams` body; a stream or `FormData` is a `TypeError`.
 

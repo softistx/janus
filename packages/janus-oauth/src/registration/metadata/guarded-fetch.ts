@@ -8,10 +8,11 @@
 
 import { ClientMetadataError } from '../errors';
 import {
+	assertHosts,
+	assertPorts,
 	checkHost,
-	hostAllowed,
-	portAllowed,
 	type Resolver,
+	refuseNotAllowed,
 	systemResolve,
 } from './host';
 import { type MetadataTransport, pinnedTransport } from './pinned';
@@ -53,14 +54,8 @@ function untilAborted<T>(
 export function createGuardedFetch(
 	options: GuardedFetchOptions = {},
 ): (input: string, init: RequestInit) => Promise<Response> {
-	const badPort = (options.allowPorts ?? []).find(
-		(port) => !Number.isInteger(port) || port < 1 || port > 65535,
-	);
-	if (badPort !== undefined) {
-		throw new TypeError(
-			`guarded fetch: allowPorts holds ${badPort}, not a port (1 to 65535)`,
-		);
-	}
+	assertPorts('guarded fetch', options.allowPorts);
+	assertHosts('guarded fetch', options.allowHosts);
 	const resolve = options.resolve ?? systemResolve;
 	const transport = options.transport ?? pinnedTransport();
 	return async (input, init) => {
@@ -72,26 +67,7 @@ export function createGuardedFetch(
 				'the URL is not https:',
 			);
 		}
-		if (
-			options.allowHosts !== undefined &&
-			!hostAllowed(url.hostname, options.allowHosts)
-		) {
-			throw new ClientMetadataError(
-				'host_not_allowed',
-				input,
-				'the host is not in allowHosts',
-			);
-		}
-		if (
-			options.allowPorts !== undefined &&
-			!portAllowed(url, options.allowPorts)
-		) {
-			throw new ClientMetadataError(
-				'port_not_allowed',
-				input,
-				'the port is not in allowPorts',
-			);
-		}
+		refuseNotAllowed(input, url, options);
 		const addresses = await untilAborted(
 			checkHost(input, url.hostname, resolve),
 			init.signal,

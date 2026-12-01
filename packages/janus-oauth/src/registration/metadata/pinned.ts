@@ -66,7 +66,9 @@ function bodyBytes(
 			'application/x-www-form-urlencoded;charset=UTF-8';
 		return new TextEncoder().encode(body.toString());
 	}
-	if (body instanceof Uint8Array) return body;
+	if (ArrayBuffer.isView(body)) {
+		return new Uint8Array(body.buffer, body.byteOffset, body.byteLength);
+	}
 	if (body instanceof ArrayBuffer) return new Uint8Array(body);
 	throw new TypeError(
 		'the pinned transport sends a string, bytes or URLSearchParams body, not a stream or FormData',

@@ -1,7 +1,7 @@
 import { readCapped } from '../body';
 import { describeDocument } from '../document';
 import { ClientMetadataError } from '../errors';
-import { checkHost, hostAllowed, portAllowed, type Resolver } from './host';
+import { checkHost, type Resolver, refuseNotAllowed } from './host';
 import type { MetadataTransport } from './pinned';
 
 /** What one load needs, all of it already resolved from the options. */
@@ -95,20 +95,7 @@ export async function loadDocument(
 	signal: AbortSignal,
 ) {
 	const hostname = url.hostname.toLowerCase();
-	if (ctx.allowHosts !== undefined && !hostAllowed(hostname, ctx.allowHosts)) {
-		throw new ClientMetadataError(
-			'host_not_allowed',
-			clientId,
-			'the host is not an allowed host',
-		);
-	}
-	if (ctx.allowPorts !== undefined && !portAllowed(url, ctx.allowPorts)) {
-		throw new ClientMetadataError(
-			'port_not_allowed',
-			clientId,
-			'the port is not an allowed port',
-		);
-	}
+	refuseNotAllowed(clientId, url, ctx);
 	const addresses = await checkHost(clientId, hostname, ctx.resolve);
 	let response: Response;
 	try {
