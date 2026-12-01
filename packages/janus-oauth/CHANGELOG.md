@@ -1,5 +1,13 @@
 # @nxgt/janus-oauth
 
+## 0.35.1
+
+### Patch Changes
+
+- [#1127](https://github.com/softistx/janus/pull/1127) [`e8d09a6`](https://github.com/softistx/janus/commit/e8d09a661baec5f2440af5146e051a68a275d56e) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Bump `jose` to ^6.2.19.
+- Updated dependencies [[`8614cdc`](https://github.com/softistx/janus/commit/8614cdc77c98c4bdea38e9916db3de35ab9f22d0)]:
+  - @softistx/janus@0.89.2
+
 ## 0.35.0
 
 ### Minor Changes
