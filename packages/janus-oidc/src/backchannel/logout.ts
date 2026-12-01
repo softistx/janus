@@ -51,7 +51,9 @@ async function lookup(
 function isHttps(uri: string): boolean {
 	try {
 		const url = new URL(uri);
-		return url.protocol === 'https:' && url.username === '' && url.password === '';
+		return (
+			url.protocol === 'https:' && url.username === '' && url.password === ''
+		);
 	} catch {
 		return false;
 	}
