@@ -3,8 +3,8 @@
  * grace that is no duration, a field `updateOwned` does not edit, a
  * `service.maxGrace` that is no duration (cases 224–227), and the end of a
  * key: a lifetime with an exact expiry on creation or rotation, neither on
- * creation, an expiry that is no Date (cases 232–235), of the two hundred and
- * thirty-five — see `fixtures.ts`. The shapes that must keep compiling are at
+ * creation, an expiry that is no Date, and a system call (cases 232–239), of the two hundred and
+ * thirty-nine — see `fixtures.ts`. The shapes that must keep compiling are at
  * the end.
  */
 
@@ -101,6 +101,50 @@ async function serviceKeyMistakes() {
 		// @ts-expect-error `'2030-01-01'` is a string; `new Date('2030-01-01')` is a Date
 		expiresAt: '2030-01-01',
 	});
+
+	// ── 236. A system call with no actor ──────────────────────────────────
+	await withService.apiKeys.createServiceAsSystem(
+		// @ts-expect-error a system principal names its `actor`
+		{},
+		{ name: 'k', owner: boundTo, scopes: ['mail:send'], lifetime: '30d' },
+	);
+
+	// ── 237. A member's principal passed in place of a system one ─────────
+	await withService.apiKeys.createServiceAsSystem(
+		// @ts-expect-error a session principal has no `actor`; pass { actor }
+		current,
+		{ name: 'k', owner: boundTo, scopes: ['mail:send'], lifetime: '30d' },
+	);
+
+	// ── 238. A system lifetime the configuration does not list ────────────
+	await withService.apiKeys.createServiceAsSystem(
+		{ actor: 'cli' },
+		{
+			name: 'k',
+			owner: boundTo,
+			scopes: ['mail:send'],
+			// @ts-expect-error '7d' is not one of ['30d', 'never']
+			lifetime: '7d',
+		},
+	);
+
+	// ── 239. A system call on an instance with no `apiKeys.service` ───────
+	const withoutService = janus({
+		user,
+		password: { login: 'email' },
+		store,
+		hasher,
+		apiKeys: {
+			store: createMemoryApiKeys(),
+			prefix: 'sl_',
+			lifetimes: ['30d'],
+		},
+	});
+	// @ts-expect-error `createServiceAsSystem` exists only with `apiKeys.service`
+	await withoutService.apiKeys.createServiceAsSystem(
+		{ actor: 'cli' },
+		{ name: 'k', owner: boundTo, scopes: ['mail:send'], lifetime: '30d' },
+	);
 }
 
 /** What must keep compiling: no refusal lives below. */

@@ -111,6 +111,7 @@ Logout (`endSession` of janus-oidc) has its own traps: never end sessions by `su
 
 The links name the source repository (private: GitHub access needed); in the
 app, the same text is `node_modules/@softistx/<pkg>/README.md`, section Traps.
+- `apiKeys.createServiceAsSystem({ actor }, input)` is for trusted server code only and is refused until `apiKeys.service.authorizeSystem` is set; janus cannot verify the `actor`.
 
 ## 5. When the docs and the code disagree
 

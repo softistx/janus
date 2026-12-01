@@ -208,10 +208,10 @@ if (error instanceof JanusError) {
 | `CURSOR_FILTER_MISMATCH` | 400 |
 | `UNSUPPORTED` | 501 — a wiring mistake, and the message names the store to change |
 | `PERMISSION_DEPTH` | 500 — a permission check or list walked past `maxDepth`; not a denial |
-| `API_KEY_REFUSED` | 403 — `apiKeys.createService`, `updateOwned` or `rotateOwned` was refused by `apiKeys.service.authorize` |
+| `API_KEY_REFUSED` | 403 — `apiKeys.createService`, `updateOwned` or `rotateOwned` was refused by `apiKeys.service.authorize`, or `createServiceAsSystem` by `authorizeSystem` (or has none) |
 | `API_KEY_NOT_STANDING` | 409 — `apiKeys.updateOwned` or `rotateOwned` on a service key that is revoked, lapsed or already replaced; show the owner's current keys |
-| `API_KEY_LIMIT` | 409 — the user holds `maxActive` API keys; `maxActive` belongs in the body, and they revoke one first |
-| `API_KEY_INVALID` | 400 — a key's name, lifetime or exact expiry (`expiresAt` past, not a Date, or given with a `lifetime`), scopes, details, bound object or rotation grace is refused; `field` says which |
+| `API_KEY_LIMIT` | 409 — the user (or, for service keys, the owner) holds `maxActive` API keys; `maxActive` belongs in the body, and they revoke one first |
+| `API_KEY_INVALID` | 400 — a key's name, a system `actor` (`field: 'actor'`), lifetime or exact expiry (`expiresAt` past, not a Date, or given with a `lifetime`), scopes, details, bound object or rotation grace is refused; `field` says which |
 | `INVITATION_INVALID` | 400 — a code that names no pending invitation (one code for unknown, malformed, accepted, revoked and lapsed, told apart by `reason`), or an invitation field that cannot be kept (`field`) |
 | `INVITATION_LIMIT` | 409 — the scope holds `maxPending` invitations; `maxActive` belongs in the body |
 | `INVITATION_NOT_PENDING` | 409 — `resend` or `revoke` on an invitation that is accepted or revoked |
@@ -1507,7 +1507,7 @@ await auth.apiKeys.revokeAllBound(user, { type: 'workspace', id }); // → how m
 ```
 
 **Service keys** belong to an object, not to the user who made them, and may
-never expire. With an `apiKeys.service` block (`authorize`, `maxActive`,
+never expire. With an `apiKeys.service` block (`authorize`, `authorizeSystem`, `maxActive`,
 `maxGrace`) `auth.apiKeys` also has `createService`, `listOwned`, `revokeOwned`,
 `updateOwned`, `rotateOwned` and `createServiceAsSystem`:
 
@@ -1521,8 +1521,9 @@ await auth.apiKeys.createService(current, {
 	name: 'Partner', owner, scopes: ['mail:send'],
 	expiresAt: new Date('2027-06-30T00:00:00Z'),
 });
-// From trusted server code (an operator command), with no member and no session;
-// `service.authorize` is told `system: true`, and `maxActive` still applies.
+// From trusted server code (an operator command), with no member and no session.
+// Refused (`API_KEY_REFUSED`) unless `service.authorizeSystem` allows it;
+// `maxActive` and the input checks still apply.
 await auth.apiKeys.createServiceAsSystem(
 	{ actor: 'cli:provision' },
 	{ name: 'Site', owner, scopes: ['mail:send'], lifetime: 'never' },
@@ -2396,6 +2397,8 @@ or `TOKEN_EXPIRED`.
 
 ## Traps
 
+**`createServiceAsSystem` is refused until you opt in, and janus cannot tell who called it.** With no `apiKeys.service.authorizeSystem` hook it throws `API_KEY_REFUSED` (no `userId`); the member `authorize` hook is never called for it. The `actor` is a label for your own logs, not a proof: expose the method to trusted server code only (a CLI, a job), never behind a request, and let the hook allow the actors you know.
+
 **A service key takes a `lifetime` or an `expiresAt`, never both.** Both is `API_KEY_INVALID` (`field: 'expiresAt'`) and nothing is written; neither on `createService` is `field: 'lifetime'`. On `rotateOwned`, neither keeps the old key's expiry (a never-expiring key needs `'never'` in `lifetimes`).
 
 **A provider resolved at request time is looked up on every `start` and `complete`.**
@@ -3098,7 +3101,7 @@ guide](docs/guide/phone-code.md).
 
 ## Type safety, counted
 
-**Three hundred and eighty-nine plausible mistakes, three hundred and eighty-nine refused at compile time — and
+**Three hundred and ninety-three plausible mistakes, three hundred and ninety-three refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per

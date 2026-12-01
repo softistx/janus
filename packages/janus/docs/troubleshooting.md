@@ -828,9 +828,17 @@ For service keys the same error answers `apiKeys.createService`, `apiKeys.create
 
 `ApiKeyRefusedError`, 403, carrying `userId`.
 
-**When:** `apiKeys.createService` or `apiKeys.createServiceAsSystem` when `apiKeys.service.authorize` answered `false`.
+**When:** `apiKeys.createService` when `apiKeys.service.authorize` answered `false`.
 **Why:** the application's hook decided that this user may not make a service key for this owner with these scopes. The check runs after the step-up and before anything is written.
-**Fix:** answer 403 and show nothing more; if the user should have been allowed, fix the hook (it gets `{ user: { id, type }, owner, scopes }`, plus `system: true` for `createServiceAsSystem`, where `user` is `{ id: actor, type: 'system' }`: a hook that only looks members up refuses a system caller on purpose, so allow it with `if (request.system) return isKnownOperator(request.user.id)`). A missing `lifetime: 'never'` entry in `apiKeys.lifetimes`, a missing `apiKeys.service` block, or a store without the `bound` capability are not this error: they are `API_KEY_INVALID` (`field: 'lifetime'`) and `TypeError`s at the call. A service key authenticates only to `authenticate(request, { apiKey: true, service: true })`; without `service: true` it answers `null` (anonymous). See [Service keys](guide/api-keys.md#service-keys).
+**Fix:** answer 403 and show nothing more; if the user should have been allowed, fix the hook (it gets `{ user: { id, type }, owner, scopes }`). A missing `lifetime: 'never'` entry in `apiKeys.lifetimes`, a missing `apiKeys.service` block, or a store without the `bound` capability are not this error: they are `API_KEY_INVALID` (`field: 'lifetime'`) and `TypeError`s at the call. A service key authenticates only to `authenticate(request, { apiKey: true, service: true })`; without `service: true` it answers `null` (anonymous). See [Service keys](guide/api-keys.md#service-keys).
+
+### `API_KEY_REFUSED` — `apiKeys.createServiceAsSystem: the application refused this service key`
+
+`ApiKeyRefusedError`, 403, with no `userId` (the actor is not a user).
+
+**When:** `apiKeys.createServiceAsSystem` when `apiKeys.service.authorizeSystem` answered `false`, or when it is not configured (the message then ends `(apiKeys.service.authorizeSystem is not configured)`).
+**Why:** a system caller is refused until the application opts in; the member `authorize` hook is never asked. A hook that throws is not this error: its own error propagates and nothing is written.
+**Fix:** add `apiKeys.service.authorizeSystem: ({ actor, owner, scopes }) => isKnownOperator(actor)`; answer 403 on a refusal.
 
 ### `API_KEY_NOT_STANDING` — `apiKeys.rotateOwned: the service key is revoked, expired or already replaced`
 
@@ -842,7 +850,7 @@ For service keys the same error answers `apiKeys.createService`, `apiKeys.create
 
 ### `API_KEY_INVALID` — `apiKeys.create: name must be 1 to 100 characters once trimmed` / `lifetime is not one of the configured lifetimes`
 
-`ApiKeyInvalidError`, 400, carrying `field`: `'name'` or `'lifetime'` (`'actor'` for a `createServiceAsSystem` whose `system.actor` is not a string of 1 to 200 characters; and `'scopes'` or `'bound'`, [below](#api_key_invalid-with-field-scopes-or-bound)).
+`ApiKeyInvalidError`, 400, carrying `field`: `'name'` or `'lifetime'` (`'actor'` for `apiKeys.createServiceAsSystem: actor must be 1 to 200 characters` when `system.actor` is not a string of 1 to 200 characters; and `'scopes'` or `'bound'`, [below](#api_key_invalid-with-field-scopes-or-bound)).
 
 **When:** `apiKeys.create`, `createService` or `rotateOwned` (the message names its own call; `field: 'grace'` for `rotateOwned` only) with a blank or over-long name, or one holding a NUL or a lone surrogate, or a lifetime not among `apiKeys.lifetimes` (compared as a duration: `'720h'` is `'30d'`).
 **Fix:** answer 400 with `field`; offer the user the configured lifetimes only.

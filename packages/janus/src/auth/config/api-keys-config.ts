@@ -52,11 +52,19 @@ export interface ServiceKeysConfig {
 		readonly user: { readonly id: string; readonly type: string };
 		readonly owner: ApiKeyBound;
 		readonly scopes: readonly string[];
-		/**
-		 * `true` for `createServiceAsSystem`: `user` is then the caller's
-		 * `actor` with type `'system'`, no member of the store. Absent otherwise.
-		 */
-		readonly system?: true;
+	}) => boolean | Promise<boolean>;
+	/**
+	 * Opts in to `apiKeys.createServiceAsSystem`, the call of a trusted
+	 * server-side caller with no member and no session: asked after the input
+	 * checks and before anything is written, with the caller's `actor`. `false`
+	 * refuses with `API_KEY_REFUSED` (403), a throw is thrown as it is. Without
+	 * it every system creation is refused: `authorize` is never called with a
+	 * caller that is no user.
+	 */
+	readonly authorizeSystem?: (request: {
+		readonly actor: string;
+		readonly owner: ApiKeyBound;
+		readonly scopes: readonly string[];
 	}) => boolean | Promise<boolean>;
 	/** The standing service keys one owner may hold, 1 to 100. `10` when absent. */
 	readonly maxActive?: number;

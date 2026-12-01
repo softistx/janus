@@ -1,9 +1,13 @@
 /** `apiKeys.createService`: a key that belongs to an object, not to its creator. */
 
-import { ApiKeyInvalidError, ApiKeyRefusedError } from '../../../errors/janus-error';
+import {
+	ApiKeyInvalidError,
+	ApiKeyRefusedError,
+} from '../../../errors/janus-error';
 import { mintId } from '../../../ids/id';
 import type { Context } from '../../context';
 import type { ApiKeyStore } from '../../port/types';
+import type { ApiKeyBound } from '../../port/types/api-keys';
 import { hashSecret, mintSecret } from '../../secrets';
 import type {
 	ApiKey,
@@ -32,19 +36,23 @@ import {
 } from './service-checks';
 
 type Current = Principal<{ readonly id: string; readonly type: string }>;
-
-/** The user type `service.authorize` is told for a system caller: it is no user of the store. */
-export const SYSTEM_USER_TYPE = 'system';
+type Input = CreateServiceKeyInput<string | number>;
+type Service = NonNullable<Settings['service']>;
 
 /** Who makes the key: a member in session, or a server-side caller. */
 interface Creator {
+	/** The call's name, in every refusal's message. */
+	readonly where: string;
 	/** Before any check or write: a fresh session, or a valid actor. */
 	readonly assert: () => void;
-	/** The `authorize` request's user, read again where it is a member. */
-	readonly load: () => Promise<{ readonly id: string; readonly type: string }>;
-	readonly system: boolean;
-	/** After the insert: the creator still stands. */
-	readonly stands: (userId: string) => Promise<void>;
+	/** Asks the application's hook; throws `ApiKeyRefusedError` on `false`. */
+	readonly authorize: (
+		service: Service,
+		owner: ApiKeyBound,
+		scopes: readonly string[],
+	) => Promise<void>;
+	/** After the insert: the creator still stands (a member's session, not a system's). */
+	readonly stands: () => Promise<void>;
 }
 
 export async function createServiceKey(
@@ -52,13 +60,29 @@ export async function createServiceKey(
 	settings: Settings,
 	keys: ApiKeyStore,
 	current: Current,
-	input: CreateServiceKeyInput<string | number>,
+	input: Input,
 ): Promise<CreatedApiKey<ApiKey>> {
+	let userId = '';
 	return insertServiceKey(context, settings, keys, input, {
+		where: WHERE,
 		assert: () => assertFreshCreator(context, settings, current, WHERE),
-		load: () => loadCreator(context, settings, current, WHERE),
-		system: false,
-		stands: (userId) => checkCreatorStands(context, current, userId, WHERE),
+		authorize: async (service, owner, scopes) => {
+			const user = await loadCreator(context, settings, current, WHERE);
+			userId = user.id;
+			if (
+				!(await service.authorize({
+					user: { id: user.id, type: user.type },
+					owner,
+					scopes,
+				}))
+			) {
+				throw new ApiKeyRefusedError(
+					`${WHERE}: the application refused this service key`,
+					{ userId: user.id },
+				);
+			}
+		},
+		stands: () => checkCreatorStands(context, current, userId, WHERE),
 	});
 }
 
@@ -68,10 +92,11 @@ export async function createServiceKeyAsSystem(
 	settings: Settings,
 	keys: ApiKeyStore,
 	system: SystemPrincipal,
-	input: CreateServiceKeyInput<string | number>,
+	input: Input,
 ): Promise<CreatedApiKey<ApiKey>> {
 	const actor: unknown = system?.actor;
 	return insertServiceKey(context, settings, keys, input, {
+		where: SYSTEM_WHERE,
 		assert: () => {
 			if (typeof actor !== 'string' || actor.length < 1 || actor.length > 200) {
 				throw new ApiKeyInvalidError(
@@ -80,8 +105,22 @@ export async function createServiceKeyAsSystem(
 				);
 			}
 		},
-		load: async () => ({ id: `${actor}`, type: SYSTEM_USER_TYPE }),
-		system: true,
+		authorize: async (service, owner, scopes) => {
+			// No hook, no system key: opting in is a decision of the application.
+			// No `userId` on the refusal: the actor is no user of the store.
+			if (
+				service.authorizeSystem === undefined ||
+				!(await service.authorizeSystem({ actor: `${actor}`, owner, scopes }))
+			) {
+				throw new ApiKeyRefusedError(
+					`${SYSTEM_WHERE}: the application refused this service key${
+						service.authorizeSystem === undefined
+							? ' (apiKeys.service.authorizeSystem is not configured)'
+							: ''
+					}`,
+				);
+			}
+		},
 		stands: async () => {},
 	});
 }
@@ -90,50 +129,47 @@ async function insertServiceKey(
 	context: Context,
 	settings: Settings,
 	keys: ApiKeyStore,
-	input: CreateServiceKeyInput<string | number>,
+	input: Input,
 	creator: Creator,
 ): Promise<CreatedApiKey<ApiKey>> {
+	const { where } = creator;
 	const service = settings.service;
 	if (service === null) {
-		throw new TypeError(`${WHERE} needs janus({ apiKeys: { service } })`);
+		throw new TypeError(`${where} needs janus({ apiKeys: { service } })`);
 	}
 	const { clock } = context;
 	creator.assert();
-
-	const { name, owner, scopes, expiry, details } = checkServiceInput(
-		settings,
-		input,
-		clock.now(),
-	);
+	const checked = checkServiceInput(settings, input, clock.now(), where);
 	// A store without `bound` would drop the owner: a wiring fault, before any write.
-	boundMethods(keys, WHERE);
+	boundMethods(keys, where);
 
-	const user = await creator.load();
-	if (
-		!(await service.authorize({
-			user: { id: user.id, type: user.type },
-			owner,
-			scopes,
-			...(creator.system ? { system: true as const } : {}),
-		}))
-	) {
-		throw new ApiKeyRefusedError(
-			`${WHERE}: the application refused this service key`,
-			{ userId: user.id },
-		);
-	}
+	await creator.authorize(service, checked.owner, checked.scopes);
+	const now = clock.now();
 	if (
 		(await countOwnedStanding(
 			keys,
-			owner,
-			clock.now(),
+			checked.owner,
+			now,
 			service.maxActive,
-			WHERE,
+			where,
 		)) >= service.maxActive
 	) {
-		throw limitReached(service.maxActive);
+		throw limitReached(service.maxActive, where);
 	}
+	return storeServiceKey(context, settings, keys, service, checked, creator);
+}
 
+/** Inserts the checked key, then settles the race guard and the creator. */
+async function storeServiceKey(
+	context: Context,
+	settings: Settings,
+	keys: ApiKeyStore,
+	service: Service,
+	checked: ReturnType<typeof checkServiceInput>,
+	creator: Creator,
+): Promise<CreatedApiKey<ApiKey>> {
+	const { clock } = context;
+	const { name, owner, scopes, expiry, details } = checked;
 	const secret = mintSecret();
 	const id = mintId();
 	const createdAt = clock.now();
@@ -152,8 +188,8 @@ async function insertServiceKey(
 	};
 	await keys.insertApiKey(record);
 
-	// The count after the insert is the race guard, as for a user's key; the
-	// creator must still stand too, or the key is not theirs to have made.
+	// The count after the insert is the race guard, as for a user's key; a
+	// member creator must still stand too, or the key is not theirs to have made.
 	await settleInsert(
 		keys,
 		clock,
@@ -164,10 +200,12 @@ async function insertServiceKey(
 				owner,
 				clock.now(),
 				service.maxActive + 1,
-				WHERE,
+				creator.where,
 			);
-			if (standing > service.maxActive) throw limitReached(service.maxActive);
-			await creator.stands(user.id);
+			if (standing > service.maxActive) {
+				throw limitReached(service.maxActive, creator.where);
+			}
+			await creator.stands();
 		})(),
 		'a service key',
 	);

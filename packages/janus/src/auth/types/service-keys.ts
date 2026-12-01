@@ -140,12 +140,12 @@ export interface ServiceKeysApi<
 		 * member and no session: the caller is a {@link SystemPrincipal}. The
 		 * key is the same as `createService` makes (no user, `userId: null`).
 		 *
-		 * Everything else still applies: `service.authorize` is asked first, with
-		 * `system: true` and `user: { id: system.actor, type: 'system' }`
-		 * (`API_KEY_REFUSED`, 403, on `false`, so a callback that only knows
-		 * members refuses by default); `API_KEY_INVALID` (400, `field`) for a bad
-		 * `actor`, `name`, `owner`, `scopes`, `lifetime` or `details`;
-		 * `API_KEY_LIMIT` (409, `maxActive`). No fresh proof, creator or session
+		 * Everything else still applies: the input checks (`API_KEY_INVALID`,
+		 * 400, `field`: also `'actor'` for a caller that is not a string of 1 to
+		 * 200 characters), then `service.authorizeSystem` (`API_KEY_REFUSED`, 403,
+		 * when it answers `false` or is not configured; the refusal has no
+		 * `userId`), then `service.maxActive` (`API_KEY_LIMIT`, 409). The member
+		 * `authorize` hook is never called. No fresh proof, creator or session
 		 * check, and no event. Never reachable from a request: call it from
 		 * trusted server code only.
 		 */

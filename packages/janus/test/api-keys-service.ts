@@ -20,7 +20,11 @@ export function setupService(
 			user: { id: string; type: string };
 			owner: { type: string; id: string };
 			scopes: readonly string[];
-			system?: true;
+		}) => boolean | Promise<boolean>;
+		authorizeSystem?: (request: {
+			actor: string;
+			owner: { type: string; id: string };
+			scopes: readonly string[];
 		}) => boolean | Promise<boolean>;
 		maxActive?: number;
 		maxGrace?: Duration;
@@ -44,6 +48,9 @@ export function setupService(
 					: (['30d', '90d', 'never'] as const),
 			service: {
 				authorize: options.authorize ?? (() => true),
+				...(options.authorizeSystem === undefined
+					? {}
+					: { authorizeSystem: options.authorizeSystem }),
 				...(options.maxActive === undefined
 					? {}
 					: { maxActive: options.maxActive }),

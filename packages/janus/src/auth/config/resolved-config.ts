@@ -120,6 +120,9 @@ export interface ResolvedConfig {
 		/** `null` without `apiKeys.service`. */
 		readonly service: {
 			readonly authorize: NonNullable<ApiKeysConfig['service']>['authorize'];
+			readonly authorizeSystem?: NonNullable<
+				ApiKeysConfig['service']
+			>['authorizeSystem'];
 			readonly maxActive: number;
 			readonly maxGraceMs: number;
 		} | null;
