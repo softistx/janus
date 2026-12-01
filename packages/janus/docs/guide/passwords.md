@@ -352,11 +352,12 @@ instance (or `password` in your config) says so.
 - The plain password is never stored, and never appears in an error message.
 - The hash never reaches a `User` — `hasPassword` says whether there is one.
 - `signIn` compares against a dummy hash when nobody holds the login. After a
-  wrong password against a stored hash that is cheaper than the current cost
-  (another hasher's, or this one's with older parameters where `needsRehash`
+  wrong password, or a refusal after the password matched (`USER_INACTIVE`,
+  `EMAIL_UNVERIFIED`), against a stored hash that is cheaper than the current
+  cost (another hasher's, or this one's with older parameters where `needsRehash`
   is true) it waits instead of running a second compare, so the time taken
   does not reveal which users exist. Such a refusal costs about one
-  current-cost verify, not two.
+  current-cost verify, not two. A success is never padded: it rehashes.
   - The wait is the estimated cost of one current-cost verify, minus the time
     already spent. The estimate is the median of the last nine such verifies,
     fed by the dummy verifies of unknown logins and by the one-off first

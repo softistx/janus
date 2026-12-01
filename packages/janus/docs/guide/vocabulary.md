@@ -262,13 +262,14 @@ await clock.sleep(5_000);                            // advances 5 s, waits for 
 clock.set(new Date('2026-02-01T00:00:00Z'));
 ```
 
-`sleep` is optional and used only by the padding of a refused password
-sign-in; without it that wait is a real timer. A frozen clock, a `fixedClock()`
-that nothing advances included, makes that padding measure 0 ms for a real
-hasher: it never waits, but each stale-hash refusal still runs one extra real
-verify, because a 0 ms sample is dropped and measured again. In a spec, use a
-hasher stub that advances the clock. `fixedClock` is **shipped, not test-only**: testing session
-expiry needs it, and so do your own tests. Pass it as `janus({ clock })` — see
+`sleep` is optional and used only by the padding of a refused password sign-in
+(a wrong password, an inactive or unverified account); without it that wait is a
+real timer. A frozen clock, a `fixedClock()` that nothing advances included,
+makes that padding measure 0 ms for a real hasher: it never waits, but each
+stale-hash refusal still runs one extra real verify, because a 0 ms sample is
+dropped and measured again. In a spec, use a hasher stub that advances the
+clock. `fixedClock` is **shipped, not test-only**: testing session expiry needs
+it, and so do your own tests. Pass it as `janus({ clock })` — see
 [sessions](sessions.md#testing-expiry).
 
 ## Background work
