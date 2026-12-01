@@ -358,10 +358,10 @@ instance (or `password` in your config) says so.
   exist. A hasher with no `needsRehash` is trusted as current. An old hash
   costlier than the current cost (or a costlier foreign verifier) still
   makes a failure slower than an unknown login: a known limit. The store's
-  own latency still shows too, and that limit is stated rather than denied. For a reset, a
-  sign-in code or a link, `prepare` takes that latency off the visitor's
-  request: it counts and looks nobody up, and `send()` does the rest in the
-  background ([requests in two steps](email-flows.md#requests-in-two-steps)).
+  own latency still shows too, and that limit is stated rather than
+  denied. For a reset, a sign-in code or a link, `prepare` takes that
+  latency off the visitor's request: it counts and looks nobody up, and
+  `send()` does the rest in the background ([requests in two steps](email-flows.md#requests-in-two-steps)).
 
 ## See also
 
