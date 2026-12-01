@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { fixedClock, janus, scryptHasher } from '@softistx/janus';
+import {
+	fixedClock,
+	janus,
+	mintId,
+	StoreConflict,
+	scryptHasher,
+} from '@softistx/janus';
 import { defineModel, permissions } from '@softistx/janus/permissions';
 import { count } from 'drizzle-orm';
 import { z } from 'zod';
@@ -37,6 +43,31 @@ describe('createDrizzleAdapter()', () => {
 
 			// The tuple went with the user: the relation store was wired into janus().
 			expect(await access.can(user, 'owners', note)).toBe(false);
+		} finally {
+			await test.close();
+		}
+	});
+
+	it('creates a user under the id it is given, and refuses an id a user holds', async () => {
+		const test = await openTestDb();
+		try {
+			const auth = janus({
+				user: z.strictObject({ email: z.email() }),
+				password: { login: 'email' },
+				hasher: scryptHasher({ cost: 10 }),
+				...createDrizzleAdapter(test.db),
+			});
+			const id = mintId(Date.UTC(2020, 0, 1));
+
+			const user = await auth.create({ email: 'ada@example.test' }, { id });
+
+			expect(user.id).toBe(id);
+			expect((await auth.find(id))?.email).toBe('ada@example.test');
+			const error = await auth
+				.create({ email: 'bob@example.test' }, { id })
+				.catch((caught: unknown) => caught);
+			expect(error).toBeInstanceOf(StoreConflict);
+			expect(await auth.find(id)).toMatchObject({ email: 'ada@example.test' });
 		} finally {
 			await test.close();
 		}

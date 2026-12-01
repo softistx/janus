@@ -145,8 +145,10 @@ const auth = janus({
 });
 ```
 
-Write each imported user's hash as their `PasswordRecord` with your store's
-`insertUser` — `janus()` has no call that takes a hash — and each one moves to
+Create each imported user with `create(fields, { id })` to keep the id they
+have (see [Keeping an existing id](./users.md#keeping-an-existing-id)), and
+write their hash as their `PasswordRecord` with your store's `insertUser` —
+`janus()` has no call that takes a hash — and each one moves to
 scrypt the first time they sign in. Wire one verifier
 per prefix the old system wrote (`$2a$`, `$2b$`, `$2y$` for bcrypt).
 

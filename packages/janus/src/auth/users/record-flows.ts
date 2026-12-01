@@ -31,10 +31,17 @@ export function recordFlows(
 	const { store } = context;
 
 	return {
-		async create(input) {
+		async create(input, options) {
 			return toUser(
 				context,
-				await insert(context, type, input as Input, at('create')),
+				await insert(
+					context,
+					type,
+					input as Input,
+					at('create'),
+					undefined,
+					options?.id === undefined ? {} : { id: options.id },
+				),
 			);
 		},
 

@@ -43,7 +43,7 @@ The words — **user event**, **listener** — are defined in
 
 | `type` | Sent by | Not sent |
 | --- | --- | --- |
-| `user.created` | `create`, `signUp` — once the user is inserted, even if `signUp`'s session then fails to open | for a sign-up refused (`LOGIN_TAKEN`, `USER_INVALID`, `PASSWORD_TOO_SHORT`) |
+| `user.created` | `create` (under the id given, when there is one), `signUp` — once the user is inserted, even if `signUp`'s session then fails to open | for a sign-up refused (`LOGIN_TAKEN`, `USER_INVALID`, `PASSWORD_TOO_SHORT`) |
 | `user.emailVerified` | `verifyEmail.confirm`, `verifyEmail.proveFirst` and `setEmailVerified` (turning the flag on; clearing it sends no event); `changeEmail.confirm`, whose link reached the new address; `resetPassword.confirm` and `magicLink.confirm`, whose link proves the e-mail; `signInCode.confirm`, whose code does; `social.complete` replacing an unverified holder ([`social.unverifiedHolder`](social.md#an-unverified-user-holds-the-e-mail)), with the other events of a first proof | for an e-mail already verified — `changeEmail.confirm` to the same address in another case included — or a refused confirm |
 | `user.phoneVerified` | `phoneCode.confirm`, the first time a code sent to the user's current number is confirmed, with the other events of a first proof (`user.passwordChanged`, `user.secondFactorDisabled`, `user.avatarRemoved`, `user.apiKeyRevoked`). See [codes sent to a phone](phone-code.md) | for a number already verified; for a user signed up by the code (`user.created` alone: the user is created with the number proved) |
 | `user.passwordReset` | `resetPassword.confirm` | for `setPassword` or `changePassword` — they are not resets |

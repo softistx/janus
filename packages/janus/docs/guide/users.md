@@ -182,7 +182,7 @@ In the one-type form these are on `auth` itself; with several types, on
 
 | Method | Answers | Rejects with |
 | --- | --- | --- |
-| `create(fields & { password?, active? })` | the user; no session | `USER_INVALID`, `PASSWORD_TOO_SHORT`, `LOGIN_TAKEN` |
+| `create(fields & { password?, active? }, { id? })` | the user; no session. `id` keeps an id you already have — see [below](#keeping-an-existing-id) | `USER_INVALID`, `PASSWORD_TOO_SHORT`, `LOGIN_TAKEN` |
 | `find(id)` | the user, or `null` — for a malformed id, an unknown one, or one of another type | |
 | `findMany(ids)` | the users, in the order of `ids`, each once; an id `find` answers `null` for is left out — see [below](#several-users-at-once--findmany) | |
 | `get(id)` | the user | `NOT_FOUND` |
@@ -277,7 +277,27 @@ idempotent: calling it again finishes the job. When it deleted the user, it
 sends a [`user.deleted` event](events.md) — once, after the sessions, tokens and relation tuples are gone, and even when an outage interrupts removing them;
 `create` and `signUp` send `user.created`.
 
-### Several users at once — `findMany`
+### Keeping an existing id
+
+Moving users in from another system, with their `sub` staying what your
+records are keyed by? Pass the id as the second argument of `create`:
+
+```ts
+const user = await auth.create(
+	{ email: 'grace@example.com', name: 'Grace', password },
+	{ id: '0192f0c1-7a3e-7c4b-9d21-5b6a1e8f3a07' }, // the id your records already use
+);
+user.id; // '0192f0c1-…', and `user.created` names it
+```
+
+The id must be a lowercase UUIDv7, the shape janus mints (`USER_INVALID`
+otherwise), and no user may hold it: a taken id is refused with `LOGIN_TAKEN`,
+the conflict a taken login raises, and nothing is written. Without `id`,
+janus mints one as before. The fields, e-mail normalisation, logins and
+`user.created` are the ones `create` always produces, so an import needs no
+write to the store.
+
+## Several users at once — `findMany`
 
 A list of rows that each name a user — a staff list showing every member's
 account state — reads them in one call, not one `find` per row:
