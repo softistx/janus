@@ -312,6 +312,41 @@ await auth.admin.resetPassword.confirm(token, 'ten chars!'); // an admin's own r
 - When no type has both a password and an e-mail the root has no
   `resetPassword`.
 
+## Naming the types of the password operations
+
+`PasswordApi` (`signUp`, `signIn`, `setPassword`, `changePassword`, …) and
+`ResetPasswordApi` (`resetPassword.request`, `prepare`, `confirm`) are
+exported from `@softistx/janus`, so a wrapper or a port can name what an
+instance answers without restating it or casting:
+
+```ts
+import type { PasswordApi, ResetPasswordApi, User } from '@softistx/janus';
+
+type Member = User<'user', { email: string }>;
+
+function signInPort(api: PasswordApi<Member, { email: string }, 'email'>) {
+	return api.signIn;
+}
+function resetPort(api: ResetPasswordApi<Member>) {
+	return api.resetPassword;
+}
+
+signInPort(auth); // `auth` from the example above
+resetPort(auth);
+```
+
+`PasswordApi<U, In, Login, Answer>` takes the user, the sign-up input
+(without the password), the login field's name and, once `janus()` has a
+`secondFactor`, the `SignInResult` answer. With several user types, name the
+type's own api (`auth.admin`) the same way. At the root of several types, the
+reset is `AnyTypeResetPasswordApi`.
+
+**These operations exist on every instance at run time, even when the
+password method is off**: `auth.signIn` and `auth.resetPassword` are there on
+a type with no `password` too, and the types are what hide them. Do not read
+their presence as proof that passwords are configured; the type of the
+instance (or `password` in your config) says so.
+
 ## What never happens
 
 - The plain password is never stored, and never appears in an error message.

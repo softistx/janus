@@ -389,6 +389,7 @@ await auth.changeEmail.confirm(token); // the user, moved to the new address and
 await auth.changeEmail.confirm(token, { user: session.user }); // bound to the signed-in user: another's link is TOKEN_UNKNOWN, not spent
 await auth.resetPassword.request(email);           // … | null
 await auth.resetPassword.confirm(token, newPassword); // several types: also at the root, see Confirming a link at the root
+// Name these operations with the exported `PasswordApi` and `ResetPasswordApi` types (docs/guide/passwords.md)
 await auth.signInCode.request(email);              // { code, challenge, email, expiresAt, user } | null
 await auth.signInCode.confirm(challenge, code);    // { status: 'signedIn', user, session, token }
 await auth.phoneCode.request(phone);               // a type with `phone`: { code, challenge, phone, expiresAt, user } | null — sending it is yours
