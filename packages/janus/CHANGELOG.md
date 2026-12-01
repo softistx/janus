@@ -1,5 +1,11 @@
 # @nxgt/janus
 
+## 0.89.4
+
+### Patch Changes
+
+- [#1134](https://github.com/softistx/janus/pull/1134) [`9a6f6d7`](https://github.com/softistx/janus/commit/9a6f6d75ce01f6e43afc0ff558c431ce11472378) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Pad a refused password sign-in to the difference, not a second verify: a wrong password against a stored hash cheaper than the current cost (another hasher's, or older parameters where `needsRehash` is true) now waits only what is missing to reach the estimated time of one current-cost verify, so it refuses in about the time of an unknown login instead of up to twice as long. The estimate is the median of the last nine dummy verifies of unknown logins, with one timed verify when none exists yet. `Clock` gains an optional `sleep(ms)` (used only by this padding); `fixedClock` implements it by advancing itself. A custom `Clock` needs no change; a frozen one without `sleep` never pads.
+
 ## 0.89.3
 
 ### Patch Changes
