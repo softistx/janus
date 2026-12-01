@@ -355,7 +355,11 @@ instance (or `password` in your config) says so.
   also after a wrong password against a stored hash that is cheaper than the
   current cost (another hasher's, or this one's with older parameters where
   `needsRehash` is true), so the time taken does not reveal which users
-  exist. A hasher with no `needsRehash` is trusted as current. An old hash
+  exist. Such a refusal costs about one current-cost verify, not two: the
+  current cost is measured once (one extra verify on the first such refusal,
+  then memoised) and the refusal waits only the difference between that
+  cost and the verify it really ran. A hasher with no `needsRehash` is
+  trusted as current. An old hash
   costlier than the current cost (or a costlier foreign verifier) still
   makes a failure slower than an unknown login: a known limit. The store's
   own latency still shows too, and that limit is stated rather than
