@@ -94,6 +94,7 @@ export type {
 	RotateServiceKeyBase,
 	RotateServiceKeyInput,
 	ServiceKeysApi,
+	SystemPrincipal,
 	UpdateServiceKeyInput,
 } from './service-keys';
 export type {

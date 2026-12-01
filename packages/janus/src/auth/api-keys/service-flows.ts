@@ -1,4 +1,4 @@
-/** The service half of `auth.apiKeys`: createService, listOwned, revokeOwned, updateOwned and rotateOwned. */
+/** The service half of `auth.apiKeys`: createService, createServiceAsSystem, listOwned, revokeOwned, updateOwned and rotateOwned. */
 
 import { NotFoundError } from '../../errors/janus-error';
 import { isId } from '../../ids/id';
@@ -7,7 +7,7 @@ import type { Context } from '../context';
 import type { ApiKeyStore } from '../port/types';
 import type { ServiceKeysApi } from '../types';
 import type { Settings } from './create/checks';
-import { createServiceKey } from './create/service';
+import { createServiceKey, createServiceKeyAsSystem } from './create/service';
 import { listOwnedRecords } from './owned';
 import { rotateOwnedKey } from './rotate-owned';
 import { isBound } from './shape';
@@ -29,6 +29,10 @@ export function serviceApi(
 	return {
 		async createService(current, input) {
 			return createServiceKey(context, settings, keys, current, input);
+		},
+
+		async createServiceAsSystem(system, input) {
+			return createServiceKeyAsSystem(context, settings, keys, system, input);
 		},
 
 		async listOwned(owner, page) {

@@ -117,6 +117,7 @@ export interface JanusErrorOptions {
 		| 'scopes'
 		| 'bound'
 		| 'owner'
+		| 'actor'
 		| 'details'
 		| 'grace'
 		| 'expiresAt'
