@@ -94,7 +94,7 @@ Newest first; from the first release on, the package's CHANGELOG holds every one
   pass for a locale beyond `en` and `fr`.
 
 - **Moved to `@softistx` on GitHub Packages** (0.14.0) — formerly
-  the `@nxgt` scope on npm; same names under the new scope, published privately.
+  the `@nxgt` scope on npm; same names under the new scope.
 
 - **A sign-up attempted e-mail, v0.11.0.** `signUpAttempted(to, { device?,
   time? })`, built from `@softistx/mail-presets` 1.3.0's `sign-up-attempted` in

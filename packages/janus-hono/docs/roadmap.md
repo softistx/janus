@@ -41,7 +41,7 @@ Newest first; the [CHANGELOG](../CHANGELOG.md) holds every release.
 - **Passkey routes** — 0.11.0. `passkeyRoutes(auth)`: opt-in JSON routes to register, manage and answer a sign-in's second factor and a step-up with passkeys.
 - **Social login** — 0.10.0. `socialRoutes(auth, options)` and `j.socialRoutes(options)`: a sub-app whose `GET /:provider` sets the flow cookie and redirects to the provider, and whose `GET /:provider/callback` completes the flow, sends the session cookie and redirects. [#359](https://github.com/softistx/janus/issues/359)
 - **Moved to `@softistx` on GitHub Packages** (0.9.0) — formerly
-  the `@nxgt` scope on npm; same names under the new scope, published privately.
+  the `@nxgt` scope on npm; same names under the new scope.
 
 - **A throttled e-mail request's `retryAfter`, v0.7.0** — `janusErrors()`
   and `bodyOf()` answer `@softistx/janus`'s `MAIL_THROTTLED` with 429, `retryAfter`

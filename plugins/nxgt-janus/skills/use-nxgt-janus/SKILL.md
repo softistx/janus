@@ -48,7 +48,7 @@ Install the core and one package per need. Every package below peers
 | Own OAuth 2.1 authorization server (codes, device, token exchange, client credentials for a service) | `@softistx/janus-oauth`, store `@softistx/janus-oauth-mongo` |
 | OpenID Connect provider on top of it | `@softistx/janus-oidc` |
 | Passkeys (WebAuthn) as a second factor | `@softistx/janus-passkeys` |
-| Social sign-in (Google, GitHub, Microsoft, Clavix, any OIDC or OAuth 2.0 provider, or a tenant's own OIDC connections stored in your database) | `@softistx/janus-social` |
+| Social sign-in (Google, GitHub, Microsoft, the `clavixProvider` preset, any OIDC or OAuth 2.0 provider, or a tenant's own OIDC connections stored in your database) | `@softistx/janus-social` |
 | The e-mails of the flows, English and French | `@softistx/janus-mail` |
 | Signed webhooks of user events or of events of your own, one queue for many tenants, durable queue | `@softistx/janus-webhooks`, queue `@softistx/janus-webhooks-redis` |
 | Spans and audit events | `@softistx/janus-telemetry` |
@@ -111,7 +111,7 @@ Service keys: `apiKeys.createServiceAsSystem({ actor }, input)` is a trap for tr
 
 Logout (`endSession` of janus-oidc) has its own traps: never end sessions by `sub` alone, keep the confirm page's target server-side, protect its POST against CSRF. Read `node_modules/@softistx/janus-oidc/docs/guide/end-session.md` before wiring it. Back-channel logout (`backchannelLogout` of janus-oidc) POSTs a signed logout token to each client's registered `https:` URI: the app supplies the `clientIds` (and the `sid` of the session, which the ID Tokens carry: the janus session id of the approval), the default transport refuses private addresses, and the app reads the per-client results; see `docs/guide/back-channel-logout.md`.
 
-The links name the source repository (private: GitHub access needed); in the
+The links name the source repository (public); in the
 app, the same text is `node_modules/@softistx/<pkg>/README.md`, section Traps.
 ## 5. When the docs and the code disagree
 

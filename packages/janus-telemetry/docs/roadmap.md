@@ -40,7 +40,7 @@ Newest first; the [CHANGELOG](../CHANGELOG.md) holds every release.
 - **API keys** (0.18.0) — `janus.auth.via` and `janus.apiKey.id` on the span of a key's authentication, `janus.apiKey.created` and `janus.apiKey.revoked` events with the revoke's count, and never the token, its secret or its hash. [#743](https://github.com/softistx/janus/issues/743)
 - **Social login** — 0.16.0. Spans for `social.start`, `link`, `complete` and `unlink`, carrying the provider's name and never an account id, `social.complete` counted with the sign-ins, and audit events for sign-in, link and unlink. [#359](https://github.com/softistx/janus/issues/359)
 - **Moved to `@softistx` on GitHub Packages** (0.15.0) — formerly
-  the `@nxgt` scope on npm; same names under the new scope, published privately.
+  the `@nxgt` scope on npm; same names under the new scope.
 
 - **Tracing `replace`, v0.13.0** — `instrumentPermissions` traces
   `access.replace(object, relation, subjects)` like `grant` and `revoke`: a

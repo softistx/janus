@@ -59,7 +59,7 @@ Newest first; from the first release on, the package's CHANGELOG holds every one
 - **Device cookie helpers** (0.12.0) — `deviceOf(ctx.request)` and `sendDevice(ctx.request, token)` read and set the `janus-device` cookie of a sign-in mutation, with the names, defaults and options of `@softistx/janus-hono`, and no cookie plugin to install. HTTP through Yoga only: nothing is sent over graphql-ws (they throw over graphql-ws). [#410](https://github.com/softistx/janus/issues/410)
 - **Social login** — 0.10.0. The opt-in SDL `janusSocialTypeDefs` and `socialResolvers({ auth })`: start a provider sign-in, complete it from the callback URL, and list, link or unlink accounts. A provider failure answers a fixed "Bad gateway" message. [#359](https://github.com/softistx/janus/issues/359)
 - **Moved to `@softistx` on GitHub Packages** (0.9.0) — formerly
-  the `@nxgt` scope on npm; same names under the new scope, published privately.
+  the `@nxgt` scope on npm; same names under the new scope.
 
 - **Account avatars, v0.7.0.** An opt-in `JanusAvatar` type
   (`janusAvatarTypeDefs`, also `graphql/janus-avatar.graphqls`) for the

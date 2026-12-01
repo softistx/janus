@@ -8,6 +8,7 @@
 	"types": "./dist/index.d.ts",
 	"files": [
 		"dist",
+		"!dist/**/*fixtures.d.ts*",
 		"docs",
 		"README.md",
 		"package.json",
@@ -41,7 +42,7 @@
 	},
 	"publishConfig": {
 		"registry": "https://registry.npmjs.org/",
-		"access": "restricted"
+		"access": "public"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",

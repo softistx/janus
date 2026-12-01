@@ -231,14 +231,14 @@ The Redis adapter for @softistx/janus on @softistx/redis: sessions and one-time 
 
 ## @softistx/janus-social
 
-Social sign-in providers for @softistx/janus on oauth4webapi: Google, GitHub, Microsoft and Clavix presets, and OpenID Connect and OAuth 2.0 providers of your own
+Social sign-in providers for @softistx/janus on oauth4webapi: Google, GitHub, Microsoft and a ready-made OpenID provider preset, and OpenID Connect and OAuth 2.0 providers of your own
 
 - Entry points: `@softistx/janus-social`
 - Peers: `@softistx/janus` `^`, `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@softistx/janus-social/README.md` (sections API and Traps)
 - Shipped docs:
   - `node_modules/@softistx/janus-social/docs/README.md`: @softistx/janus-social — documentation
-  - `node_modules/@softistx/janus-social/docs/guide/clavix.md`: Sign in with Clavix
+  - `node_modules/@softistx/janus-social/docs/guide/clavix.md`: Sign in with your OpenID provider
   - `node_modules/@softistx/janus-social/docs/guide/custom-providers.md`: Your own provider
   - `node_modules/@softistx/janus-social/docs/guide/github.md`: GitHub
   - `node_modules/@softistx/janus-social/docs/guide/google.md`: Google

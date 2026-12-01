@@ -34,7 +34,7 @@ Nothing yet.
 ## Shipped
 
 - **Moved to `@softistx` on GitHub Packages** (0.6.0) — formerly
-  the `@nxgt` scope on npm; same names under the new scope, published privately.
+  the `@nxgt` scope on npm; same names under the new scope.
 
 - **`reauthenticateSession` in one script, v0.4.0** — for `@softistx/janus`
   0.12: moves `authenticatedAt` only while `revokedAt` is empty, leaves
