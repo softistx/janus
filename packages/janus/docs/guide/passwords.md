@@ -331,7 +331,7 @@ function resetPort(api: ResetPasswordApi<Member>) {
 	return api.resetPassword;
 }
 
-signInPort(auth); // `auth` from the example above
+signInPort(auth); // `auth` is the instance at the top of this page
 resetPort(auth);
 ```
 

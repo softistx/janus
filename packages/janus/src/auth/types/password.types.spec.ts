@@ -32,6 +32,11 @@ describe('the password operation types are exported from the package root', () =
 			return api.signIn;
 		}
 
+		// A port typed with another login field is refused.
+		// @ts-expect-error the instance's login is 'email', not 'username'
+		const wrong: PasswordApi<Person, { email: string }, 'username'> = auth;
+		void wrong;
+
 		expect(signInPort(password)).toBe(auth.signIn);
 		expect(reset.resetPassword).toBe(auth.resetPassword);
 	});
