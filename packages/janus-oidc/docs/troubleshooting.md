@@ -29,7 +29,12 @@ class of its own.
 - [A logout without `post_logout_redirect_uri` reaches your `confirm` page](#a-logout-without-post_logout_redirect_uri-reaches-your-confirm-page)
 - [`post_logout_redirect_uri is not registered for this client: no redirect is made`](#post_logout_redirect_uri-is-not-registered-for-this-client-no-redirect-is-made)
 - [The end-session endpoint answers 400 or 405](#the-end-session-endpoint-answers-400-or-405)
-- [`createOidcProvider: backchannelLogout …`](#createoidcprovider-backchannellogout-)
+- [`createOidcProvider: backchannelLogout needs the backchannelLogout option`](#createoidcprovider-backchannellogout-needs-the-backchannellogout-option)
+- [`createOidcProvider: backchannelLogout.retries must be a whole number from 0 to 5`](#createoidcprovider-backchannellogoutretries-must-be-a-whole-number-from-0-to-5)
+- [`createOidcProvider: backchannelLogout.concurrency must be a whole number from 1 to 64`](#createoidcprovider-backchannellogoutconcurrency-must-be-a-whole-number-from-1-to-64)
+- [`createOidcProvider: backchannelLogout.fetch must be a function`](#createoidcprovider-backchannellogoutfetch-must-be-a-function)
+- [`createOidcProvider: backchannelLogout.now must be a function`](#createoidcprovider-backchannellogoutnow-must-be-a-function)
+- [`createOidcProvider: backchannelLogout.tokenLifetime must be at most '10m'`](#createoidcprovider-backchannellogouttokenlifetime-must-be-at-most-10m)
 - [A client was not told: `skipped` or `failed`](#a-client-was-not-told-skipped-or-failed)
 - [Userinfo answers 401, 403 or 405](#userinfo-answers-401-403-or-405)
 - [A client says the ID Token's `iss` or signature is wrong](#a-client-says-the-id-tokens-iss-or-signature-is-wrong)
@@ -68,9 +73,9 @@ class of its own.
 
 ### `createOidcProvider: no tokenResponse hook was made for this server's issuer`
 
-**When:** `endpoints(oauth, …)` (a `TypeError`, at wiring), a request through `issuers()` (an `Error`, at request time) (`provider.backchannelLogout` has its own entry: [see it](#createoidcprovider-backchannellogout-)) meets a server whose issuer no `provider.tokenResponse({ issuer, keys })` was called for. **Why:** that server issues no ID Token, so a discovery document for it would lie.
+**When:** `endpoints(oauth, …)` (a `TypeError`, at wiring), a request through `issuers()` (an `Error`, at request time) meets a server whose issuer no `provider.tokenResponse({ issuer, keys })` was called for. **Why:** that server issues no ID Token, so a discovery document for it would lie.
 
-**Fix:** build the server's options with `tokenResponse: oidc.tokenResponse({ issuer, keys })`, from the same provider, and the same `issuer` string. With several issuers, call it inside `build`.
+**Fix:** build the server's options with `tokenResponse: oidc.tokenResponse({ issuer, keys })`, from the same provider, and the same `issuer` string. With several issuers, call it inside `build`. `provider.backchannelLogout` has its own entry for the same cause: [no signing keys for this issuer](#createoidcprovider-no-signing-keys-for-this-issuer-).
 
 ### `createOidcProvider: the provider was wired for another issuer than the OAuth server's; the id_token would carry the wrong iss`
 
@@ -90,7 +95,7 @@ class of its own.
 
 ### `createOidcProvider: no current signing key`
 
-**When:** a token response includes `openid` but the signing-key store has no `current` key. The error is a `NoSigningKeyError` from `@softistx/janus-oauth`, an `OAuthError` of code `temporarily_unavailable` and `status` 503: the token endpoint answers `503 { "error": "temporarily_unavailable" }`, the code is not spent and the client can retry. The server's fault, not the client's. **Fix:** run `rotateSigningKeys` at startup and from a schedule.
+**When:** a token response includes `openid` but the signing-key store has no `current` key. The error is a `NoSigningKeyError` from `@softistx/janus-oauth`, an `OAuthError` of code `temporarily_unavailable` and `status` 503: the token endpoint answers `503 { "error": "temporarily_unavailable" }`, the code is not spent and the client can retry. The server's fault, not the client's. **Fix:** run `rotateSigningKeys` at startup and from a schedule. `provider.backchannelLogout` rejects with the same `NoSigningKeyError` when the issuer's store has no current key (it signs the logout token with it).
 
 ### `createOidcProvider: the OAuth metadata endpoint answered <status>`
 
@@ -142,13 +147,41 @@ class of its own.
 
 **Fix:** send each parameter once, in the query (GET) or a form body (POST).
 
-### `createOidcProvider: backchannelLogout …`
+### `createOidcProvider: backchannelLogout needs the backchannelLogout option`
 
-**When:** the provider is made, or `provider.backchannelLogout` is called without the option.
+**When:** `provider.backchannelLogout` is called on a provider made without the `backchannelLogout` option.
 
-**Why:** `retries` is not an integer from 0 to 5, `concurrency` is not one from 1 to 64, `tokenLifetime` is over `'10m'`, `fetch` or `now` is not a function, or a duration is not one.
+**Fix:** pass `backchannelLogout: {}` (or valid members) to `createOidcProvider`.
 
-**Fix:** pass `backchannelLogout: {}` (or valid members).
+### `createOidcProvider: backchannelLogout.retries must be a whole number from 0 to 5`
+
+**When:** the provider is made with `retries` that is not an integer from 0 to 5.
+
+**Fix:** pass a whole number from 0 (one attempt) to 5.
+
+### `createOidcProvider: backchannelLogout.concurrency must be a whole number from 1 to 64`
+
+**When:** the provider is made with `concurrency` that is not an integer from 1 to 64.
+
+**Fix:** pass a whole number from 1 to 64 (the default is 8).
+
+### `createOidcProvider: backchannelLogout.fetch must be a function`
+
+**When:** the provider is made with a `fetch` that is not a function.
+
+**Fix:** pass `(url, init) => Promise<Response>`, or leave it out for the address-guarded default.
+
+### `createOidcProvider: backchannelLogout.now must be a function`
+
+**When:** the provider is made with a `now` that is not a function.
+
+**Fix:** pass `() => Date`, or leave it out for the system clock.
+
+### `createOidcProvider: backchannelLogout.tokenLifetime must be at most '10m'`
+
+**When:** the provider is made with a `tokenLifetime` over 10 minutes (a logout token is meant to be used at once). A duration that is not one (`timeout`, `retryDelay`, `tokenLifetime`) is refused the same way, naming the member.
+
+**Fix:** pass a duration such as `'2m'`, at most `'10m'`.
 
 ### `createOidcProvider: no signing keys for this issuer: …`
 

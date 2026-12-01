@@ -96,9 +96,7 @@ The provider keeps no sessions, so the application says which clients to tell
 (`clientIds`). This package's ID Token hook does not put a `sid` in the ID
 Tokens it issues, so the `sid` you pass can only match one your own code gave
 the client (through `claims()`). Without one, the token carries `sub` alone and
-ends every session of the user at the client. A client with
-`backchannelLogoutSessionRequired` is skipped (`sidRequired`) when you pass no
-`sid`, which is why discovery does not claim `backchannel_logout_session_supported`.
+ends every session of the user at the client.
 
 ## Results
 
@@ -115,7 +113,7 @@ One entry per distinct client id, in order, never a throw for one client:
 A 4xx and a 3xx are final (a redirect is never followed). Only a transport
 failure, a timeout, a 5xx, a 408 and a 429 are retried.
 
-Calling it without the option is a `TypeError`, and so is a server whose signing keys it cannot find: it takes them from the `tokenResponse` hook made for the issuer in this process, or from `request.keys`. With no current signing key the promise rejects with `NoSigningKeyError`. A bad request (an empty `subject` or `sid`, `clientIds` not a list of ids) is a `TypeError` (`backchannelLogout: subject must be the non-empty id of the user`, `backchannelLogout: sid must be a non-empty string`, `backchannelLogout: clientIds must be a list of client ids`).
+Calling it without the option is a `TypeError`, and so is a server whose signing keys it cannot find: it takes them from the `tokenResponse` hook made for the issuer in this process, or from `request.keys`. With no current signing key the promise rejects with `NoSigningKeyError` (run `rotateSigningKeys` at startup and from a schedule; see [troubleshooting](../troubleshooting.md#createoidcprovider-no-current-signing-key)). A bad request (an empty `subject` or `sid`, `clientIds` not a list of ids) is a `TypeError` (`backchannelLogout: subject must be the non-empty id of the user`, `backchannelLogout: sid must be a non-empty string`, `backchannelLogout: clientIds must be a list of client ids`).
 
 ## Several issuers
 
@@ -136,5 +134,4 @@ await oidc.backchannelLogout(serverOfTenantA, {
 ## Discovery
 
 With the option, discovery publishes `backchannel_logout_supported: true`. It
-leaves out `backchannel_logout_session_supported`, since the ID Tokens carry no
-`sid`.
+leaves out `backchannel_logout_session_supported`.
