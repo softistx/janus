@@ -156,7 +156,7 @@ A call with a bad request is a `TypeError` too: `backchannelLogout: subject must
 
 **When:** `provider.backchannelLogout` returns `outcome: 'skipped'` or `'failed'` for a client.
 
-**Why:** `unknownClient` (not in the store), `noUri` (no `backchannel_logout_uri`), `sidRequired` (the client registered `backchannel_logout_session_required` and you passed no `sid`). `failed` is a network error, a timeout, a 5xx, a 408 or a 429 after the retries, or a final 4xx or redirect (never followed). A client metadata document's fields are ignored.
+**Why:** `unknownClient` (not in the store), `noUri` (no `backchannel_logout_uri`), `sidRequired` (the client registered `backchannel_logout_session_required` and you passed no `sid`). `failed` is a network error, a timeout, a 5xx, a 408 or a 429 after the retries, or a final 4xx or redirect (never followed); also a store error while reading the client, or a stored URI that is not `https:` (nothing is sent). A client metadata document's fields are ignored.
 
 **Fix:** register the URI on the client, pass the `sid` your ID Tokens carried, and read `status` or `error` of the result.
 

@@ -73,7 +73,7 @@ One entry per distinct client id, in order, never a throw for one client:
 | `outcome` | `reason` / fields |
 | --- | --- |
 | `delivered` | a 2xx answer; `attempts`, `status` |
-| `failed` | a network error, a timeout, a 5xx, 408 or 429 after the retries, or a final 4xx or redirect; `attempts`, `status` or `error` |
+| `failed` | a network error, a timeout, a 5xx, 408 or 429 after the retries, or a final 4xx or redirect; the store's `client()` throwing; or a stored URI that is not `https:` (0 attempts); `attempts`, `status` or `error` |
 | `skipped` | `unknownClient`, `noUri` (no `backchannel_logout_uri`) or `sidRequired` |
 
 A 4xx and a 3xx are final (a redirect is never followed). Only a transport
