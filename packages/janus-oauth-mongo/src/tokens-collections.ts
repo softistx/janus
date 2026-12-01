@@ -41,6 +41,12 @@ export const oauthAccessTokens = defineCollection({
 		{ key: { userId: 1 }, name: 'userId' },
 		/** `revokeClientGrants` sweeps a client's. */
 		{ key: { clientId: 1 }, name: 'clientId' },
+		/** `listGrantsBySid` reads the tokens of one session; partial: a token issued under no session costs the index nothing. */
+		{
+			key: { sid: 1 },
+			name: 'sid',
+			partialFilterExpression: { sid: { $exists: true } },
+		},
 		{ key: { expiresAt: 1 }, name: 'expiry', expireAfterSeconds: 0 },
 	],
 });
@@ -56,6 +62,12 @@ export const oauthRefreshTokens = defineCollection({
 		{ key: { grantId: 1 }, name: 'grantId' },
 		{ key: { userId: 1 }, name: 'userId' },
 		{ key: { clientId: 1 }, name: 'clientId' },
+		/** `listGrantsBySid` reads the tokens of one session; partial: a token issued under no session costs the index nothing. */
+		{
+			key: { sid: 1 },
+			name: 'sid',
+			partialFilterExpression: { sid: { $exists: true } },
+		},
 		/**
 		 * **On the 90-day cap, not on the sliding `expiresAt`.** A token that was
 		 * rotated has to stay as long as its chain can live, or a stolen copy

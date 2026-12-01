@@ -18,6 +18,7 @@ type GrantReads = Required<
 		| 'listUserGrants'
 		| 'listClientGrants'
 		| 'listBoundGrants'
+		| 'listGrantsBySid'
 	>
 >;
 
@@ -52,7 +53,7 @@ async function pageOf(
 
 /** The grant reads: one grant, a user's, and the pages of a client's or an object's. */
 export function grantReads(ctx: StoreContext): GrantReads {
-	const { grants } = ctx.collections;
+	const { grants, access, refresh } = ctx.collections;
 	const { partition } = ctx;
 	return {
 		findGrant: (id) =>
@@ -80,6 +81,23 @@ export function grantReads(ctx: StoreContext): GrantReads {
 			}),
 		listClientGrants: (clientId, options) =>
 			run('listClientGrants', () => pageOf(ctx, { clientId }, options)),
+		listGrantsBySid: (sid, now) =>
+			run('listGrantsBySid', async () => {
+				const standing = { ...where(partition), sid, revokedAt: null };
+				const [viaAccess, viaRefresh] = await Promise.all([
+					access.find({ ...standing, expiresAt: { $gt: now } }).toArray(),
+					refresh
+						.find({ ...standing, expiresAt: { $gt: now }, rotatedAt: null })
+						.toArray(),
+				]);
+				const found = new Map<string, string>();
+				for (const token of [...viaAccess, ...viaRefresh]) {
+					found.set(token.grantId, token.clientId);
+				}
+				return [...found]
+					.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+					.map(([grantId, clientId]) => ({ grantId, clientId }));
+			}),
 		listBoundGrants: (bound, options) =>
 			run('listBoundGrants', () =>
 				pageOf(

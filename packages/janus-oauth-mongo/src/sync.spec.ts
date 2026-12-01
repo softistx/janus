@@ -71,6 +71,13 @@ describe('syncMongoOAuth', () => {
 				key: { clientId: 1 },
 			});
 		}
+		for (const name of ['oauthAccessTokens', 'oauthRefreshTokens']) {
+			const found = await db.collection(name).indexes();
+			expect(found.find((one) => one.name === 'sid')).toMatchObject({
+				key: { sid: 1 },
+				partialFilterExpression: { sid: { $exists: true } },
+			});
+		}
 	}, 30_000);
 
 	it('keeps device authorizations a day past their expiry, with one user code each', async () => {
@@ -121,6 +128,15 @@ describe('syncMongoOAuth', () => {
 		expect(partitioned.find((one) => one.name === 'source')).toMatchObject({
 			key: { partition: 1, source: 1 },
 		});
+		for (const name of [
+			'oauthPartitionedAccessTokens',
+			'oauthPartitionedRefreshTokens',
+		]) {
+			const found = await db.collection(name).indexes();
+			expect(found.find((one) => one.name === 'sid')).toMatchObject({
+				key: { partition: 1, sid: 1 },
+			});
+		}
 	}, 30_000);
 
 	it('prefixes the device indexes with the partition, except the TTL', async () => {

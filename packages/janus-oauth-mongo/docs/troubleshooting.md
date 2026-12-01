@@ -25,6 +25,7 @@ it throws `@softistx/janus`'s `StoreFailure`, with `operation` the method and
 - [`STORE_FAILED` on `findKeys` or `findCurrentKey`: the signing keys do not decrypt](#store_failed-on-findkeys-or-findcurrentkey-the-signing-keys-do-not-decrypt)
 - [`createMongoSigningKeys: encryptionKey must be …` and `resealMongoSigningKeys: encryptionKey must be …`](#createmongosigningkeys-encryptionkey-must-be--and-resealmongosigningkeys-encryptionkey-must-be-)
 - [`listBoundGrants` is slow, or the `bound` index is missing](#listboundgrants-is-slow-or-the-bound-index-is-missing)
+- [`listGrantsBySid` is slow, or the `sid` index is missing](#listgrantsbysid-is-slow-or-the-sid-index-is-missing)
 - [`countClients` is slow, or the `source` index is missing](#countclients-is-slow-or-the-source-index-is-missing)
 - [A lapsed code or token is still found](#a-lapsed-code-or-token-is-still-found)
 
@@ -197,6 +198,18 @@ await syncMongoOAuth(db); // with a deployment user holding dbAdmin
 **When:** after upgrading, `oauth.grants.listBound(bound)` takes long on a large `oauthGrants` collection, or `syncMongoOAuth` reports a created index named `bound`; or the first `approve(…, { bound })` fails with `STORE_FAILED` / `Document failed validation` (code 121); or saving a client with `requirePushedAuthorizationRequests` fails the same way.
 
 **Why:** the `bound` index (partial, on `bound.type`, `bound.id`, `_id`) is created by the sync, not by the store; until it runs, the listing scans the collection. The validator an earlier version wrote also has no `bound` field and refuses extra fields, so a bound grant fails validation, and a client with `requirePushedAuthorizationRequests` or `postLogoutRedirectUris` too, since the `oauthClients` validator does not list it (see [Document failed validation](#document-failed-validation-code-121)). Grants bound to none are not in the index.
+
+**Fix:**
+
+```ts
+await syncMongoOAuth(db); // or syncMongoOAuthPartitioned(db) with partitions
+```
+
+### `listGrantsBySid` is slow, or the `sid` index is missing
+
+**When:** after upgrading, `store.listGrantsBySid(sid, now)` takes long on large token collections, or `syncMongoOAuth` reports a created index named `sid`.
+
+**Why:** the `sid` index (partial, on `sid`, in `oauthAccessTokens` and `oauthRefreshTokens`) is created by the sync, not by the store; until it runs, the answer is right but scans both collections. Tokens issued under no session are not in it.
 
 **Fix:**
 

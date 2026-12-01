@@ -94,6 +94,8 @@ the same conditional write.
 
 `deleteExpiredOAuthRecords` is not implemented; the TTL indexes replace it.
 
+`listGrantsBySid` is implemented too, over the access and refresh tokens: a partial index `sid` on each (tokens with a `sid` only) serves it, so run `syncMongoOAuth(db)` (`syncMongoOAuthPartitioned(db)` with partitions) after upgrading.
+
 `listBoundGrants` is implemented too, for bound grants: a partial index `bound` on `{ 'bound.type', 'bound.id', _id }` (grants with a `bound` only) serves it, so run `syncMongoOAuth(db)` (`syncMongoOAuthPartitioned(db)` in the partitioned layout) on an existing database before deploying: the earlier validator refuses a grant with a `bound` (`Document failed validation`, code 121), and the sync replaces it and creates the index.
 
 Pushed authorization requests need the same re-sync: a client's `requirePushedAuthorizationRequests` is refused by the earlier `oauthClients` validator (code 121) until `syncMongoOAuth(db)` replaces it. So is a client's `postLogoutRedirectUris` (RP-Initiated Logout): run `syncMongoOAuth(db)` (`syncMongoOAuthPartitioned(db)`) before deploying. The same goes for a client's `backchannelLogoutUri` and `backchannelLogoutSessionRequired` (Back-Channel Logout). A pushed request itself is an ordinary `oauthRequests` document.

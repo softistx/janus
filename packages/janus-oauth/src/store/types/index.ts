@@ -30,6 +30,7 @@ export type {
 export type { OAuthClientId, OAuthGrantId, SecretHash } from './ids';
 export type { OAuthOpenIdFields, OAuthRequestOpenId } from './openid';
 export type { OAuthAuthorizationRequestRecord } from './requests';
+export type { OAuthSessionGrant, OAuthSessionGrants } from './session';
 export type { OAuthStore } from './store';
 export type {
 	OAuthAccessTokenRecord,

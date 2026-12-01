@@ -118,6 +118,11 @@ export const oauthStoreOutageCases: readonly OAuthStoreCase[] = [
 		true,
 	),
 	outage(
+		'listGrantsBySid',
+		(s) => s.listGrantsBySid?.('ses_1', at(0)) ?? Promise.resolve(),
+		true,
+	),
+	outage(
 		'insertDeviceAuthorization',
 		(s) =>
 			s.insertDeviceAuthorization?.(
