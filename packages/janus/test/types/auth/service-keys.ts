@@ -138,6 +138,10 @@ async function allowedServiceKeys() {
 	await withService.apiKeys.rotateOwned(principal, boundTo, 'id', {
 		expiresAt: new Date('2027-06-30T00:00:00Z'),
 	});
+	await withService.apiKeys.createServiceAsSystem(
+		{ actor: 'cli:provision' },
+		{ name: 'system', owner: boundTo, scopes: ['send'], lifetime: '30d' },
+	);
 	const editedName: string = edited.name;
 	const newToken: string = rotated.token;
 	const previousId: string | null = rotated.previous.replacedBy;

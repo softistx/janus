@@ -52,6 +52,11 @@ export interface ServiceKeysConfig {
 		readonly user: { readonly id: string; readonly type: string };
 		readonly owner: ApiKeyBound;
 		readonly scopes: readonly string[];
+		/**
+		 * `true` for `createServiceAsSystem`: `user` is then the caller's
+		 * `actor` with type `'system'`, no member of the store. Absent otherwise.
+		 */
+		readonly system?: true;
 	}) => boolean | Promise<boolean>;
 	/** The standing service keys one owner may hold, 1 to 100. `10` when absent. */
 	readonly maxActive?: number;

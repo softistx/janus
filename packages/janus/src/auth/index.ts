@@ -217,6 +217,7 @@ export type {
 	SecondFactorSignedIn,
 	ServiceKeyAuthenticated,
 	ServiceKeysApi,
+	SystemPrincipal,
 	Session,
 	SharedApi,
 	SignedIn,

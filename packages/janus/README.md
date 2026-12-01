@@ -1509,7 +1509,7 @@ await auth.apiKeys.revokeAllBound(user, { type: 'workspace', id }); // → how m
 **Service keys** belong to an object, not to the user who made them, and may
 never expire. With an `apiKeys.service` block (`authorize`, `maxActive`,
 `maxGrace`) `auth.apiKeys` also has `createService`, `listOwned`, `revokeOwned`,
-`updateOwned` and `rotateOwned`:
+`updateOwned`, `rotateOwned` and `createServiceAsSystem`:
 
 ```ts
 const owner = { type: 'workspace', id };
@@ -1521,6 +1521,12 @@ await auth.apiKeys.createService(current, {
 	name: 'Partner', owner, scopes: ['mail:send'],
 	expiresAt: new Date('2027-06-30T00:00:00Z'),
 });
+// From trusted server code (an operator command), with no member and no session;
+// `service.authorize` is told `system: true`, and `maxActive` still applies.
+await auth.apiKeys.createServiceAsSystem(
+	{ actor: 'cli:provision' },
+	{ name: 'Site', owner, scopes: ['mail:send'], lifetime: 'never' },
+);
 await auth.apiKeys.updateOwned(current, owner, made.apiKey.id, { name: 'Website' });
 // A new token; the old one lives on for an hour, then stops. `grace` is capped
 // by `service.maxGrace` (`'7d'`), and a key in grace counts against `maxActive`.

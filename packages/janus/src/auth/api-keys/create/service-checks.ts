@@ -11,6 +11,7 @@ import type { Settings } from './checks';
 import { checkLifetime, checkName } from './values';
 
 export const WHERE = 'apiKeys.createService';
+export const SYSTEM_WHERE = 'apiKeys.createServiceAsSystem';
 const DETAILS_MAX = 4000;
 
 export function limitReached(

@@ -20,6 +20,7 @@ export function setupService(
 			user: { id: string; type: string };
 			owner: { type: string; id: string };
 			scopes: readonly string[];
+			system?: true;
 		}) => boolean | Promise<boolean>;
 		maxActive?: number;
 		maxGrace?: Duration;
