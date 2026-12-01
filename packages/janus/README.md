@@ -2792,7 +2792,9 @@ outage, and send them to a sign-in page that cannot work either.
 **Never put a `CREDENTIALS_INVALID`'s `reason` in a response body.**
 `unknownLogin` is an account-enumeration oracle. `signIn` compares against a
 dummy hash when nobody holds the login, and after a wrong password against a
-hash cheaper than the current cost, so the hashing time does not tell.
+hash cheaper than the current cost (another hasher's, or older parameters
+where `needsRehash` is true), so the hashing time does not tell. A hash
+costlier than the current cost still answers slower: a known limit.
 **The store's own latency still does**, and that limit is stated rather than
 denied. `resetPassword.request` answers `null` for an unknown e-mail for the
 same reason: answer the visitor the same page either way.

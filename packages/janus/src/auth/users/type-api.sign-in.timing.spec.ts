@@ -59,11 +59,52 @@ describe('sign-in timing: a wrong password against a cheaper hash', () => {
 		expect(calls).toHaveLength(2);
 	});
 
-	it('pays a second verify when the hasher cannot tell', async () => {
+	it('trusts a same-prefix hash as current when the hasher has no needsRehash', async () => {
 		const { stub, calls } = counting(undefined);
 		const auth = await withUser(stub);
 		await expect(auth.signIn(wrong)).rejects.toThrow();
-		expect(calls).toHaveLength(2);
+		expect(calls).toHaveLength(1);
+	});
+
+	it('pays a second verify for a hash another hasher wrote', async () => {
+		const legacyCalls: string[] = [];
+		const legacy = {
+			prefix: '$legacy$',
+			hash: async (plain: string) => `$legacy$${plain}`,
+			verify: async (plain: string, hash: string) => {
+				legacyCalls.push(hash);
+				return hash === `$legacy$${plain}`;
+			},
+		};
+		const { stub, calls } = counting(() => false);
+		const store = createMemoryStores();
+		const at = new Date(Date.UTC(2020, 0, 1));
+		await store.users.insertUser({
+			id: mintId(),
+			type: 'user',
+			schemaVersion: '1',
+			active: true,
+			fields: ada,
+			logins: [ada.email],
+			password: { hash: await legacy.hash(password), updatedAt: at },
+			secondFactor: null,
+			avatar: null,
+			emailVerifiedAt: null,
+			version: 0,
+			createdAt: at,
+			updatedAt: at,
+		});
+		const auth = janus({
+			user: person,
+			password: { login: 'email' },
+			store,
+			hasher: stub,
+			verifiers: [legacy],
+		});
+		await expect(auth.signIn(wrong)).rejects.toThrow();
+		// The legacy verifier compared once; the current hasher paid the dummy.
+		expect(legacyCalls).toHaveLength(1);
+		expect(calls).toHaveLength(1);
 	});
 
 	it('pays one verify when the stored hash is at the current cost', async () => {
