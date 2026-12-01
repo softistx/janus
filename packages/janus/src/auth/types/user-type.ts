@@ -15,11 +15,18 @@ export interface UserTypeApi<U, In> {
 	 * an invitation. Validates the fields, and hashes the password when one is
 	 * given.
 	 *
+	 * `options.id` keeps an id the caller already has — moving users in from
+	 * another system, so their `sub` stays what their records are keyed by. It
+	 * must be a lowercase UUIDv7 (`USER_INVALID` otherwise) that no user holds
+	 * (`LOGIN_TAKEN`, the conflict a taken login raises, otherwise); `user.created`
+	 * carries it. Without it the core mints one.
+	 *
 	 * Rejects with `USER_INVALID`, `PASSWORD_TOO_SHORT`, `LOGIN_TAKEN`, or
 	 * `STORE_FAILED`.
 	 */
 	create(
 		input: In & { readonly password?: string; readonly active?: boolean },
+		options?: { readonly id?: string },
 	): Promise<U>;
 
 	/** The user of this type, or `null` — for a malformed id, an unknown one, or one of another type. */

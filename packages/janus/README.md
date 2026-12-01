@@ -461,6 +461,11 @@ else reaches the store and is asynchronous.
   with an e-mail, `findByEmail` (below), password or not; with a password,
   `signUp`, `signIn`, `findByLogin`, `setPassword` and `changePassword`.
   Every write but `delete` takes an optional `ifVersion`.
+- **`create(fields, { id })` keeps an id you already have**, for users moved in
+  from another system: a lowercase UUIDv7 no user holds (`USER_INVALID`
+  otherwise, `LOGIN_TAKEN` for a taken id, nothing written), and `user.created`
+  names it. Without `id`, janus mints one. See
+  [Keeping an existing id](./docs/guide/users.md#keeping-an-existing-id).
 - **`findMany(ids)`** answers the type's users **in the order the ids were
   given**, each once — a repeated id at its first place. An id `find` answers
   `null` for — malformed, unknown, another type's — is **left out**, so match
@@ -1905,7 +1910,7 @@ await auth.signUp({ email, password }); // the listener has the event before thi
 
 | `type` | Sent by |
 | --- | --- |
-| `user.created` | `create`, `signUp` |
+| `user.created` | `create` (under the id given, when there is one), `signUp` |
 | `user.emailVerified` | `verifyEmail.confirm` (with `{ firstProof: true }` it also drops a squatter's password and factor, like the next), `verifyEmail.proveFirst` and `setEmailVerified` (turning the flag on); `changeEmail.confirm`, `resetPassword.confirm`, `magicLink.confirm` and `signInCode.confirm`, whose link or code proves the e-mail too; `social.complete` replacing an unverified holder (`social.unverifiedHolder`), whose provider does — never for an e-mail already verified |
 | `user.passwordReset` | `resetPassword.confirm` |
 | `user.passwordChanged` | `changePassword`, `setPassword` (`first: true` when the user had no password before — skip the "changed" notice); `signInCode.confirm`, `magicLink.confirm`, `verifyEmail.proveFirst` and `social.complete` replacing an unverified holder (`social.unverifiedHolder`) when their first proof of the e-mail dropped a password — never a reset, which is `user.passwordReset` alone |

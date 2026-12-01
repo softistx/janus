@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
-import { janus, scryptHasher } from '@softistx/janus';
+import { janus, mintId, StoreConflict, scryptHasher } from '@softistx/janus';
 import { defineModel, permissions } from '@softistx/janus/permissions';
 import { z } from 'zod';
 import { startMongo, type TestServer } from '../test/server';
@@ -46,6 +46,59 @@ describe('createMongoAdapter()', () => {
 
 		// The tuple went with the user: the relation store was wired into janus().
 		expect(await access.can(user, 'owners', note)).toBe(false);
+		await db.dropDatabase();
+	});
+
+	it('creates a user under the id it is given, and refuses an id a user holds', async () => {
+		const db = server.client.db('janusAdapterCreateId');
+		await syncMongoAdapter(db);
+		const auth = janus({
+			user: z.strictObject({ email: z.email() }),
+			password: { login: 'email' },
+			hasher: scryptHasher({ cost: 10 }),
+			...createMongoAdapter(db),
+		});
+		const id = mintId(Date.UTC(2020, 0, 1));
+
+		const user = await auth.create({ email: 'ada@example.test' }, { id });
+
+		expect(user.id).toBe(id);
+		expect((await auth.find(id))?.email).toBe('ada@example.test');
+		const error = await auth
+			.create({ email: 'bob@example.test' }, { id })
+			.catch((caught: unknown) => caught);
+		expect(error).toBeInstanceOf(StoreConflict);
+		expect(await auth.find(id)).toMatchObject({ email: 'ada@example.test' });
+		await db.dropDatabase();
+	});
+
+	it('creates a user with several fields under the id it is given', async () => {
+		const db = server.client.db('janusAdapterCreateIdFields');
+		await syncMongoAdapter(db);
+		const auth = janus({
+			user: z.strictObject({
+				email: z.email(),
+				name: z.string(),
+				address: z.strictObject({ street: z.string(), city: z.string() }),
+			}),
+			password: { login: 'email' },
+			hasher: scryptHasher({ cost: 10 }),
+			...createMongoAdapter(db),
+		});
+		const id = mintId(Date.UTC(2020, 0, 1));
+
+		const user = await auth.create(
+			{
+				email: 'ada@example.test',
+				name: 'Ada',
+				address: { street: 'Rue 1', city: 'Paris' },
+				password: 'correct horse',
+			},
+			{ id },
+		);
+
+		expect(user.id).toBe(id);
+		expect((await auth.find(id))?.name).toBe('Ada');
 		await db.dropDatabase();
 	});
 });
