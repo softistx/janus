@@ -316,14 +316,18 @@ do {
 	cursor = page.nextCursor;
 } while (cursor);
 
-const clock = fixedClock(Date.UTC(2026, 0, 1)); // .now(), .advance(ms), .set(at)
+const clock = fixedClock(Date.UTC(2026, 0, 1)); // .now(), .sleep(ms), .advance(ms), .set(at)
 parseDuration('8h', 'session.lifespan');        // 28800000
 ```
 
 The types are `CursorPage<T>`, `Clock` and `Duration` (`'15m'`, `'8h'`, `'7d'`,
 or milliseconds). `DEFAULT_PAGE_SIZE` (20), `MAX_PAGE_SIZE` (100), `pageLimit` and
 `invalidCursor` are what an adapter uses to page the way the core does;
-`systemClock` is the default `Clock`.
+`systemClock` is the default `Clock`. A `Clock` may also have `sleep(ms)`: the
+core waits through it (a refused password sign-in is padded to the time of one
+current-cost verify, see [passwords](docs/guide/passwords.md#what-never-happens)).
+Without it the wait is a real timer; `fixedClock.sleep` advances the clock
+instead of waiting, so a spec sees exact durations.
 
 `CursorPage` has `items` and `nextCursor`, and **no `total`**: a count over a
 cursor-paged collection is a second query whose answer is stale by the time you
