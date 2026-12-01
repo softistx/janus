@@ -161,17 +161,28 @@ describe('createGuardedFetch', () => {
 			'[:]',
 			'[...]',
 			'[1.2.3.4]',
+			'[::1]/a]',
+			'[::ffff:1.2.3.4]',
+			'[2606:4700:0::1]',
 		])('refuses %p at wiring', (entry) => {
 			expect(() => createGuardedFetch({ allowHosts: [entry] })).toThrow(
 				TypeError,
 			);
 		});
-		it.each(['[::1]', '[2606:4700::1]', '[::ffff:1.2.3.4]'])(
+		it.each(['[::1]', '[2606:4700::1]', '[::ffff:102:304]'])(
 			'takes the IPv6 literal %p at wiring',
 			(entry) => {
 				expect(() => createGuardedFetch({ allowHosts: [entry] })).not.toThrow();
 			},
 		);
+		it('names the canonical form of an IPv6 entry that is not one', () => {
+			expect(() =>
+				createGuardedFetch({ allowHosts: ['[::ffff:1.2.3.4]'] }),
+			).toThrow('write it as [::ffff:102:304]');
+			expect(() =>
+				createGuardedFetch({ allowHosts: ['[2606:4700:0::1]'] }),
+			).toThrow('write it as [2606:4700::1]');
+		});
 		it('takes a bracketed IPv6 literal, as url.hostname writes it', async () => {
 			const guarded = createGuardedFetch({
 				allowHosts: ['[2606:4700::1]'],

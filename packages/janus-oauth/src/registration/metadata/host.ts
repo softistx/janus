@@ -60,13 +60,14 @@ export function assertPorts(
 	}
 }
 
-/** Whether `name` is a bracketed IPv6 literal, as the URL parser reads one. */
-function ipv6Literal(name: string): boolean {
-	if (!name.endsWith(']')) return false;
+/** The canonical form of a bracketed IPv6 literal, as `url.hostname` writes it, or `null` when `name` is not one. */
+function ipv6Canonical(name: string): string | null {
+	if (!name.endsWith(']')) return null;
 	try {
-		return new URL(`https://${name}`).hostname.startsWith('[');
+		const { hostname } = new URL(`https://${name}`);
+		return hostname.startsWith('[') ? hostname : null;
 	} catch {
-		return false;
+		return null;
 	}
 }
 
@@ -79,9 +80,12 @@ export function assertHosts(
 		const name = typeof entry === 'string' ? entry.trim() : '';
 		// a bracketed IPv6 literal is how `url.hostname` writes one
 		if (name.startsWith('[')) {
-			if (name === entry && ipv6Literal(name)) continue;
+			const canonical = name === entry ? ipv6Canonical(name) : null;
+			if (canonical === name.toLowerCase()) continue;
 			throw new TypeError(
-				`${label}: allowHosts holds ${JSON.stringify(entry)}, not an IPv6 literal (for example [2606:4700::1])`,
+				`${label}: allowHosts holds ${JSON.stringify(entry)}, not an IPv6 literal${
+					canonical === null ? '' : `, write it as ${canonical}`
+				} (for example [2606:4700::1])`,
 			);
 		}
 		const suffix = name.startsWith('*.') ? name.slice(2) : name;

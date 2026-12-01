@@ -207,7 +207,7 @@ Then see the three entries below by `reason`.
 
 **Why:** an entry is a host name, not a URL: it would never match, and every host would then be refused.
 
-**Fix:** write an exact name (`client.example.com`), `*.example.com` for subdomains, or a bracketed IPv6 literal (`[2606:4700::1]`).
+**Fix:** write an exact name (`client.example.com`), `*.example.com` for subdomains, or a bracketed IPv6 literal in its canonical form (`[2606:4700::1]`; the error names the canonical form of `[::ffff:1.2.3.4]`, which is `[::ffff:102:304]`).
 
 ### `ClientMetadataError`: `a redirect is not followed` / `answered <status>` / `the content type is not application/json`
 
