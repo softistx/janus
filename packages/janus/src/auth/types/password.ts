@@ -41,8 +41,8 @@ export interface PasswordApi<
 	 * Rejects with `CREDENTIALS_INVALID` — one code for an unknown login, a user
 	 * with no password and a wrong password, so a response cannot tell which
 	 * accounts exist; `reason` tells them apart for your logs. When nobody holds
-	 * the login, a dummy hash is still compared, so the time taken does not say
-	 * so either. **The store's own latency stays observable**, and that limit is
+	 * the login, or the stored hash is cheaper than the current cost, a dummy
+	 * hash is still compared, so the time taken does not say so either. **The store's own latency stays observable**, and that limit is
 	 * documented rather than denied. An inactive user who gave the right
 	 * password is `USER_INACTIVE`.
 	 *

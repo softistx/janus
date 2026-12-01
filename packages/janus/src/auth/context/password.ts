@@ -112,3 +112,26 @@ export async function rehashed(
 	);
 	return written ?? record;
 }
+
+/**
+ * Pays a dummy verify at the current hasher's cost after a wrong password
+ * whose stored hash may be cheaper than that cost: another hasher's, one with
+ * older parameters (`needsRehash`), or one the hasher cannot judge. Without
+ * it, such a failure answers faster than an unknown login's dummy verify, and
+ * the difference says the account exists.
+ */
+export async function padToCurrentCost(
+	context: Context,
+	record: UserRecord,
+	password: string,
+): Promise<void> {
+	const { hasher } = context;
+	const stored = record.password;
+	if (hasher === null || stored === null) return;
+
+	const atCurrentCost =
+		stored.hash.startsWith(hasher.prefix) &&
+		hasher.needsRehash?.(stored.hash) === false;
+	if (atCurrentCost) return;
+	await hasher.verify(password, await context.dummyHash());
+}

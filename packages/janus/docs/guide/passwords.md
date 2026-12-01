@@ -351,8 +351,10 @@ instance (or `password` in your config) says so.
 
 - The plain password is never stored, and never appears in an error message.
 - The hash never reaches a `User` — `hasPassword` says whether there is one.
-- `signIn` compares against a dummy hash when nobody holds the login, so the
-  time taken does not reveal which users exist. The store's own latency
+- `signIn` compares against a dummy hash when nobody holds the login, and
+  also after a wrong password against a stored hash that is cheaper than the
+  current cost (another hasher's, older parameters, or one `needsRehash`
+  cannot judge), so the time taken does not reveal which users exist. The store's own latency
   still can, and that limit is stated rather than denied. For a reset, a
   sign-in code or a link, `prepare` takes that latency off the visitor's
   request: it counts and looks nobody up, and `send()` does the rest in the

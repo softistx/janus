@@ -20,6 +20,7 @@ export {
 } from './logins';
 export {
 	checkPassword,
+	padToCurrentCost,
 	passwordMatches,
 	passwordRule,
 	rehashed,
