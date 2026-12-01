@@ -68,7 +68,7 @@ class of its own.
 
 ### `createOidcProvider: no tokenResponse hook was made for this server's issuer`
 
-**When:** `endpoints(oauth, …)` (a `TypeError`, at wiring) or a request through `issuers()` (an `Error`, at request time) meets a server whose issuer no `provider.tokenResponse({ issuer, keys })` was called for. **Why:** that server issues no ID Token, so a discovery document for it would lie.
+**When:** `endpoints(oauth, …)` (a `TypeError`, at wiring), a request through `issuers()` (an `Error`, at request time) or `provider.backchannelLogout(oauth, …)` (see [its entry](#createoidcprovider-backchannellogout-)) meets a server whose issuer no `provider.tokenResponse({ issuer, keys })` was called for. **Why:** that server issues no ID Token, so a discovery document for it would lie.
 
 **Fix:** build the server's options with `tokenResponse: oidc.tokenResponse({ issuer, keys })`, from the same provider, and the same `issuer` string. With several issuers, call it inside `build`.
 

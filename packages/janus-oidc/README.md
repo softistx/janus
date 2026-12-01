@@ -170,6 +170,7 @@ original `auth_time` and no `nonce`.
 ## Type safety, counted
 
 **Twenty-nine plausible mistakes, twenty-nine refused at compile time.**
+(`check:type-counts` counts the `// @ts-expect-error` directive lines of `test/types/` and fails when this number differs; the header comment of `refusals.ts` that names the directive is a mention, not a case.)
 `test/types/refusals.ts` holds one `@ts-expect-error` per mistake (the back-channel ones: a `backchannelLogout.timeout` that is not a duration, and a call without `clientIds`), beside the
 wiring that must keep compiling (claims sync or async with custom claims, the
 hook in `createOAuthServer`, `endpoints()` and `issuers()`): no `claims`,

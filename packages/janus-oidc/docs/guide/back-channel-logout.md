@@ -50,17 +50,46 @@ without a fragment or credentials. With `dynamic: { redirectUris: [...] }`
 A client metadata document (a URL `client_id`) **ignores** both fields: the
 provider would otherwise POST to an address any third party chose.
 
+## A `fetch` that refuses private addresses
+
+The URI comes from a client registration, so inject a transport that connects
+only to public addresses (`isPublicAddress` is exported by
+`@softistx/janus-oauth`):
+
+```ts
+import { lookup } from 'node:dns/promises';
+import { isPublicAddress } from '@softistx/janus-oauth';
+
+const publicOnly = async (url: string, init: RequestInit) => {
+	const { hostname } = new URL(url);
+	const addresses = await lookup(hostname, { all: true });
+	if (addresses.length === 0 || !addresses.every((a) => isPublicAddress(a.address))) {
+		throw new Error('the logout URI does not resolve to a public address');
+	}
+	return fetch(url, init);
+};
+
+createOidcProvider({ claims, backchannelLogout: { fetch: publicOnly } });
+```
+
+A refusal is a thrown error, so the client's result is `failed` after the
+retries (a refusal is retried like a network error). The name is resolved again
+when `fetch` connects: for a hard guarantee, connect to the checked address
+yourself.
+
 ## The logout token
 
 A JWT with `typ: logout+jwt`, signed with the issuer's current signing key and
 claims `iss`, `aud` (the client), `iat`, `exp` (2 minutes), `jti`, `events`
 (`http://schemas.openid.net/event/backchannel-logout`) and `sub` and/or `sid`.
-It never carries a `nonce`. The body is `logout_token=<jwt>`,
+A client that registered `backchannel_logout_session_required` expects a `sid` that matches its ID Token's, which this package does not issue: such a client is skipped unless you pass one. It never carries a `nonce`. The body is `logout_token=<jwt>`,
 `application/x-www-form-urlencoded`, with `Cache-Control: no-store`.
 
 The provider keeps no sessions, so the application says which clients to tell
-(`clientIds`) and supplies the `sid`. The ID Token hook does not emit `sid`: add
-it in your `tokenResponse` hook if your clients need it. A client with
+(`clientIds`) and supplies the `sid`. This package's ID Token hook does not put a `sid` in the ID Tokens it issues, so
+the `sid` you pass can only match one your own code gave the client some other
+way. Without one, the token carries `sub` alone and ends every session of the
+user at the client. A client with
 `backchannelLogoutSessionRequired` is skipped (`sidRequired`) when you pass no
 `sid`.
 
