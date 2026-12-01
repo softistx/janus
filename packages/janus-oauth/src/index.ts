@@ -125,6 +125,7 @@ export {
 	mcpClientDefaults,
 } from './mcp/defaults';
 export { isPublicAddress } from './registration/address';
+export { backchannelUriProblem } from './registration/backchannel';
 export type {
 	OAuthCreatedClient,
 	OAuthNewClient,

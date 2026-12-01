@@ -78,6 +78,20 @@ the URI must be on the origin of one of those redirect URIs). A client metadata
 document ignores both fields, so a third party cannot make the provider POST to
 an address of its choice. `OAuthClientInfo` carries them when a URI is set.
 
+`backchannelUriProblem(uri)` is the same rule, exported: it returns why a
+URI cannot be a back-channel logout URI (`must be an https: URL`,
+`is not an absolute URL`, `must not carry a fragment`, `must not carry
+credentials`, `is too long`, `must be a string`) or `null`, so a form can check
+it before it calls `createClient` or registers. The origin check of the
+restricted mode is not part of it.
+
+```ts
+import { backchannelUriProblem } from '@softistx/janus-oauth';
+
+backchannelUriProblem('https://app.example/logout'); // null
+backchannelUriProblem('http://app.example/logout'); // 'must be an https: URL'
+```
+
 ## Dynamic Client Registration
 
 `registration.dynamic` is one of:

@@ -426,7 +426,7 @@ A server with dynamic registration `'off'` answers `invalid_request`: `dynamic c
 
 **Why:** the URI must be an absolute `https:` URL, at most 2048 characters, with no fragment or credentials; the flag is a boolean and needs a URI; in `dynamic: { redirectUris: [...] }` mode the URI must share the origin of a listed redirect URI. A client metadata document's fields are ignored, not refused.
 
-**Fix:** register an `https:` URI on the client's own origin.
+**Fix:** register an `https:` URI on the client's own origin. `backchannelUriProblem(uri)` returns the `<problem>` text ahead of time.
 
 ### `post_logout_redirect_uris: <problem>`
 
