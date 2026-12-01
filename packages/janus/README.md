@@ -427,6 +427,8 @@ const byId = new Map(members.map((member) => [member.id, member]));
 const shown = rows.map((row) => ({ ...row, active: byId.get(row.staffId)?.active ?? false }));
 ```
 
+To type a wrapper or a port over these operations, use the exported `PasswordApi` and `ResetPasswordApi` types: see the [passwords guide](docs/guide/passwords.md#naming-the-types-of-the-password-operations).
+
 `janus()` assembles **synchronously and with no I/O**: it checks that every
 store answers every method of the port, and connects to nothing. Everything
 else reaches the store and is asynchronous.
