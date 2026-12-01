@@ -65,8 +65,8 @@ For DPoP-bound tokens (RFC 9449), add the replay cache to the same database: `dp
 A device authorization (`oauthDeviceAuthorizations`, `oauthPartitionedDeviceAuthorizations` when partitioned) is stored for the device grant of `@softistx/janus-oauth`: the unique index on `userCodeHash` is created by `syncMongoOAuth` (or `syncMongoOAuthPartitioned`), so **run it before you enable the device grant**. It creates the `userCodeHash` unique index and the `userId`, `grantId` and `clientId` indexes; if it is skipped, the clients validator answers code 121 for a client that lists the device URN. Revoking a grant spends the approved device authorizations it covers. `purgeMongoOAuthPartition` empties the partition's device authorizations and counts them as `deviceAuthorizations`.
 
 The OpenID Connect fields are optional in every schema and **absent when not
-given**, never `null`: `nonce` on requests, codes and tokens; `acrValues`, `maxAge`, `prompt` and `loginHint` on requests; `authTime`, `amr`
-and `acr` on codes and tokens; `tokenEndpointAuthMethod` and `secretHash` (the
+given**, never `null`: `nonce` on requests, codes and tokens; `acrValues`, `maxAge`, `prompt` and `loginHint` on requests; `authTime`, `amr`,
+`acr` and `sid` on codes and tokens; `tokenEndpointAuthMethod` and `secretHash` (the
 `sha256` of a confidential client's secret) on clients. A document written
 before them reads back unchanged, and `syncMongoOAuth` updates the validators
 without touching a document.

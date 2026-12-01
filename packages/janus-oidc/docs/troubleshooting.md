@@ -201,7 +201,7 @@ class of its own.
 
 **Why:** a `sid` was passed but is empty or not a string.
 
-**Fix:** leave `sid` out, or pass the session id your `claims()` put in the ID Tokens.
+**Fix:** leave `sid` out, or pass the session id the ID Tokens carry (`session.id` of the `Authenticated` given to `approve`).
 
 ### `backchannelLogout: clientIds must be a list of client ids`
 
@@ -215,7 +215,7 @@ class of its own.
 
 **Why:** `unknownClient` (not in the store), `noUri` (no `backchannel_logout_uri`), `sidRequired` (the client registered `backchannel_logout_session_required` and you passed no `sid`). `failed` carries a fixed `error`: `network` (a network error), `blocked` (the address guard refused a private or loopback address, or a host or port outside `allowHosts` and `allowPorts`: final; a host that does not resolve is retried first, then reported as `blocked`), `timeout`, `status <n>` (a final 4xx or redirect, never followed, or a 5xx, 408 or 429 after the retries), `store` (reading the client failed), `signing`, or `invalid uri` (a stored URI that is not `https:`; nothing is sent). A client metadata document's fields are ignored.
 
-**Fix:** register the URI on the client, pass a `sid` only if you issue one yourself through `claims()` (a `sidRequired` client is skipped otherwise), and read `status` or `error` of the result. A client that must be reached on a private address needs `allowPrivateAddresses: true` or your own `fetch`.
+**Fix:** register the URI on the client, pass the `sid` of the user's session (a `sidRequired` client is skipped otherwise, and an approval made with a bare user issued ID Tokens without one), and read `status` or `error` of the result. A client that must be reached on a private address needs `allowPrivateAddresses: true` or your own `fetch`.
 
 ### Userinfo answers 401, 403 or 405
 

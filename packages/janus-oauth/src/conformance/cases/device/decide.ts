@@ -25,6 +25,7 @@ export const deviceDecisionCases: readonly OAuthStoreCase[] = [
 				authTime: at(-500),
 				amr: ['pwd', 'otp'],
 				acr: 'mfa',
+				sid: 'ses_1',
 			});
 			const decided = await device.decideDeviceAuthorization(
 				record.userCodeHash,
@@ -42,6 +43,7 @@ export const deviceDecisionCases: readonly OAuthStoreCase[] = [
 					authTime: at(-500),
 					amr: ['pwd', 'otp'],
 					acr: 'mfa',
+					sid: 'ses_1',
 				},
 				'the decided record',
 			);

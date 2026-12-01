@@ -56,6 +56,7 @@ export function openIdOf(record: OAuthOpenIdFields): OAuthOpenIdFields {
 		...(record.authTime === undefined ? {} : { authTime: record.authTime }),
 		...(record.amr === undefined ? {} : { amr: [...record.amr] }),
 		...(record.acr === undefined ? {} : { acr: record.acr }),
+		...(record.sid === undefined ? {} : { sid: record.sid }),
 	};
 }
 

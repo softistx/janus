@@ -126,8 +126,9 @@ With no `post_logout_redirect_uri` it lands on `defaultRedirect`, with no
 - **No target in the URL.** Passing `redirectTo` as `?next=` to your confirm
   page makes it an open redirect. Keep it server-side (a session flash) or
   signed.
-- **`sid`** is passed to `endSession` only when the hint has one; the ID
-  Tokens `@softistx/janus-oidc` issues carry none. Do not rely on it.
+- **`sid`** is passed to `endSession` only when the hint has one. The ID
+  Tokens `@softistx/janus-oidc` issues carry the approval's `sid`, but an
+  approval made without a session has none: do not rely on it.
 - **The confirm response is not cacheable**: send `Cache-Control: no-store`.
 
 `endSession` reads the session from the request (`ctx.request`): the provider

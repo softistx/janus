@@ -129,6 +129,7 @@ export async function approveDevice(
 	const authTime =
 		options.authTime ??
 		('via' in who ? who.session.authenticatedAt : undefined);
+	const sid = options.sid ?? ('via' in who ? who.session.id : undefined);
 	const decided = await ctx.store.decideDeviceAuthorization?.(
 		userCodeHash,
 		{
@@ -140,6 +141,7 @@ export async function approveDevice(
 			...(authTime === undefined ? {} : { authTime: new Date(authTime) }),
 			...(amr === undefined ? {} : { amr: [...amr] }),
 			...(options.acr === undefined ? {} : { acr: options.acr }),
+			...(sid === undefined ? {} : { sid }),
 		},
 		now,
 	);

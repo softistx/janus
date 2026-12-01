@@ -107,7 +107,7 @@ original `auth_time` and no `nonce`.
 
 ## Traps
 
-- **Back-channel URIs come from client registrations.** The default transport refuses private, loopback and link-local addresses (`allowPrivateAddresses: true` turns that off); the app supplies the `clientIds` and, only if it issues one through `claims()`, the `sid`, since the provider keeps no sessions and the ID Tokens carry none.
+- **Back-channel URIs come from client registrations.** The default transport refuses private, loopback and link-local addresses (`allowPrivateAddresses: true` turns that off); the app supplies the `clientIds`, since the provider keeps no sessions, and the `sid` its ID Tokens carry (the janus session id of the approval; `sid` is reserved, `claims()` cannot set it). Discovery then publishes `backchannel_logout_session_supported`.
 - **The hook goes into `createOAuthServer`, the handlers come after it.**
   `createOidcProvider` cannot take the server, because the server needs its
   hook; `provider.endpoints(oauth, …)` attaches afterwards.

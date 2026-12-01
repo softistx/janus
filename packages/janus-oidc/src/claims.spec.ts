@@ -41,10 +41,12 @@ describe('which claims a scope releases', () => {
 	});
 
 	test('a reserved claim is never released, even by a scope that names it', () => {
-		const own = mergedScopeClaims({ odd: ['iss', 'sub', 'acr', 'roles'] });
+		const own = mergedScopeClaims({
+			odd: ['iss', 'sub', 'acr', 'sid', 'roles'],
+		});
 		expect(
 			releasedClaims(
-				{ iss: 'x', sub: 'x', acr: 'x', roles: ['r'] },
+				{ iss: 'x', sub: 'x', acr: 'x', sid: 'x', roles: ['r'] },
 				['odd'],
 				own,
 			),

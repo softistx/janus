@@ -10,11 +10,13 @@ export const openId = (r: {
 	readonly authTime?: Date | undefined;
 	readonly amr?: readonly string[] | undefined;
 	readonly acr?: string | undefined;
+	readonly sid?: string | undefined;
 }) => ({
 	...(r.nonce === undefined ? {} : { nonce: r.nonce }),
 	...(r.authTime === undefined ? {} : { authTime: date(r.authTime) }),
 	...(r.amr === undefined ? {} : { amr: [...r.amr] }),
 	...(r.acr === undefined ? {} : { acr: r.acr }),
+	...(r.sid === undefined ? {} : { sid: r.sid }),
 });
 
 /** What the request's authentication parameters left (a copy), only those it has: an absent key stays absent. */

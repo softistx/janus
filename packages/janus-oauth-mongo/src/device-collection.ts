@@ -32,6 +32,7 @@ export const oauthDeviceAuthorizations = defineCollection({
 		authTime: at.optional(),
 		amr: z.array(z.string()).optional(),
 		acr: z.string().optional(),
+		sid: z.string().optional(),
 	}),
 	indexes: [
 		/** The verification page looks a request up by the code the user typed, and two requests never share one. */

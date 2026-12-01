@@ -50,7 +50,7 @@ describe('discovery', () => {
 		expect(off['backchannel_logout_session_supported']).toBeUndefined();
 		const on = await doc(await setup({ backchannelLogout: {} }));
 		expect(on['backchannel_logout_supported']).toBe(true);
-		expect(on['backchannel_logout_session_supported']).toBeUndefined();
+		expect(on['backchannel_logout_session_supported']).toBe(true);
 	});
 
 	test('refuses an acrValuesSupported entry with a space', () => {
@@ -96,6 +96,7 @@ describe('discovery', () => {
 				'at_hash',
 				'amr',
 				'acr',
+				'sid',
 				'name',
 				'email',
 				'phone_number',

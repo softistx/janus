@@ -125,7 +125,7 @@ export const tokenStoredCases: readonly OAuthStoreCase[] = [
 	{
 		id: 'tokens.openIdRoundTrip',
 		group,
-		name: 'answers nonce, authTime, amr and acr of an access and a refresh token as written',
+		name: 'answers nonce, authTime, amr, acr and sid of an access and a refresh token as written',
 		async run({ store }) {
 			const grant = grantOf();
 			const openId = {
@@ -133,6 +133,7 @@ export const tokenStoredCases: readonly OAuthStoreCase[] = [
 				authTime: at(-5_000),
 				amr: ['pwd', 'otp'],
 				acr: 'urn:example:mfa',
+				sid: 'ses_0S6_WzA2Mj',
 			};
 			const access = accessOf(grant, 'oidc', openId);
 			const refresh = refreshOf(grant, 'oidc', openId);

@@ -59,6 +59,14 @@ describe('the ID Token of an authorization code flow', () => {
 		expect(claims?.exp).toBeGreaterThan(claims?.iat ?? Infinity);
 	});
 
+	test('carries the approval sid', async () => {
+		const env = await setup();
+		const tokens = await tokensOf(env, {}, { sid: 'ses_42' });
+		const jwks = await localJwks(env.oauth);
+		const { payload } = await jwtVerify(tokens['id_token'] ?? '', jwks);
+		expect(payload['sid']).toBe('ses_42');
+	});
+
 	test('signs with findCurrentKey alone: a findKeys that throws does not stop an ID Token', async () => {
 		const env = await setup();
 		env.keys.findKeys = async () => {
@@ -104,7 +112,7 @@ describe('the ID Token of an authorization code flow', () => {
 		const tokens = await tokensOf(env, { nonce: undefined });
 		const jwks = await localJwks(env.oauth);
 		const { payload } = await jwtVerify(tokens['id_token'] ?? '', jwks);
-		for (const claim of ['nonce', 'auth_time', 'amr', 'acr']) {
+		for (const claim of ['nonce', 'auth_time', 'amr', 'acr', 'sid']) {
 			expect(payload).not.toHaveProperty(claim);
 		}
 	});
@@ -132,7 +140,7 @@ describe('the ID Token of an authorization code flow', () => {
 	test('a refresh answers a new ID Token with the original auth_time and no nonce', async () => {
 		const env = await setup();
 		const authTime = new Date(Date.now() - 600_000);
-		const first = await tokensOf(env, {}, { authTime });
+		const first = await tokensOf(env, {}, { authTime, sid: 'ses_1' });
 		const response = await env.endpoints.token(
 			new Request('https://id.example.test/token', {
 				method: 'POST',
@@ -150,6 +158,7 @@ describe('the ID Token of an authorization code flow', () => {
 			audience: clientId,
 		});
 		expect(payload['auth_time']).toBe(Math.floor(authTime.getTime() / 1000));
+		expect(payload['sid']).toBe('ses_1');
 		expect(payload).not.toHaveProperty('nonce');
 		expect(payload['at_hash']).toBe(
 			await expectedAtHash(refreshed['access_token'] ?? '', 'SHA-256'),

@@ -17,4 +17,10 @@ export interface OAuthOpenIdFields extends OAuthRequestOpenId {
 	readonly amr?: readonly string[];
 	/** The Authentication Context Class Reference reached (OpenID Connect `acr`). */
 	readonly acr?: string;
+	/**
+	 * The janus session the user authenticated in (OpenID Connect `sid`, and
+	 * Back-Channel Logout 1.0 §2.1): what a sign-out names to reach the clients
+	 * of that session. Absent when the approval had no session.
+	 */
+	readonly sid?: string;
 }

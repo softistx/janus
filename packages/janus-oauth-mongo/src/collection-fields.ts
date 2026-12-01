@@ -22,4 +22,5 @@ export const openIdFields = {
 	authTime: at.optional(),
 	amr: z.array(z.string()).optional(),
 	acr: z.string().optional(),
+	sid: z.string().optional(),
 };

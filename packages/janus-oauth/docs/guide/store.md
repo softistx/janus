@@ -56,7 +56,7 @@ The memory store refuses a hash field that is not 64 hex characters with a
    `null` for a record that lapsed.
 4. **Bytes round-trip**: strings exactly, dates to the millisecond, lists in order.
    That includes the optional fields: `nonce` (request, code, tokens), `authTime`,
-   `amr` and `acr` (code, tokens), and a client's `tokenEndpointAuthMethod` and
+   `amr`, `acr` and `sid` (code, tokens), and a client's `tokenEndpointAuthMethod` and
    `secretHash`. **Absent stays absent**: write a key only when the record has it,
    never `null` or `undefined` in its place. A store written before them keeps
    working, but it drops them, and the conformance suite now fails it on those cases.

@@ -21,6 +21,8 @@ export type OAuthApprover =
 			readonly via: 'session';
 			readonly user: { readonly id: string };
 			readonly session: {
+				/** The janus session id: the default `sid` of the approval. Optional so a hand-built session still fits. */
+				readonly id?: string;
 				readonly authenticatedAt: Date;
 				readonly userId: string;
 			};
@@ -86,6 +88,12 @@ export interface ApproveOptions {
 	readonly amr?: readonly string[];
 	/** The Authentication Context Class Reference reached, e.g. a step-up level. */
 	readonly acr?: string;
+	/**
+	 * The janus session the user authenticated in, carried to the ID Token's
+	 * `sid` (so Back-Channel Logout can name it). Default: the id of the
+	 * session of the `Authenticated` that `consent()` answered; else none.
+	 */
+	readonly sid?: string;
 	/**
 	 * The one object the grant acts in — the workspace or account the user
 	 * picked at consent — stored on the grant and answered as
@@ -185,6 +193,7 @@ export async function approve(
 				('via' in who ? who.session.authenticatedAt : undefined),
 			amr,
 			acr: options.acr,
+			sid: options.sid ?? ('via' in who ? who.session.id : undefined),
 			now,
 		}),
 	);

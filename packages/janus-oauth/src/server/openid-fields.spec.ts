@@ -66,7 +66,7 @@ describe('nonce, authTime, amr and acr', () => {
 		const record = await store.findAccessToken(
 			hashOAuthSecret(tokens.access_token),
 		);
-		for (const key of ['nonce', 'authTime', 'amr', 'acr']) {
+		for (const key of ['nonce', 'authTime', 'amr', 'acr', 'sid']) {
 			expect(record).not.toHaveProperty(key);
 		}
 	});
@@ -86,6 +86,46 @@ describe('nonce, authTime, amr and acr', () => {
 		).toMatchObject({
 			authTime: current.session.authenticatedAt,
 		});
+	});
+
+	it('defaults sid to the janus session id, an explicit sid wins, and the grants carry it', async () => {
+		const { oauth, store, auth, clock, ready } = setup();
+		await ready;
+		const user = await auth.create(ada);
+		const { token } = await auth.signInProven(user.id);
+		const current = await auth.authenticate(bearer(token));
+		if (current === null) throw new Error('no session');
+		const { requestId } = await oauth.authorize(query());
+		const { redirectTo } = await oauth.approve(current, requestId);
+		const code = codeOf(redirectTo);
+		const tokens = await oauth.exchange(tokenRequest(code));
+		const carried = { sid: current.session.id };
+		expect(
+			await store.findAccessToken(hashOAuthSecret(tokens.access_token)),
+		).toMatchObject(carried);
+		expect(
+			await store.findRefreshToken(hashOAuthSecret(refreshOf(tokens))),
+		).toMatchObject(carried);
+		expect(
+			await store.consumeOAuthCode(hashOAuthSecret(code), clock.now()),
+		).toMatchObject({ status: 'replayed', code: carried });
+		const next = await oauth.exchange({
+			grant_type: 'refresh_token',
+			refresh_token: tokens.refresh_token,
+			client_id: clientId,
+		});
+		expect(
+			await store.findAccessToken(hashOAuthSecret(next.access_token)),
+		).toMatchObject(carried);
+
+		const second = await oauth.authorize(query());
+		const given = await oauth.approve(current, second.requestId, {
+			sid: 'ses_given',
+		});
+		const other = await oauth.exchange(tokenRequest(codeOf(given.redirectTo)));
+		expect(
+			await store.findAccessToken(hashOAuthSecret(other.access_token)),
+		).toMatchObject({ sid: 'ses_given' });
 	});
 
 	it('refuses a nonce that is repeated or longer than 1 KiB, redirecting the error', async () => {

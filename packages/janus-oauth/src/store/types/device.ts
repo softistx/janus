@@ -48,7 +48,7 @@ export type OAuthDeviceDecision =
 			readonly scopes: readonly string[];
 			/** The authorization details approved, possibly fewer than were asked. Stored as given: absent leaves the record with none. */
 			readonly authorizationDetails?: readonly OAuthAuthorizationDetail[];
-	  } & Pick<OAuthOpenIdFields, 'authTime' | 'amr' | 'acr'>)
+	  } & Pick<OAuthOpenIdFields, 'authTime' | 'amr' | 'acr' | 'sid'>)
 	| { readonly status: 'denied' };
 
 /** Who is polling: the poll answers `absent` for a record that is not this client's (or this resource's). */
