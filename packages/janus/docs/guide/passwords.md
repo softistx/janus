@@ -351,17 +351,41 @@ instance (or `password` in your config) says so.
 
 - The plain password is never stored, and never appears in an error message.
 - The hash never reaches a `User` — `hasPassword` says whether there is one.
-- `signIn` compares against a dummy hash when nobody holds the login, and
-  also after a wrong password against a stored hash that is cheaper than the
-  current cost (another hasher's, or this one's with older parameters where
-  `needsRehash` is true), so the time taken does not reveal which users
-  exist. A hasher with no `needsRehash` is trusted as current. An old hash
-  costlier than the current cost (or a costlier foreign verifier) still
-  makes a failure slower than an unknown login: a known limit. The store's
-  own latency still shows too, and that limit is stated rather than
-  denied. For a reset, a sign-in code or a link, `prepare` takes that
+- `signIn` compares against a dummy hash when nobody holds the login. After a
+  wrong password against a stored hash that is cheaper than the current cost
+  (another hasher's, or this one's with older parameters where `needsRehash`
+  is true) it waits instead of running a second compare, so the time taken
+  does not reveal which users exist. Such a refusal costs about one
+  current-cost verify, not two.
+  - The wait is the estimated cost of one current-cost verify, minus the time
+    already spent. The estimate is the median of the last nine such verifies,
+    fed by the dummy verifies of unknown logins and by the one-off first
+    measure; non-positive or absurd values (a clock step) are discarded.
+  - Before any sample exists, one dummy verify is timed once, shared by
+    concurrent refusals: that first refusal costs at most the cheap verify
+    plus one current-cost verify.
+  - The padding assumes a clock that moves in real time. A frozen clock, a
+    `fixedClock()` that nothing advances included, measures 0 ms for a real
+    hasher's verify: it never waits, but each stale-hash refusal still runs one
+    extra real verify, because a 0 ms sample is dropped and measured again. In
+    a spec, give the hasher a stub that advances the clock. The wait goes
+    through the clock's optional `sleep(ms)`, or a real timer without it.
+  - A hasher with no `needsRehash` is trusted as current. An old hash costlier
+    than the current cost (or a costlier foreign verifier) still makes a
+    failure slower than an unknown login: a known limit.
+- Known limit: the estimate follows the load only while fresh samples are
+  inflated (a burst of concurrent unknown logins), so the refusal of a stale
+  hash and an unknown login can differ in duration while it lasts. Samples
+  older than 60 seconds are not counted; once every sample has expired the
+  estimate falls back to the fastest of the last nine samples, since queuing
+  only adds time. A burst of nine or more slow unknown logins pushes the
+  quiet samples out of that window, so after such a burst the fallback is the
+  fastest of the slow ones.
+- The store's own latency still shows too, and that limit is stated rather
+  than denied. For a reset, a sign-in code or a link, `prepare` takes that
   latency off the visitor's request: it counts and looks nobody up, and
-  `send()` does the rest in the background ([requests in two steps](email-flows.md#requests-in-two-steps)).
+  `send()` does the rest in the background
+  ([requests in two steps](email-flows.md#requests-in-two-steps)).
 
 ## See also
 

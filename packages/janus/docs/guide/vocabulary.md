@@ -253,16 +253,22 @@ satisfies the type — TypeScript's `${number}` tolerates the space — and
 ```ts
 import { type Clock, fixedClock, systemClock } from '@softistx/janus';
 
-interface Clock { now(): Date }
+interface Clock { now(): Date; sleep?(ms: number): Promise<void> }
 
 systemClock.now();                                   // the default
 const clock = fixedClock(Date.UTC(2026, 0, 1));      // a Date or milliseconds; 0 when absent
 clock.advance(60_000);
+await clock.sleep(5_000);                            // advances 5 s, waits for nothing
 clock.set(new Date('2026-02-01T00:00:00Z'));
 ```
 
-`fixedClock` is **shipped, not test-only**: testing session expiry needs it,
-and so do your own tests. Pass it as `janus({ clock })` — see
+`sleep` is optional and used only by the padding of a refused password
+sign-in; without it that wait is a real timer. A frozen clock, a `fixedClock()`
+that nothing advances included, makes that padding measure 0 ms for a real
+hasher: it never waits, but each stale-hash refusal still runs one extra real
+verify, because a 0 ms sample is dropped and measured again. In a spec, use a
+hasher stub that advances the clock. `fixedClock` is **shipped, not test-only**: testing session
+expiry needs it, and so do your own tests. Pass it as `janus({ clock })` — see
 [sessions](sessions.md#testing-expiry).
 
 ## Background work

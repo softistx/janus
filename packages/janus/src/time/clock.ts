@@ -14,6 +14,12 @@
  */
 export interface Clock {
 	now(): Date;
+	/**
+	 * Waits `ms` milliseconds. Optional: without it the wait is a real timer.
+	 * Only the padding of a refused password sign-in waits through it. A
+	 * spec's clock implements it to advance itself instead of waiting.
+	 */
+	sleep?(ms: number): Promise<void>;
 }
 
 /** The process's own clock. The default everywhere. */
@@ -29,6 +35,7 @@ export const systemClock: Clock = {
  * subtly different versions of "advance time" come to exist.
  */
 export function fixedClock(start: Date | number = 0): Clock & {
+	sleep(ms: number): Promise<void>;
 	advance(ms: number): void;
 	set(at: Date | number): void;
 } {
@@ -36,6 +43,9 @@ export function fixedClock(start: Date | number = 0): Clock & {
 
 	return {
 		now: () => new Date(ms),
+		sleep: async (by) => {
+			ms += by;
+		},
 		advance: (by) => {
 			ms += by;
 		},
