@@ -73,6 +73,38 @@ describe('createDrizzleAdapter()', () => {
 		}
 	});
 
+	it('creates a user with several fields under the id it is given, whatever order the store keeps them in', async () => {
+		const test = await openTestDb();
+		try {
+			const auth = janus({
+				user: z.strictObject({
+					email: z.email(),
+					name: z.string(),
+					address: z.strictObject({ street: z.string(), city: z.string() }),
+				}),
+				password: { login: 'email' },
+				hasher: scryptHasher({ cost: 10 }),
+				...createDrizzleAdapter(test.db),
+			});
+			const id = mintId(Date.UTC(2020, 0, 1));
+
+			const user = await auth.create(
+				{
+					email: 'ada@example.test',
+					name: 'Ada',
+					address: { street: 'Rue 1', city: 'Paris' },
+					password: 'correct horse',
+				},
+				{ id },
+			);
+
+			expect(user.id).toBe(id);
+			expect((await auth.find(id))?.name).toBe('Ada');
+		} finally {
+			await test.close();
+		}
+	});
+
 	it('collects lapsed sessions: PostgreSQL has no TTL, so collectExpired() is implemented', async () => {
 		const test = await openTestDb();
 		try {

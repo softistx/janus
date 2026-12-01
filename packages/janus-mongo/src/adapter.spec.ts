@@ -71,6 +71,36 @@ describe('createMongoAdapter()', () => {
 		expect(await auth.find(id)).toMatchObject({ email: 'ada@example.test' });
 		await db.dropDatabase();
 	});
+
+	it('creates a user with several fields under the id it is given', async () => {
+		const db = server.client.db('janusAdapterCreateIdFields');
+		await syncMongoAdapter(db);
+		const auth = janus({
+			user: z.strictObject({
+				email: z.email(),
+				name: z.string(),
+				address: z.strictObject({ street: z.string(), city: z.string() }),
+			}),
+			password: { login: 'email' },
+			hasher: scryptHasher({ cost: 10 }),
+			...createMongoAdapter(db),
+		});
+		const id = mintId(Date.UTC(2020, 0, 1));
+
+		const user = await auth.create(
+			{
+				email: 'ada@example.test',
+				name: 'Ada',
+				address: { street: 'Rue 1', city: 'Paris' },
+				password: 'correct horse',
+			},
+			{ id },
+		);
+
+		expect(user.id).toBe(id);
+		expect((await auth.find(id))?.name).toBe('Ada');
+		await db.dropDatabase();
+	});
 });
 
 describe('syncMongoAdapter()', () => {

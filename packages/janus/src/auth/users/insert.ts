@@ -77,7 +77,10 @@ export async function insert(
 	// the read above comes back as the answer, written by someone else.
 	// Nothing was written here, and it is a conflict. Only what this write
 	// owns can tell the two apart: its creation time, its logins, its fields.
-	if (options.id !== undefined && !isOwnWrite(inserted, logins, fields, now)) {
+	if (
+		options.id !== undefined &&
+		!isOwnWrite(inserted, { logins, fields, hash, now })
+	) {
 		throw idTaken(where, id, type.name);
 	}
 	// Once the user exists: an outage opening signUp's session later still
@@ -113,14 +116,29 @@ async function requireFreeId(
 /** Whether the store answered the record this write sent, not another user's. */
 function isOwnWrite(
 	stored: UserRecord,
-	logins: readonly string[],
-	fields: JsonObject,
-	now: Date,
+	sent: {
+		readonly logins: readonly string[];
+		readonly fields: JsonObject;
+		readonly hash: UserRecord['password'];
+		readonly now: Date;
+	},
 ): boolean {
 	return (
-		stored.createdAt.getTime() === now.getTime() &&
-		JSON.stringify(stored.logins) === JSON.stringify(logins) &&
-		JSON.stringify(stored.fields) === JSON.stringify(fields)
+		stored.createdAt.getTime() === sent.now.getTime() &&
+		canonical(stored.logins) === canonical(sent.logins) &&
+		canonical(stored.fields) === canonical(sent.fields) &&
+		(sent.hash === null || stored.password?.hash === sent.hash.hash)
+	);
+}
+
+/** JSON with every object's keys sorted: a store that reorders keys (jsonb) still compares equal. */
+function canonical(value: unknown): string {
+	return JSON.stringify(value, (_key, v: unknown) =>
+		v !== null && typeof v === 'object' && !Array.isArray(v)
+			? Object.fromEntries(
+					Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+				)
+			: v,
 	);
 }
 

@@ -53,7 +53,7 @@ describe('create with an id', () => {
 	});
 });
 
-describe('create with an id, a race', () => {
+describe('create with an id, against a store', () => {
 	it('refuses an id a user took after the read, and emits nothing', async () => {
 		const base = createMemoryStores();
 		const rival = await setup(undefined, base).auth.create({
@@ -91,5 +91,30 @@ describe('create with an id, a race', () => {
 		)) as UserInvalidError;
 
 		expect(error.code).toBe('USER_INVALID');
+	});
+
+	it('accepts a store that answers the fields with their keys reordered', async () => {
+		const base = createMemoryStores();
+		const id = mintId(Date.UTC(2020, 0, 1));
+		const reordering = {
+			...base,
+			users: {
+				...base.users,
+				insertUser: async (
+					record: Parameters<typeof base.users.insertUser>[0],
+				) => {
+					const stored = await base.users.insertUser(record);
+					return {
+						...stored,
+						fields: Object.fromEntries(Object.entries(stored.fields).reverse()),
+					};
+				},
+			},
+		};
+		const { auth } = setup(undefined, reordering);
+
+		const user = await auth.create({ ...ada }, { id });
+
+		expect(user.id).toBe(id);
 	});
 });

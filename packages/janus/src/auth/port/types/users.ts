@@ -208,6 +208,10 @@ export interface UserStore {
 	 * `StoreConflict('login', …)`, carrying `login` and `userType` — never the
 	 * login in its message — and writes nothing. That refusal comes from the store's own constraint, never from a
 	 * read made first.
+	 *
+	 * The answer must echo `createdAt`, `logins` and `fields` as written (key
+	 * order aside): `create(…, { id })` tells its own write from another
+	 * user's by them.
 	 */
 	insertUser(record: UserRecord): Promise<UserRecord>;
 
