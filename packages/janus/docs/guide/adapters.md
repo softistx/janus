@@ -73,8 +73,8 @@ interface UserStore {
   constraint, carrying `login` and `userType` — never the login in its
   message, which the conformance suite checks. It must echo `createdAt`,
   `logins`, `fields` and, when set, the `password` hash as written, key order
-  aside: `create(…, { id })` tells
-  its own write from another user's by them.
+  aside: `create(…, { id })` tells its
+  own write from another user's by them.
 - `updateUser` writes **only if the stored version is exactly `ifVersion`**,
   and never replaces a record whole: a field the patch does not name is left
   as it is. It rejects with `NotFoundError` for an unknown id — the one

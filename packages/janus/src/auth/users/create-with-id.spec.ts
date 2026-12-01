@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { ada } from '../../../test/auth';
+import { z } from 'zod';
+import { ada, hasher, password } from '../../../test/auth';
 import { rejection } from '../../../test/rejection';
 import type { StoreConflict, UserInvalidError } from '../../errors/janus-error';
 import { mintId } from '../../ids/id';
 import { setup } from '../events.fixtures';
+import { janus } from '../janus';
 import { createMemoryStores } from '../port/memory';
 
 describe('create with an id', () => {
@@ -114,6 +116,81 @@ describe('create with an id, against a store', () => {
 		const { auth } = setup(undefined, reordering);
 
 		const user = await auth.create({ ...ada }, { id });
+
+		expect(user.id).toBe(id);
+	});
+
+	it('refuses an answer whose password hash is not the one written', async () => {
+		const base = createMemoryStores();
+		const id = mintId(Date.UTC(2020, 0, 1));
+		const other = {
+			...base,
+			users: {
+				...base.users,
+				insertUser: async (
+					record: Parameters<typeof base.users.insertUser>[0],
+				) => {
+					const stored = await base.users.insertUser(record);
+					return stored.password === null
+						? stored
+						: {
+								...stored,
+								password: { ...stored.password, hash: 'another-hash' },
+							};
+				},
+			},
+		};
+		const { auth, received } = setup(undefined, other);
+
+		const error = (await rejection(
+			auth.create({ ...ada, password }, { id }),
+		)) as StoreConflict;
+
+		expect(error.code).toBe('LOGIN_TAKEN');
+		expect(received).toEqual([]);
+	});
+
+	it('accepts nested fields echoed with their keys reordered at every level', async () => {
+		const base = createMemoryStores();
+		const id = mintId(Date.UTC(2020, 0, 1));
+		const reverse = (value: unknown): unknown =>
+			value !== null && typeof value === 'object' && !Array.isArray(value)
+				? Object.fromEntries(
+						Object.entries(value)
+							.reverse()
+							.map(([key, inner]) => [key, reverse(inner)]),
+					)
+				: value;
+		const reordering = {
+			...base,
+			users: {
+				...base.users,
+				insertUser: async (
+					record: Parameters<typeof base.users.insertUser>[0],
+				) => {
+					const stored = await base.users.insertUser(record);
+					return {
+						...stored,
+						fields: reverse(stored.fields) as typeof stored.fields,
+					};
+				},
+			},
+		};
+		const auth = janus({
+			user: z.strictObject({
+				email: z.email(),
+				name: z.string(),
+				address: z.strictObject({ street: z.string(), city: z.string() }),
+			}),
+			password: { login: 'email' },
+			store: reordering,
+			hasher,
+		});
+
+		const user = await auth.create(
+			{ ...ada, address: { street: 'Rue 1', city: 'Paris' } },
+			{ id },
+		);
 
 		expect(user.id).toBe(id);
 	});

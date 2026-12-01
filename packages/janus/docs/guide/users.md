@@ -297,8 +297,9 @@ janus mints one as before. The fields, e-mail normalisation, logins and
 `user.created` are the ones `create` always produces, so an import needs no
 write to the store.
 
-Do not run the same import concurrently: two runs that race on one id can
-each see it free, and the loser is refused with `LOGIN_TAKEN` after the
+Do not run the same import concurrently. The race is between two `create`
+calls for the same user, that is the same id, not between the users of a batch:
+both can see the id free, and the loser is refused with `LOGIN_TAKEN` after the
 winner's write. Run an import from one process, and treat that refusal as
 "already imported" when it is the same user.
 
