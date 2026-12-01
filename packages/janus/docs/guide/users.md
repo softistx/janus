@@ -212,6 +212,12 @@ With an e-mail — the field `email` names, password or not — besides:
 | `findByEmail(email)` | the user, or `null`; the address trimmed and lowercased as the e-mail flows do, whatever the login; a value that is no address is nobody's — **server-side only**, see [below](#finding-a-user-by-e-mail--findbyemail) | `STORE_FAILED` only |
 | `findOrCreate(key, input)` | `{ user, created }`: the holder of `key`, or the user `input()` describes, created; every type with a login or an e-mail — **server-side only**, see [below](#finding-a-user-or-creating-them--findorcreate) | `USER_INVALID`, `PASSWORD_TOO_SHORT`, `LOGIN_TAKEN`, `STORE_FAILED`, and what `input` throws |
 
+With a `phone` — the field `phone` names — besides:
+
+| Method | Answers | Rejects with |
+| --- | --- | --- |
+| `findByPhone(phone)` | the user holding the number, or `null`; the number normalised to E.164 as `phoneCode` does it, so any form of it finds the holder; a value that is no number is nobody's; no code is issued or spent — **server-side only**, see [finding a user by number](phone-code.md#finding-a-user-by-number) | `STORE_FAILED` only |
+
 With `secondFactor` configured, a type with a password, or with an e-mail and no password, also answers
 `secondFactor.enroll`, `activate`, `disable` and `confirm` — see
 [the second factor](second-factor.md).

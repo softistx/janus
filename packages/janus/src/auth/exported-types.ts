@@ -21,6 +21,7 @@ export type {
 	CreateServiceKeyInput,
 	EmailOf,
 	FindByEmailApi,
+	FindByPhoneApi,
 	FindOrCreateApi,
 	FirstProof,
 	HeaderRecord,

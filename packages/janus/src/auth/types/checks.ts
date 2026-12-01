@@ -18,7 +18,7 @@ import type {
 	RequiredStringKeys,
 } from './inference';
 import type { InvitedNames } from './invitations-of';
-import type { CheckPhone } from './phone-checks';
+import type { CheckPhone, StringKeys } from './phone-checks';
 
 /**
  * Makes a value that names no key of `Keys` unassignable, and says why on that
@@ -121,13 +121,22 @@ type CheckType<Def, SchemaKey extends string> = CheckSocial<Def, SchemaKey> &
 			: unknown
 		: unknown) &
 	(Def extends { readonly email: infer E }
-		? {
-				readonly email: CheckName<
-					E,
-					RequiredStringKeys<OutputOf<SchemaOf<Def, SchemaKey>>>,
-					'a required string field'
-				>;
-			}
+		? Def extends { readonly phone: { readonly signUp: true } }
+			? // A type that signs numbers up has an optional e-mail: the second channel.
+				{
+					readonly email: CheckName<
+						E,
+						StringKeys<OutputOf<SchemaOf<Def, SchemaKey>>>,
+						'a string field'
+					>;
+				}
+			: {
+					readonly email: CheckName<
+						E,
+						RequiredStringKeys<OutputOf<SchemaOf<Def, SchemaKey>>>,
+						'a required string field'
+					>;
+				}
 		: unknown) &
 	([Reserved<SchemaOf<Def, SchemaKey>>] extends [never]
 		? unknown

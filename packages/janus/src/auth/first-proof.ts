@@ -28,7 +28,7 @@ import {
 	removeSquatterPasskeys,
 } from './first-proof.events';
 import { endWhatTheSquatterOpened } from './first-proof.sweep';
-import { otherChannelPatch } from './phone/channels';
+import { otherChannelPatch, phoneAnchors } from './phone/channels';
 import type { UserRecord } from './port/types';
 import { isActive } from './second-factor/factor';
 
@@ -141,6 +141,11 @@ async function proveFirst(
 	channel: 'email' | 'phone',
 	options: FirstProofOptions,
 ): Promise<UserRecord> {
+	// A phone proved on a phone-first account anchors it: the e-mail beside
+	// it is a channel to prove, not a takeover to purge.
+	if (channel === 'email' && phoneAnchors(type, user)) {
+		return proveBesideAnchor(context, type, user, where, options);
+	}
 	// `revokeFirst: false` (a provider's proof, `social.unverifiedHolder`): the
 	// versioned write comes first, so a `VERSION_CONFLICT` (the owner proved
 	// the address meanwhile) revokes nothing of theirs.
@@ -164,5 +169,34 @@ async function proveFirst(
 		await announceFirstProof(context, channel, proved, drops);
 		await removeSquatterPasskeys(context, proved);
 	}
+	return proved;
+}
+
+/**
+ * Proves the e-mail of an account its phone anchors: the stamp alone, under
+ * the version read. The password, the factor and the sessions are the
+ * holder's — the phone's proof already settled who that is.
+ */
+async function proveBesideAnchor(
+	context: Context,
+	type: ResolvedType,
+	user: UserRecord,
+	where: string,
+	options: FirstProofOptions,
+): Promise<UserRecord> {
+	const proved = await writeUser(
+		context,
+		user.id,
+		type,
+		{ ifVersion: user.version },
+		where,
+		(_record, now) => ({ emailVerifiedAt: now }),
+	);
+	options.onWritten?.();
+	await announceFirstProof(context, 'email', proved, {
+		password: false,
+		secondFactor: false,
+		formerAvatarId: null,
+	});
 	return proved;
 }

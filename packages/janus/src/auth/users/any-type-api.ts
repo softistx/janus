@@ -4,6 +4,7 @@ import type {
 	ChangeEmailApi,
 	ChangePhoneApi,
 	FindByEmailApi,
+	FindByPhoneApi,
 	FindOrCreateApi,
 	MagicLinkApi,
 	PasskeyFirstFactorApi,
@@ -45,5 +46,6 @@ export type AnyTypeApi = UserTypeApi<AnyUser, Input> &
 	VerifyEmailApi<AnyUser> &
 	ChangeEmailApi<AnyUser> &
 	FindByEmailApi<AnyUser> &
+	FindByPhoneApi<AnyUser> &
 	FindOrCreateApi<AnyUser, Input> &
 	ResetPasswordApi<AnyUser>;

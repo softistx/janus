@@ -8,7 +8,7 @@ import {
 	type Finish,
 	finishEmailSignIn,
 	keepOnlyLatest,
-	signInHolder,
+	signInByEmailHolder,
 } from './email-sign-in';
 import { countMailByAddress } from './mail-requests';
 import { issueOneTime } from './one-time';
@@ -105,7 +105,7 @@ async function issueLink(
 	email: string,
 ): Promise<IssuedLink | null> {
 	// Nobody, and an inactive user, get the same answer: no link.
-	const record = await signInHolder(context, type, email);
+	const record = await signInByEmailHolder(context, type, email);
 	if (record === null) return null;
 
 	const address = String(record.fields[type.email]);

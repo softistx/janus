@@ -477,9 +477,9 @@ what happens to the other, so a squatter keeps no way in:
 
 | First proof of | The other channel | What happens |
 | --- | --- | --- |
-| the phone | absent, or unproved | the purge above runs; the e-mail (required wherever it is a channel) stays, unproved |
+| the phone | absent, or unproved | the purge above runs; the e-mail (required wherever it is a channel) stays, unproved — on a [phone-first type](#a-phone-first-type-with-an-optional-e-mail) it is detached, its field being optional |
 | the phone | **proved** | **refused with `PHONE_CHANGE_NEEDS_PROOF`**, and the account keeps everything — password, factor, sessions. The unproved number is detached from it when the schema lets the field go, so its holder can have an account of their own |
-| the e-mail | unproved, or proved | the e-mail's first proof — a code, a link, a password reset, a verification — runs as always, and the same write removes the phone |
+| the e-mail | unproved, or proved | the e-mail's first proof — a code, a link, a password reset, a verification — runs as always, and the same write removes the phone. On a [phone-first type](#a-phone-first-type-with-an-optional-e-mail) whose phone is proved, the phone anchors the account instead: nothing is purged and the number stays |
 
 Only the first proofs that purge — a code, a link, a reset,
 `verifyEmail.confirm(token, { firstProof: true })` — also end the sessions; a
@@ -491,7 +491,7 @@ to a phone code, and somebody who signed up with your number beside their own
 e-mail cannot keep it: your first code detaches it. The other way, the e-mail
 wins, because it is the password login and refusing its proof would lock its
 holder out. **Beside an e-mail the phone field must be optional** — a required
-one is a compile error — so a number can always be detached or removed.
+one is a compile error — so a number can always be detached or removed. A type that signs numbers up is the exception: its phone is the anchor, and [its e-mail is the optional one](#a-phone-first-type-with-an-optional-e-mail).
 
 The consequence: on an account whose e-mail is proved, the number is not
 proved by signing in with it. A proof from the account, `changePhone`
@@ -604,6 +604,78 @@ their challenges are not interchangeable — see
 [keeping the challenge](#keeping-the-challenge-with-the-visitor). An account
 that proved its e-mail first gets a proved phone from
 [`changePhone`](#proving-a-number-from-the-account-changephone).
+
+## A phone-first type with an optional e-mail
+
+On a type that signs numbers up (`phone: { field, signUp: true }`), the e-mail
+is optional by construction: the number alone makes the account. Name the field
+with `email` and the e-mail becomes a **second channel**, proved later:
+`verifyEmail`, `changeEmail` and `signInCode` exist on the type, and the phone
+stays its anchor.
+
+```ts
+const auth = janus({
+	users: {
+		member: {
+			schema: z.object({
+				phone: z.string(),
+				email: z.email().optional(), // optional: nobody is asked for it at sign-up
+				name: z.string().optional(),
+			}),
+			phone: { field: 'phone', signUp: true },
+			email: 'email', // the opt-in: the e-mail is a channel of this type
+		},
+	},
+	store: createMemoryStores(),
+	hasher: scryptHasher(),
+});
+
+// A member signed in by phone adds an e-mail from their account: the link goes
+// to the new address, and following it proves it.
+const sent = await auth.member.changeEmail.send(session.user, 'ada@example.test');
+await auth.member.changeEmail.confirm(sent.token, { user: session.user });
+
+// From then on the e-mail is the fallback channel:
+const issued = await auth.member.signInCode.request('ada@example.test');
+```
+
+The opt-in is explicit, as `phone` is: a type with an optional field called
+`email` and no `email: 'email'` has neither flow. `email` naming an **optional**
+field is a compile error on a type that does not sign numbers up; there the
+e-mail is a required field, as on any type.
+
+The rules, with the phone as the anchor:
+
+| What | Rule |
+| --- | --- |
+| `changeEmail` | gives a member with no e-mail a proved one, and moves a held one. The phone, the proof, the password, the factor and the sessions are untouched |
+| `verifyEmail` | proves the e-mail the application set with `update` (`send` then `confirm`, or `proveFirst`). A member with no e-mail is `NOT_FOUND`, as `send` is anywhere |
+| `signInCode.request(email)` | issues a code **only for a proved e-mail** on an account whose phone is proved: an e-mail the application set and nobody confirmed answers `null`, whoever holds the inbox, so it cannot take the account over. Prove it from the account first |
+| The e-mail's first proof | on an account whose phone is proved, it stamps the proof and nothing else: no purge, no sessions ended, the number kept. With the phone unproved or absent, the rules of [two channels](#two-channels-on-one-account) apply |
+| The phone's first proof | on an account whose e-mail is unproved, it detaches the e-mail (the field is optional), as it detaches an unproved number beside an e-mail. On an account whose e-mail is proved it is refused, as above |
+| One live code | one code is live per user across both channels: asking by e-mail spends the one sent by phone, and the reverse |
+
+`magicLink`, `stepUp` by e-mail and `findByEmail` come with the e-mail on any
+type; a link or a code by e-mail follows the same rule as `signInCode`.
+
+## Finding a user by number
+
+`findByPhone(phone)` answers the user holding the number, or `null`, and spends
+nothing. It is the lookup for an operator's script or an admin screen, where
+`phoneCode.request` would answer only by issuing the holder a code — and
+cancelling the one they had.
+
+```ts
+const user = await auth.member.findByPhone('+237 600 000 001'); // User | null
+```
+
+The number is normalised as `request` normalises it (separators stripped, a
+leading `00` read as `+`), so any form of the number finds the same holder. A
+value that is no number — not a string, or in no international form — is
+nobody's: `null`, without asking the store, never a throw. An inactive user is
+answered too, as `find` and `findByEmail` do. It counts nothing, issues nothing
+and writes nothing: **an account-existence oracle**, so never expose it to an
+anonymous client. It exists on every type with a `phone`.
 
 ## Options
 
@@ -751,13 +823,17 @@ interface PreparedPhoneCode<Holder> {
 interface PhoneProof {
 	readonly phoneVerified: boolean; // on every user of a type with a phone
 }
+
+interface FindByPhoneApi<U> {
+	findByPhone(phone: string): Promise<U | null>; // on every type with a phone
+}
 ```
 
 `Holder` is `U | null` on a type with `signUp: true`, and `U` elsewhere.
 `Answer` is `SignInResult<U>` on a type with a password or an e-mail in an
 instance given a `secondFactor`, and `SignedIn<U>` everywhere else.
 `PhoneConfig`, `PhoneCodeApi`, `IssuedPhoneCode`, `PreparedPhoneCode`,
-`PhoneProof` and `PhoneOf` are exported from `@softistx/janus`, as types;
+`PhoneProof`, `FindByPhoneApi` and `PhoneOf` are exported from `@softistx/janus`, as types;
 `PhoneOf<Def>` is the phone field a type definition names, or `never`.
 
 ## See also

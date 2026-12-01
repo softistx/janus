@@ -32,6 +32,7 @@ export type {
 	SignInCodeApi,
 } from './email-flows';
 export type { FindByEmailApi } from './find-by-email';
+export type { FindByPhoneApi } from './find-by-phone';
 export type { FindOrCreateApi } from './find-or-create';
 export type {
 	EmailOf,
