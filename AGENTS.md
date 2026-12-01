@@ -254,8 +254,9 @@ Declared here so the review agent does not flag them on every pass.
   A twelfth: `provider.backchannelLogout` (`@softistx/janus-oidc`) throws a
   `TypeError` at call time for a bad request (an empty `subject` or `sid`,
   `clientIds` not a list of ids: `packages/janus-oidc/src/backchannel/logout.ts`),
-  and when called without the `backchannelLogout` option or before a
-  `tokenResponse` hook was made for the issuer (`src/create.ts`): the arguments
+  and when called without the `backchannelLogout` option or with no signing
+  keys for the issuer (no `tokenResponse` hook made, no `keys` in the request;
+  `src/create.ts`): the arguments
   are the application's own values, never a value from a request, and a
   wiring mistake has no visitor to answer.
 - A message reports a **shape and never a value**, names the call the consumer

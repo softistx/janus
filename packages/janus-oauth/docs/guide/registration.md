@@ -264,6 +264,22 @@ isMetadataClientId(url); // true: a canonical https URL with a path
 redirectUriAllowed('http://127.0.0.1:5000/callback', ['http://127.0.0.1/callback']); // true
 ```
 
+### A guarded `fetch` for other outbound calls
+
+`createGuardedFetch()` is the same address check as a metadata fetch, as a plain
+`fetch`: for any call to a URL a third party chose (a webhook, a logout URI).
+It requires `https:`, resolves the host once, refuses the name when any address
+is private, loopback or link-local, and connects only to the addresses it
+checked. A refusal is a `ClientMetadataError` (`unresolvable`,
+`blocked_address`, `invalid_document`).
+
+```ts
+import { createGuardedFetch } from '@softistx/janus-oauth';
+
+const guarded = createGuardedFetch();
+await guarded('https://client.example.com/hook', { method: 'POST', body });
+```
+
 ## Authorization details types
 
 `oauth.createClient()` takes `authorizationDetailsTypes`, the types of

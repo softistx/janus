@@ -9,11 +9,11 @@ import {
 	type OAuthClientRecord,
 	type OAuthStore,
 } from '../../store/types';
-import { backchannelUriProblem } from '../backchannel';
 import { grantList } from '../client-metadata';
 import { clientName } from '../client-name';
 import { postLogoutProblem } from '../post-logout';
 import { redirectUriProblem } from '../redirect-uri';
+import { checkBackchannel } from './backchannel';
 import { checkDetailTypes } from './details';
 import { checkGrantTypes } from './grant-types';
 import { checkClientScopes } from './scopes';
@@ -88,27 +88,6 @@ export interface OAuthCreatedClient {
 	readonly client: OAuthClientInfo;
 	/** The plain secret of a `client_secret_basic` client, **returned this once**; `null` for a public client. */
 	readonly clientSecret: string | null;
-}
-
-/** `backchannelLogoutUri` and `backchannelLogoutSessionRequired`, a `TypeError` for either that is wrong. */
-function checkBackchannel(client: OAuthNewClient): void {
-	if (client.backchannelLogoutUri !== undefined) {
-		const problem = backchannelUriProblem(client.backchannelLogoutUri);
-		if (problem !== null) {
-			throw new TypeError(`createClient: backchannelLogoutUri ${problem}`);
-		}
-	}
-	const required = client.backchannelLogoutSessionRequired;
-	if (required !== undefined && typeof required !== 'boolean') {
-		throw new TypeError(
-			'createClient: backchannelLogoutSessionRequired must be a boolean',
-		);
-	}
-	if (required === true && client.backchannelLogoutUri === undefined) {
-		throw new TypeError(
-			'createClient: backchannelLogoutSessionRequired needs backchannelLogoutUri',
-		);
-	}
 }
 
 /** The checks of a new client's fields: the cleaned name and the auth method, or a `TypeError`. */

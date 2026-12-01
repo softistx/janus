@@ -6,16 +6,19 @@ import type {
 	SigningKeyStore,
 } from '@softistx/janus-oauth';
 import { currentKey } from '../id-token/sign';
+import { type DeliveryContext, deliver } from './deliver';
+import { signLogoutToken } from './token';
 import type {
 	OidcBackchannelLogoutRequest,
 	OidcBackchannelLogoutResult,
-} from '../types';
-import { type DeliveryContext, deliver } from './deliver';
-import { signLogoutToken } from './token';
+} from './types';
 
 /** Data only: what the function reads, validated once at wiring. */
 export interface BackchannelContext extends DeliveryContext {
 	readonly lifetimeMs: number;
+	/** How many clients are sent a token at the same time. */
+	readonly concurrency: number;
+	readonly now: () => Date;
 }
 
 function assertRequest(request: OidcBackchannelLogoutRequest): void {
@@ -42,8 +45,8 @@ async function lookup(
 ): Promise<OAuthClientInfo | null | { readonly error: string }> {
 	try {
 		return await oauth.client(clientId);
-	} catch (error) {
-		return { error: error instanceof Error ? error.message : String(error) };
+	} catch {
+		return { error: 'store' };
 	}
 }
 
@@ -86,7 +89,7 @@ async function logoutOne(
 		return {
 			clientId,
 			outcome: 'failed',
-			error: 'the stored backchannel_logout_uri is not an https: URL',
+			error: 'invalid uri',
 			attempts: 0,
 		};
 	}
@@ -102,7 +105,7 @@ async function logoutOne(
 			clientId,
 			subject: request.subject,
 			...(request.sid === undefined ? {} : { sid: request.sid }),
-			issuedAt: new Date(),
+			issuedAt: ctx.now(),
 			lifetimeMs: ctx.lifetimeMs,
 		});
 		const sent = await deliver(ctx, uri, token);
@@ -113,21 +116,37 @@ async function logoutOne(
 			...(sent.status === undefined ? {} : { status: sent.status }),
 			...(sent.error === undefined ? {} : { error: sent.error }),
 		};
-	} catch (error) {
-		return {
-			clientId,
-			outcome: 'failed',
-			error: error instanceof Error ? error.message : String(error),
-			attempts: 0,
-		};
+	} catch {
+		return { clientId, outcome: 'failed', error: 'signing', attempts: 0 };
 	}
+}
+
+/** `work` over `items` with at most `limit` running at once; the results keep the order of `items`. */
+async function pooled<T, R>(
+	items: readonly T[],
+	limit: number,
+	work: (item: T) => Promise<R>,
+): Promise<R[]> {
+	const results = new Array<R>(items.length);
+	let next = 0;
+	const worker = async () => {
+		while (next < items.length) {
+			const index = next++;
+			results[index] = await work(items[index] as T);
+		}
+	};
+	await Promise.all(
+		Array.from({ length: Math.min(limit, items.length) }, worker),
+	);
+	return results;
 }
 
 /**
  * Sends a logout token to each client of `request.clientIds` that registered a
- * `backchannel_logout_uri`, all at once. One client's failure is its own
- * result, never a throw. Rejects only for a wrong request (`TypeError`) or a
- * server with no current signing key (`NoSigningKeyError`), which no client caused.
+ * `backchannel_logout_uri`, `ctx.concurrency` at a time. One client's failure
+ * is its own result, never a throw. Rejects only for a wrong request
+ * (`TypeError`) or a server with no current signing key (`NoSigningKeyError`),
+ * which no client caused.
  */
 export async function backchannelLogout(
 	ctx: BackchannelContext,
@@ -136,10 +155,8 @@ export async function backchannelLogout(
 	request: OidcBackchannelLogoutRequest,
 ): Promise<readonly OidcBackchannelLogoutResult[]> {
 	assertRequest(request);
-	const key = await currentKey(keys, new Date());
-	return Promise.all(
-		[...new Set(request.clientIds)].map((clientId) =>
-			logoutOne(ctx, oauth, key, request, clientId),
-		),
+	const key = await currentKey(keys, ctx.now());
+	return pooled([...new Set(request.clientIds)], ctx.concurrency, (clientId) =>
+		logoutOne(ctx, oauth, key, request, clientId),
 	);
 }

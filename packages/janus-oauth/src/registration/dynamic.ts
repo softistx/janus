@@ -102,6 +102,74 @@ function isDeviceOnly(
 	return deviceOnly;
 }
 
+/** The RFC 7591 §3.2.1 answer for the record just stored, with the secret only this answer carries. */
+function answerOf(
+	record: OAuthClientRecord,
+	secret: string | null,
+	now: Date,
+): OAuthRegisteredClient {
+	const method = record.tokenEndpointAuthMethod ?? 'none';
+	return {
+		client_id: record.id,
+		client_id_issued_at: Math.floor(now.getTime() / 1000),
+		client_name: record.name,
+		redirect_uris: record.redirectUris,
+		...(record.postLogoutRedirectUris === undefined
+			? {}
+			: { post_logout_redirect_uris: record.postLogoutRedirectUris }),
+		...(record.backchannelLogoutUri === undefined
+			? {}
+			: {
+					backchannel_logout_uri: record.backchannelLogoutUri,
+					backchannel_logout_session_required:
+						record.backchannelLogoutSessionRequired === true,
+				}),
+		token_endpoint_auth_method: method,
+		...(secret === null
+			? {}
+			: { client_secret: secret, client_secret_expires_at: 0 as const }),
+		grant_types: record.grantTypes ?? ['authorization_code', 'refresh_token'],
+		response_types: ['code'],
+		...(record.requirePushedAuthorizationRequests === undefined
+			? {}
+			: {
+					require_pushed_authorization_requests:
+						record.requirePushedAuthorizationRequests,
+				}),
+		...(record.dpopBoundAccessTokens === undefined
+			? {}
+			: { dpop_bound_access_tokens: record.dpopBoundAccessTokens }),
+	};
+}
+
+/** Every check of a request body against the policy: the cleaned fields, or an `OAuthError`. */
+function checkedRequest(
+	policy: Exclude<OAuthDynamicRegistration, 'off'>,
+	input: { readonly deviceGrant?: boolean; readonly dpop?: boolean },
+	body: unknown,
+) {
+	const metadata = asMetadata(body);
+	const checked = checkedMetadata(
+		metadata,
+		input.deviceGrant === true,
+		input.dpop === true,
+	);
+	const deviceOnly = isDeviceOnly(checked.grants, input.deviceGrant === true);
+	const uris = checkedRedirectUris(metadata, policy, !deviceOnly);
+	const logoutUris = checkedPostLogoutUris(metadata, policy);
+	const { backchannel } = checked;
+	if (
+		backchannel !== undefined &&
+		!backchannelAllowed(backchannel.uri, policy)
+	) {
+		throw new OAuthError(
+			'invalid_client_metadata',
+			'backchannel_logout_uri: not on the origin of a URI this server accepts',
+		);
+	}
+	return { ...checked, uris, logoutUris };
+}
+
 /**
  * Registers a client from an RFC 7591 request body (the parsed JSON).
  * Throws `OAuthError`: `invalid_redirect_uri` for a redirect URI the rules or
@@ -126,21 +194,16 @@ export async function registerClient(
 			'dynamic client registration is not offered',
 		);
 	}
-	const metadata = asMetadata(body);
-	const { grants, name, method, requirePar, dpopBound, backchannel } =
-		checkedMetadata(metadata, input.deviceGrant === true, input.dpop === true);
-	const deviceOnly = isDeviceOnly(grants, input.deviceGrant === true);
-	const uris = checkedRedirectUris(metadata, policy, !deviceOnly);
-	const logoutUris = checkedPostLogoutUris(metadata, policy);
-	if (
-		backchannel !== undefined &&
-		!backchannelAllowed(backchannel.uri, policy)
-	) {
-		throw new OAuthError(
-			'invalid_client_metadata',
-			'backchannel_logout_uri: not on the origin of a URI this server accepts',
-		);
-	}
+	const {
+		grants,
+		name,
+		method,
+		requirePar,
+		dpopBound,
+		backchannel,
+		uris,
+		logoutUris,
+	} = checkedRequest(policy, input, body);
 	const secret = method === 'none' ? null : mintOAuthSecret();
 
 	const record: OAuthClientRecord = {
@@ -174,29 +237,5 @@ export async function registerClient(
 				}),
 	};
 	await store.upsertClient(record);
-	return {
-		client_id: record.id,
-		client_id_issued_at: Math.floor(now.getTime() / 1000),
-		client_name: record.name,
-		redirect_uris: record.redirectUris,
-		...(record.postLogoutRedirectUris === undefined
-			? {}
-			: { post_logout_redirect_uris: record.postLogoutRedirectUris }),
-		...(backchannel === undefined
-			? {}
-			: {
-					backchannel_logout_uri: backchannel.uri,
-					backchannel_logout_session_required: backchannel.sessionRequired,
-				}),
-		token_endpoint_auth_method: method,
-		...(secret === null
-			? {}
-			: { client_secret: secret, client_secret_expires_at: 0 as const }),
-		grant_types: grants ?? ['authorization_code', 'refresh_token'],
-		response_types: ['code'],
-		...(requirePar === undefined
-			? {}
-			: { require_pushed_authorization_requests: requirePar }),
-		...(dpopBound === undefined ? {} : { dpop_bound_access_tokens: dpopBound }),
-	};
+	return answerOf(record, secret, now);
 }

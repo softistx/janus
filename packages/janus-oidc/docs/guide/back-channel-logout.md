@@ -17,7 +17,7 @@ const oidc = createOidcProvider({
 // when a user signs out, or a session is revoked
 const results = await oidc.backchannelLogout(oauth, {
 	subject: user.id, // the `sub` of the ID Tokens
-	sid: session.id, // the `sid` the ID Tokens carried (optional)
+	sid: session.id, // only if you issue a `sid` yourself through `claims()` (optional)
 	clientIds: ['app-a', 'app-b'], // the clients that hold a session of this user
 });
 for (const result of results) {
@@ -27,13 +27,16 @@ for (const result of results) {
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `fetch` | global `fetch` | The transport, `(url, init) => Promise<Response>`. Inject one to test, or one that refuses private addresses. |
+| `fetch` | address-guarded | The transport, `(url, init) => Promise<Response>`. The default resolves the host, refuses private, loopback and link-local addresses and connects only to the addresses it checked (`createGuardedFetch` from `@softistx/janus-oauth`). Inject one to test or to go through a proxy. |
+| `allowPrivateAddresses` | `false` | `true` opts in to the bare global `fetch` with no address check, for a private network where every URI is trusted. Ignored when `fetch` is given. |
 | `timeout` | `'5s'` | How long one attempt may take. |
 | `retries` | `2` (max `5`) | Attempts after the first when the client's server fails. `0` makes one attempt. |
 | `retryDelay` | `'1s'` | The pause before the first retry, doubled for each next one. |
-| `tokenLifetime` | `'2m'` | How long a logout token is valid. |
+| `tokenLifetime` | `'2m'` (max `'10m'`) | How long a logout token is valid. |
+| `concurrency` | `8` (1 to 64) | How many clients are sent a token at the same time. |
+| `now` | system clock | The clock for the tokens' `iat` and `exp`. |
 
-An open-policy server (`dynamic: { redirectUris: 'open' }` style) lets a registrant name any `https:` host: inject a `fetch` that refuses private and loopback addresses. A bad value is a `TypeError` when the provider is made.
+A server with `registration: { dynamic: 'open' }` lets a registrant name any `https:` host, so the default transport refuses the addresses a registrant could use to reach your network. A bad value is a `TypeError` when the provider is made.
 
 The types are exported: `OidcBackchannelLogoutOptions` (the option),
 `OidcBackchannelLogoutRequest` (the call's argument), `OidcBackchannelLogoutResult`
@@ -50,52 +53,52 @@ without a fragment or credentials. With `dynamic: { redirectUris: [...] }`
 A client metadata document (a URL `client_id`) **ignores** both fields: the
 provider would otherwise POST to an address any third party chose.
 
-## A `fetch` that refuses private addresses
+## The address guard
 
-The URI comes from a client registration, so inject a transport that connects
-only to public addresses (`isPublicAddress` is exported by
-`@softistx/janus-oauth`):
+The URI comes from a client registration, so the default transport is
+`createGuardedFetch()` from `@softistx/janus-oauth`: it requires `https:`,
+resolves the host once, refuses the whole name when any address is private,
+loopback, link-local or otherwise not public (`isPublicAddress`), and then
+connects only to the addresses it checked, so a second DNS answer cannot send
+the token elsewhere. A refusal is a transport error: the client's result is
+`failed` with `error: 'network'` after the retries (a refusal is retried like a
+network error).
+
+To route through a proxy, or to test, inject your own `fetch`; to keep the guard
+with another resolver or transport, build one:
 
 ```ts
-import { lookup } from 'node:dns/promises';
-import { isPublicAddress } from '@softistx/janus-oauth';
+import { createGuardedFetch } from '@softistx/janus-oauth';
 
-const publicOnly = async (url: string, init: RequestInit) => {
-	const { hostname } = new URL(url);
-	const addresses = await lookup(hostname, { all: true });
-	if (addresses.length === 0 || !addresses.every((a) => isPublicAddress(a.address))) {
-		throw new Error('the logout URI does not resolve to a public address');
-	}
-	return fetch(url, init);
-};
-
-createOidcProvider({ claims, backchannelLogout: { fetch: publicOnly } });
+createOidcProvider({
+	claims,
+	backchannelLogout: { fetch: createGuardedFetch({ resolve: myResolver }) },
+});
 ```
 
-A refusal is a thrown error, so the client's result is `failed` after the
-retries (a refusal is retried like a network error). The name is resolved again
-when `fetch` connects: for a hard guarantee, connect to the checked address
-yourself.
+`backchannelLogout: { allowPrivateAddresses: true }` switches the guard off. Use
+it only where every `backchannel_logout_uri` is trusted (no dynamic
+registration, a private network).
 
 ## The logout token
 
 A JWT with `typ: logout+jwt`, signed with the issuer's current signing key and
 claims `iss`, `aud` (the client), `iat`, `exp` (2 minutes), `jti`, `events`
 (`http://schemas.openid.net/event/backchannel-logout`) and `sub` and/or `sid`.
-A client that registered `backchannel_logout_session_required` expects a `sid` that matches its ID Token's, which this package does not issue: such a client is skipped unless you pass one. It never carries a `nonce`. The body is `logout_token=<jwt>`,
+A client that registered `backchannel_logout_session_required` expects a `sid` that matches its ID Token's. This package's ID Tokens carry no `sid`, so such a client is skipped unless you issue a `sid` yourself through `claims()` and pass it. It never carries a `nonce`. The body is `logout_token=<jwt>`,
 `application/x-www-form-urlencoded`, with `Cache-Control: no-store`.
 
 The provider keeps no sessions, so the application says which clients to tell
-(`clientIds`) and supplies the `sid`. This package's ID Token hook does not put a `sid` in the ID Tokens it issues, so
-the `sid` you pass can only match one your own code gave the client some other
-way. Without one, the token carries `sub` alone and ends every session of the
-user at the client. A client with
+(`clientIds`). This package's ID Token hook does not put a `sid` in the ID
+Tokens it issues, so the `sid` you pass can only match one your own code gave
+the client (through `claims()`). Without one, the token carries `sub` alone and
+ends every session of the user at the client. A client with
 `backchannelLogoutSessionRequired` is skipped (`sidRequired`) when you pass no
-`sid`.
+`sid`, which is why discovery does not claim `backchannel_logout_session_supported`.
 
 ## Results
 
-Clients are tried at the same time, with no concurrency cap: pass the clients that really hold a session. The worst case per client is `retries` retries with a doubling pause (about 31 s of waiting at `retries: 5`) plus one timeout per attempt. `tokenLifetime` is not capped; keep it short, as the spec asks. A failed 5xx carries both `status` and an `error` text.
+Clients are tried `concurrency` at a time (8 by default). The worst case per client is `retries` retries with a doubling pause (about 31 s of waiting at `retries: 5`) plus one timeout per attempt; with many clients, the total is that worst case times the number of waves. `tokenLifetime` is capped at 10 minutes. `error` is a fixed word, never a raw message or a URI: `network`, `timeout`, `status <n>` (a final or last HTTP status), `store` (the store's `client()` threw), `signing` or `invalid uri`.
 
 One entry per distinct client id, in order, never a throw for one client:
 
@@ -108,10 +111,25 @@ One entry per distinct client id, in order, never a throw for one client:
 A 4xx and a 3xx are final (a redirect is never followed). Only a transport
 failure, a timeout, a 5xx, a 408 and a 429 are retried.
 
-Calling it without the option, or before a `tokenResponse` hook was made for the
-issuer, is a `TypeError`. With no current signing key the promise rejects with `NoSigningKeyError`. A bad request (an empty `subject` or `sid`, `clientIds` not a list of ids) is a `TypeError` (`backchannelLogout: subject must be the non-empty id of the user`, `backchannelLogout: sid must be a non-empty string`, `backchannelLogout: clientIds must be a list of client ids`).
+Calling it without the option is a `TypeError`, and so is a server whose signing keys it cannot find: it takes them from the `tokenResponse` hook made for the issuer in this process, or from `request.keys`. With no current signing key the promise rejects with `NoSigningKeyError`. A bad request (an empty `subject` or `sid`, `clientIds` not a list of ids) is a `TypeError` (`backchannelLogout: subject must be the non-empty id of the user`, `backchannelLogout: sid must be a non-empty string`, `backchannelLogout: clientIds must be a list of client ids`).
+
+## Several issuers
+
+With `createOAuthIssuers`, call it once per issuer: pass that issuer's own
+`OAuthServer` (or any object with `issuer` and `client()`), and its signing keys
+as `keys` when this process never called `tokenResponse` for it (a background job
+after a restart):
+
+```ts
+await oidc.backchannelLogout(serverOfTenantA, {
+	subject: user.id,
+	clientIds,
+	keys: keysOfTenantA,
+});
+```
 
 ## Discovery
 
-With the option, discovery publishes `backchannel_logout_supported: true` and
-`backchannel_logout_session_supported: true`.
+With the option, discovery publishes `backchannel_logout_supported: true`. It
+leaves out `backchannel_logout_session_supported`, since the ID Tokens carry no
+`sid`.

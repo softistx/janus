@@ -5,10 +5,8 @@ import {
 	type OAuthServer,
 	type SigningKeyStore,
 } from '@softistx/janus-oauth';
-import {
-	type BackchannelContext,
-	backchannelLogout,
-} from './backchannel/logout';
+import { backchannelLogout } from './backchannel/logout';
+import { backchannelOf } from './backchannel/options';
 import { scopeClaimsOf } from './claims/scopes';
 import {
 	discoveryHandler,
@@ -57,40 +55,6 @@ function checkedEndSession(options: OidcProviderOptions): void {
 	}
 	defaultRedirectUrl('https://issuer.invalid', end.defaultRedirect);
 	endSessionUrl('https://issuer.invalid', options.paths?.endSession);
-}
-
-const MAX_RETRIES = 5;
-
-/** The delivery settings, or `null` when `backchannelLogout` is not set; a `TypeError` for a wrong one. */
-function backchannelOf(
-	options: OidcProviderOptions,
-): BackchannelContext | null {
-	const set = options.backchannelLogout;
-	if (set === undefined) return null;
-	const retries = set.retries ?? 2;
-	if (!Number.isInteger(retries) || retries < 0 || retries > MAX_RETRIES) {
-		throw new TypeError(
-			`createOidcProvider: backchannelLogout.retries must be a whole number from 0 to ${MAX_RETRIES}`,
-		);
-	}
-	if (set.fetch !== undefined && typeof set.fetch !== 'function') {
-		throw new TypeError(
-			'createOidcProvider: backchannelLogout.fetch must be a function',
-		);
-	}
-	return {
-		fetch: set.fetch ?? ((input, init) => fetch(input, init)),
-		timeoutMs: parseDuration(set.timeout ?? '5s', 'backchannelLogout.timeout'),
-		retries,
-		retryDelayMs: parseDuration(
-			set.retryDelay ?? '1s',
-			'backchannelLogout.retryDelay',
-		),
-		lifetimeMs: parseDuration(
-			set.tokenLifetime ?? '2m',
-			'backchannelLogout.tokenLifetime',
-		),
-	};
 }
 
 function checkedOptions(options: OidcProviderOptions): void {
@@ -225,6 +189,8 @@ export function createOidcProvider(options: OidcProviderOptions): OidcProvider {
 		hooked: new Set<string>(),
 	};
 	const delivery = backchannelOf(options);
+	// One entry per issuer a `tokenResponse` was made for: a handful, wired at
+	// start-up, so the map does not grow with traffic.
 	const keysOf = new Map<string, SigningKeyStore>();
 	if (options.paths?.userinfo !== undefined) {
 		userinfoUrl('https://issuer.invalid', options.paths.userinfo);
@@ -253,11 +219,14 @@ export function createOidcProvider(options: OidcProviderOptions): OidcProvider {
 					'createOidcProvider: backchannelLogout needs the backchannelLogout option',
 				);
 			}
-			const keys = keysOf.get(oauth.issuer);
+			const keys = request.keys ?? keysOf.get(oauth.issuer);
 			if (keys === undefined) {
 				throw new TypeError(
-					`createOidcProvider: no tokenResponse hook was made for this server's issuer: pass provider.tokenResponse({ issuer, keys }) to its createOAuthServer`,
+					`createOidcProvider: no signing keys for this issuer: call provider.tokenResponse({ issuer, keys }) for it at wiring, or pass keys in the request`,
 				);
+			}
+			if (request.keys !== undefined) {
+				assertSigningKeyStore(request.keys, 'backchannelLogout: keys');
 			}
 			return backchannelLogout(delivery, oauth, keys, request);
 		},

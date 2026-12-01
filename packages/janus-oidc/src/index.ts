@@ -11,14 +11,16 @@
  * Guides: `docs/guide/getting-started.md`.
  */
 
-export { STANDARD_SCOPE_CLAIMS } from './claims/scopes';
-export type { OidcAddress, OidcStandardClaims } from './claims/types';
-export { createOidcProvider } from './create';
 export type {
 	OidcBackchannelLogoutOptions,
 	OidcBackchannelLogoutRequest,
 	OidcBackchannelLogoutResult,
 	OidcBackchannelLogoutSkip,
+} from './backchannel/types';
+export { STANDARD_SCOPE_CLAIMS } from './claims/scopes';
+export type { OidcAddress, OidcStandardClaims } from './claims/types';
+export { createOidcProvider } from './create';
+export type {
 	OidcClaims,
 	OidcClaimsContext,
 	OidcConfirmContext,

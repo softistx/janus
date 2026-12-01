@@ -68,7 +68,7 @@ class of its own.
 
 ### `createOidcProvider: no tokenResponse hook was made for this server's issuer`
 
-**When:** `endpoints(oauth, …)` (a `TypeError`, at wiring), a request through `issuers()` (an `Error`, at request time) or `provider.backchannelLogout(oauth, …)` (see [its entry](#createoidcprovider-backchannellogout-)) meets a server whose issuer no `provider.tokenResponse({ issuer, keys })` was called for. **Why:** that server issues no ID Token, so a discovery document for it would lie.
+**When:** `endpoints(oauth, …)` (a `TypeError`, at wiring), a request through `issuers()` (an `Error`, at request time) (`provider.backchannelLogout` has its own entry: [see it](#createoidcprovider-backchannellogout-)) meets a server whose issuer no `provider.tokenResponse({ issuer, keys })` was called for. **Why:** that server issues no ID Token, so a discovery document for it would lie.
 
 **Fix:** build the server's options with `tokenResponse: oidc.tokenResponse({ issuer, keys })`, from the same provider, and the same `issuer` string. With several issuers, call it inside `build`.
 
@@ -146,19 +146,19 @@ class of its own.
 
 **When:** the provider is made, or `provider.backchannelLogout` is called without the option.
 
-**Why:** `retries` is not an integer from 0 to 5, `fetch` is not a function, or a duration is not one. Calling `provider.backchannelLogout` needs the `backchannelLogout` option and a `tokenResponse` hook made for the OAuth server's issuer (it holds the signing keys).
+**Why:** `retries` is not an integer from 0 to 5, `concurrency` is not one from 1 to 64, `tokenLifetime` is over `'10m'`, `fetch` or `now` is not a function, or a duration is not one. Calling `provider.backchannelLogout` needs the `backchannelLogout` option and the issuer's signing keys: `no signing keys for this issuer` means no `tokenResponse` hook was made for it in this process and the request carries no `keys`.
 
 A call with a bad request is a `TypeError` too: `backchannelLogout: subject must be the non-empty id of the user`, `sid must be a non-empty string`, `clientIds must be a list of client ids`.
 
-**Fix:** pass `backchannelLogout: {}` (or valid members) and make the `tokenResponse` hook for that server first (`createOAuthServer({ tokenResponse: provider.tokenResponse(...) })`).
+**Fix:** pass `backchannelLogout: {}` (or valid members) and make the `tokenResponse` hook for that server first (`createOAuthServer({ tokenResponse: provider.tokenResponse(...) })`), or pass the issuer's `keys` in the request (a background job after a restart, an issuer from `createOAuthIssuers`).
 
 ### A client was not told: `skipped` or `failed`
 
 **When:** `provider.backchannelLogout` returns `outcome: 'skipped'` or `'failed'` for a client.
 
-**Why:** `unknownClient` (not in the store), `noUri` (no `backchannel_logout_uri`), `sidRequired` (the client registered `backchannel_logout_session_required` and you passed no `sid`). `failed` is a network error, a timeout, a 5xx, a 408 or a 429 after the retries, or a final 4xx or redirect (never followed); also a store error while reading the client, or a stored URI that is not `https:` (nothing is sent). A client metadata document's fields are ignored.
+**Why:** `unknownClient` (not in the store), `noUri` (no `backchannel_logout_uri`), `sidRequired` (the client registered `backchannel_logout_session_required` and you passed no `sid`). `failed` carries a fixed `error`: `network` (a network error, or the address guard refusing a private or unresolvable host), `timeout`, `status <n>` (a final 4xx or redirect, never followed, or a 5xx, 408 or 429 after the retries), `store` (reading the client failed), `signing`, or `invalid uri` (a stored URI that is not `https:`; nothing is sent). A client metadata document's fields are ignored.
 
-**Fix:** register the URI on the client, pass the `sid` your ID Tokens carried, and read `status` or `error` of the result.
+**Fix:** register the URI on the client, pass a `sid` only if you issue one yourself through `claims()` (a `sidRequired` client is skipped otherwise), and read `status` or `error` of the result. A client that must be reached on a private address needs `allowPrivateAddresses: true` or your own `fetch`.
 
 ### Userinfo answers 401, 403 or 405
 

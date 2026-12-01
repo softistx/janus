@@ -39,6 +39,16 @@ app.all('*', async (c) => (await openid.handle(c.req.raw)) ?? issuers.handle(c.r
 3. answers the matching handler, or `null`, so the request falls through to
    `issuers.handle`.
 
+## Back-channel logout
+
+`provider.backchannelLogout(oauth, request)` serves one issuer: call it once per
+issuer, with that issuer's server (`serverOf(tenant)`, or any object with
+`issuer` and `client()`). It finds the signing keys of the issuer a
+`tokenResponse` was made for in this process; for a server built in another one
+(a job after a restart, before any request built the tenant), pass them:
+`backchannelLogout(server, { subject, clientIds, keys: tenant.keys })`. See
+[Back-channel logout](back-channel-logout.md#several-issuers).
+
 ## Isolation
 
 - The hook closes over the tenant's `keys` and `issuer`: an ID Token of tenant

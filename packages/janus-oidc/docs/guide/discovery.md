@@ -16,7 +16,7 @@ or stated:
 | --- | --- |
 | `issuer` | The server's issuer, the one every `iss` carries |
 | `userinfo_endpoint` | `<issuer>/userinfo`, or `paths.userinfo` |
-| `backchannel_logout_supported`, `backchannel_logout_session_supported` | `true`; present only with the `backchannelLogout` option ([Back-channel logout](back-channel-logout.md)) |
+| `backchannel_logout_supported` | `true`; present only with the `backchannelLogout` option ([Back-channel logout](back-channel-logout.md)) |
 | `end_session_endpoint` | `<issuer>/end-session`, or `paths.endSession`; present only with the `endSession` option ([Logout](end-session.md)) |
 | `jwks_uri` | From `janus-oauth` |
 | `id_token_signing_alg_values_supported` | The algorithms of the published keys (`['ES256']`, `['EdDSA']`, or both during a switch) |

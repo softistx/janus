@@ -14,7 +14,7 @@ export interface Delivery {
 	readonly attempts: number;
 	/** The last HTTP status, when the client answered at all. */
 	readonly status?: number;
-	/** Why the last attempt failed, when it did. */
+	/** Why the last attempt failed, when it did: `network`, `timeout` or `status <n>`. Never a raw message, which could carry the URI. */
 	readonly error?: string;
 }
 
@@ -47,13 +47,7 @@ async function attempt(
 		return { status: response.status };
 	} catch (error) {
 		const timedOut = error instanceof Error && error.name === 'TimeoutError';
-		return {
-			error: timedOut
-				? `no answer within ${ctx.timeoutMs} ms`
-				: error instanceof Error
-					? error.message
-					: String(error),
-		};
+		return { error: timedOut ? 'timeout' : 'network' };
 	}
 }
 
@@ -76,7 +70,7 @@ export async function deliver(
 				delivered: false,
 				attempts,
 				...(status === undefined ? {} : { status }),
-				error: last.error ?? `the client answered ${status}`,
+				error: last.error ?? `status ${status}`,
 			};
 		}
 		await pause(ctx.retryDelayMs * 2 ** (attempts - 1));
