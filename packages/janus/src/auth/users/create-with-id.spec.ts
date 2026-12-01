@@ -4,6 +4,7 @@ import { rejection } from '../../../test/rejection';
 import type { StoreConflict, UserInvalidError } from '../../errors/janus-error';
 import { mintId } from '../../ids/id';
 import { setup } from '../events.fixtures';
+import { createMemoryStores } from '../port/memory';
 
 describe('create with an id', () => {
 	it('keeps the id it is given, in the store and in user.created', async () => {
@@ -49,5 +50,46 @@ describe('create with an id', () => {
 		expect(error.on).toBe('login');
 		expect((await auth.find(first.id))?.email).toBe(ada.email);
 		expect(received).toHaveLength(1);
+	});
+});
+
+describe('create with an id, a race', () => {
+	it('refuses an id a user took after the read, and emits nothing', async () => {
+		const base = createMemoryStores();
+		const rival = await setup(undefined, base).auth.create({
+			...ada,
+			email: 'rival@example.test',
+		});
+		const record = await base.users.findUser(rival.id);
+		if (record === null) throw new Error('missing');
+		const id = mintId(Date.UTC(2020, 0, 1));
+		// The read finds nobody, then the write answers the rival's record.
+		const racing = {
+			...base,
+			users: {
+				...base.users,
+				findUser: async () => null,
+				insertUser: async () => ({ ...record, id }),
+			},
+		};
+		const { auth, received } = setup(undefined, racing);
+
+		const error = (await rejection(
+			auth.create({ ...ada }, { id }),
+		)) as StoreConflict;
+
+		expect(error.code).toBe('LOGIN_TAKEN');
+		expect(received).toEqual([]);
+	});
+
+	it('refuses an uppercase UUIDv7', async () => {
+		const { auth } = setup();
+		const id = mintId(Date.UTC(2020, 0, 1)).toUpperCase();
+
+		const error = (await rejection(
+			auth.create({ ...ada }, { id }),
+		)) as UserInvalidError;
+
+		expect(error.code).toBe('USER_INVALID');
 	});
 });

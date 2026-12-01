@@ -38,6 +38,8 @@ export async function insert(
 	const { store, clock } = context;
 	const { password, active, ...rest } = input ?? {};
 	const now = clock.now();
+	// A chosen id is checked first: a malformed one costs nothing to refuse.
+	if (options.id !== undefined) requireIdShape(type, options.id, where);
 	const fields = await validateFields(type, rest, where);
 	accept?.(fields);
 	const id = options.id ?? mintId(now.getTime());
@@ -52,6 +54,7 @@ export async function insert(
 		};
 	}
 
+	const logins = loginsOf(type, fields, where);
 	const nameKey = nameKeyOf(type, fields);
 	const inserted = await store.users.insertUser({
 		id,
@@ -59,7 +62,7 @@ export async function insert(
 		schemaVersion: type.schemaVersion,
 		active: active === undefined ? true : active === true,
 		fields,
-		logins: loginsOf(type, fields, where),
+		logins,
 		password: hash,
 		secondFactor: null,
 		avatar: null,
@@ -70,14 +73,12 @@ export async function insert(
 		createdAt: now,
 		updatedAt: now,
 	});
-	// `insertUser` is idempotent under retry: a user already holding a chosen
-	// id that appeared since the read above comes back as the answer, with
-	// another creation time. Nothing was written, and it is a conflict.
-	if (
-		options.id !== undefined &&
-		inserted.createdAt.getTime() !== now.getTime()
-	) {
-		throw idTaken(where, id);
+	// `insertUser` is idempotent under retry: a user that took this id since
+	// the read above comes back as the answer, written by someone else.
+	// Nothing was written here, and it is a conflict. Only what this write
+	// owns can tell the two apart: its creation time, its logins, its fields.
+	if (options.id !== undefined && !isOwnWrite(inserted, logins, fields, now)) {
+		throw idTaken(where, id, type.name);
 	}
 	// Once the user exists: an outage opening signUp's session later still
 	// leaves a user created, and reported.
@@ -85,28 +86,49 @@ export async function insert(
 	return inserted;
 }
 
-/** `USER_INVALID` for an id that is no UUIDv7, `LOGIN_TAKEN` for one a user holds. */
+/** `USER_INVALID` for an id that is no UUIDv7 (a JavaScript caller may pass any value). */
+function requireIdShape(type: ResolvedType, id: string, where: string): void {
+	if (typeof id === 'string' && isId(id)) return;
+	throw new UserInvalidError(`${where}: the id is not a UUIDv7`, {
+		issues: [{ path: ['id'], message: 'must be a lowercase UUIDv7' }],
+		userType: type.name,
+	});
+}
+
+/**
+ * `LOGIN_TAKEN` for an id a user holds. The id is the primary key, so a read
+ * first is enough to refuse early; `insert` checks the answer too, for the race.
+ */
 async function requireFreeId(
 	context: Context,
 	type: ResolvedType,
 	id: string,
 	where: string,
 ): Promise<void> {
-	if (typeof id !== 'string' || !isId(id)) {
-		throw new UserInvalidError(`${where}: the id is not a UUIDv7`, {
-			issues: [{ path: ['id'], message: 'must be a lowercase UUIDv7' }],
-			userType: type.name,
-		});
-	}
 	if ((await context.store.users.findUser(id)) !== null) {
-		throw idTaken(where, id);
+		throw idTaken(where, id, type.name);
 	}
 }
 
+/** Whether the store answered the record this write sent, not another user's. */
+function isOwnWrite(
+	stored: UserRecord,
+	logins: readonly string[],
+	fields: JsonObject,
+	now: Date,
+): boolean {
+	return (
+		stored.createdAt.getTime() === now.getTime() &&
+		JSON.stringify(stored.logins) === JSON.stringify(logins) &&
+		JSON.stringify(stored.fields) === JSON.stringify(fields)
+	);
+}
+
 /** The refusal of an id a user already holds: the taken-login conflict, naming the id. */
-function idTaken(where: string, id: string): StoreConflict {
+function idTaken(where: string, id: string, userType: string): StoreConflict {
 	return new StoreConflict('login', `${where}: a user already holds this id`, {
 		userId: id,
+		userType,
 		operation: where,
 	});
 }
