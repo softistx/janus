@@ -56,6 +56,49 @@ export const clientCases: readonly OAuthStoreCase[] = [
 		},
 	},
 	{
+		id: 'clients.backchannelLogoutRoundTrip',
+		group,
+		name: 'answers the back-channel logout URI and its session flag of a client as written (false stays false), and absent ones stay absent',
+		async run({ store }) {
+			const written = [
+				{
+					backchannelLogoutUri: 'https://app.example.test/backchannel',
+					backchannelLogoutSessionRequired: true,
+				},
+				{
+					backchannelLogoutUri: 'https://app.example.test/backchannel',
+					backchannelLogoutSessionRequired: false,
+				},
+				{ backchannelLogoutUri: 'https://app.example.test/backchannel' },
+			] as const;
+			for (const fields of written) {
+				await store.upsertClient(clientOf(fields));
+				const found = await store.findClient('client-1');
+				equal(
+					found?.backchannelLogoutUri,
+					fields.backchannelLogoutUri,
+					'findClient answers the URI as written',
+				);
+				equal(
+					found?.backchannelLogoutSessionRequired,
+					'backchannelLogoutSessionRequired' in fields
+						? fields.backchannelLogoutSessionRequired
+						: undefined,
+					'findClient answers the session flag as written',
+				);
+			}
+			await store.upsertClient(clientOf());
+			const found = await store.findClient('client-1');
+			equal(
+				found !== null &&
+					('backchannelLogoutUri' in found ||
+						'backchannelLogoutSessionRequired' in found),
+				false,
+				'a client upserted without them has none (no key)',
+			);
+		},
+	},
+	{
 		id: 'clients.grantTypesRoundTrip',
 		group,
 		name: 'answers the grant types of a client exactly as written: the order, an empty list, and an absent one stays absent',

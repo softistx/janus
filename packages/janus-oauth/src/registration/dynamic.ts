@@ -13,6 +13,7 @@ import {
 	type OAuthClientRecord,
 	type OAuthStore,
 } from '../store/types';
+import { backchannelAllowed } from './backchannel';
 import { asMetadata, checkedMetadata } from './client-metadata';
 import { checkedPostLogoutUris, checkedRedirectUris } from './redirect-policy';
 import { redirectUriProblem } from './redirect-uri';
@@ -40,6 +41,9 @@ export interface OAuthRegisteredClient {
 	readonly redirect_uris: readonly string[];
 	/** Echoed when the request sent it (RP-Initiated Logout 1.0 §3.1). */
 	readonly post_logout_redirect_uris?: readonly string[];
+	/** Echoed when the request sent it (Back-Channel Logout 1.0 §2.2). */
+	readonly backchannel_logout_uri?: string;
+	readonly backchannel_logout_session_required?: boolean;
 	readonly token_endpoint_auth_method: 'none' | 'client_secret_basic';
 	/** Only for `client_secret_basic`, **only in this answer**: the server keeps its hash, never the secret. */
 	readonly client_secret?: string;
@@ -123,14 +127,20 @@ export async function registerClient(
 		);
 	}
 	const metadata = asMetadata(body);
-	const { grants, name, method, requirePar, dpopBound } = checkedMetadata(
-		metadata,
-		input.deviceGrant === true,
-		input.dpop === true,
-	);
+	const { grants, name, method, requirePar, dpopBound, backchannel } =
+		checkedMetadata(metadata, input.deviceGrant === true, input.dpop === true);
 	const deviceOnly = isDeviceOnly(grants, input.deviceGrant === true);
 	const uris = checkedRedirectUris(metadata, policy, !deviceOnly);
 	const logoutUris = checkedPostLogoutUris(metadata, policy);
+	if (
+		backchannel !== undefined &&
+		!backchannelAllowed(backchannel.uri, policy)
+	) {
+		throw new OAuthError(
+			'invalid_client_metadata',
+			'backchannel_logout_uri: not on the origin of a URI this server accepts',
+		);
+	}
 	const secret = method === 'none' ? null : mintOAuthSecret();
 
 	const record: OAuthClientRecord = {
@@ -140,6 +150,12 @@ export async function registerClient(
 		...(logoutUris === undefined
 			? {}
 			: { postLogoutRedirectUris: [...new Set(logoutUris)] }),
+		...(backchannel === undefined
+			? {}
+			: {
+					backchannelLogoutUri: backchannel.uri,
+					backchannelLogoutSessionRequired: backchannel.sessionRequired,
+				}),
 		source: 'registered',
 		createdAt: now,
 		expiresAt: null,
@@ -166,6 +182,12 @@ export async function registerClient(
 		...(record.postLogoutRedirectUris === undefined
 			? {}
 			: { post_logout_redirect_uris: record.postLogoutRedirectUris }),
+		...(backchannel === undefined
+			? {}
+			: {
+					backchannel_logout_uri: backchannel.uri,
+					backchannel_logout_session_required: backchannel.sessionRequired,
+				}),
 		token_endpoint_auth_method: method,
 		...(secret === null
 			? {}

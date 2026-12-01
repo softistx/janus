@@ -63,6 +63,21 @@ in a client metadata document (optional). A bad entry is `invalid_client_metadat
 `oauth.client(clientId)` reads a client's public facts (`OAuthClientInfo`, with
 `postLogoutRedirectUris`; `null` for an unknown id).
 
+## Back-channel logout URI
+
+A client may register `backchannel_logout_uri` and
+`backchannel_logout_session_required` (OpenID Connect Back-Channel Logout 1.0):
+where [`@softistx/janus-oidc`](https://github.com/softistx/janus/blob/develop/packages/janus-oidc/docs/guide/back-channel-logout.md)
+POSTs a logout token. The URI is `https:` only, absolute, with no fragment or
+credentials; the flag defaults to `false` and needs a URI. It is
+`backchannelLogoutUri` and `backchannelLogoutSessionRequired` on the record and
+on `createClient` (a `TypeError` when bad), and `backchannel_logout_uri` and
+`backchannel_logout_session_required` in dynamic registration (stored and
+echoed; `invalid_client_metadata` when bad; with `dynamic: { redirectUris: [...] }`
+the URI must be on the origin of one of those redirect URIs). A client metadata
+document ignores both fields, so a third party cannot make the provider POST to
+an address of its choice. `OAuthClientInfo` carries them when a URI is set.
+
 ## Dynamic Client Registration
 
 `registration.dynamic` is one of:

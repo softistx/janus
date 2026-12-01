@@ -24,6 +24,10 @@ export interface OAuthClientInfo {
 	readonly redirectUris: readonly string[];
 	/** The URIs a logout may send the user back to; absent or `[]` when the client has none. */
 	readonly postLogoutRedirectUris?: readonly string[];
+	/** Where a back-channel logout token is POSTed; absent when the client takes none. */
+	readonly backchannelLogoutUri?: string;
+	/** Whether its logout token must carry `sid`; `false` when the client did not say. */
+	readonly backchannelLogoutSessionRequired?: boolean;
 	readonly tokenEndpointAuthMethod: 'none' | 'client_secret_basic';
 }
 
@@ -72,6 +76,13 @@ export function clientInfo(client: OAuthClientRecord): OAuthClientInfo {
 		name: client.name,
 		redirectUris: [...client.redirectUris],
 		postLogoutRedirectUris: [...(client.postLogoutRedirectUris ?? [])],
+		...(client.backchannelLogoutUri === undefined
+			? {}
+			: {
+					backchannelLogoutUri: client.backchannelLogoutUri,
+					backchannelLogoutSessionRequired:
+						client.backchannelLogoutSessionRequired === true,
+				}),
 		tokenEndpointAuthMethod: isConfidential(client)
 			? 'client_secret_basic'
 			: 'none',

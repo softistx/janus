@@ -29,6 +29,8 @@ class of its own.
 - [A logout without `post_logout_redirect_uri` reaches your `confirm` page](#a-logout-without-post_logout_redirect_uri-reaches-your-confirm-page)
 - [`post_logout_redirect_uri is not registered for this client: no redirect is made`](#post_logout_redirect_uri-is-not-registered-for-this-client-no-redirect-is-made)
 - [The end-session endpoint answers 400 or 405](#the-end-session-endpoint-answers-400-or-405)
+- [`createOidcProvider: backchannelLogout …`](#createoidcprovider-backchannellogout-)
+- [A client was not told: `skipped` or `failed`](#a-client-was-not-told-skipped-or-failed)
 - [Userinfo answers 401, 403 or 405](#userinfo-answers-401-403-or-405)
 - [A client says the ID Token's `iss` or signature is wrong](#a-client-says-the-id-tokens-iss-or-signature-is-wrong)
 
@@ -139,6 +141,24 @@ class of its own.
 **Descriptions:** `send the parameters as application/x-www-form-urlencoded` (a `POST` with another content type), `<name> must not be repeated` (a parameter sent twice), `the body is too large` (a `POST` body over 16 KiB). A URL `client_id` whose metadata document cannot be fetched answers `post_logout_redirect_uri is not registered …` too. A method other than GET or POST is a 405 with `Allow: GET, POST`.
 
 **Fix:** send each parameter once, in the query (GET) or a form body (POST).
+
+### `createOidcProvider: backchannelLogout …`
+
+**When:** the provider is made, or `provider.backchannelLogout` is called without the option.
+
+**Why:** `retries` is not an integer from 0 to 5, `fetch` is not a function, or a duration is not one. Calling `provider.backchannelLogout` needs the `backchannelLogout` option and a `tokenResponse` hook made for the OAuth server's issuer (it holds the signing keys).
+
+A call with a bad request is a `TypeError` too: `backchannelLogout: subject must be the non-empty id of the user`, `sid must be a non-empty string`, `clientIds must be a list of client ids`.
+
+**Fix:** pass `backchannelLogout: {}` (or valid members) and make the `tokenResponse` hook for that server first (`createOAuthServer({ tokenResponse: provider.tokenResponse(...) })`).
+
+### A client was not told: `skipped` or `failed`
+
+**When:** `provider.backchannelLogout` returns `outcome: 'skipped'` or `'failed'` for a client.
+
+**Why:** `unknownClient` (not in the store), `noUri` (no `backchannel_logout_uri`), `sidRequired` (the client registered `backchannel_logout_session_required` and you passed no `sid`). `failed` is a network error, a timeout, a 5xx, a 408 or a 429 after the retries, or a final 4xx or redirect (never followed). A client metadata document's fields are ignored.
+
+**Fix:** register the URI on the client, pass the `sid` your ID Tokens carried, and read `status` or `error` of the result.
 
 ### Userinfo answers 401, 403 or 405
 

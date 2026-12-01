@@ -77,6 +77,8 @@ the unique `_id`, and a signing key's private JWK only as AES-GCM ciphertext.
 about every 60 seconds, so a lapsed record can be read for a minute or more;
 the server compares `expiresAt` on every read.
 
+A client's `backchannelLogoutUri` (string) and `backchannelLogoutSessionRequired` (boolean) are optional fields of the `oauthClients` document too: run `syncMongoOAuth(db)` first, as below.
+
 A client's `postLogoutRedirectUris` (RP-Initiated Logout) is an optional array of strings on the `oauthClients` document, stored as written; on an existing database run `syncMongoOAuth(db)` (`syncMongoOAuthPartitioned(db)` in the partitioned layout) first, or the older validator refuses the field (code 121).
 
 Pushed authorization requests (RFC 9126) add no collection or index: a pushed request is a document of `oauthRequests` under its `par:` id, and a client's `requirePushedAuthorizationRequests` is stored as written (`true`, `false` or absent). On an existing database run `syncMongoOAuth(db)` (`syncMongoOAuthPartitioned(db)` in the partitioned layout) before deploying: the earlier `oauthClients` validator refuses the new field (`Document failed validation`, code 121) and the sync replaces it.

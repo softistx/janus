@@ -412,6 +412,14 @@ registration: {
 
 A server with dynamic registration `'off'` answers `invalid_request`: `dynamic client registration is not offered`.
 
+### `backchannel_logout_uri …`
+
+**When:** a client's Back-Channel Logout settings are refused: dynamic registration answers `invalid_client_metadata` with `backchannel_logout_uri <problem>`, `backchannel_logout_session_required must be a boolean`, or `backchannel_logout_uri: not on the origin of a URI this server accepts` (restricted mode); `createClient` throws `TypeError: createClient: backchannelLogoutUri <problem>` (or `backchannelLogoutSessionRequired must be a boolean` / `needs backchannelLogoutUri`).
+
+**Why:** the URI must be an absolute `https:` URL, at most 2048 characters, with no fragment or credentials; the flag is a boolean and needs a URI; in `dynamic: { redirectUris: [...] }` mode the URI must share the origin of a listed redirect URI. A client metadata document's fields are ignored, not refused.
+
+**Fix:** register an `https:` URI on the client's own origin.
+
 ### `post_logout_redirect_uris: <problem>`
 
 **When:** a client's post-logout URIs (RP-Initiated Logout) are refused, in three places: dynamic registration answers `invalid_client_metadata` with `post_logout_redirect_uris: <problem>` (or `post_logout_redirect_uris: a URI is not one this server accepts` in the restricted mode); `createClient` throws `TypeError: createClient: postLogoutRedirectUris: <problem>`; a client metadata document fails with a `ClientMetadataError` (`invalid_document`) whose message is `post_logout_redirect_uris: <problem>`.

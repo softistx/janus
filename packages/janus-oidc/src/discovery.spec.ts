@@ -40,6 +40,19 @@ describe('discovery', () => {
 		]);
 	});
 
+	test('advertises back-channel logout only when configured', async () => {
+		const doc = async (env: Awaited<ReturnType<typeof setup>>) =>
+			(await (
+				await env.provider.discovery(get(env.provider.urls.discovery))
+			).json()) as Record<string, unknown>;
+		const off = await doc(await setup());
+		expect(off['backchannel_logout_supported']).toBeUndefined();
+		expect(off['backchannel_logout_session_supported']).toBeUndefined();
+		const on = await doc(await setup({ backchannelLogout: {} }));
+		expect(on['backchannel_logout_supported']).toBe(true);
+		expect(on['backchannel_logout_session_supported']).toBe(true);
+	});
+
 	test('refuses an acrValuesSupported entry with a space', () => {
 		expect(() =>
 			createOidcProvider(rawOptions({ acrValuesSupported: ['a b'] })),

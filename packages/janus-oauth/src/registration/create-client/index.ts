@@ -9,6 +9,7 @@ import {
 	type OAuthClientRecord,
 	type OAuthStore,
 } from '../../store/types';
+import { backchannelUriProblem } from '../backchannel';
 import { grantList } from '../client-metadata';
 import { clientName } from '../client-name';
 import { postLogoutProblem } from '../post-logout';
@@ -27,6 +28,15 @@ export interface OAuthNewClient {
 	 * most ten, matched exactly. Never implied: absent or `[]` means none.
 	 */
 	readonly postLogoutRedirectUris?: readonly string[];
+	/**
+	 * Where the provider POSTs a logout token (`backchannel_logout_uri`,
+	 * Back-Channel Logout 1.0): an absolute `https:` URL with no fragment or
+	 * credentials. Never implied: absent means the client takes no back-channel
+	 * logout. The delivery itself is `@softistx/janus-oidc`'s `backchannelLogout`.
+	 */
+	readonly backchannelLogoutUri?: string;
+	/** The logout token must carry `sid` (`backchannel_logout_session_required`). Default `false`; needs `backchannelLogoutUri`. */
+	readonly backchannelLogoutSessionRequired?: boolean;
 	/** Default `'none'`: a public client. `'client_secret_basic'` mints a secret. */
 	readonly tokenEndpointAuthMethod?: OAuthClientAuthMethod;
 	/**
@@ -80,6 +90,27 @@ export interface OAuthCreatedClient {
 	readonly clientSecret: string | null;
 }
 
+/** `backchannelLogoutUri` and `backchannelLogoutSessionRequired`, a `TypeError` for either that is wrong. */
+function checkBackchannel(client: OAuthNewClient): void {
+	if (client.backchannelLogoutUri !== undefined) {
+		const problem = backchannelUriProblem(client.backchannelLogoutUri);
+		if (problem !== null) {
+			throw new TypeError(`createClient: backchannelLogoutUri ${problem}`);
+		}
+	}
+	const required = client.backchannelLogoutSessionRequired;
+	if (required !== undefined && typeof required !== 'boolean') {
+		throw new TypeError(
+			'createClient: backchannelLogoutSessionRequired must be a boolean',
+		);
+	}
+	if (required === true && client.backchannelLogoutUri === undefined) {
+		throw new TypeError(
+			'createClient: backchannelLogoutSessionRequired needs backchannelLogoutUri',
+		);
+	}
+}
+
 /** The checks of a new client's fields: the cleaned name and the auth method, or a `TypeError`. */
 function checkedNewClient(
 	client: OAuthNewClient,
@@ -110,6 +141,7 @@ function checkedNewClient(
 			`createClient: postLogoutRedirectUris: ${logoutProblem}`,
 		);
 	}
+	checkBackchannel(client);
 	const method = client.tokenEndpointAuthMethod ?? 'none';
 	if (method !== 'none' && method !== 'client_secret_basic') {
 		throw new TypeError(
@@ -186,6 +218,13 @@ export async function createClient(
 			? {}
 			: {
 					postLogoutRedirectUris: [...new Set(client.postLogoutRedirectUris)],
+				}),
+		...(client.backchannelLogoutUri === undefined
+			? {}
+			: {
+					backchannelLogoutUri: client.backchannelLogoutUri,
+					backchannelLogoutSessionRequired:
+						client.backchannelLogoutSessionRequired ?? false,
 				}),
 		source: 'registered',
 		createdAt: input.now,

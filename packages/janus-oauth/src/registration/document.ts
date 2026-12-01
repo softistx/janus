@@ -76,6 +76,8 @@ export function describeDocument(
 	}
 	const name = clientName(body.client_name);
 	if ('problem' in name) throw fail(name.problem);
+	// `backchannel_logout_uri` is deliberately never read: a document anyone can
+	// host must not make the provider POST to an address of its choice.
 	return {
 		name: name.name ?? hostname,
 		redirectUris: [...new Set(uris as string[])],

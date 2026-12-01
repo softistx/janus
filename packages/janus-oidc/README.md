@@ -74,6 +74,7 @@ everything at `/.well-known/openid-configuration`.
 | `createOidcProvider(options)` | Makes the provider. Synchronous, no I/O; wrong options are a `TypeError`. |
 | `provider.tokenResponse({ issuer, keys })` | The `tokenResponse` hook for `createOAuthServer`: adds `id_token` when the granted scopes include `openid`, **except on the token-exchange grant** (RFC 8693, `@softistx/janus-oauth`'s `tokenExchange`), which gets none even with `openid`: the exchanging client never saw the user authenticate (to confirm, the exchange answer's `scope` can include `openid` and the answer still has no `id_token`). **Nor on the client credentials grant** (`clientCredentials`): a client-only token has no user to identify, and `userinfo` answers it 401 `invalid_token`. One per issuer. |
 | `provider.endpoints(oauth, endpoints, { resource })` | `{ discovery, userinfo, urls, routes }` for one server. With the `endSession` option it adds `endSession` (the handler), `urls.endSession` and the `GET` and `POST` routes. |
+| `provider.backchannelLogout(oauth, { subject, sid?, clientIds })` | With the `backchannelLogout` option: POSTs a signed logout token to each listed client's `backchannel_logout_uri` and answers one `OidcBackchannelLogoutResult` per client (`delivered`, `failed` or `skipped`), never throwing for one client. Types: `OidcBackchannelLogoutOptions`, `OidcBackchannelLogoutRequest`, `OidcBackchannelLogoutResult`, `OidcBackchannelLogoutSkip`. [Guide](docs/guide/back-channel-logout.md) |
 | `provider.issuers(issuers, { resource })` | `{ handle(request) }` for `createOAuthIssuers`: the response of the discovery or userinfo route, or `null` for any other request. |
 | `STANDARD_SCOPE_CLAIMS` | The standard scopes (`profile`, `email`, `address`, `phone`) and the claims each releases, read-only. A `scopeClaims` key naming one of them adds to its claims. |
 
@@ -87,6 +88,7 @@ Options of `createOidcProvider`:
 | `idToken.lifetime` | the access token's | A duration: `'10m'`. |
 | `idToken.includeClaims` | `false` | Put the released claims in the ID Token too (Core §5.4); by default they are at userinfo. |
 | `paths.userinfo` | `<issuer>/userinfo` | A path from the origin or an absolute URL. |
+| `backchannelLogout` | off | `{ fetch?, timeout?, retries?, retryDelay?, tokenLifetime? }` (`{}` for the defaults): turns on Back-Channel Logout 1.0. `provider.backchannelLogout(oauth, { subject, sid?, clientIds })` POSTs a signed `logout+jwt` to each client's `backchannel_logout_uri` and answers one result per client. See [Back-channel logout](docs/guide/back-channel-logout.md). |
 | `endSession` | off | `{ endSession(ctx), confirm(ctx), defaultRedirect }`: turns on RP-Initiated Logout 1.0. `endSession` answers `'ended'` or `'otherUser'`, `confirm` returns the `Response` that asks the user, `defaultRedirect` is where a logout with no redirect URI lands. See [Logout](docs/guide/end-session.md). |
 | `paths.endSession` | `<issuer>/end-session` | Needs `endSession`. |
 
@@ -105,6 +107,7 @@ original `auth_time` and no `nonce`.
 
 ## Traps
 
+- **Back-channel URIs come from client registrations.** Inject a `backchannelLogout.fetch` that refuses private and loopback addresses; the app supplies the `clientIds` and the `sid`, since the provider keeps no sessions.
 - **The hook goes into `createOAuthServer`, the handlers come after it.**
   `createOidcProvider` cannot take the server, because the server needs its
   hook; `provider.endpoints(oauth, …)` attaches afterwards.
@@ -159,13 +162,14 @@ original `auth_time` and no `nonce`.
 - [Claims and scopes](docs/guide/claims.md) — what each scope releases
 - [Discovery](docs/guide/discovery.md) — the document and what `oauth4webapi` reads from it
 - [Several issuers](docs/guide/issuers.md) — one provider, an isolated issuer per tenant
+- [Back-channel logout](docs/guide/back-channel-logout.md) — logout tokens POSTed to the clients
 - [Logout](docs/guide/end-session.md) — RP-Initiated Logout and its `end_session_endpoint`
 - [Troubleshooting](docs/troubleshooting.md) — every error message and its fix
 - [Roadmap](docs/roadmap.md) — what is next, and what is not planned
 
 ## Type safety, counted
 
-**Twenty-seven plausible mistakes, twenty-seven refused at compile time.**
+**Twenty-nine plausible mistakes, twenty-nine refused at compile time.**
 `test/types/refusals.ts` holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (claims sync or async with custom claims, the
 hook in `createOAuthServer`, `endpoints()` and `issuers()`): no `claims`,

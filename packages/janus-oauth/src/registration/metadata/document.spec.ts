@@ -153,6 +153,22 @@ describe('the metadata document fetcher', () => {
 	});
 });
 
+describe('back-channel logout fields of a metadata document', () => {
+	it('ignores them: a hosted document cannot choose where the provider POSTs', async () => {
+		const doc = fetcher(() =>
+			json(
+				document({
+					backchannel_logout_uri: 'https://client.example/logout',
+					backchannel_logout_session_required: true,
+				}),
+			),
+		);
+		const client = await doc.fetch(clientId, now);
+		expect(client).not.toHaveProperty('backchannelLogoutUri');
+		expect(client).not.toHaveProperty('backchannelLogoutSessionRequired');
+	});
+});
+
 describe('post_logout_redirect_uris of a metadata document', () => {
 	it('keeps them, de-duplicated, and leaves them absent when the document has none', async () => {
 		const out = 'https://client.example/signed-out';

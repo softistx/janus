@@ -3,7 +3,12 @@ import {
 	assertSigningKeyStore,
 	type OAuthEndpoints,
 	type OAuthServer,
+	type SigningKeyStore,
 } from '@softistx/janus-oauth';
+import {
+	type BackchannelContext,
+	backchannelLogout,
+} from './backchannel/logout';
 import { scopeClaimsOf } from './claims/scopes';
 import {
 	discoveryHandler,
@@ -52,6 +57,40 @@ function checkedEndSession(options: OidcProviderOptions): void {
 	}
 	defaultRedirectUrl('https://issuer.invalid', end.defaultRedirect);
 	endSessionUrl('https://issuer.invalid', options.paths?.endSession);
+}
+
+const MAX_RETRIES = 5;
+
+/** The delivery settings, or `null` when `backchannelLogout` is not set; a `TypeError` for a wrong one. */
+function backchannelOf(
+	options: OidcProviderOptions,
+): BackchannelContext | null {
+	const set = options.backchannelLogout;
+	if (set === undefined) return null;
+	const retries = set.retries ?? 2;
+	if (!Number.isInteger(retries) || retries < 0 || retries > MAX_RETRIES) {
+		throw new TypeError(
+			`createOidcProvider: backchannelLogout.retries must be a whole number from 0 to ${MAX_RETRIES}`,
+		);
+	}
+	if (set.fetch !== undefined && typeof set.fetch !== 'function') {
+		throw new TypeError(
+			'createOidcProvider: backchannelLogout.fetch must be a function',
+		);
+	}
+	return {
+		fetch: set.fetch ?? ((input, init) => fetch(input, init)),
+		timeoutMs: parseDuration(set.timeout ?? '5s', 'backchannelLogout.timeout'),
+		retries,
+		retryDelayMs: parseDuration(
+			set.retryDelay ?? '1s',
+			'backchannelLogout.retryDelay',
+		),
+		lifetimeMs: parseDuration(
+			set.tokenLifetime ?? '2m',
+			'backchannelLogout.tokenLifetime',
+		),
+	};
 }
 
 function checkedOptions(options: OidcProviderOptions): void {
@@ -182,8 +221,11 @@ export function createOidcProvider(options: OidcProviderOptions): OidcProvider {
 				? null
 				: { hooks: options.endSession, path: options.paths?.endSession },
 		acrValuesSupported: [...new Set(options.acrValuesSupported ?? [])],
+		backchannelLogout: options.backchannelLogout !== undefined,
 		hooked: new Set<string>(),
 	};
+	const delivery = backchannelOf(options);
+	const keysOf = new Map<string, SigningKeyStore>();
 	if (options.paths?.userinfo !== undefined) {
 		userinfoUrl('https://issuer.invalid', options.paths.userinfo);
 	}
@@ -191,6 +233,7 @@ export function createOidcProvider(options: OidcProviderOptions): OidcProvider {
 		tokenResponse({ issuer, keys }) {
 			assertSigningKeyStore(keys, 'createOidcProvider: keys');
 			base.hooked.add(issuer);
+			keysOf.set(issuer, keys);
 			return idTokenHook({
 				issuer,
 				keys,
@@ -204,5 +247,19 @@ export function createOidcProvider(options: OidcProviderOptions): OidcProvider {
 			endpointsOf(base, oauth, oauthEndpoints, resource),
 		issuers: (issuers, { resource }) =>
 			issuersOf(base, issuersSource(issuers, resource)),
+		async backchannelLogout(oauth, request) {
+			if (delivery === null) {
+				throw new TypeError(
+					'createOidcProvider: backchannelLogout needs the backchannelLogout option',
+				);
+			}
+			const keys = keysOf.get(oauth.issuer);
+			if (keys === undefined) {
+				throw new TypeError(
+					`createOidcProvider: no tokenResponse hook was made for this server's issuer: pass provider.tokenResponse({ issuer, keys }) to its createOAuthServer`,
+				);
+			}
+			return backchannelLogout(delivery, oauth, keys, request);
+		},
 	};
 }

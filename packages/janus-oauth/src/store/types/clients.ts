@@ -47,6 +47,19 @@ export interface OAuthClientRecord {
 	 * absent.
 	 */
 	readonly postLogoutRedirectUris?: readonly string[];
+	/**
+	 * Where the provider POSTs a logout token when the end user's session ends
+	 * (`backchannel_logout_uri`, OpenID Connect Back-Channel Logout 1.0 §2.2): an
+	 * absolute `https:` URL. **Never implied**: absent means the client takes no
+	 * back-channel logout. A store keeps it as written; absent stays absent.
+	 */
+	readonly backchannelLogoutUri?: string;
+	/**
+	 * Whether the logout token must carry `sid`
+	 * (`backchannel_logout_session_required`). Absent means `false`. A store
+	 * keeps `false` as `false` and absent as absent.
+	 */
+	readonly backchannelLogoutSessionRequired?: boolean;
 	readonly source: OAuthClientSource;
 	readonly createdAt: Date;
 	/** When a `metadata` client must be fetched again; `null` for a registered one. */

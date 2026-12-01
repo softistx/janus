@@ -7,6 +7,8 @@ import { publicJson } from './respond';
 export interface DiscoveryContext {
 	readonly scopeClaims: ScopeClaimsOf;
 	readonly acrValuesSupported: readonly string[];
+	/** Back-channel logout is on: discovery says so. */
+	readonly backchannelLogout: boolean;
 }
 
 const ID_TOKEN_CLAIMS = [
@@ -56,6 +58,12 @@ export async function discoveryDocument(
 		...(endSessionEndpoint === null
 			? {}
 			: { end_session_endpoint: endSessionEndpoint }),
+		...(ctx.backchannelLogout
+			? {
+					backchannel_logout_supported: true,
+					backchannel_logout_session_supported: true,
+				}
+			: {}),
 		id_token_signing_alg_values_supported: algs,
 		subject_types_supported: ['public'],
 		response_types_supported: ['code'],

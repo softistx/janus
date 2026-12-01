@@ -211,3 +211,12 @@ createOidcProvider({
 	// @ts-expect-error defaultRedirect is a string, not a URL object
 	endSession: { ...hooks, defaultRedirect: new URL('https://x.example.test') },
 });
+
+createOidcProvider({
+	claims: () => ({}),
+	// @ts-expect-error a timeout is a duration (a number or '5s'), not a flag
+	backchannelLogout: { timeout: true },
+});
+
+// @ts-expect-error clientIds is required: the provider keeps no sessions to find the clients
+void oidc.backchannelLogout(null as never, { subject: 'user-1' });

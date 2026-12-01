@@ -14,6 +14,10 @@ export const oauthClients = defineCollection({
 		redirectUris: z.array(z.string()),
 		/** Where an RP-initiated logout may send the user back to; absent means none. */
 		postLogoutRedirectUris: z.array(z.string()).optional(),
+		/** Where a back-channel logout token is POSTed; absent means none. */
+		backchannelLogoutUri: z.string().optional(),
+		/** Absent means `false`. */
+		backchannelLogoutSessionRequired: z.boolean().optional(),
 		source: z.enum(['registered', 'metadata']),
 		createdAt: at,
 		/** `null` for a registered client, which the TTL monitor then never drops. */

@@ -107,7 +107,57 @@ export interface OidcEndSessionOptions {
 	readonly defaultRedirect: string;
 }
 
+/** Back-channel logout (OpenID Connect Back-Channel Logout 1.0): how the logout tokens are delivered. Every member is optional: `{}` turns it on with the defaults. */
+export interface OidcBackchannelLogoutOptions {
+	/** The transport. Default: the global `fetch`. Inject one to test, or one that refuses private addresses: the URIs come from client registrations. It is called with `redirect: 'manual'` and an abort signal. */
+	readonly fetch?: (input: string, init: RequestInit) => Promise<Response>;
+	/** How long one attempt may take. Default `'5s'`. */
+	readonly timeout?: Duration;
+	/** Attempts after the first when a client's server fails (a network error, a timeout, a 5xx, a 408 or a 429); a 4xx is final. `0` makes one attempt. Default `2`, at most `5`. */
+	readonly retries?: number;
+	/** The pause before the first retry, doubled for each next one. Default `'1s'`. */
+	readonly retryDelay?: Duration;
+	/** How long a logout token is valid. Default `'2m'`. */
+	readonly tokenLifetime?: Duration;
+}
+
+/** What `backchannelLogout` is asked: the user whose session ended, and the clients that hold one. */
+export interface OidcBackchannelLogoutRequest {
+	/** The user, as `sub` of the ID Tokens (the id `claims` is asked about). */
+	readonly subject: string;
+	/** The session that ended, as the `sid` the ID Tokens carried. Needed by the clients that registered `backchannel_logout_session_required`; without it those are skipped. Leave it out to log the user out of every session of those clients. */
+	readonly sid?: string;
+	/** The clients the user has a session with: this package does not keep sessions, the application's own records say which. A client with no `backchannel_logout_uri` is skipped. */
+	readonly clientIds: readonly string[];
+}
+
+/** Why a client was not sent a logout token. */
+export type OidcBackchannelLogoutSkip =
+	| 'unknownClient'
+	| 'noUri'
+	| 'sidRequired';
+
+/** What happened to one client: `delivered` (a 2xx answer), `failed` (after the retries, or at once for a 4xx), or `skipped`. */
+export interface OidcBackchannelLogoutResult {
+	readonly clientId: string;
+	readonly outcome: 'delivered' | 'failed' | 'skipped';
+	/** Why it was skipped. */
+	readonly reason?: OidcBackchannelLogoutSkip;
+	/** How many POSTs were made; `0` when none was. */
+	readonly attempts: number;
+	/** The client's last HTTP status, when it answered. */
+	readonly status?: number;
+	/** What went wrong, for a `failed` one. */
+	readonly error?: string;
+}
+
 export interface OidcProviderOptions {
+	/**
+	 * Turns on back-channel logout: the `backchannelLogout` function, and
+	 * `backchannel_logout_supported` and `backchannel_logout_session_supported`
+	 * in discovery. Unset: none of them exists.
+	 */
+	readonly backchannelLogout?: OidcBackchannelLogoutOptions;
 	/**
 	 * Turns on RP-initiated logout: the endpoint, its route and
 	 * `end_session_endpoint` in discovery. Unset: none of them exists.
@@ -222,4 +272,17 @@ export interface OidcProvider {
 	): OidcEndpoints;
 	/** Discovery and userinfo for the issuers `createOAuthIssuers` serves. */
 	issuers(issuers: OAuthIssuers, options: OidcIssuersOptions): OidcIssuers;
+	/**
+	 * Sends each client of `request.clientIds` that registered a
+	 * `backchannel_logout_uri` a logout token signed with the issuer's current
+	 * key, and answers one result per client, in order. Call it when a user is
+	 * disabled or a session is revoked. A client's failure is its result, never
+	 * a throw; it rejects for a wrong request (`TypeError`) or no current
+	 * signing key. Needs the `backchannelLogout` option (a `TypeError`
+	 * otherwise) and a `tokenResponse` made for the server's issuer.
+	 */
+	backchannelLogout(
+		oauth: OAuthServer,
+		request: OidcBackchannelLogoutRequest,
+	): Promise<readonly OidcBackchannelLogoutResult[]>;
 }
