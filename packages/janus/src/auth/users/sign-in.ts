@@ -9,6 +9,7 @@ import {
 	type AnyUser,
 	type Context,
 	emailOf,
+	padToCurrentCost,
 	passwordMatches,
 	passwordRule,
 	rehashed,
@@ -66,6 +67,9 @@ export async function signIn(
 	}
 
 	if (!(await passwordMatches(context, record, String(password), where))) {
+		// A hash cheaper than the current cost failed faster than an unknown
+		// login would: pay the difference.
+		await padToCurrentCost(context, record, String(password));
 		throw refuse('wrongPassword');
 	}
 	// Checked after the password, so only somebody who knows it is told.
