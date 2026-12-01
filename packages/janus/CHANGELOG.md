@@ -1,5 +1,11 @@
 # @nxgt/janus
 
+## 0.89.5
+
+### Patch Changes
+
+- [#1137](https://github.com/softistx/janus/pull/1137) [`230d86c`](https://github.com/softistx/janus/commit/230d86c0b52f8c86139f64f7f36ebda2ad9f514c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Pad the refusals of a password sign-in that come after the password matched (`USER_INACTIVE`, `EMAIL_UNVERIFIED`) to one current-cost verify too, like a wrong password: on a stored hash cheaper than the current cost they no longer answer faster than every other refusal. A success is still not padded (it rehashes).
+
 ## 0.89.4
 
 ### Patch Changes
