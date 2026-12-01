@@ -3,6 +3,7 @@
 import { assertFresh } from '@softistx/janus';
 import { mintOAuthSecret } from '../secrets';
 import type { OAuthBound } from '../store/types';
+import { approverFacts } from './approver-facts';
 import type { OAuthAuthorizationDetail } from './authorization-details/types';
 import { boundLister, checkBound } from './bound';
 import { codeRecordOf } from './code-record';
@@ -134,15 +135,6 @@ export function assertApproverFresh(
 	assertFresh(who.session, ctx.freshWithin, ctx.clock);
 }
 
-/** `amr` is data from the caller: an array of strings, or nothing. */
-export function validAmr(amr: unknown): readonly string[] | undefined {
-	if (amr === undefined) return undefined;
-	if (!Array.isArray(amr) || amr.some((one) => typeof one !== 'string')) {
-		throw new TypeError('approve: amr must be an array of strings');
-	}
-	return amr as readonly string[];
-}
-
 export async function approve(
 	ctx: ServerContext,
 	who: OAuthApprover,
@@ -154,8 +146,7 @@ export async function approve(
 			'invalid_request',
 			'the authorization request is unknown, already decided, or lapsed',
 		);
-	const userId = 'via' in who ? who.user.id : who.id;
-	const amr = validAmr(options.amr); // before the request is consumed
+	const { userId, amr, acr, authTime, sid } = approverFacts(who, options); // before the request is consumed
 	const bound = checkBound(options.bound, 'approve');
 	if (bound !== undefined) boundLister(ctx, 'approve');
 	assertApproverFresh(ctx, who, 'approve');
@@ -188,12 +179,10 @@ export async function approve(
 			grantId: grant.id,
 			scopes,
 			authorizationDetails,
-			authTime:
-				options.authTime ??
-				('via' in who ? who.session.authenticatedAt : undefined),
+			authTime,
 			amr,
-			acr: options.acr,
-			sid: options.sid ?? ('via' in who ? who.session.id : undefined),
+			acr,
+			sid,
 			now,
 		}),
 	);

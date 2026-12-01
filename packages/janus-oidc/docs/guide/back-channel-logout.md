@@ -135,5 +135,6 @@ await oidc.backchannelLogout(serverOfTenantA, {
 
 ## Discovery
 
-With the option, discovery publishes `backchannel_logout_supported: true`. It
-leaves out `backchannel_logout_session_supported`.
+With the option, discovery publishes `backchannel_logout_supported: true` and
+`backchannel_logout_session_supported: true`: the ID Tokens carry the `sid` of the
+janus session the user approved in (the one `backchannelLogout({ sid })` is given).

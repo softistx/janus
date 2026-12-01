@@ -92,7 +92,7 @@ const oauth = createOAuthServer({
   ```
 
   A resource server then reads them for step-up (RFC 9470). They are only as
-  good as what `approve` was given (`authTime`, `acr`, `amr`, `sid`).
+  good as what `approve` was given (`authTime`, `acr`, `amr`).
 - Any other name is yours, including `azp` and `sid`; the server sets none of them today, so keep to names that no standard gives a meaning you do not intend.
 - `claims` needs `format: 'jwt'`; with opaque tokens there is nothing to carry
   it, and wiring it is a `TypeError`.

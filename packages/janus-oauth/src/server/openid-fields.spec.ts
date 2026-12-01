@@ -159,4 +159,21 @@ describe('nonce, authTime, amr and acr', () => {
 		}
 		expect(await store.findAuthorizationRequest(requestId)).not.toBeNull();
 	});
+
+	it('refuses an empty or non-string sid, before the request is consumed', async () => {
+		const { oauth, store, auth, ready } = setup();
+		await ready;
+		const user = await auth.create(ada);
+		const { requestId } = await oauth.authorize(query());
+		for (const sid of ['', 7, ['ses_1']]) {
+			const error = await refused(
+				oauth.approve(user, requestId, { sid: sid as never }),
+			);
+			expect(error).toBeInstanceOf(TypeError);
+			expect((error as Error).message).toBe(
+				'approve: sid must be a non-empty string',
+			);
+		}
+		expect(await store.findAuthorizationRequest(requestId)).not.toBeNull();
+	});
 });

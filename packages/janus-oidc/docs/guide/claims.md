@@ -109,7 +109,8 @@ The same applies on both paths: userinfo and the ID Token (`includeClaims`).
 
 `sub` is always the user's id; it is the same in the ID Token and at userinfo.
 `iss`, `aud`, `exp`, `iat`, `nbf`, `jti`, `auth_time`, `nonce`, `at_hash`,
-`c_hash`, `amr`, `acr` and `azp` can never come from `claims` or a scope table.
+`c_hash`, `amr`, `acr`, `azp` and `sid` can never come from `claims` or a scope table
+(the `sid` is the janus session id of the approval: give it to `approve`).
 The type refuses a `sub` in the returned object.
 
 ## Claims in the ID Token

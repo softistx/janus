@@ -17,13 +17,14 @@ or stated:
 | `issuer` | The server's issuer, the one every `iss` carries |
 | `userinfo_endpoint` | `<issuer>/userinfo`, or `paths.userinfo` |
 | `backchannel_logout_supported` | `true`; present only with the `backchannelLogout` option ([Back-channel logout](back-channel-logout.md)) |
+| `backchannel_logout_session_supported` | `true`; present only with the `backchannelLogout` option, since the ID Tokens carry a `sid` ([Back-channel logout](back-channel-logout.md)) |
 | `end_session_endpoint` | `<issuer>/end-session`, or `paths.endSession`; present only with the `endSession` option ([Logout](end-session.md)) |
 | `jwks_uri` | From `janus-oauth` |
 | `id_token_signing_alg_values_supported` | The algorithms of the published keys (`['ES256']`, `['EdDSA']`, or both during a switch) |
 | `subject_types_supported` | `['public']` |
 | `response_types_supported` | `['code']` |
 | `scopes_supported` | The scopes of the server's resources |
-| `claims_supported` | The ID Token claims, plus every claim a scope can release (your `scopeClaims` included; with a `scopeClaims` function, the table of the issuer the request went through) |
+| `claims_supported` | The ID Token claims (`sid` included), plus every claim a scope can release (your `scopeClaims` included; with a `scopeClaims` function, the table of the issuer the request went through) |
 | `acr_values_supported` | Your `acrValuesSupported` option; the member is absent when it is unset |
 | `claim_types_supported` | `['normal']` |
 | `claims_parameter_supported`, `request_parameter_supported`, `request_uri_parameter_supported` | `false` |

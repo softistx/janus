@@ -758,6 +758,8 @@ example to copy.
 
 ## Traps
 
+**Pass the `Authenticated`, or the ID Tokens carry no `sid`.** `approve` and `approveDevice` default `sid` to the janus `session.id` and `authTime` to `session.authenticatedAt` of the `Authenticated` they are given. A bare `{ id }` user, or a hand-built session without an `id`, gives neither, so the code, the tokens and the ID Tokens carry no `sid` unless you pass `{ sid }` yourself; a client that registered `backchannel_logout_session_required` is then never sent a logout token. An empty or non-string `sid` is a `TypeError` before the request is consumed.
+
 **`accessTokens.scopes` spends the code before it answers.** An authorization code or a device approval is consumed before the hook runs, so a refusal (`invalid_scope` on an empty result, a `TypeError` on a widening or a bad answer) costs the client its code. A refused refresh leaves the refresh token valid and not rotated. The refresh token keeps the grant's scopes as the upper bound; only the access token is narrowed.
 
 **A store that drops authorization details widens a grant.** A transaction-scoped grant (a payment of one amount to one account) read back without its `authorizationDetails` is a broader grant than the user approved. Keep them on every record and answer a corrupt value with a throw, never as absent: the conformance cases check it ([store guide](docs/guide/store.md#authorization-details)). `upsertGrant` replaces a grant's details and removes them when the new grant has none. `OAuthServer` gains a required `authorizationDetailsTypes` (`[]` for none): a hand-built server double must add it.

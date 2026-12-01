@@ -34,7 +34,7 @@ export interface OidcBackchannelLogoutOptions {
 export interface OidcBackchannelLogoutRequest {
 	/** The user, as `sub` of the ID Tokens (the id `claims` is asked about). */
 	readonly subject: string;
-	/** The session that ended, as the `sid` of the user's session. The ID Tokens this package issues carry no `sid`, so give one only when you issue it yourself through `claims()`. Needed by the clients that registered `backchannel_logout_session_required`; without it those are skipped. Leave it out to log the user out of every session of those clients. */
+	/** The session that ended, as the `sid` of the user's session: the janus `session.id` of the Authenticated given to `approve` (the `sid` of the ID Tokens), or the explicit `sid` of the approval. Needed by the clients that registered `backchannel_logout_session_required`; without it those are skipped. Leave it out to log the user out of every session of those clients. */
 	readonly sid?: string;
 	/** The clients the user has a session with: this package does not keep sessions, the application's own records say which. A client with no `backchannel_logout_uri` is skipped. */
 	readonly clientIds: readonly string[];
