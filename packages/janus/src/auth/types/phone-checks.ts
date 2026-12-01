@@ -12,7 +12,7 @@ import type { InputOf, OutputOf, RequiredStringKeys } from './inference';
  * what a phone may name. Optional, because on a type with an e-mail a user
  * may have no number — and an unproved one is detached by a first proof.
  */
-type StringKeys<T> = {
+export type StringKeys<T> = {
 	[K in keyof T & string]-?: [Exclude<T[K], undefined>] extends [never]
 		? never
 		: Exclude<T[K], undefined> extends string
@@ -33,22 +33,28 @@ type PhoneFieldOf<Def> = Def extends { readonly phone: infer P extends string }
 		? F
 		: never;
 
-/** Beside an e-mail, a required phone field is refused on `phone`. */
+/**
+ * Beside an e-mail, a required phone field is refused on `phone` — except on
+ * a type that signs numbers up: its phone is the account's anchor and its
+ * e-mail the optional one, which a first proof of the phone detaches.
+ */
 type CheckPhoneBesideEmail<Def, SchemaKey extends string> = [
 	PhoneFieldOf<Def>,
 ] extends [never]
 	? unknown
-	: [EmailKeyOf<Def, SchemaKey>] extends [never]
+	: Def extends { readonly phone: { readonly signUp: true } }
 		? unknown
-		: PhoneFieldOf<Def> extends RequiredStringKeys<
-					OutputOf<SchemaOf<Def, SchemaKey>>
-				>
-			? {
-					readonly phone: {
-						readonly [M in "beside an e-mail the phone field must be optional: an unproved number is detached by the e-mail's first proof"]: never;
-					};
-				}
-			: unknown;
+		: [EmailKeyOf<Def, SchemaKey>] extends [never]
+			? unknown
+			: PhoneFieldOf<Def> extends RequiredStringKeys<
+						OutputOf<SchemaOf<Def, SchemaKey>>
+					>
+				? {
+						readonly phone: {
+							readonly [M in "beside an e-mail the phone field must be optional: an unproved number is detached by the e-mail's first proof"]: never;
+						};
+					}
+				: unknown;
 
 export type CheckPhone<Def, SchemaKey extends string> = CheckPhoneBesideEmail<
 	Def,

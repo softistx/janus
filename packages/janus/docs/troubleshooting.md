@@ -2392,7 +2392,29 @@ janus({
 - **`"<name>" is not a string field; name one of`** — the phone field must be a string field of the schema (optional allowed), and the error lists the fields that are.
 - **`beside an e-mail the phone field must be optional: an unproved number is detached by the e-mail's first proof`** — on a type with an e-mail, write the phone `z.string().optional()`: the first proof of either channel removes the other's unproved identifier, which a required field forbids. A `password: { login: 'phone' }` beside an e-mail is refused the same way, since a login is required.
 
+- **`"email" is not a string field; name one of`** — on a type that signs numbers up, `email` names a string field of the schema, optional allowed. On any other type it must be a required string field: the optional e-mail is the second channel of a phone-first type only.
+
 **Fix:** change the schema or the name; the message names it.
+
+### `TS2339: Property 'signInCode' does not exist on type …` on a phone-first type
+
+**When:** `tsc`, on `auth.member.signInCode`, `verifyEmail` or `changeEmail` of a
+type with `phone: { field, signUp: true }` and an optional `email` field.
+**Why:** the e-mail flows are opt-in on such a type, as `phoneCode` is: a field
+called `email` is not enough while it is optional, and the type does not know it
+is a channel.
+**Fix:** name it with `email: 'email'` beside the `phone`
+([guide](guide/phone-code.md#a-phone-first-type-with-an-optional-e-mail)).
+
+### `signInCode.request` answers `null` for an e-mail a phone-first user holds
+
+**When:** a member of a phone-first type has an e-mail the application set with
+`update`, and `signInCode.request(email)` issues nothing.
+**Why:** their phone is proved and the e-mail is not. An e-mail nobody confirmed
+cannot sign in on an account its phone anchors, or whoever held the inbox could
+take the account over.
+**Fix:** prove it from the account — `changeEmail.send` then `confirm` with
+`{ user }`, or `verifyEmail.send` then `confirm` — and the code is issued from then on.
 
 ## Sign-in links
 

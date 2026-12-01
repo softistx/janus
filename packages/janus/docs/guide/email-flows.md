@@ -108,6 +108,15 @@ A type with an e-mail can also sign in with a code or a link sent to it,
 with or without a password — see [sign-in codes](sign-in-code.md) and
 [sign-in links](magic-link.md).
 
+**An optional e-mail** is an e-mail field too, on one kind of type: a
+phone-first type (`phone: { field, signUp: true }`) whose `email` names an
+optional field. `verifyEmail`, `changeEmail` and `signInCode` then prove and
+use it as the fallback channel while the phone stays the account's anchor: an
+e-mail's first proof purges nothing, and an e-mail nobody proved cannot sign
+in. A user with no e-mail yet gets one from `changeEmail`; `verifyEmail.send`
+on them is `NOT_FOUND`. See [a phone-first type with an optional
+e-mail](phone-code.md#a-phone-first-type-with-an-optional-e-mail).
+
 ## Options
 
 | Option | Type | Default | Effect |

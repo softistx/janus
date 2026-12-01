@@ -13,6 +13,7 @@ import type { Id } from '../../ids/id';
 import { normalizeEmail, type ResolvedType } from '../config';
 import { type Context, emailOf, validateFields } from '../context';
 import { issueOneTime, spendOneTime, unknownOneTime } from '../one-time';
+import { emailIsOptional } from '../phone/channels';
 import type { TokenRecord, UserRecord } from '../port/types';
 import { hashSecret, mintSecret } from '../secrets';
 import type { IssuedToken } from '../types';
@@ -44,7 +45,7 @@ export async function newAddressOf(
 	const address = emailOf(type, fields);
 	if (address === null) {
 		throw new TypeError(
-			`janus: email "${type.email}" did not name a string in validated ${type.name} fields — the schema must keep the e-mail field a required string`,
+			`janus: email "${type.email}" did not name a string in validated ${type.name} fields — the schema must keep the e-mail field a string`,
 		);
 	}
 	if (
@@ -142,8 +143,10 @@ export async function redeemChangeEmailToken(
 	);
 	const { user, type: owner } = await ownerOf(context, type, token, where);
 	// A type with no e-mail field has no changeEmail: its users are as good as
-	// unknown here, as through their own type, which has no such flow.
-	if (emailOf(owner, user.fields) === null)
+	// unknown here, as through their own type, which has no such flow. A
+	// phone-first type's e-mail is optional: its user may have none yet, and
+	// the change is what gives them one.
+	if (!emailIsOptional(owner) && emailOf(owner, user.fields) === null)
 		throw unknownOneTime(where, 'token');
 
 	refuseMoved(owner, user, token, secret, where);

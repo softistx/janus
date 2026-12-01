@@ -12,6 +12,7 @@ import { type AnyUser, type Context, holderOfEmail } from './context';
 import { type DeviceHint, reportNewDevice } from './devices';
 import { proveFirstEmail } from './first-proof';
 import { refuseStale } from './one-time';
+import { phoneAnchors } from './phone/channels';
 import type { TokenKind, TokenRecord, UserRecord } from './port/types';
 import { hashSecret } from './secrets';
 import type { SignInResult } from './types';
@@ -43,6 +44,26 @@ export async function signInHolder(
 ): Promise<UserRecord | null> {
 	const record = await holderOfEmail(context, type, email);
 	return record === null || !record.active ? null : record;
+}
+
+/**
+ * The user of this type who may be sent a sign-in by `email` — a code or a
+ * link: {@link signInHolder}'s, but never an account its phone anchors whose
+ * e-mail is not proved yet. Such an address (set by the application, never
+ * confirmed) could take the account over by its first proof; it is proved
+ * from the account first, by `verifyEmail` or `changeEmail`.
+ */
+export async function signInByEmailHolder(
+	context: Context,
+	type: ResolvedType,
+	email: string,
+): Promise<UserRecord | null> {
+	const record = await signInHolder(context, type, email);
+	return record !== null &&
+		record.emailVerifiedAt === null &&
+		phoneAnchors(type, record)
+		? null
+		: record;
 }
 
 /**

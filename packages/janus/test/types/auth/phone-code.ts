@@ -3,7 +3,7 @@
  * schema declaring the `phoneVerified` janus sets, a sign-up the number alone
  * cannot satisfy, the flow on a type with no phone, the proof read off a user
  * who has none, and an issued code read before its `null`s. Cases 214–223 of
- * the two hundred and forty — see `fixtures.ts`. The shapes that must
+ * the two hundred and forty-four — see `fixtures.ts`. The shapes that must
  * keep compiling are at the end.
  */
 

@@ -15,6 +15,12 @@
  *   unproves) the phone.
  *
  * A type with one channel is untouched by all of this.
+ *
+ * **A phone-first type** (`phone: { signUp: true }`, the e-mail an optional
+ * field it names) turns the second half around: the phone is its anchor.
+ * A phone proved on the account stays when the e-mail is proved, and an
+ * unproved e-mail cannot sign in or purge the account (`phoneAnchors`). With
+ * no proved phone, the rules above apply as on any type with both channels.
  */
 
 import { PhoneChangeNeedsProofError } from '../../errors/janus-error';
@@ -68,6 +74,8 @@ export async function otherChannelPatch(
 	if (type.phone === null || emailOf(type, record.fields) === null) return {};
 	if (channel === 'email') {
 		if (phoneOf(type, record.fields) === null) return {};
+		// The phone anchors the account: the e-mail is a channel beside it.
+		if (phoneAnchors(type, record)) return {};
 		const removed = await withoutField(
 			type,
 			record.fields,
@@ -76,9 +84,33 @@ export async function otherChannelPatch(
 		);
 		return { phoneVerifiedAt: null, ...(removed ?? {}) };
 	}
-	// The e-mail is required wherever it is a channel: it stays, unproved.
+	// A phone-first type's e-mail is optional: the phone's first proof
+	// detaches an e-mail nobody proved, as it does an unproved number.
+	if (emailIsOptional(type)) {
+		return (await withoutField(type, record.fields, type.email, where)) ?? {};
+	}
+	// The e-mail is required wherever else it is a channel: it stays, unproved.
 	return {};
 }
+
+/**
+ * Whether the account of a phone-first type is anchored by its phone: the
+ * type signs its numbers up (so its e-mail is optional, and a second channel
+ * beside the phone), and the user holds a number somebody proved. The
+ * e-mail's first proof then settles nothing of the phone, and an e-mail not
+ * proved yet cannot sign in or purge.
+ */
+export const phoneAnchors = (type: ResolvedType, record: UserRecord): boolean =>
+	type.phone?.signUp === true &&
+	phoneOf(type, record.fields) !== null &&
+	record.phoneVerifiedAt !== undefined;
+
+/**
+ * Whether the type's e-mail may be absent from its users and still be a
+ * channel: a phone-first type, whose users are made by their number.
+ */
+export const emailIsOptional = (type: ResolvedType): boolean =>
+	type.phone?.signUp === true;
 
 /**
  * Whether the first proof of the phone must be refused: the type has an

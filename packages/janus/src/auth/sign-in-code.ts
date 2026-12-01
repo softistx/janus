@@ -6,7 +6,7 @@ import {
 	type Finish,
 	finishEmailSignIn,
 	keepOnlyLatest,
-	signInHolder,
+	signInByEmailHolder,
 } from './email-sign-in';
 import { countMailByAddress } from './mail-requests';
 import {
@@ -107,7 +107,7 @@ async function issueSignInCode(
 	challenge: string,
 ): Promise<IssuedCode<AnyUser> | null> {
 	// Nobody, and an inactive user, get the same answer: no code.
-	const record = await signInHolder(context, type, email);
+	const record = await signInByEmailHolder(context, type, email);
 	if (record === null) return null;
 
 	const address = String(record.fields[type.email]);
