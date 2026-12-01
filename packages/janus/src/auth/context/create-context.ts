@@ -29,10 +29,17 @@ export interface Context {
 	/** Hashed once, lazily: what a missing user's password is compared against. */
 	dummyHash(): Promise<string>;
 	/**
-	 * What one verify at the current hasher's cost takes, in ms: measured once
-	 * on the clock, memoised, measured again after a failed measure.
+	 * What one verify at the current hasher's cost takes, in ms: the median of
+	 * the recent samples (`recordCost`). With no sample yet, one dummy verify
+	 * is timed, shared by concurrent callers and timed again after a failure.
+	 * 0 when the clock does not move.
 	 */
 	currentCost(): Promise<number>;
+	/**
+	 * Feeds the estimate with the duration of one verify at the current cost.
+	 * A non-positive or absurd value is discarded.
+	 */
+	recordCost(ms: number): void;
 	/** What `janus({ events })` was given, or `null`. */
 	readonly events: UserEventListener | null;
 	/** Already guarded. `null` without `janus({ apiKeys })`. */
@@ -53,8 +60,37 @@ export function createContext(
 	apiKeys: ApiKeyStore | null = null,
 	invitations: InvitationStore | null = null,
 ): Context {
-	let dummy: Promise<string> | null = null;
-	let cost: Promise<number> | null = null;
+	const dummy = memoised(() => {
+		if (hasher === null) {
+			throw new TypeError('janus: no hasher to compare a dummy hash with');
+		}
+		return hasher.hash(`janus-dummy-${mintId()}`);
+	});
+	// The last COST_SAMPLES durations of a verify at the current cost. The
+	// median, not the mean: one stalled verify or one clock step is an
+	// outlier the median ignores, and the window forgets a load that passed.
+	const samples: number[] = [];
+	const estimate = () => {
+		const sorted = [...samples].sort((x, y) => x - y);
+		return sorted[Math.floor(sorted.length / 2)] ?? 0;
+	};
+	const recordCost = (ms: number) => {
+		const limit = samples.length === 0 ? MAX_FIRST_SAMPLE_MS : 10 * estimate();
+		if (!(ms > 0) || ms > limit) return;
+		samples.push(ms);
+		if (samples.length > COST_SAMPLES) samples.shift();
+	};
+	const measureOnce = memoised(async () => {
+		if (hasher === null) {
+			throw new TypeError(
+				'janus: signIn needs a password hasher to pad a refused sign-in — pass hasher: scryptHasher(), or bunHasher() on Bun',
+			);
+		}
+		const hash = await dummy();
+		const start = clock.now().getTime();
+		await hasher.verify(`janus-dummy-${mintId()}`, hash);
+		recordCost(clock.now().getTime() - start);
+	});
 
 	const context: Context = {
 		config,
@@ -67,41 +103,43 @@ export function createContext(
 		events,
 		apiKeys,
 		invitations,
-		dummyHash: () => {
-			if (hasher === null) {
-				throw new TypeError('janus: no hasher to compare a dummy hash with');
-			}
-			dummy ??= hasher.hash(`janus-dummy-${mintId()}`);
-			return dummy;
-		},
-		currentCost: () => {
-			if (hasher === null) {
-				throw new TypeError('janus: no hasher to measure a verify with');
-			}
-			cost ??= measureCost(context, hasher, clock, () => {
-				cost = null;
-			});
-			return cost;
+		dummyHash: dummy,
+		recordCost,
+		currentCost: async () => {
+			if (samples.length === 0) await measureOnce();
+			return estimate();
 		},
 	};
 	return context;
 }
 
-/** One verify at the hasher's cost, in ms; `forget` runs when it fails. */
-async function measureCost(
-	context: Context,
-	hasher: PasswordHasher,
-	clock: Clock,
-	forget: () => void,
-): Promise<number> {
-	let measured = false;
-	try {
-		const hash = await context.dummyHash();
-		const start = clock.now().getTime();
-		await hasher.verify(`janus-dummy-${mintId()}`, hash);
-		measured = true;
-		return clock.now().getTime() - start;
-	} finally {
-		if (!measured) forget();
-	}
+const COST_SAMPLES = 9;
+/** A first sample above this is a stalled verify or a clock step, not a cost. */
+const MAX_FIRST_SAMPLE_MS = 5000;
+
+/**
+ * Computes once, on first use. A rejection (or a synchronous throw) is not
+ * kept: the next call computes again. Only the call that failed forgets, so a
+ * newer computation is never dropped.
+ */
+function memoised<T>(compute: () => Promise<T>): () => Promise<T> {
+	let current: Promise<T> | null = null;
+	return () => {
+		if (current !== null) return current;
+		let done = false;
+		let run: Promise<T> | undefined;
+		run = (async () => {
+			// Past this point `current` is assigned, even for a synchronous throw.
+			await null;
+			try {
+				const value = await compute();
+				done = true;
+				return value;
+			} finally {
+				if (!done && current === run) current = null;
+			}
+		})();
+		current = run;
+		return run;
+	};
 }

@@ -62,7 +62,11 @@ export async function signIn(
 		// Compared all the same, so the response time does not say which
 		// logins are registered. The store's own latency stays observable;
 		// that limit is documented, not denied.
-		await hasher.verify(String(password), await context.dummyHash());
+		const dummy = await context.dummyHash();
+		const startedAt = context.clock.now().getTime();
+		await hasher.verify(String(password), dummy);
+		// A verify at the current cost: what a stale hash's refusal is padded to.
+		context.recordCost(context.clock.now().getTime() - startedAt);
 		throw refuse(record === null ? 'unknownLogin' : 'noPassword');
 	}
 
@@ -70,11 +74,7 @@ export async function signIn(
 	if (!(await passwordMatches(context, record, String(password), where))) {
 		// A hash cheaper than the current cost failed faster than an unknown
 		// login would: wait the difference.
-		await padToCurrentCost(
-			context,
-			record,
-			context.clock.now().getTime() - startedAt,
-		);
+		await padToCurrentCost(context, record, startedAt);
 		throw refuse('wrongPassword');
 	}
 	// Checked after the password, so only somebody who knows it is told.

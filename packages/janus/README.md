@@ -323,11 +323,13 @@ parseDuration('8h', 'session.lifespan');        // 28800000
 The types are `CursorPage<T>`, `Clock` and `Duration` (`'15m'`, `'8h'`, `'7d'`,
 or milliseconds). `DEFAULT_PAGE_SIZE` (20), `MAX_PAGE_SIZE` (100), `pageLimit` and
 `invalidCursor` are what an adapter uses to page the way the core does;
-`systemClock` is the default `Clock`. A `Clock` may also have `sleep(ms)`: the
-core waits through it (a refused password sign-in is padded to the time of one
-current-cost verify, see [passwords](docs/guide/passwords.md#what-never-happens)).
-Without it the wait is a real timer; `fixedClock.sleep` advances the clock
-instead of waiting, so a spec sees exact durations.
+`systemClock` is the default `Clock`. A `Clock` may also have an optional
+`sleep(ms)`. Only one thing waits through it: the padding of a refused
+password sign-in (see
+[passwords](docs/guide/passwords.md#what-never-happens)). Without `sleep` that
+wait is a real timer; `fixedClock.sleep` advances the clock instead of waiting,
+so a spec sees exact durations. The padding assumes a real-time clock: a
+frozen custom clock without `sleep` measures 0 ms and never pads.
 
 `CursorPage` has `items` and `nextCursor`, and **no `total`**: a count over a
 cursor-paged collection is a second query whose answer is stale by the time you
@@ -2795,10 +2797,11 @@ outage, and send them to a sign-in page that cannot work either.
 
 **Never put a `CREDENTIALS_INVALID`'s `reason` in a response body.**
 `unknownLogin` is an account-enumeration oracle. `signIn` compares against a
-dummy hash when nobody holds the login, and after a wrong password against a
-hash cheaper than the current cost (another hasher's, or older parameters
-where `needsRehash` is true), so the hashing time does not tell. A hash
-costlier than the current cost still answers slower: a known limit.
+dummy hash when nobody holds the login. After a wrong password against a hash
+cheaper than the current cost (another hasher's, or older parameters where
+`needsRehash` is true) it waits instead of running a second compare, up to the
+estimated time of one current-cost verify, so the hashing time does not tell.
+A hash costlier than the current cost still answers slower: a known limit.
 **The store's own latency still does**, and that limit is stated rather than
 denied. `resetPassword.request` answers `null` for an unknown e-mail for the
 same reason: answer the visitor the same page either way.

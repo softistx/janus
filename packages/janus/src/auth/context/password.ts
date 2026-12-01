@@ -122,15 +122,18 @@ export async function rehashed(
  * answers faster than an unknown login's dummy verify, and the difference
  * says the account exists.
  *
- * `elapsed` is what the caller's real verify took, in ms: only the
- * difference to the measured current cost is waited, so the refusal costs
- * about one verify, not two. A hash costlier than the current cost still
+ * `startedAt` is when the caller's real verify began (clock ms): only the
+ * difference between the estimated current cost and the time spent since is
+ * waited, so the refusal costs about one verify, not two. Before any sample
+ * exists, one dummy verify is timed first: that first refusal costs at most
+ * the cheap verify plus one current cost. The pad assumes a real-time clock:
+ * a frozen clock without `sleep` measures 0 and never pads. A hash costlier than the current cost still
  * answers slower; that limit is documented.
  */
 export async function padToCurrentCost(
 	context: Context,
 	record: UserRecord,
-	elapsed: number,
+	startedAt: number,
 ): Promise<void> {
 	const { hasher } = context;
 	const stored = record.password;
@@ -140,8 +143,15 @@ export async function padToCurrentCost(
 		!stored.hash.startsWith(hasher.prefix) ||
 		hasher.needsRehash?.(stored.hash) === true;
 	if (!cheaper) return;
-	const wait = (await context.currentCost()) - elapsed;
+	const cost = await context.currentCost();
+	// After the await: a first measure has used part of the time already.
+	const wait = cost - (context.clock.now().getTime() - startedAt);
 	if (wait <= 0) return;
-	await (context.clock.sleep?.(wait) ??
-		new Promise<void>((resolve) => setTimeout(resolve, wait)));
+	const { sleep } = context.clock;
+	if (sleep === undefined) {
+		await new Promise<void>((resolve) => setTimeout(resolve, wait));
+	} else {
+		// Awaited whatever it returns: a JavaScript sleep may return nothing.
+		await sleep.call(context.clock, wait);
+	}
 }

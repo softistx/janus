@@ -31,7 +31,7 @@ verified?.expiresAt; // Date
   one, nor under the second factor's keys. Keep a purpose stable.
 - `expiresIn` is a duration (`'15m'`, `'7d'`, or milliseconds). A token stops
   verifying at its expiry instant. `clock` (`{ now() }`, e.g. `fixedClock`)
-  replaces the system clock in specs.
+  replaces the system clock in specs (its `sleep` is optional and unused here).
 - The payload is any JSON value; it comes back as a JSON round trip.
 - `verifyToken` answers `null` for any bad token and never throws for one;
   the signature is compared in constant time.
