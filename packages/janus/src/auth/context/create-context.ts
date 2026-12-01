@@ -66,31 +66,53 @@ export function createContext(
 		}
 		return hasher.hash(`janus-dummy-${mintId()}`);
 	});
-	// The last COST_SAMPLES durations of a verify at the current cost. The
-	// median, not the mean: one stalled verify or one clock step is an
-	// outlier the median ignores, and the window forgets a load that passed.
-	const samples: number[] = [];
+	// The last COST_SAMPLES durations of a verify at the current cost, each
+	// stamped with the clock. The median, not the mean: one stalled verify or
+	// one clock step is an outlier the median ignores. Samples older than
+	// COST_MAX_AGE_MS are not counted, so a burst of load (an attacker's
+	// concurrent unknown logins) stops skewing the estimate a minute later;
+	// when every sample has expired the newest one still stands, never 0.
+	const samples: { ms: number; at: number }[] = [];
 	const estimate = () => {
-		const sorted = [...samples].sort((x, y) => x - y);
+		if (samples.length === 0) return 0;
+		const now = clock.now().getTime();
+		const fresh = samples.filter(
+			(sample) => now - sample.at <= COST_MAX_AGE_MS,
+		);
+		if (fresh.length === 0) return samples[samples.length - 1]?.ms ?? 0;
+		const sorted = fresh.map((sample) => sample.ms).sort((x, y) => x - y);
 		return sorted[Math.floor(sorted.length / 2)] ?? 0;
 	};
 	const recordCost = (ms: number) => {
 		const limit = samples.length === 0 ? MAX_FIRST_SAMPLE_MS : 10 * estimate();
-		if (!(ms > 0) || ms > limit) return;
-		samples.push(ms);
+		if (!(ms > 0) || ms > limit) return false;
+		samples.push({ ms, at: clock.now().getTime() });
 		if (samples.length > COST_SAMPLES) samples.shift();
+		return true;
 	};
-	const measureOnce = memoised(async () => {
-		if (hasher === null) {
-			throw new TypeError(
-				'janus: signIn needs a password hasher to pad a refused sign-in — pass hasher: scryptHasher(), or bunHasher() on Bun',
-			);
-		}
-		const hash = await dummy();
-		const start = clock.now().getTime();
-		await hasher.verify(`janus-dummy-${mintId()}`, hash);
-		recordCost(clock.now().getTime() - start);
-	});
+	// The one-off measure, shared by concurrent callers. Not kept once it
+	// ends: when its sample was dropped (non-positive or absurd), the next
+	// refusal measures again; once a sample exists it is no longer called.
+	let measuring: Promise<void> | null = null;
+	const measureOnce = (): Promise<void> => {
+		measuring ??= (async () => {
+			await null;
+			try {
+				if (hasher === null) {
+					throw new TypeError(
+						'janus: signIn needs a password hasher to pad a refused sign-in — pass hasher: scryptHasher(), or bunHasher() on Bun',
+					);
+				}
+				const hash = await dummy();
+				const start = clock.now().getTime();
+				await hasher.verify(`janus-dummy-${mintId()}`, hash);
+				recordCost(clock.now().getTime() - start);
+			} finally {
+				measuring = null;
+			}
+		})();
+		return measuring;
+	};
 
 	const context: Context = {
 		config,
@@ -114,6 +136,8 @@ export function createContext(
 }
 
 const COST_SAMPLES = 9;
+/** Older samples are not counted in the estimate. */
+const COST_MAX_AGE_MS = 60_000;
 /** A first sample above this is a stalled verify or a clock step, not a cost. */
 const MAX_FIRST_SAMPLE_MS = 5000;
 

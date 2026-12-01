@@ -115,11 +115,20 @@ describe('sign-in timing: a wrong password against a cheaper hash', () => {
 		// The current cost is 100 ms; the same hasher's hash with other
 		// parameters verifies in 90 ms; a foreign (verifiers) hash in 20 ms.
 		async function timed(
-			options: { foreign?: boolean; failMeasureOnce?: boolean } = {},
+			options: {
+				foreign?: boolean;
+				failMeasureOnce?: boolean;
+				// Costs, in ms, of the next one-off measures and of the next
+				// unknown-login verifies; 100 once the queue is empty.
+				measureCosts?: number[];
+				unknownCosts?: number[];
+			} = {},
 		) {
 			const clock = fixedClock(0);
 			const counts = { current: 0, dummy: 0, foreign: 0 };
 			let failNext = options.failMeasureOnce === true;
+			const measureCosts = [...(options.measureCosts ?? [])];
+			const unknownCosts = [...(options.unknownCosts ?? [])];
 			const current: PasswordHasher = {
 				prefix: '$cur$',
 				hash: async (plain) => `$cur$${plain}`,
@@ -132,7 +141,12 @@ describe('sign-in timing: a wrong password against a cheaper hash', () => {
 							throw new Error('boom');
 						}
 					}
-					clock.advance(hash.startsWith('$cur$old') ? 90 : 100);
+					const queued = plain.startsWith('janus-dummy-')
+						? measureCosts.shift()
+						: hash.startsWith('$cur$janus-dummy-')
+							? unknownCosts.shift()
+							: undefined;
+					clock.advance(queued ?? (hash.startsWith('$cur$old') ? 90 : 100));
 					return hash.endsWith(plain) && hash.startsWith('$cur$');
 				},
 				needsRehash: (hash) => hash.startsWith('$cur$old'),
@@ -186,7 +200,7 @@ describe('sign-in timing: a wrong password against a cheaper hash', () => {
 				email: 'nobody@example.test',
 				password: 'x'.repeat(12),
 			};
-			return { auth, counts, took, unknown };
+			return { auth, clock, counts, took, unknown };
 		}
 
 		it('same-work-other-params hash refuses in about one verify, not two', async () => {
@@ -216,6 +230,54 @@ describe('sign-in timing: a wrong password against a cheaper hash', () => {
 			// A second refusal pays no extra current-cost verify.
 			expect(counts.current).toBe(1);
 			expect(counts.foreign).toBe(2);
+		});
+
+		it('measures again after a dropped first measure', async () => {
+			// A clock that did not move: the sample is dropped, no pad.
+			const { counts, took } = await timed({ measureCosts: [0] });
+			expect(await took(wrong)).toBe(90);
+			expect(counts.dummy).toBe(1);
+			expect(await took(wrong)).toBeLessThanOrEqual(190);
+			expect(counts.dummy).toBe(2);
+			expect(await took(wrong)).toBe(100);
+			expect(counts.dummy).toBe(2);
+		});
+
+		it('discards a non-positive or over-5-second first sample', async () => {
+			for (const cost of [0, 6000]) {
+				const { counts, took, unknown } = await timed({
+					unknownCosts: [cost],
+				});
+				await took(unknown);
+				// No estimate was kept: the stale refusal measures once.
+				expect(await took(wrong)).toBeLessThanOrEqual(190);
+				expect(counts.dummy).toBe(1);
+			}
+		});
+
+		it('discards a sample over ten times the estimate', async () => {
+			const { counts, took, unknown } = await timed({
+				unknownCosts: [100, 2000],
+			});
+			await took(unknown);
+			await took(unknown);
+			expect(await took(wrong)).toBe(100);
+			expect(counts.dummy).toBe(0);
+		});
+
+		it('forgets a burst of load after 60 seconds', async () => {
+			const { clock, took, unknown } = await timed({
+				unknownCosts: [500, 500, 500, 500, 500],
+			});
+			for (let i = 0; i < 5; i += 1) await took(unknown);
+			// While the burst lasts the estimate follows it.
+			expect(await took(wrong)).toBe(500);
+			clock.advance(61_000);
+			await took(unknown); // a quiet one: 100 ms
+			expect(await took(wrong)).toBe(100);
+			// Every sample expired: the newest still stands, never 0.
+			clock.advance(61_000);
+			expect(await took(wrong)).toBe(100);
 		});
 
 		it('shares one measure between concurrent refusals', async () => {

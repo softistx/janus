@@ -370,6 +370,10 @@ instance (or `password` in your config) says so.
   - A hasher with no `needsRehash` is trusted as current. An old hash costlier
     than the current cost (or a costlier foreign verifier) still makes a
     failure slower than an unknown login: a known limit.
+- Known limit: under sustained load the estimate follows the load (samples
+  older than 60 seconds are dropped, and the newest one stands when all
+  have expired), so the refusal of a stale hash and an unknown login can
+  differ in duration while it lasts.
 - The store's own latency still shows too, and that limit is stated rather
   than denied. For a reset, a sign-in code or a link, `prepare` takes that
   latency off the visitor's request: it counts and looks nobody up, and
