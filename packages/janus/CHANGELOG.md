@@ -1,5 +1,11 @@
 # @nxgt/janus
 
+## 0.89.1
+
+### Patch Changes
+
+- [#1122](https://github.com/softistx/janus/pull/1122) [`e097bc2`](https://github.com/softistx/janus/commit/e097bc292321795ab363d2f8c1e69ab0a0148c9c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `PasswordApi` and `ResetPasswordApi`, the types of the password operations (`signIn`, `signUp`, `resetPassword.request`, …), are documented and measured as part of the `@softistx/janus` root: a compile-only spec proves they name an instance's own `signIn` and `resetPassword`, so a wrapper or a port is typed without restating the signatures or casting. The password guide now says that `signIn` and `resetPassword` exist on every instance at run time, even when the password method is off, and that the types are what hide them. Fixes [#1121](https://github.com/softistx/janus/issues/1121).
+
 ## 0.89.0
 
 ### Minor Changes
