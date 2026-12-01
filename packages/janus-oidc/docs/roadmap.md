@@ -10,7 +10,7 @@ Nothing yet.
 ## Next
 
 - **Refresh tokens tied to `offline_access`** — OIDC Core §11: a refresh token only when the request asked for the `offline_access` scope, on top of the client's `grantTypes`. Today `@softistx/janus-oauth` decides from `grantTypes` alone. [#799](https://github.com/softistx/janus/issues/799)
-- **`sid` in ID Tokens** — the ID Token hook puts a `sid` claim in the tokens it issues, so a client that registered `backchannel_logout_session_required` can be told, and discovery can publish `backchannel_logout_session_supported`. Today a session-required client is skipped unless the application issues the `sid` through `claims()`.
+- **`sid` in ID Tokens** ([#1112](https://github.com/softistx/janus/issues/1112)) — the ID Token hook puts a `sid` claim in the tokens it issues, so a client that registered `backchannel_logout_session_required` can be told, and discovery can publish `backchannel_logout_session_supported`. Today a session-required client is skipped unless the application issues the `sid` through `claims()`.
 - **An end-to-end guide** — a walkthrough with a client library, from discovery to userinfo. [#502](https://github.com/softistx/janus/issues/502)
 
 ## Later

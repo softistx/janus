@@ -22,6 +22,7 @@ describe('the pinned transport', () => {
 	let port: number;
 	let ca: Buffer;
 	const seen: { host: string; sni: string; url: string; accept: string }[] = [];
+	const posted: { type: string; length: string; body: string }[] = [];
 
 	beforeAll(async () => {
 		// A throwaway certificate for the name and for the loopback address.
@@ -55,6 +56,19 @@ describe('the pinned transport', () => {
 				url: req.url ?? '',
 				accept: req.headers.accept ?? '',
 			});
+			if (req.method === 'POST') {
+				const chunks: Buffer[] = [];
+				req.on('data', (chunk: Buffer) => chunks.push(chunk));
+				req.on('end', () => {
+					posted.push({
+						type: req.headers['content-type'] ?? '',
+						length: req.headers['content-length'] ?? '',
+						body: Buffer.concat(chunks).toString(),
+					});
+					res.writeHead(204).end();
+				});
+				return;
+			}
 			if (req.url === '/moved') {
 				res.writeHead(302, { location: 'https://127.0.0.1/c.json' }).end();
 			} else if (req.url === '/long') {
@@ -149,6 +163,56 @@ describe('the pinned transport', () => {
 			addresses: ['127.0.0.1'],
 		});
 		expect(await readCapped(response, 5120)).toBeNull();
+	});
+	describe('a request body', () => {
+		const post = (
+			body: RequestInit['body'],
+			headers?: Record<string, string>,
+		) =>
+			pinnedTransport({ ca })(
+				url('/in'),
+				{
+					method: 'POST',
+					headers: headers ?? {},
+					body: body ?? null,
+					redirect: 'manual',
+				},
+				{ addresses: ['127.0.0.1'] },
+			);
+
+		it('sends a string as given, with its length', async () => {
+			const response = await post('logout_token=a.b.c', {
+				'content-type': 'application/x-www-form-urlencoded',
+			});
+			expect(response.status).toBe(204);
+			expect(posted.at(-1)).toEqual({
+				type: 'application/x-www-form-urlencoded',
+				length: '18',
+				body: 'logout_token=a.b.c',
+			});
+		});
+		it('counts bytes, not characters', async () => {
+			await post('é=ü');
+			expect(posted.at(-1)?.length).toBe('5');
+			expect(posted.at(-1)?.body).toBe('é=ü');
+		});
+		it('sends bytes', async () => {
+			await post(new Uint8Array([104, 105]));
+			expect(posted.at(-1)).toMatchObject({ length: '2', body: 'hi' });
+		});
+		it('sends URLSearchParams form-encoded', async () => {
+			await post(new URLSearchParams([['logout_token', 'a.b.c']]));
+			expect(posted.at(-1)).toEqual({
+				type: 'application/x-www-form-urlencoded;charset=UTF-8',
+				length: '18',
+				body: 'logout_token=a.b.c',
+			});
+		});
+		it('refuses a stream or FormData with a TypeError', async () => {
+			const stream = new ReadableStream();
+			await expect(post(stream)).rejects.toThrow(TypeError);
+			await expect(post(new FormData())).rejects.toThrow(TypeError);
+		});
 	});
 	it('stops on the abort signal', async () => {
 		const controller = new AbortController();

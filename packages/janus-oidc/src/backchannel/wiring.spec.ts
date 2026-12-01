@@ -3,7 +3,7 @@ import {
 	createMemorySigningKeys,
 	NoSigningKeyError,
 } from '@softistx/janus-oauth';
-import { ready } from '../../test/backchannel';
+import { ready, transport } from '../../test/backchannel';
 import { clientId, issuer, rawOptions, setup } from '../../test/flow';
 import { createOidcProvider } from '../create';
 
@@ -83,5 +83,72 @@ describe('backchannelLogout: wiring and requests', () => {
 		});
 		expect(result?.outcome).toBe('delivered');
 		expect(env.sent).toHaveLength(1);
+	});
+
+	describe('allowPrivateAddresses', () => {
+		const loopback = 'https://127.0.0.1/logout';
+
+		/** Runs one logout against a client on the loopback with the global fetch stubbed. */
+		async function run(
+			backchannelLogout: NonNullable<
+				NonNullable<Parameters<typeof setup>[0]>['backchannelLogout']
+			>,
+		) {
+			const urls: string[] = [];
+			const original = globalThis.fetch;
+			globalThis.fetch = Object.assign(
+				async (input: string | URL | Request) => {
+					urls.push(String(input));
+					return new Response(null, { status: 200 });
+				},
+				{ preconnect: original.preconnect },
+			);
+			try {
+				const env = await setup({ backchannelLogout });
+				await env.store.upsertClient({
+					id: clientId,
+					name: 'Example client',
+					redirectUris: ['https://client.example.test/callback'],
+					source: 'registered',
+					createdAt: new Date(),
+					expiresAt: null,
+					backchannelLogoutUri: loopback,
+				});
+				const [result] = await env.oidc.backchannelLogout(env.oauth, {
+					subject: env.user.id,
+					clientIds: [clientId],
+				});
+				return { result, urls };
+			} finally {
+				globalThis.fetch = original;
+			}
+		}
+
+		test('true uses the global fetch for a private address', async () => {
+			const { result, urls } = await run({
+				allowPrivateAddresses: true,
+				retries: 0,
+			});
+			expect(result?.outcome).toBe('delivered');
+			expect(urls).toEqual([loopback]);
+		});
+
+		test('an explicit fetch wins over it', async () => {
+			const own = transport(200);
+			const { result, urls } = await run({
+				allowPrivateAddresses: true,
+				fetch: own.fetch,
+				retries: 0,
+			});
+			expect(result?.outcome).toBe('delivered');
+			expect(own.sent.map((one) => one.url)).toEqual([loopback]);
+			expect(urls).toEqual([]);
+		});
+
+		test('left off, the guard refuses the loopback and the global fetch is not used', async () => {
+			const { result, urls } = await run({ retries: 0 });
+			expect(result).toMatchObject({ outcome: 'failed', error: 'blocked' });
+			expect(urls).toEqual([]);
+		});
 	});
 });

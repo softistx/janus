@@ -54,6 +54,25 @@ function toResponse(message: IncomingMessage): Response {
 	return new Response(body, { status, headers });
 }
 
+/** The request body as bytes: a string, bytes or form parameters; a stream or form data is refused. */
+function bodyBytes(
+	body: RequestInit['body'],
+	headers: Record<string, string>,
+): Uint8Array | undefined {
+	if (body === undefined || body === null) return undefined;
+	if (typeof body === 'string') return new TextEncoder().encode(body);
+	if (body instanceof URLSearchParams) {
+		headers['content-type'] ??=
+			'application/x-www-form-urlencoded;charset=UTF-8';
+		return new TextEncoder().encode(body.toString());
+	}
+	if (body instanceof Uint8Array) return body;
+	if (body instanceof ArrayBuffer) return new Uint8Array(body);
+	throw new TypeError(
+		'the pinned transport sends a string, bytes or URLSearchParams body, not a stream or FormData',
+	);
+}
+
 function requestAt(
 	url: URL,
 	address: string,
@@ -65,6 +84,8 @@ function requestAt(
 	new Headers(init.headers ?? undefined).forEach((value, name) => {
 		headers[name] = value;
 	});
+	const body = bodyBytes(init.body, headers);
+	if (body !== undefined) headers['content-length'] = String(body.byteLength);
 	return new Promise((resolve, reject) => {
 		const outgoing = request(
 			{
@@ -90,7 +111,7 @@ function requestAt(
 			},
 		);
 		outgoing.on('error', reject);
-		outgoing.end();
+		outgoing.end(body);
 	});
 }
 

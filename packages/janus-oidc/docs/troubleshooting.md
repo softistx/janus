@@ -146,17 +146,41 @@ class of its own.
 
 **When:** the provider is made, or `provider.backchannelLogout` is called without the option.
 
-**Why:** `retries` is not an integer from 0 to 5, `concurrency` is not one from 1 to 64, `tokenLifetime` is over `'10m'`, `fetch` or `now` is not a function, or a duration is not one. Calling `provider.backchannelLogout` needs the `backchannelLogout` option and the issuer's signing keys: `no signing keys for this issuer` means no `tokenResponse` hook was made for it in this process and the request carries no `keys`.
+**Why:** `retries` is not an integer from 0 to 5, `concurrency` is not one from 1 to 64, `tokenLifetime` is over `'10m'`, `fetch` or `now` is not a function, or a duration is not one.
 
-A call with a bad request is a `TypeError` too: `backchannelLogout: subject must be the non-empty id of the user`, `sid must be a non-empty string`, `clientIds must be a list of client ids`.
+**Fix:** pass `backchannelLogout: {}` (or valid members).
 
-**Fix:** pass `backchannelLogout: {}` (or valid members) and make the `tokenResponse` hook for that server first (`createOAuthServer({ tokenResponse: provider.tokenResponse(...) })`), or pass the issuer's `keys` in the request (a background job after a restart, an issuer from `createOAuthIssuers`).
+### `createOidcProvider: no signing keys for this issuer: …`
+
+**When:** `provider.backchannelLogout` is called for a server.
+
+**Why:** no `tokenResponse` hook was made for that issuer in this process and the request carries no `keys` (a background job after a restart, an issuer from `createOAuthIssuers`).
+
+**Fix:** make the hook first (`createOAuthServer({ tokenResponse: provider.tokenResponse(...) })`), or pass the issuer's `keys` in the request.
+
+### `backchannelLogout: subject must be the non-empty id of the user`
+
+**Why:** the request's `subject` is empty or not a string.
+
+**Fix:** pass the user's id, the `sub` of the ID Tokens.
+
+### `backchannelLogout: sid must be a non-empty string`
+
+**Why:** a `sid` was passed but is empty or not a string.
+
+**Fix:** leave `sid` out, or pass the session id your `claims()` put in the ID Tokens.
+
+### `backchannelLogout: clientIds must be a list of client ids`
+
+**Why:** `clientIds` is not an array of non-empty strings.
+
+**Fix:** pass the ids of the clients that hold a session of the user, for example `['app-a', 'app-b']`.
 
 ### A client was not told: `skipped` or `failed`
 
 **When:** `provider.backchannelLogout` returns `outcome: 'skipped'` or `'failed'` for a client.
 
-**Why:** `unknownClient` (not in the store), `noUri` (no `backchannel_logout_uri`), `sidRequired` (the client registered `backchannel_logout_session_required` and you passed no `sid`). `failed` carries a fixed `error`: `network` (a network error, or the address guard refusing a private or unresolvable host), `timeout`, `status <n>` (a final 4xx or redirect, never followed, or a 5xx, 408 or 429 after the retries), `store` (reading the client failed), `signing`, or `invalid uri` (a stored URI that is not `https:`; nothing is sent). A client metadata document's fields are ignored.
+**Why:** `unknownClient` (not in the store), `noUri` (no `backchannel_logout_uri`), `sidRequired` (the client registered `backchannel_logout_session_required` and you passed no `sid`). `failed` carries a fixed `error`: `network` (a network error), `blocked` (the address guard refused a private, loopback or unresolvable host; final, not retried), `timeout`, `status <n>` (a final 4xx or redirect, never followed, or a 5xx, 408 or 429 after the retries), `store` (reading the client failed), `signing`, or `invalid uri` (a stored URI that is not `https:`; nothing is sent). A client metadata document's fields are ignored.
 
 **Fix:** register the URI on the client, pass a `sid` only if you issue one yourself through `claims()` (a `sidRequired` client is skipped otherwise), and read `status` or `error` of the result. A client that must be reached on a private address needs `allowPrivateAddresses: true` or your own `fetch`.
 

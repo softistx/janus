@@ -58,6 +58,6 @@ export interface OidcBackchannelLogoutResult {
 	readonly attempts: number;
 	/** The client's last HTTP status, when it answered. */
 	readonly status?: number;
-	/** What went wrong, for a `failed` one: `network`, `timeout`, `status <n>`, `store`, `signing` or `invalid uri`. Never a raw message or a URI. */
+	/** What went wrong, for a `failed` one: `network`, `timeout`, `status <n>`, `store`, `signing`, `invalid uri` or `blocked` (the address guard refused the URI: final, never retried). Never a raw message or a URI. */
 	readonly error?: string;
 }

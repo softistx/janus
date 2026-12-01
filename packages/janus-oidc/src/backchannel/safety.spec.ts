@@ -10,7 +10,9 @@ describe('backchannelLogout: the default transport', () => {
 			'https://169.254.169.254/latest',
 			'https://localhost/logout',
 		]) {
-			const env = await setup({ backchannelLogout: { retries: 0 } });
+			const env = await setup({
+				backchannelLogout: { retries: 2, retryDelay: 1 },
+			});
 			await env.store.upsertClient({
 				id: clientId,
 				name: 'Example client',
@@ -28,7 +30,7 @@ describe('backchannelLogout: the default transport', () => {
 				clientId,
 				outcome: 'failed',
 				attempts: 1,
-				error: 'network',
+				error: 'blocked',
 			});
 		}
 	});

@@ -271,13 +271,22 @@ redirectUriAllowed('http://127.0.0.1:5000/callback', ['http://127.0.0.1/callback
 It requires `https:`, resolves the host once, refuses the name when any address
 is private, loopback or link-local, and connects only to the addresses it
 checked. A refusal is a `ClientMetadataError` (`unresolvable`,
-`blocked_address`, `invalid_document`).
+`blocked_address`, `invalid_document`, or `host_not_allowed` and
+`port_not_allowed` with the options below). It rejects with the signal's reason
+if `init.signal` aborts during the lookup. The default transport sends a string,
+bytes or `URLSearchParams` body; a stream or `FormData` is a `TypeError`.
 
 ```ts
 import { createGuardedFetch } from '@softistx/janus-oauth';
 
-const guarded = createGuardedFetch();
-await guarded('https://client.example.com/hook', { method: 'POST', body });
+const guarded = createGuardedFetch({
+	allowHosts: ['*.example.com'], // optional: only these names (an exact name or *.suffix)
+	allowPorts: [443, 8443], // optional: only these ports (1 to 65535)
+});
+await guarded('https://client.example.com/hook', {
+	method: 'POST',
+	body: new URLSearchParams([['event', 'logout']]),
+});
 ```
 
 ## Authorization details types

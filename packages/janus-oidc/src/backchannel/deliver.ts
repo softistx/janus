@@ -1,5 +1,7 @@
 /** Delivering one logout token: a form POST with a timeout, and a bounded number of retries. */
 
+import { ClientMetadataError } from '@softistx/janus-oauth';
+
 export interface DeliveryContext {
 	readonly fetch: (input: string, init: RequestInit) => Promise<Response>;
 	readonly timeoutMs: number;
@@ -14,7 +16,7 @@ export interface Delivery {
 	readonly attempts: number;
 	/** The last HTTP status, when the client answered at all. */
 	readonly status?: number;
-	/** Why the last attempt failed, when it did: `network`, `timeout` or `status <n>`. Never a raw message, which could carry the URI. */
+	/** Why the last attempt failed, when it did: `network`, `timeout`, `blocked` (the address guard refused the URI, never retried) or `status <n>`. Never a raw message, which could carry the URI. */
 	readonly error?: string;
 }
 
@@ -30,7 +32,7 @@ async function attempt(
 	ctx: DeliveryContext,
 	uri: string,
 	token: string,
-): Promise<{ status?: number; error?: string }> {
+): Promise<{ status?: number; error?: string; final?: boolean }> {
 	try {
 		const response = await ctx.fetch(uri, {
 			method: 'POST',
@@ -46,6 +48,10 @@ async function attempt(
 		await response.body?.cancel();
 		return { status: response.status };
 	} catch (error) {
+		// the guard refused the address: asking again would be refused again
+		if (error instanceof ClientMetadataError) {
+			return { error: 'blocked', final: true };
+		}
 		const timedOut = error instanceof Error && error.name === 'TimeoutError';
 		return { error: timedOut ? 'timeout' : 'network' };
 	}
@@ -57,14 +63,15 @@ export async function deliver(
 	uri: string,
 	token: string,
 ): Promise<Delivery> {
-	let last: { status?: number; error?: string } = {};
+	let last: { status?: number; error?: string; final?: boolean } = {};
 	for (let attempts = 1; ; attempts++) {
 		last = await attempt(ctx, uri, token);
 		const { status } = last;
 		if (status !== undefined && status >= 200 && status < 300) {
 			return { delivered: true, attempts, status };
 		}
-		const final = status !== undefined && !retryable(status);
+		const final =
+			last.final === true || (status !== undefined && !retryable(status));
 		if (final || attempts > ctx.retries) {
 			return {
 				delivered: false,

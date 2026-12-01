@@ -67,4 +67,81 @@ describe('createGuardedFetch', () => {
 		);
 		expect(seen).toHaveLength(0);
 	});
+
+	it('stops waiting for the lookup when the signal aborts', async () => {
+		const guarded = createGuardedFetch({
+			resolve: () => new Promise<readonly string[]>(() => {}),
+			transport: async () => new Response(null, { status: 200 }),
+		});
+		const started = Date.now();
+		await expect(
+			guarded('https://client.example/l', {
+				signal: AbortSignal.timeout(20),
+			}),
+		).rejects.toMatchObject({ name: 'TimeoutError' });
+		expect(Date.now() - started).toBeLessThan(1000);
+	});
+
+	it('refuses at once when the signal is already aborted', async () => {
+		const { guarded, seen } = setup();
+		const controller = new AbortController();
+		controller.abort();
+		await expect(
+			guarded('https://client.example/l', { signal: controller.signal }),
+		).rejects.toBeDefined();
+		expect(seen).toHaveLength(0);
+	});
+
+	describe('allowHosts and allowPorts', () => {
+		const limited = (options: {
+			allowHosts?: string[];
+			allowPorts?: number[];
+		}) => {
+			const seen: string[] = [];
+			const guarded = createGuardedFetch({
+				...options,
+				resolve: async () => ['93.184.216.34'],
+				transport: async (url) => {
+					seen.push(url);
+					return new Response(null, { status: 200 });
+				},
+			});
+			return { guarded, seen };
+		};
+
+		it('refuses a host outside allowHosts before resolving', async () => {
+			const { guarded, seen } = limited({ allowHosts: ['*.example.com'] });
+			expect(await refused(guarded('https://other.test/l', {}))).toBe(
+				'host_not_allowed',
+			);
+			expect(seen).toHaveLength(0);
+			const ok = await guarded('https://a.example.com/l', {});
+			expect(ok.status).toBe(200);
+		});
+
+		it('refuses a port outside allowPorts, reading no port as 443', async () => {
+			const { guarded, seen } = limited({ allowPorts: [443] });
+			expect(await refused(guarded('https://client.example:8443/l', {}))).toBe(
+				'port_not_allowed',
+			);
+			expect(seen).toHaveLength(0);
+			expect((await guarded('https://client.example/l', {})).status).toBe(200);
+		});
+
+		it('takes a listed port', async () => {
+			const { guarded } = limited({ allowPorts: [8443] });
+			expect((await guarded('https://client.example:8443/l', {})).status).toBe(
+				200,
+			);
+		});
+
+		it.each([0, 65536, 1.5, Number.NaN])(
+			'refuses %p in allowPorts at wiring',
+			(port) => {
+				expect(() => createGuardedFetch({ allowPorts: [port] })).toThrow(
+					TypeError,
+				);
+			},
+		);
+	});
 });
