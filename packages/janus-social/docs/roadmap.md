@@ -5,7 +5,7 @@ are no dates here, and the version something shipped in is the only number.
 
 ## Now
 
-- **`clavixProvider()`** (in review, not yet published). "Sign in with Clavix" as a preset: the issuer, client id, the path of the secret file (`chmod 600`, read once, never an option value) and the callback. Pushed authorization requests and DPoP are always on, the issuer is `https`, an unverified e-mail is handed to the core as unverified (the core decides), and `trustProviderMfa` (off by default) verifies the ID token's signature and, when Clavix reports a second factor within `mfaMaxAge`, records `mfa` in the session's `amr` and has the core skip its own second-factor challenge for a link that already existed. Needs `@softistx/janus` with `satisfiesSecondFactor`. Additive. [#1091](https://github.com/softistx/janus/issues/1091)
+- **`clavixProvider()`** (in review, not yet published). "Sign in with your OpenID provider" as a preset: the issuer, client id, the path of the secret file (`chmod 600`, read once, never an option value) and the callback. Pushed authorization requests and DPoP are always on, the issuer is `https`, an unverified e-mail is handed to the core as unverified (the core decides), and `trustProviderMfa` (off by default) verifies the ID token's signature and, when the provider reports a second factor within `mfaMaxAge`, records `mfa` in the session's `amr` and has the core skip its own second-factor challenge for a link that already existed. Needs `@softistx/janus` with `satisfiesSecondFactor`. Additive. [#1091](https://github.com/softistx/janus/issues/1091)
 
 ## Next
 

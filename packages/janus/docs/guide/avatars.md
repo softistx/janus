@@ -409,7 +409,7 @@ async function importProviderAvatar(userId: string, provider: string, url: strin
   which the "no avatar yet" and "URL changed" tests need. The `user.socialLinked`
   listener hears only the first link, enough for a job that imports once. The former image is
   deleted by the `avatarChanged` listener above.
-- **Clavix and similar**: a content-addressed URL changes with the photo, which makes
+- **An OpenID provider such as the `clavixProvider` preset**: a content-addressed URL changes with the photo, which makes
   the "only when the URL changed" test exact.
 
 ## See also

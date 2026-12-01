@@ -17,7 +17,7 @@ defines no error class. The refusals the core itself decides (`EMAIL_UNVERIFIED`
 - Flow: [`<step>: the visitor refused the authorization`](#step-the-visitor-refused-the-authorization), [`the authorization response: the identity provider refused …`](#the-authorization-response-the-identity-provider-refused-or-answered-something-unusable), [`the token request: …`](#the-token-request-the-identity-provider-refused-or-answered-something-unusable), [`the token response: …`](#the-token-response-the-identity-provider-refused-or-answered-something-unusable), [`the ID token: …`](#the-id-token-the-identity-provider-refused-or-answered-something-unusable), [`the account request: …` / `GitHub /user…`](#the-account-request--github-user--github-useremails-the-identity-provider-refused-or-answered-something-unusable), [`discovery: …` / `authorization URL: …`](#discovery--authorization-url-the-identity-provider-refused-or-answered-something-unusable), [`the pushed authorization request: …`](#the-pushed-authorization-request-the-identity-provider-refused-or-answered-something-unusable), [`the token response: …` with `use_dpop_nonce`](#the-token-response--with-use_dpop_nonce-in-the-cause), [`the token response: …` with a Bearer token](#the-token-response--with-a-bearer-token-while-dpop-is-on), [`this runtime cannot generate a "EdDSA" DPoP key`](#this-runtime-cannot-generate-a-eddsa-dpop-key), [`<step>: the identity provider could not be reached`](#step-the-identity-provider-could-not-be-reached)
 - OIDC connections: [the record's `TypeError`s](#checkconnection-the-record-must-be-an-object), [`"claims" must be an object`](#checkconnection-claims-must-be-an-object), [the options'](#oidcconnections-the-options-must-be-an-object), [the stored connection is refused](#oidcconnections-the-stored-connection-id-is-malformed-and-is-refused), [a callback that is not the connection's](#the-authorization-response-the-identity-provider-refused-or-answered-something-unusable-with-no-cause-connections), [`callback`'s `TypeError`s](#oidcconnectionscallback-the-id-must-be-a-provider-name), [`"requireIssParameter" must be a boolean`](#checkconnection-requireissparameter-must-be-a-boolean), [discovery](#discovery-the-identity-provider-refused-or-answered-something-unusable-connections), [the ID token `check`](#the-id-token-the-identity-provider-refused-or-answered-something-unusable-with-check-in-the-cause-connections), [the userinfo request](#the-userinfo-request-the-identity-provider-refused-or-answered-something-unusable-connections), [`"hostedDomain" must be a domain`](#hosteddomain-must-be-a-domain-checkconnection-and-google), [`"userinfo" must be a boolean`](#checkconnection-userinfo-must-be-a-boolean), [`"userinfo" cannot be combined with "dpop"`](#checkconnection-userinfo-cannot-be-combined-with-dpop-userinfo-is-called-with-a-bearer-token-only), [e-mail not vouched for](#email_unverified-or-email_not_verified_for_link-after-an-oidc-connection-sign-in)
 - At the provider's page: [`redirect_uri_mismatch`](#redirect_uri_mismatch-or-the-providers-own-words)
-- After the sign-in: [`EMAIL_UNVERIFIED` after a Clavix sign-in](#email_unverified-after-a-clavix-sign-in), [second factor still asked after a Clavix sign-in](#second-factor-still-asked-after-a-clavix-sign-in), [`EMAIL_UNVERIFIED` after a Microsoft sign-up](#email_unverified-after-a-microsoft-sign-up), [`EMAIL_UNVERIFIED` after a GitHub sign-up](#email_unverified-after-a-github-sign-up), [every Microsoft user signs up again](#every-microsoft-user-is-a-new-account-after-a-new-app-registration)
+- After the sign-in: [`EMAIL_UNVERIFIED` after a provider sign-in](#email_unverified-after-a-provider-sign-in), [second factor still asked after a provider sign-in](#second-factor-still-asked-after-a-provider-sign-in), [`EMAIL_UNVERIFIED` after a Microsoft sign-up](#email_unverified-after-a-microsoft-sign-up), [`EMAIL_UNVERIFIED` after a GitHub sign-up](#email_unverified-after-a-github-sign-up), [every Microsoft user signs up again](#every-microsoft-user-is-a-new-account-after-a-new-app-registration)
 
 ---
 
@@ -92,18 +92,18 @@ oidcStepUp({ ...options, acrValues: ['urn:example:mfa'] }); // yours: the values
 **Fix:** write the secret to a file only the application's user can read, and give its path.
 
 ```sh
-install -m 600 /dev/null /run/secrets/clavix_client_secret
-printf '%s' "$SECRET" > /run/secrets/clavix_client_secret   # from your secret store, never a command line you log
+install -m 600 /dev/null /run/secrets/idp_client_secret
+printf '%s' "$SECRET" > /run/secrets/idp_client_secret   # from your secret store, never a command line you log
 ```
 
 In Docker Compose, a file secret keeps the host file's owner and mode, so give the file to the container's user on the host, then mount it:
 
 ```sh
-# once, on the host: copy the secret (kept in ./clavix_client_secret.src)
+# once, on the host: copy the secret (kept in ./idp_client_secret.src)
 # so the file belongs to the container's user and only it can read it
 mkdir -p ./secrets
-sudo install -m 0400 -o 10001 ./clavix_client_secret.src ./secrets/clavix_client_secret
-rm ./clavix_client_secret.src
+sudo install -m 0400 -o 10001 ./idp_client_secret.src ./secrets/idp_client_secret
+rm ./idp_client_secret.src
 ```
 
 ```yaml
@@ -111,10 +111,10 @@ services:
   app:
     user: '10001' # the user the application runs as
     secrets:
-      - clavix_client_secret
+      - idp_client_secret
 secrets:
-  clavix_client_secret:
-    file: ./secrets/clavix_client_secret
+  idp_client_secret:
+    file: ./secrets/idp_client_secret
 ```
 
 The `install` step needs a Linux Docker engine: Docker Desktop on macOS shows a mounted secret as owned by root (uid 0)
@@ -125,28 +125,28 @@ In Kubernetes, a Secret volume belongs to root and `fsGroup` adds a group bit, s
 
 ```yaml
 initContainers:
-  - name: clavix-secret
+  - name: idp-secret
     image: busybox:1.37
     command:
       - sh
       - -c
-      - install -m 0400 -o 10001 /in/clavix_client_secret /run/clavix/clavix_client_secret
+      - install -m 0400 -o 10001 /in/idp_client_secret /run/idp/idp_client_secret
     securityContext:
       runAsUser: 0 # only to give the copy to the application's user
     volumeMounts:
-      - { name: clavix-in, mountPath: /in, readOnly: true }
-      - { name: clavix, mountPath: /run/clavix }
+      - { name: idp-in, mountPath: /in, readOnly: true }
+      - { name: idp, mountPath: /run/idp }
 containers:
   - name: app
     securityContext:
       runAsUser: 10001
     volumeMounts:
-      - { name: clavix, mountPath: /run/clavix, readOnly: true }
+      - { name: idp, mountPath: /run/idp, readOnly: true }
 volumes:
-  - name: clavix-in
+  - name: idp-in
     secret:
-      secretName: clavix-client
-  - name: clavix
+      secretName: idp-client
+  - name: idp
     emptyDir:
       medium: Memory
 ```
@@ -321,7 +321,7 @@ The three sentences are `the visitor refused the authorization` (`reason`
 - **Google `hostedDomain`**: the `hd` claim is not the domain you asked for (a personal Gmail account, or another Workspace).
 - **Microsoft**: the token has no usable `tid`, or the account's tenant is not the one `tenant` allows (`consumers` admits only personal accounts; `organizations` refuses them; a tenant id admits only that organization). It means the wrong kind of account tried to sign in, or `tenant` is wrong.
 - **`acrValues` / `maxAge` of `oidcStepUp`**: no longer here. A fixed step-up the ID token does not prove is [`SOCIAL_STEP_UP_UNMET`](#social_step_up_unmet-from-oidcstepup) since 0.5.0.
-- **`clavixProvider` with `trustProviderMfa`**: the ID token is signed with anything but `ES256` or `EdDSA`, or its signature does not verify against the issuer's keys (a token signed by another party, a key the issuer rotated away, or an unreachable JWKS). An unverified e-mail is not refused here: the preset hands it over as `emailVerified: false` and the core answers `EMAIL_UNVERIFIED` (see [after the sign-in](#email_unverified-after-a-clavix-sign-in)).
+- **`clavixProvider` with `trustProviderMfa`**: the ID token is signed with anything but `ES256` or `EdDSA`, or its signature does not verify against the issuer's keys (a token signed by another party, a key the issuer rotated away, or an unreachable JWKS). An unverified e-mail is not refused here: the preset hands it over as `emailVerified: false` and the core answers `EMAIL_UNVERIFIED` (see [after the sign-in](#email_unverified-after-a-provider-sign-in)).
 - **No `sub`**: the ID token does not name an account.
 - **No ID token** at all, from an OpenID Connect provider (the `openid` scope was not granted).
 
@@ -787,26 +787,26 @@ Core codes.
 
 ## After the sign-in
 
-### `EMAIL_UNVERIFIED` after a Clavix sign-in
+### `EMAIL_UNVERIFIED` after a provider sign-in
 
 `SocialError`, 403, from `social.complete`.
 
-**When:** a stranger signs in with Clavix and nobody is created, or an existing user's e-mail is not linked (`EMAIL_NOT_VERIFIED_FOR_LINK`).
+**When:** a stranger signs in with the provider and nobody is created, or an existing user's e-mail is not linked (`EMAIL_NOT_VERIFIED_FOR_LINK`).
 **Why:** the ID token's `email_verified` is not `true`. `clavixProvider` hands the address to the core as `emailVerified: false` and the core decides; the message carries no e-mail.
-**Fix:** the user verifies the address in Clavix, then signs in again. A token with no `email` at all still signs in, with `email: null`, and links by `sub` only.
+**Fix:** the user verifies the address in the provider, then signs in again. A token with no `email` at all still signs in, with `email: null`, and links by `sub` only.
 
-### Second factor still asked after a Clavix sign-in
+### Second factor still asked after a provider sign-in
 
 No error: `social.complete` answers `secondFactor` for a user who has an active second factor.
 
 **Why:** the core skips its challenge only when all of these hold:
 
 - `trustProviderMfa` is `true` (the default is off);
-- the ID token shows a second factor: an `acr` of `urn:clavix:acr:mfa` or `phr`, or an `amr` holding `mfa` (a first factor alone, `urn:clavix:acr:1fa`, grants nothing; an `otp` on its own is one factor, and Clavix reports an e-mailed code as `email`);
+- the ID token shows a second factor: an `acr` of `urn:clavix:acr:mfa` or `phr`, or an `amr` holding `mfa` (a first factor alone, `urn:clavix:acr:1fa`, grants nothing; an `otp` on its own is one factor, and the provider reports an e-mailed code as `email`);
 - its `auth_time` is present and within `mfaMaxAge` seconds (12 hours by default), so a stale or undated proof is challenged;
 - the sign-in goes through a link that already existed: the first link by e-mail is always challenged.
 
-**Fix:** turn `trustProviderMfa` on, ask for the level at sign-in (`social.start({ stepUp: { acrValues: ['urn:clavix:acr:mfa'] } })`), raise `mfaMaxAge` if 12 hours is too short for you, and make sure `@softistx/janus` has `satisfiesSecondFactor`. The next sign-in then skips the challenge. See [Sign in with Clavix](guide/clavix.md#skipping-your-second-factor).
+**Fix:** turn `trustProviderMfa` on, ask for the level at sign-in (`social.start({ stepUp: { acrValues: ['urn:clavix:acr:mfa'] } })`), raise `mfaMaxAge` if 12 hours is too short for you, and make sure `@softistx/janus` has `satisfiesSecondFactor`. The next sign-in then skips the challenge. See [Sign in with your OpenID provider](guide/clavix.md#skipping-your-second-factor).
 
 ### `EMAIL_UNVERIFIED` after a Microsoft sign-up
 

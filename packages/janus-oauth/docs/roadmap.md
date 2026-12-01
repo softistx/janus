@@ -64,6 +64,6 @@ Newest first; from the first release on, the package's CHANGELOG holds every one
   with a dry-run count, for a change of the resource URL.
 
 - **Moved to `@softistx` on GitHub Packages** (0.3.0) — formerly
-  the `@nxgt` scope on npm; same names under the new scope, published privately.
+  the `@nxgt` scope on npm; same names under the new scope.
 
 - **The first release, v0.1.0.** The OAuth 2.1 authorization server add-on: the store port with its memory reference and conformance suite, authorization with PKCE and a headless consent step, rotating refresh tokens, revocation and grants, client registration (metadata documents and restricted dynamic registration), fetch-style endpoints with the protected-resource helpers of an MCP server, and GraphQL for the consent and connected-applications screens. The MongoDB store is `@softistx/janus-oauth-mongo`.

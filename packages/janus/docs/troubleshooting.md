@@ -2899,7 +2899,7 @@ await auth.social.start({ provider: 'google', returnTo: '/billing?plan=pro' });
 
 **When:** a user signs in with a social provider that has a photo, and `user.avatar` stays `null`.
 
-**Why:** janus never sets the avatar from a provider. `social.complete` and the `user.socialLinked` event give you `profile.picture`, and nothing more happens: the core fetches nothing and stores nothing. Also, `profile.picture` is absent when the provider sent no picture (the claim is missing, or the `profile` scope was not asked), when its value is not an absolute `https:` URL, or when it is longer than 2048 characters: the core drops it. On a provider whose picture is per tenant (Clavix), a tenant without a photo for the user sends none.
+**Why:** janus never sets the avatar from a provider. `social.complete` and the `user.socialLinked` event give you `profile.picture`, and nothing more happens: the core fetches nothing and stores nothing. Also, `profile.picture` is absent when the provider sent no picture (the claim is missing, or the `profile` scope was not asked), when its value is not an absolute `https:` URL, or when it is longer than 2048 characters: the core drops it. On a provider whose picture is per tenant (the provider), a tenant without a photo for the user sends none.
 
 **Fix:** read `done.profile.picture`; when it is a string, download it server-side into your storage and call `avatar.set` (the whole recipe, with limits and when to import: [the provider's picture as the avatar](guide/avatars.md#use-the-providers-picture-as-the-users-avatar)). When it is `undefined`, check the provider's scopes (`profile` for an OIDC provider) and log `identity.picture` in your provider's `exchange`:
 

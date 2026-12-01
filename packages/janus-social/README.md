@@ -2,7 +2,7 @@
 
 Social sign-in providers for [`@softistx/janus`](https://github.com/softistx/janus/tree/develop/packages/janus),
 on [oauth4webapi](https://github.com/panva/oauth4webapi): presets for Google, GitHub,
-Microsoft, Clavix and OpenID Connect with a step-up, and providers of your own for any OpenID Connect or OAuth 2.0
+Microsoft, a ready-made OpenID provider preset and OpenID Connect with a step-up, and providers of your own for any OpenID Connect or OAuth 2.0
 identity provider. `@softistx/janus` owns the flow (the secret, the cookie, the
 links, the sessions); this package only talks to the identity provider.
 
@@ -142,7 +142,7 @@ interface ProviderCredentials {
   oidcProvider({ ...credentials, issuer,
     dpop: true, pushedAuthorization: 'always' });
   ```
-- **`clavixProvider`**: "Sign in with Clavix" in the issuer, the client, the secret's
+- **`clavixProvider`**: the "sign in with your OpenID provider" preset: the issuer, the client, the secret's
   file and the callback. It is `oidcStepUp`'s engine with `pushedAuthorization: 'always'`
   and `dpop: true` fixed, `https` for the issuer, and the secret read once from a file only
   its owner can access (`chmod 600`). An `email` that `email_verified` does not vouch for
@@ -154,15 +154,15 @@ interface ProviderCredentials {
   `amr` and has the core skip its own second-factor challenge for a link that already
   existed (it needs `@softistx/janus` with `satisfiesSecondFactor`); off by default.
   The secret file must belong to the process's user, with mode `0400` or `0600` (no group or
-  other bit); a symbolic link is followed and its target is the file checked. See [Sign in with Clavix](docs/guide/clavix.md).
+  other bit); a symbolic link is followed and its target is the file checked. See [Sign in with your OpenID provider](docs/guide/clavix.md).
 
   ```ts
   clavixProvider({
-    issuer: 'https://acme.clavix.example.com', // yours: the tenant's issuer
+    issuer: 'https://idp.example.com', // yours: the tenant's issuer
     clientId: 'your-client-id', // yours: from the client you registered
-    clientSecretFile: '/run/secrets/clavix_client_secret', // yours: mode 0400 or 0600
-    redirectUri: 'https://app.example.com/auth/clavix/callback', // yours
-    // trustProviderMfa: true, // optional: skip your own second factor when Clavix asked for one
+    clientSecretFile: '/run/secrets/idp_client_secret', // yours: mode 0400 or 0600
+    redirectUri: 'https://app.example.com/auth/idp/callback', // yours
+    // trustProviderMfa: true, // optional: skip your own second factor when the provider asked for one
   });
   ```
 

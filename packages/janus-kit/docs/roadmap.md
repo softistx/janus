@@ -38,7 +38,7 @@ Nothing yet.
   define it. [#359](https://github.com/softistx/janus/issues/359)
 
 - **Moved to `@softistx` on GitHub Packages** (0.2.0) — formerly
-  the `@nxgt` scope on npm; same names under the new scope, published privately.
+  the `@nxgt` scope on npm; same names under the new scope.
 
 - **The first release, v0.1.0**: PostgreSQL through `@softistx/janus-drizzle`, at
   `@softistx/janus-kit/drizzle`, and MongoDB through `@softistx/janus-mongo`, at

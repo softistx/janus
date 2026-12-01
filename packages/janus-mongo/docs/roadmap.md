@@ -52,7 +52,7 @@ Each entry names the version it came in; `CHANGELOG.md` holds the rest.
 - **Passkey store** — 0.17.0. The `passkeys` collection (unique `credentialId` index) and the `passkeyRegistration` token kind, wired by `createMongoStores`, so passkeys work on MongoDB. Run `syncMongoAdapter(db)` before deploying.
 - **Social login** — 0.15.0. The `socialLinks` collection (unique `{ provider, accountId }` index) and the `socialFlow` token kind, wired by `createMongoStores`, so sign-in with Google, GitHub and Microsoft works on MongoDB. Run `syncMongoAdapter(db)` before deploying. [#359](https://github.com/softistx/janus/issues/359)
 - **Moved to `@softistx` on GitHub Packages** (0.14.0) — formerly
-  the `@nxgt` scope on npm; same names under the new scope, published privately.
+  the `@nxgt` scope on npm; same names under the new scope.
 
 - **Several users in one query, v0.8.0** — for `@softistx/janus` 0.18:
   `users.findUsers` is one `find` on `{ _id: { $in: ids } }`, so

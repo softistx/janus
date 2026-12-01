@@ -43,7 +43,7 @@ Nothing yet.
 - **Passkey store** — 0.16.0. The `passkeys` table and the `passkeyRegistration` token kind, so passkeys work on PostgreSQL. The stores wire the slot only when the tables you pass include `passkeys`; apply the migration first.
 - **Social login** — 0.14.0. The `social_links` table (primary key `(provider, account_id)`) and the `socialFlow` token kind, so sign-in with Google, GitHub and Microsoft works on PostgreSQL. The stores wire the slot only when the tables you pass include `socialLinks`. [#359](https://github.com/softistx/janus/issues/359)
 - **Moved to `@softistx` on GitHub Packages** (0.13.0) — formerly
-  the `@nxgt` scope on npm; same names under the new scope, published privately.
+  the `@nxgt` scope on npm; same names under the new scope.
 
 - **Lapsed tokens collected, v0.9.0** — for `@softistx/janus` 0.25:
   `tokens.deleteExpiredTokens` is one `delete … where expires_at <= …
