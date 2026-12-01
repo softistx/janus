@@ -3,8 +3,8 @@
  * grace that is no duration, a field `updateOwned` does not edit, a
  * `service.maxGrace` that is no duration (cases 224–227), and the end of a
  * key: a lifetime with an exact expiry on creation or rotation, neither on
- * creation, an expiry that is no Date, and a system call (cases 232–239), of the two hundred and
- * thirty-nine — see `fixtures.ts`. The shapes that must keep compiling are at
+ * creation, an expiry that is no Date, and a system call (cases 232–240), of the two hundred and
+ * forty — see `fixtures.ts`. The shapes that must keep compiling are at
  * the end.
  */
 
@@ -145,6 +145,24 @@ async function serviceKeyMistakes() {
 		{ actor: 'cli' },
 		{ name: 'k', owner: boundTo, scopes: ['mail:send'], lifetime: '30d' },
 	);
+
+	// ── 240. A member-shaped `authorizeSystem` ────────────────────────────
+	janus({
+		user,
+		password: { login: 'email' },
+		store,
+		hasher,
+		apiKeys: {
+			store: createMemoryApiKeys(),
+			prefix: 'sl_',
+			lifetimes: ['30d'],
+			service: {
+				authorize: () => true,
+				// @ts-expect-error a system request has an `actor`, not a `user`
+				authorizeSystem: ({ user }) => user.id === 'x',
+			},
+		},
+	});
 }
 
 /** What must keep compiling: no refusal lives below. */

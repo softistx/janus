@@ -850,7 +850,7 @@ For service keys the same error answers `apiKeys.createService`, `apiKeys.create
 
 ### `API_KEY_INVALID` — `apiKeys.create: name must be 1 to 100 characters once trimmed` / `lifetime is not one of the configured lifetimes`
 
-`ApiKeyInvalidError`, 400, carrying `field`: `'name'` or `'lifetime'` (`'actor'` for `apiKeys.createServiceAsSystem: actor must be 1 to 200 characters` when `system.actor` is not a string of 1 to 200 characters; and `'scopes'` or `'bound'`, [below](#api_key_invalid-with-field-scopes-or-bound)).
+`ApiKeyInvalidError`, 400, carrying `field`: `'name'` or `'lifetime'` (`'actor'` for `apiKeys.createServiceAsSystem: system.actor must be a string of 1 to 200 characters naming the caller` when `system.actor` is not a string of 1 to 200 characters; and `'scopes'` or `'bound'`, [below](#api_key_invalid-with-field-scopes-or-bound)).
 
 **When:** `apiKeys.create`, `createService` or `rotateOwned` (the message names its own call; `field: 'grace'` for `rotateOwned` only) with a blank or over-long name, or one holding a NUL or a lone surrogate, or a lifetime not among `apiKeys.lifetimes` (compared as a duration: `'720h'` is `'30d'`).
 **Fix:** answer 400 with `field`; offer the user the configured lifetimes only.

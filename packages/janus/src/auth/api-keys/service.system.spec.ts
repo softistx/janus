@@ -169,7 +169,9 @@ describe('apiKeys.createServiceAsSystem', () => {
 				code: 'API_KEY_INVALID',
 				field: 'actor',
 			});
-			expect((refused as Error).message.startsWith(`${WHERE}: `)).toBe(true);
+			expect((refused as Error).message).toBe(
+				`${WHERE}: system.actor must be a string of 1 to 200 characters naming the caller`,
+			);
 		}
 	});
 });
