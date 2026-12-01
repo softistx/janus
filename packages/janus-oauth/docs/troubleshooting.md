@@ -193,13 +193,21 @@ createOAuthEndpoints(oauth, {
 
 Then see the three entries below by `reason`.
 
-### `ClientMetadataError`: `the host is a non-public address` / `is a local name` / `does not resolve`
+### `ClientMetadataError`: `the host is a non-public address` / `is a local name` / `does not resolve` / `the host is not an allowed host` / `the port is not an allowed port`
 
 **When:** `reason` is `blocked_address`, `unresolvable`, `host_not_allowed` (`the host is not an allowed host`), `port_not_allowed` (`the port is not an allowed port`) or `invalid_client_id` (`not a canonical https: URL with a path`).
 
 **Why:** the fetch refuses loopback, private and link-local addresses, local names, and a name that resolves to one of them (SSRF guard). A `client_id` must be an `https:` URL with a path and no fragment or dot segments.
 
 **Fix:** use a public host and a path (`https://client.example.com/oauth/client.json`). To limit who may be fetched, set `allowHosts`. A `port_not_allowed` means the URL names a port outside your `allowPorts`: serve the document on a listed port (443 when the URL has none), or add the port. Never turn the guard off for a development address; run the client on a public host or register it by hand.
+
+### `<label>: allowHosts holds …, not a host name`
+
+**When:** `createClientMetadataFetcher` or `createGuardedFetch` is built (`metadata documents` or `guarded fetch` is the label), with an `allowHosts` entry that is empty, has a scheme, a path, a port, a bare `*.` or surrounding spaces. Its sibling `allowPorts holds …, not a port (1 to 65535)` is the same for a port.
+
+**Why:** an entry is a host name, not a URL: it would never match, and every host would then be refused.
+
+**Fix:** write an exact name (`client.example.com`), `*.example.com` for subdomains, or a bracketed IPv6 literal (`[2606:4700::1]`).
 
 ### `ClientMetadataError`: `a redirect is not followed` / `answered <status>` / `the content type is not application/json`
 

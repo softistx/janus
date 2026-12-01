@@ -67,6 +67,8 @@ export function assertHosts(
 ): void {
 	for (const entry of hosts ?? []) {
 		const name = typeof entry === 'string' ? entry.trim() : '';
+		// a bracketed IPv6 literal is how `url.hostname` writes one
+		if (name === entry && /^\[[0-9a-f:.]+\]$/i.test(name)) continue;
 		const suffix = name.startsWith('*.') ? name.slice(2) : name;
 		if (name !== entry || suffix === '' || /[/:\\@?#\s*]/.test(suffix)) {
 			throw new TypeError(

@@ -154,7 +154,7 @@ cannot be used to probe your network (`OAuthError.cause` holds the reason).
 | Rule | `reason` |
 | --- | --- |
 | The `client_id` is a canonical `https:` URL with a path, no fragment, credentials, dot segments or explicit `:443`, at most 2048 characters | `invalid_client_id` |
-| Optional `allowHosts`: exact names, or `*.example.com` for subdomains | `host_not_allowed` |
+| Optional `allowHosts`: exact names, or `*.example.com` for subdomains (an entry with a scheme, path, port or a bare `*.` is a `TypeError` when the fetcher is built) | `host_not_allowed` |
 | Optional `allowPorts`: the ports a document may be served on (a URL without a port is on 443). Default: any port | `port_not_allowed` |
 | The host is not a public address: written as, or resolving to, a loopback, private, link-local (cloud metadata), CGNAT, multicast, documentation or reserved address (IPv4 and IPv6, including IPv4-mapped, NAT64 and 6to4 forms), or a name kept for local use (`localhost`, `.local`, `.internal`, a single label). Every address a name resolves to must be public | `blocked_address`, `unresolvable` |
 | No redirect is followed: any 3xx answer is refused | `redirect` |
@@ -272,9 +272,9 @@ It requires `https:`, resolves the host once, refuses the name when any address
 is private, loopback or link-local, and connects only to the addresses it
 checked. A refusal is a `ClientMetadataError` (`unresolvable`,
 `blocked_address`, `invalid_document`, or `host_not_allowed` and
-`port_not_allowed` with the options below; an `allowHosts` entry with a scheme, path, port or a bare `*.` is a `TypeError` when the guard is built). It rejects with the signal's reason
+`port_not_allowed` with the options below; an `allowHosts` entry that is empty, or has a scheme, path, port or a bare `*.`, is a `TypeError` when the guard is built). It rejects with the signal's reason
 if `init.signal` aborts during the lookup. The default transport sends a string,
-bytes or `URLSearchParams` body; a stream or `FormData` is a `TypeError`.
+bytes or `URLSearchParams` body; a Blob, a stream or `FormData` is a `TypeError`.
 
 ```ts
 import { createGuardedFetch } from '@softistx/janus-oauth';

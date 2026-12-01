@@ -160,6 +160,16 @@ describe('createGuardedFetch', () => {
 				TypeError,
 			);
 		});
+		it('takes a bracketed IPv6 literal, as url.hostname writes it', async () => {
+			const guarded = createGuardedFetch({
+				allowHosts: ['[2606:4700::1]'],
+				transport: async () => new Response(null, { status: 200 }),
+			});
+			expect((await guarded('https://[2606:4700::1]/l', {})).status).toBe(200);
+			expect(await refused(guarded('https://[2606:4700::2]/l', {}))).toBe(
+				'host_not_allowed',
+			);
+		});
 		it('takes an exact name and a *.suffix', () => {
 			expect(() =>
 				createGuardedFetch({ allowHosts: ['client.example', '*.example.com'] }),

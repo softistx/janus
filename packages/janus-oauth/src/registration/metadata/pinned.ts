@@ -54,7 +54,7 @@ function toResponse(message: IncomingMessage): Response {
 	return new Response(body, { status, headers });
 }
 
-/** The request body as bytes: a string, bytes or form parameters; a stream or form data is refused. */
+/** The request body as bytes: a string, bytes or form parameters; a Blob, a stream or form data is refused. */
 function bodyBytes(
 	body: RequestInit['body'],
 	headers: Record<string, string>,
@@ -71,7 +71,7 @@ function bodyBytes(
 	}
 	if (body instanceof ArrayBuffer) return new Uint8Array(body);
 	throw new TypeError(
-		'the pinned transport sends a string, bytes or URLSearchParams body, not a stream or FormData',
+		'the pinned transport sends a string, bytes or URLSearchParams body, not a Blob, a stream or FormData',
 	);
 }
 

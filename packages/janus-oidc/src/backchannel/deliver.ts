@@ -59,6 +59,7 @@ async function attempt(
 			error instanceof ClientMetadataError ||
 			(error instanceof Error && error.name === 'ClientMetadataError')
 		) {
+			// the cast is for a foreign copy of the class, which instanceof does not narrow
 			const reason = (error as { reason?: unknown }).reason;
 			// a refused address, host or port is final; a DNS failure may pass, so it is retried
 			return { error: 'blocked', final: FINAL_REFUSALS.has(String(reason)) };

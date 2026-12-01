@@ -129,7 +129,7 @@ describe('backchannelLogout: what the guard refuses', () => {
 		Object.assign(new Error('refused'), { name, reason });
 
 	test.each(['blocked_address', 'host_not_allowed', 'port_not_allowed'])(
-		'%s is final: one attempt, `blocked`',
+		'%s, from a class told by its name, is final: one attempt, `blocked`',
 		async (reason) => {
 			const env = await ready([refusal(reason)], undefined, { retries: 2 });
 			const [result] = await env.oidc.backchannelLogout(env.oauth, {
@@ -160,17 +160,6 @@ describe('backchannelLogout: what the guard refuses', () => {
 			attempts: 3,
 			error: 'blocked',
 		});
-	});
-
-	test('a refusal from another copy of the class is told by its name', async () => {
-		const env = await ready([refusal('blocked_address')], undefined, {
-			retries: 2,
-		});
-		const [result] = await env.oidc.backchannelLogout(env.oauth, {
-			subject: env.user.id,
-			clientIds: [clientId],
-		});
-		expect(result).toMatchObject({ error: 'blocked', attempts: 1 });
 	});
 
 	test('an error with another name stays a network error', async () => {
