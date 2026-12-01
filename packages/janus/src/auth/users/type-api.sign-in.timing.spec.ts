@@ -123,6 +123,8 @@ describe('sign-in timing: a wrong password against a cheaper hash', () => {
 		async function timed(
 			options: {
 				foreign?: boolean;
+				inactive?: boolean;
+				requireVerifiedEmail?: boolean;
 				failMeasureOnce?: boolean;
 				// Costs, in ms, of the next one-off measures and of the next
 				// unknown-login verifies; 100 once the queue is empty.
@@ -172,7 +174,7 @@ describe('sign-in timing: a wrong password against a cheaper hash', () => {
 				id: mintId(),
 				type: 'user',
 				schemaVersion: '1',
-				active: true,
+				active: options.inactive !== true,
 				fields: ada,
 				logins: [ada.email],
 				password: {
@@ -191,7 +193,12 @@ describe('sign-in timing: a wrong password against a cheaper hash', () => {
 			});
 			const auth = janus({
 				user: person,
-				password: { login: 'email' },
+				password: {
+					login: 'email',
+					...(options.requireVerifiedEmail === true
+						? { requireVerifiedEmail: true }
+						: {}),
+				},
 				store,
 				hasher: current,
 				...(options.foreign === true ? { verifiers: [legacy] } : {}),
@@ -217,6 +224,40 @@ describe('sign-in timing: a wrong password against a cheaper hash', () => {
 			expect(counts.dummy).toBe(1);
 			expect(await took(wrong)).toBe(100);
 			expect(await took(unknown)).toBe(100);
+		});
+
+		const right = { email: ada.email, password };
+
+		it('pads an inactive account refused after a matching password', async () => {
+			const { took, unknown } = await timed({ inactive: true });
+			await took(unknown);
+			// The matching verify on the old hash takes 90, padded to 100.
+			expect(await took(right)).toBe(100);
+			expect(await took(wrong)).toBe(100);
+		});
+
+		it('pads an unverified e-mail refused after a matching password', async () => {
+			const { took, unknown } = await timed({ requireVerifiedEmail: true });
+			await took(unknown);
+			expect(await took(right)).toBe(100);
+		});
+
+		it('pads a foreign-prefix hash refused after a matching password', async () => {
+			const { took, unknown } = await timed({
+				foreign: true,
+				inactive: true,
+			});
+			await took(unknown);
+			expect(await took(right)).toBe(100);
+		});
+
+		it('does not pad a success', async () => {
+			const { auth, clock, unknown, took } = await timed();
+			await took(unknown);
+			const start = clock.now().getTime();
+			await auth.signIn(right);
+			// One verify at the old hash's cost, no wait; the hash is rewritten.
+			expect(clock.now().getTime() - start).toBe(90);
 		});
 
 		it('equals the unknown login once one has been seen', async () => {

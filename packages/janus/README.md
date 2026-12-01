@@ -2800,7 +2800,8 @@ outage, and send them to a sign-in page that cannot work either.
 
 **Never put a `CREDENTIALS_INVALID`'s `reason` in a response body.**
 `unknownLogin` is an account-enumeration oracle. `signIn` compares against a
-dummy hash when nobody holds the login. After a wrong password against a hash
+dummy hash when nobody holds the login. After a refusal (a wrong password, or an
+inactive or unverified account once it matched) against a hash
 cheaper than the current cost (another hasher's, or older parameters where
 `needsRehash` is true) it waits instead of running a second compare, up to the
 estimated time of one current-cost verify, so the hashing time does not tell.

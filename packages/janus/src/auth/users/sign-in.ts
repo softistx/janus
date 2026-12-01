@@ -77,8 +77,15 @@ export async function signIn(
 		await padToCurrentCost(context, record, startedAt);
 		throw refuse('wrongPassword');
 	}
-	// Checked after the password, so only somebody who knows it is told.
-	refuseAfterPassword(type, record, where);
+	// Checked after the password, so only somebody who knows it is told. A
+	// stale hash matched faster than a current one would: those refusals are
+	// padded like a wrong password, a success rehashes instead.
+	try {
+		refuseAfterPassword(type, record, where);
+	} catch (error) {
+		await padToCurrentCost(context, record, startedAt);
+		throw error;
+	}
 
 	// A session opens: the login's count starts again. With a second factor
 	// to come, only its code starts it — the password alone buys no more

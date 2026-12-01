@@ -263,7 +263,7 @@ clock.set(new Date('2026-02-01T00:00:00Z'));
 ```
 
 `sleep` is optional and used only by the padding of a refused password
-sign-in; without it that wait is a real timer. A frozen clock, a `fixedClock()`
+sign-in (a wrong password, an inactive or unverified account); without it that wait is a real timer. A frozen clock, a `fixedClock()`
 that nothing advances included, makes that padding measure 0 ms for a real
 hasher: it never waits, but each stale-hash refusal still runs one extra real
 verify, because a 0 ms sample is dropped and measured again. In a spec, use a
