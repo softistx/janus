@@ -25,6 +25,7 @@ type GrantMethods = Required<
 		| 'listClientGrants'
 		| 'revokeClientGrants'
 		| 'listBoundGrants'
+		| 'listGrantsBySid'
 	>
 >;
 
@@ -151,6 +152,28 @@ export function grantStore(state: MemoryContext): GrantMethods {
 				(one) => one.bound?.type === bound.type && one.bound.id === bound.id,
 				options,
 			),
+		async listGrantsBySid(sid, now) {
+			const stands = (token: {
+				readonly sid?: string | undefined;
+				readonly revokedAt: Date | null;
+				readonly expiresAt: Date;
+			}) =>
+				token.sid === sid &&
+				token.revokedAt === null &&
+				token.expiresAt.getTime() > now.getTime();
+			const found = new Map<string, string>();
+			for (const token of state.access.values()) {
+				if (stands(token)) found.set(token.grantId, token.clientId);
+			}
+			for (const token of state.refresh.values()) {
+				if (stands(token) && token.rotatedAt === null) {
+					found.set(token.grantId, token.clientId);
+				}
+			}
+			return [...found]
+				.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+				.map(([grantId, clientId]) => ({ grantId, clientId }));
+		},
 		async revokeGrant(id, at, options) {
 			return revoke(state, id, at, options?.spare);
 		},

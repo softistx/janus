@@ -20,6 +20,7 @@ import type { OAuthGrantMethods } from './grant-methods';
 import type { OAuthGrantRecord, OAuthPage, OAuthPageOptions } from './grants';
 import type { OAuthClientId, SecretHash } from './ids';
 import type { OAuthAuthorizationRequestRecord } from './requests';
+import type { OAuthSessionGrants } from './session';
 import type {
 	OAuthAccessTokenRecord,
 	OAuthRefreshTokenRecord,
@@ -50,13 +51,14 @@ import type {
  *    millisecond, lists in order.
  * 5. **Time is passed in.** A store never reads a clock of its own.
  *
- * The bound-grant capability (`listBoundGrants`) is declared in `./bound`, and
+ * The bound-grant capability (`listBoundGrants`) is declared in `./bound`, the session one (`listGrantsBySid`) in `./session`, and
  * the device-authorization one (four methods, all or none) in `./device`.
  */
 export interface OAuthStore
 	extends OAuthBoundGrants,
 		OAuthDeviceAuthorizations,
-		OAuthGrantMethods {
+		OAuthGrantMethods,
+		OAuthSessionGrants {
 	// ─── Clients ───────────────────────────────────────────────────────────
 
 	/** Stores a client, replacing the one with this id. */

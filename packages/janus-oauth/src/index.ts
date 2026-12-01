@@ -273,6 +273,8 @@ export type {
 	OAuthResourceRevocation,
 	OAuthResourceSelector,
 	OAuthRotation,
+	OAuthSessionGrant,
+	OAuthSessionGrants,
 	OAuthStore,
 	OAuthTokenActor,
 	OAuthTokenPair,

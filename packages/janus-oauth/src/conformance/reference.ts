@@ -25,6 +25,7 @@ const OPTIONAL_METHODS: readonly OAuthOptionalStoreMethod[] = [
 	'listClientGrants',
 	'revokeClientGrants',
 	'listBoundGrants',
+	'listGrantsBySid',
 	...OAUTH_DEVICE_METHODS,
 ];
 

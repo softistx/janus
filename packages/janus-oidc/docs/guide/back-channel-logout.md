@@ -97,8 +97,24 @@ The provider keeps no sessions, so the application says which clients to tell
 issues (the janus session id when `approve` got the `Authenticated`), so the
 `sid` you pass matches the one the client holds. An approval made with a bare
 user has no `sid`; the token then carries `sub` alone and ends every session of
-the user at the client. Deriving the `clientIds` of a session from its grants is
-not provided yet: your records say which clients hold it.
+the user at the client.
+
+To name the clients of one session, ask the OAuth store, which knows the grants
+whose tokens were issued under that `sid` (the memory and MongoDB stores of
+`@softistx/janus-oauth` implement `listGrantsBySid`; a store of your own may
+not, so check for it):
+
+```ts
+const held = (await store.listGrantsBySid?.(session.id, new Date())) ?? [];
+const results = await oidc.backchannelLogout(oauth, {
+	subject: user.id,
+	sid: session.id,
+	clientIds: [...new Set(held.map((grant) => grant.clientId))],
+});
+```
+
+Only grants with a standing token qualify, so a client whose tokens were all
+revoked or expired is not told.
 
 ## Results
 

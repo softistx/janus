@@ -44,6 +44,7 @@ describe('the store suite itself', () => {
 				'listClientGrants',
 				'revokeClientGrants',
 				'listBoundGrants',
+				'listGrantsBySid',
 				...OAUTH_DEVICE_METHODS,
 			]
 				.sort()

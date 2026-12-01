@@ -33,6 +33,7 @@ export const COMMAND_OF: Record<
 	listClientGrants: ['find'],
 	revokeClientGrants: ['update'],
 	listBoundGrants: ['find'],
+	listGrantsBySid: ['find'],
 	insertDeviceAuthorization: ['insert'],
 	findDeviceAuthorization: ['find'],
 	decideDeviceAuthorization: ['findAndModify'],

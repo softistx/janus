@@ -119,6 +119,35 @@ instead. The conformance cases are `grants.boundRoundTrip`,
 capability), and the outage case for `listBoundGrants`. The memory and MongoDB
 stores implement it.
 
+### Grants of a session (optional capability)
+
+Back-channel logout names a session by its `sid`, and the `sid` an approval
+records lives on the tokens it issues. A store that implements
+`listGrantsBySid` answers which grants hold a standing token issued under one:
+
+```ts
+listGrantsBySid?(
+	sid: string,
+	now: Date,
+): Promise<readonly { grantId: string; clientId: string }[]>;
+```
+
+- One entry per grant, in grant id order; `[]` for a session without.
+- A token stands when it is not revoked and `expiresAt > now`; a refresh token
+  that was rotated does not (its successor carries the same `sid`). A grant
+  with only an expired access token but a standing refresh token is listed.
+- A grant whose tokens carry no `sid` (an approval made without a session) is
+  never listed.
+
+```ts
+const grants = (await store.listGrantsBySid?.(session.id, new Date())) ?? [];
+const clientIds = [...new Set(grants.map((one) => one.clientId))];
+```
+
+The conformance cases are `grants.listBySid` and `grants.listBySidStanding`
+(skipped without the capability), and the outage case for `listGrantsBySid`.
+The memory and MongoDB stores implement it.
+
 ### Revoking by resource
 
 When the protected resource URL changes, `revokeGrantsByResource` closes

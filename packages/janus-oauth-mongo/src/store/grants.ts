@@ -25,6 +25,7 @@ type GrantMethods = Required<
 		| 'listClientGrants'
 		| 'revokeClientGrants'
 		| 'listBoundGrants'
+		| 'listGrantsBySid'
 	>
 >;
 

@@ -233,6 +233,8 @@ itself. A metadata client stays 24 hours past `expiresAt`, and a failed refetch 
 
 **Bound grants** (`listBoundGrants`, for `@softistx/janus-oauth`'s `approve(…, { bound })`) are implemented: grants carry an optional `bound: { type, id }`, read through a new partial index `bound` on `{ 'bound.type', 'bound.id', _id }` (only grants with a bound are in it; partition-prefixed in the partitioned layout). **Run `syncMongoOAuth(db)` (or `syncMongoOAuthPartitioned(db)`) after upgrading** **before deploying**: the validator an earlier version wrote refuses a grant with a `bound` (`Document failed validation`, code 121, surfaced as `STORE_FAILED`), and the sync both replaces it and creates the index.
 
+**Grants of a session** (`listGrantsBySid`, to name the clients of a `sid` for back-channel logout) is implemented over the access and refresh tokens, which carry the `sid`, through a new partial `sid` index on both token collections (only tokens with a `sid` are in it; partition-prefixed in the partitioned layout): run `syncMongoOAuth(db)` (or `syncMongoOAuthPartitioned(db)`) after upgrading.
+
 **Listing by client** (`listClients`, `listClientGrants`, `revokeClientGrants`) is implemented, with a new `clientId` index on grants and tokens: run `syncMongoOAuth(db)` after upgrading.
 
 **Counting clients** (`countClients`) is implemented: one `countDocuments`, inside the store's partition when it has one, on a new `source` index of the clients collection (`{ partition, source }` in the partitioned layout). Run `syncMongoOAuth(db)` (or `syncMongoOAuthPartitioned(db)`) after upgrading to create it; until then the count is right but scans the collection.
