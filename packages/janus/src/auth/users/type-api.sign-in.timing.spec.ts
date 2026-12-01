@@ -11,6 +11,8 @@ import { createMemoryStores } from '../port/memory';
  * about one verify at the current cost, as an unknown login does, not two.
  */
 describe('sign-in timing: a wrong password against a cheaper hash', () => {
+	const counted = fixedClock(0);
+
 	function counting(needsRehash: ((hash: string) => boolean) | undefined) {
 		const calls: string[] = [];
 		const stub: PasswordHasher = {
@@ -18,6 +20,9 @@ describe('sign-in timing: a wrong password against a cheaper hash', () => {
 			hash: (plain) => hasher.hash(plain),
 			verify: async (plain, hash) => {
 				calls.push(hash);
+				// Each verify takes 10 ms on the fixed clock, so a measure is
+				// never a dropped zero.
+				counted.advance(10);
 				return hasher.verify(plain, hash);
 			},
 			...(needsRehash === undefined ? {} : { needsRehash }),
@@ -57,6 +62,7 @@ describe('sign-in timing: a wrong password against a cheaper hash', () => {
 			password: { login: 'email' },
 			store,
 			hasher: stub,
+			clock: counted,
 			...(options.verifiers === undefined
 				? {}
 				: { verifiers: options.verifiers }),
