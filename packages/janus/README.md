@@ -329,7 +329,9 @@ password sign-in (see
 [passwords](docs/guide/passwords.md#what-never-happens)). Without `sleep` that
 wait is a real timer; `fixedClock.sleep` advances the clock instead of waiting,
 so a spec sees exact durations. The padding assumes a real-time clock: a
-frozen custom clock without `sleep` measures 0 ms and never pads.
+frozen custom clock without `sleep` measures 0 ms and never waits, but each such
+refusal still runs one extra real verify, because a 0 ms sample is dropped and
+measured again.
 
 `CursorPage` has `items` and `nextCursor`, and **no `total`**: a count over a
 cursor-paged collection is a second query whose answer is stale by the time you

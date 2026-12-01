@@ -281,8 +281,18 @@ describe('sign-in timing: a wrong password against a cheaper hash', () => {
 			clock.advance(61_000);
 			await took(unknown); // a quiet one: 100 ms
 			expect(await took(wrong)).toBe(100);
-			// Every sample expired: the newest still stands, never 0.
+			// Every sample expired: the fastest still stands, never 0.
 			clock.advance(61_000);
+			expect(await took(wrong)).toBe(100);
+		});
+
+		it('falls back to the fastest sample once a burst has expired', async () => {
+			const { clock, took, unknown } = await timed({
+				unknownCosts: [100, 500, 500, 500],
+			});
+			for (let i = 0; i < 4; i += 1) await took(unknown);
+			clock.advance(61_000);
+			// No unknown login since: the minimum stands, not the burst.
 			expect(await took(wrong)).toBe(100);
 		});
 

@@ -71,7 +71,8 @@ export function createContext(
 	// one clock step is an outlier the median ignores. Samples older than
 	// COST_MAX_AGE_MS are not counted, so a burst of load (an attacker's
 	// concurrent unknown logins) stops skewing the estimate a minute later;
-	// when every sample has expired the newest one still stands, never 0.
+	// when every sample has expired the fastest one stands, never 0: queuing
+	// only ever adds time, so a burst cannot raise a minimum.
 	const samples: { ms: number; at: number }[] = [];
 	const estimate = () => {
 		if (samples.length === 0) return 0;
@@ -79,7 +80,8 @@ export function createContext(
 		const fresh = samples.filter(
 			(sample) => now - sample.at <= COST_MAX_AGE_MS,
 		);
-		if (fresh.length === 0) return samples[samples.length - 1]?.ms ?? 0;
+		if (fresh.length === 0)
+			return Math.min(...samples.map((sample) => sample.ms));
 		const sorted = fresh.map((sample) => sample.ms).sort((x, y) => x - y);
 		return sorted[Math.floor(sorted.length / 2)] ?? 0;
 	};

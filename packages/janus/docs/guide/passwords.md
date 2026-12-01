@@ -365,15 +365,18 @@ instance (or `password` in your config) says so.
     concurrent refusals: that first refusal costs at most the cheap verify
     plus one current-cost verify.
   - The padding assumes a real-time clock: a frozen custom `clock` without
-    `sleep` measures 0 ms and never pads. It waits through the clock's
+    `sleep` measures 0 ms and never waits, but each such refusal still runs
+    one extra real verify, because a 0 ms sample is dropped and measured
+    again. It waits through the clock's
     optional `sleep(ms)`, or a real timer without it.
   - A hasher with no `needsRehash` is trusted as current. An old hash costlier
     than the current cost (or a costlier foreign verifier) still makes a
     failure slower than an unknown login: a known limit.
-- Known limit: under sustained load the estimate follows the load (samples
-  older than 60 seconds are dropped, and the newest one stands when all
-  have expired), so the refusal of a stale hash and an unknown login can
-  differ in duration while it lasts.
+- Known limit: the estimate follows the load only while fresh samples are
+  inflated (a burst of concurrent unknown logins), so the refusal of a stale
+  hash and an unknown login can differ in duration while it lasts. Samples
+  older than 60 seconds are not counted; once every sample has expired the
+  estimate falls back to the fastest one seen, since queuing only adds time.
 - The store's own latency still shows too, and that limit is stated rather
   than denied. For a reset, a sign-in code or a link, `prepare` takes that
   latency off the visitor's request: it counts and looks nobody up, and

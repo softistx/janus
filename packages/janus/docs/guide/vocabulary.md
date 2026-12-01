@@ -264,7 +264,8 @@ clock.set(new Date('2026-02-01T00:00:00Z'));
 
 `sleep` is optional and used only by the padding of a refused password
 sign-in; without it that wait is a real timer, and a frozen clock without it
-never pads. `fixedClock` is **shipped, not test-only**: testing session
+never waits (each such refusal still runs one extra real verify, as a 0 ms
+sample is dropped and measured again). `fixedClock` is **shipped, not test-only**: testing session
 expiry needs it, and so do your own tests. Pass it as `janus({ clock })` — see
 [sessions](sessions.md#testing-expiry).
 
