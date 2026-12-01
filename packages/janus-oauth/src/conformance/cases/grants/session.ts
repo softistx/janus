@@ -85,7 +85,7 @@ export const grantSessionCases: readonly OAuthStoreCase[] = [
 				await store.upsertGrant(grant);
 			}
 			await store.insertAccessToken(
-				accessOf(revoked, 'r', { sid: SID, revokedAt: at(5) }),
+				accessOf(revoked, 'r', { sid: SID, revokedAt: at(-5) }),
 			);
 			await store.insertAccessToken(
 				accessOf(lapsed, 'l', { sid: SID, expiresAt: at(HOUR) }),

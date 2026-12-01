@@ -1,4 +1,4 @@
-import { afterAll, beforeAll } from 'bun:test';
+import { afterAll, beforeAll, expect } from 'bun:test';
 import { describeOAuthStores } from '@softistx/janus-oauth/conformance';
 import { COMMAND_OF, runner } from '../test/conformance';
 import { startMongo, type TestServer } from '../test/server';
@@ -27,8 +27,10 @@ describeOAuthStores({
 			const db = server.client.db(`oauthCase${opened}`);
 			await syncMongoOAuth(db);
 
+			const store = createMongoOAuth(db);
+			expect(typeof store.listGrantsBySid).toBe('function');
 			return {
-				store: createMongoOAuth(db),
+				store,
 				faults: {
 					async fail(method) {
 						await server.failAlways(COMMAND_OF[method], 91);

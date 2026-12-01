@@ -105,7 +105,13 @@ whose tokens were issued under that `sid` (the memory and MongoDB stores of
 not, so check for it):
 
 ```ts
-const held = (await store.listGrantsBySid?.(session.id, new Date())) ?? [];
+// store, oauth, oidc, session and user stand for your own code
+if (store.listGrantsBySid === undefined) {
+	// No capability: tell the clients your own records name, subject-only
+	// (clients that require a `sid` are skipped).
+	throw new TypeError('this store cannot list the grants of a session');
+}
+const held = await store.listGrantsBySid(session.id, new Date());
 const results = await oidc.backchannelLogout(oauth, {
 	subject: user.id,
 	sid: session.id,
@@ -114,7 +120,8 @@ const results = await oidc.backchannelLogout(oauth, {
 ```
 
 Only grants with a standing token qualify, so a client whose tokens were all
-revoked or expired is not told.
+revoked or expired is not told. With `@softistx/janus-oauth-mongo`, run
+`syncMongoOAuth(db)` after upgrading: it creates the `sid` index this query uses.
 
 ## Results
 

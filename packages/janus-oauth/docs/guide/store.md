@@ -140,7 +140,11 @@ listGrantsBySid?(
   never listed.
 
 ```ts
-const grants = (await store.listGrantsBySid?.(session.id, new Date())) ?? [];
+// store and session stand for your own code
+if (store.listGrantsBySid === undefined) {
+	throw new TypeError('this store cannot list the grants of a session');
+}
+const grants = await store.listGrantsBySid(session.id, new Date());
 const clientIds = [...new Set(grants.map((one) => one.clientId))];
 ```
 
