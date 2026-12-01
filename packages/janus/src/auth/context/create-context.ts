@@ -28,6 +28,11 @@ export interface Context {
 	readonly verifiers: readonly PasswordHasher[];
 	/** Hashed once, lazily: what a missing user's password is compared against. */
 	dummyHash(): Promise<string>;
+	/**
+	 * What one verify at the current hasher's cost takes, in ms: measured once
+	 * on the clock, memoised, measured again after a failed measure.
+	 */
+	currentCost(): Promise<number>;
 	/** What `janus({ events })` was given, or `null`. */
 	readonly events: UserEventListener | null;
 	/** Already guarded. `null` without `janus({ apiKeys })`. */
@@ -49,8 +54,9 @@ export function createContext(
 	invitations: InvitationStore | null = null,
 ): Context {
 	let dummy: Promise<string> | null = null;
+	let cost: Promise<number> | null = null;
 
-	return {
+	const context: Context = {
 		config,
 		store,
 		relations,
@@ -68,5 +74,34 @@ export function createContext(
 			dummy ??= hasher.hash(`janus-dummy-${mintId()}`);
 			return dummy;
 		},
+		currentCost: () => {
+			if (hasher === null) {
+				throw new TypeError('janus: no hasher to measure a verify with');
+			}
+			cost ??= measureCost(context, hasher, clock, () => {
+				cost = null;
+			});
+			return cost;
+		},
 	};
+	return context;
+}
+
+/** One verify at the hasher's cost, in ms; `forget` runs when it fails. */
+async function measureCost(
+	context: Context,
+	hasher: PasswordHasher,
+	clock: Clock,
+	forget: () => void,
+): Promise<number> {
+	let measured = false;
+	try {
+		const hash = await context.dummyHash();
+		const start = clock.now().getTime();
+		await hasher.verify(`janus-dummy-${mintId()}`, hash);
+		measured = true;
+		return clock.now().getTime() - start;
+	} finally {
+		if (!measured) forget();
+	}
 }

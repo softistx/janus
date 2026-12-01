@@ -114,21 +114,23 @@ export async function rehashed(
 }
 
 /**
- * Pays a dummy verify at the current hasher's cost after a wrong password
- * whose stored hash may be cheaper than that cost: another hasher's (a
- * `verifiers` one), or this one's with older parameters (`needsRehash` true).
- * A same-prefix hash on a hasher with no `needsRehash` is trusted as current,
- * as `rehashed` does. Without the pad, such a failure answers faster than an
- * unknown login's dummy verify, and the difference says the account exists.
+ * Pads a wrong password's refusal up to the time one current-cost verify
+ * takes, when its stored hash may be cheaper than that cost: another
+ * hasher's (a `verifiers` one), or this one's with older parameters
+ * (`needsRehash` true). A same-prefix hash on a hasher with no `needsRehash`
+ * is trusted as current, as `rehashed` does. Without the pad, such a failure
+ * answers faster than an unknown login's dummy verify, and the difference
+ * says the account exists.
  *
- * The caller has already failed the verify: this only pays the difference.
- * A hash costlier than the current cost still answers slower; that limit is
- * documented.
+ * `elapsed` is what the caller's real verify took, in ms: only the
+ * difference to the measured current cost is waited, so the refusal costs
+ * about one verify, not two. A hash costlier than the current cost still
+ * answers slower; that limit is documented.
  */
 export async function padToCurrentCost(
 	context: Context,
 	record: UserRecord,
-	password: string,
+	elapsed: number,
 ): Promise<void> {
 	const { hasher } = context;
 	const stored = record.password;
@@ -138,5 +140,8 @@ export async function padToCurrentCost(
 		!stored.hash.startsWith(hasher.prefix) ||
 		hasher.needsRehash?.(stored.hash) === true;
 	if (!cheaper) return;
-	await hasher.verify(password, await context.dummyHash());
+	const wait = (await context.currentCost()) - elapsed;
+	if (wait <= 0) return;
+	await (context.clock.sleep?.(wait) ??
+		new Promise<void>((resolve) => setTimeout(resolve, wait)));
 }

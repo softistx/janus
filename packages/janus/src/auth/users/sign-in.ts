@@ -66,10 +66,15 @@ export async function signIn(
 		throw refuse(record === null ? 'unknownLogin' : 'noPassword');
 	}
 
+	const startedAt = context.clock.now().getTime();
 	if (!(await passwordMatches(context, record, String(password), where))) {
 		// A hash cheaper than the current cost failed faster than an unknown
-		// login would: pay the difference.
-		await padToCurrentCost(context, record, String(password));
+		// login would: wait the difference.
+		await padToCurrentCost(
+			context,
+			record,
+			context.clock.now().getTime() - startedAt,
+		);
 		throw refuse('wrongPassword');
 	}
 	// Checked after the password, so only somebody who knows it is told.

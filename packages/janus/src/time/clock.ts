@@ -14,6 +14,11 @@
  */
 export interface Clock {
 	now(): Date;
+	/**
+	 * Waits `ms` milliseconds. Optional: without it the wait is a real timer.
+	 * A spec's clock implements it to advance itself instead of waiting.
+	 */
+	sleep?(ms: number): Promise<void>;
 }
 
 /** The process's own clock. The default everywhere. */
@@ -36,6 +41,9 @@ export function fixedClock(start: Date | number = 0): Clock & {
 
 	return {
 		now: () => new Date(ms),
+		sleep: async (by) => {
+			ms += by;
+		},
 		advance: (by) => {
 			ms += by;
 		},
