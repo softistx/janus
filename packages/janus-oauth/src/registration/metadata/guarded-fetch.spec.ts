@@ -155,11 +155,23 @@ describe('createGuardedFetch', () => {
 			'client.example:8443',
 			'*',
 			' client.example',
+			'[',
+			'[]',
+			'[x]',
+			'[:]',
+			'[...]',
+			'[1.2.3.4]',
 		])('refuses %p at wiring', (entry) => {
 			expect(() => createGuardedFetch({ allowHosts: [entry] })).toThrow(
 				TypeError,
 			);
 		});
+		it.each(['[::1]', '[2606:4700::1]', '[::ffff:1.2.3.4]'])(
+			'takes the IPv6 literal %p at wiring',
+			(entry) => {
+				expect(() => createGuardedFetch({ allowHosts: [entry] })).not.toThrow();
+			},
+		);
 		it('takes a bracketed IPv6 literal, as url.hostname writes it', async () => {
 			const guarded = createGuardedFetch({
 				allowHosts: ['[2606:4700::1]'],

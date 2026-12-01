@@ -60,6 +60,16 @@ export function assertPorts(
 	}
 }
 
+/** Whether `name` is a bracketed IPv6 literal, as the URL parser reads one. */
+function ipv6Literal(name: string): boolean {
+	if (!name.endsWith(']')) return false;
+	try {
+		return new URL(`https://${name}`).hostname.startsWith('[');
+	} catch {
+		return false;
+	}
+}
+
 /** Throws a TypeError for an `allowHosts` entry that is not a host name: empty, with a scheme, a path or a port, or a bare `*.`. */
 export function assertHosts(
 	label: string,
@@ -68,7 +78,12 @@ export function assertHosts(
 	for (const entry of hosts ?? []) {
 		const name = typeof entry === 'string' ? entry.trim() : '';
 		// a bracketed IPv6 literal is how `url.hostname` writes one
-		if (name === entry && /^\[[0-9a-f:.]+\]$/i.test(name)) continue;
+		if (name.startsWith('[')) {
+			if (name === entry && ipv6Literal(name)) continue;
+			throw new TypeError(
+				`${label}: allowHosts holds ${JSON.stringify(entry)}, not an IPv6 literal (for example [2606:4700::1])`,
+			);
+		}
 		const suffix = name.startsWith('*.') ? name.slice(2) : name;
 		if (name !== entry || suffix === '' || /[/:\\@?#\s*]/.test(suffix)) {
 			throw new TypeError(
