@@ -5,10 +5,12 @@ import type { UserRecord, UserStore } from '@softistx/janus';
  * The export of a janus `UserStore` as the JSON Lines that Clavix's
  * `users:import` reads, one object a line:
  *
- *     { "externalId", "id", "email", "emailVerified", "name"?, "passwordHash"? }
+ *     { "externalId", "id"?, "email", "emailVerified", "name"?, "passwordHash"? }
  *
- * - `id` is the janus user id (a UUIDv7), kept by Clavix as the user id, so the
- *   `sub` of its tokens stays the one the application's records key on.
+ * - `id` is the janus user id when it is a UUID v7, kept by Clavix as the user
+ *   id, so the `sub` of its tokens stays the one the application's records key
+ *   on. Any other id is exported with `externalId` only: Clavix mints a `sub`
+ *   and its `mapping.jsonl` re-keys the user. No user is dropped for its id.
  * - `passwordHash` is janus's own scrypt hash, taken as is, only when it passes
  *   the bounds Clavix checks. Any other hash is left out: that account signs
  *   in by code or link, or resets its password.
@@ -22,7 +24,10 @@ import type { UserRecord, UserStore } from '@softistx/janus';
 const SCRYPT_HASH =
 	/^\$scrypt\$ln=(\d{1,2}),r=(\d{1,2}),p=(\d{1,2})\$[A-Za-z0-9+/=]{1,256}\$[A-Za-z0-9+/=]{1,256}$/;
 const MAX_HASH_LENGTH = 512;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+// Clavix keeps an `id` only when it is a lowercase hyphenated UUID v7 (version nibble 7, variant 8-b).
+const UUID_V7 =
+	/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const MAX_EMAIL_LENGTH = 254;
 const PAGE = 200;
 
 /** The same bounds as Clavix's own check: `ln` 10-20, `r` 1-32, `p` 1-16, `2^ln * r * p <= 2^20`. */
@@ -39,7 +44,7 @@ export function isScryptHash(hash: string): boolean {
 
 export interface ClavixRow {
 	externalId: string;
-	id: string;
+	id?: string;
 	email: string;
 	emailVerified: boolean;
 	name?: string;
@@ -56,11 +61,12 @@ export interface ExportReport {
 	skipped: {
 		disabled: number;
 		noEmail: number;
-		badId: number;
 		duplicateEmail: number;
 	};
 	/** Exported without a password because its hash is not a scrypt hash Clavix accepts. */
 	unsupportedHash: number;
+	/** Exported with `externalId` only (the id is not a UUID v7): re-key from Clavix's mapping. */
+	withoutKeptId: number;
 }
 
 export function emptyReport(): ExportReport {
@@ -69,14 +75,15 @@ export function emptyReport(): ExportReport {
 		withPassword: 0,
 		withoutPassword: 0,
 		unverified: 0,
-		skipped: { disabled: 0, noEmail: 0, badId: 0, duplicateEmail: 0 },
+		skipped: { disabled: 0, noEmail: 0, duplicateEmail: 0 },
 		unsupportedHash: 0,
+		withoutKeptId: 0,
 	};
 }
 
 export function totalSkipped(report: ExportReport): number {
 	const s = report.skipped;
-	return s.disabled + s.noEmail + s.badId + s.duplicateEmail;
+	return s.disabled + s.noEmail + s.duplicateEmail;
 }
 
 export class ExportRefused extends Error {}
@@ -101,13 +108,10 @@ function rowOf(
 		return null;
 	}
 	const fields = record.fields as Record<string, unknown>;
-	const email = fields[options.emailField];
-	if (typeof email !== 'string' || email.trim() === '') {
+	const raw = fields[options.emailField];
+	const email = typeof raw === 'string' ? raw.trim() : '';
+	if (email === '' || email.length > MAX_EMAIL_LENGTH) {
 		report.skipped.noEmail++;
-		return null;
-	}
-	if (!UUID.test(record.id)) {
-		report.skipped.badId++;
 		return null;
 	}
 	const key = email.toLowerCase();
@@ -118,10 +122,11 @@ function rowOf(
 	seen.add(key);
 	const row: ClavixRow = {
 		externalId: record.id,
-		id: record.id,
 		email,
 		emailVerified: record.emailVerifiedAt !== null,
 	};
+	if (UUID_V7.test(record.id)) row.id = record.id;
+	else report.withoutKeptId++;
 	const name = fields[options.nameField];
 	if (typeof name === 'string' && name.trim() !== '') {
 		row.name = name.trim().slice(0, 200);

@@ -166,23 +166,57 @@ describe('clavixRows', () => {
 		expect(report.withoutPassword).toBe(1);
 	});
 
-	test('skips with a reason: disabled, no e-mail, bad id, duplicate (any case)', async () => {
+	test('skips with a reason: disabled, no e-mail, duplicate (any case)', async () => {
 		const { rows, report } = await collect(
 			store([
 				record(1),
 				record(2, { active: false }),
 				record(3, { fields: { name: 'x' } }),
-				record(4, { id: 'not-a-uuid' }),
+				record(4, { fields: { email: `${'a'.repeat(250)}@x.io` } }),
 				record(5, { fields: { email: 'U1@EXAMPLE.com' } }),
 			]),
 		);
 		expect(rows.map((r) => r.id)).toEqual([ID(1)]);
 		expect(report.skipped).toEqual({
 			disabled: 1,
-			noEmail: 1,
-			badId: 1,
+			noEmail: 2,
 			duplicateEmail: 1,
 		});
+	});
+
+	test('an id that is not a UUID v7 is exported by externalId only, never skipped', async () => {
+		const v4 = '3f2b8c1e-4d5a-4b6c-9d7e-0123456789ab';
+		const upper = '01900000-0000-7000-8000-00000000000a'.toUpperCase();
+		const { rows, report } = await collect(
+			store([
+				record(1),
+				record(2, { id: v4 }),
+				record(3, { id: 'legacy-17' }),
+				record(4, { id: upper }),
+				record(5, { id: '01900000-0000-7000-c000-000000000005' }),
+			]),
+		);
+		expect(rows).toHaveLength(5);
+		const byExternal = new Map(rows.map((r) => [r.externalId, r]));
+		expect(byExternal.get(ID(1))?.id).toBe(ID(1));
+		for (const id of [
+			v4,
+			'legacy-17',
+			upper,
+			'01900000-0000-7000-c000-000000000005',
+		]) {
+			expect(byExternal.get(id)).toBeDefined();
+			expect([id, byExternal.get(id)?.id]).toEqual([id, undefined]);
+		}
+		expect(report.withoutKeptId).toBe(4);
+		expect(report.exported).toBe(5);
+	});
+
+	test('the e-mail is trimmed', async () => {
+		const { rows } = await collect(
+			store([record(1, { fields: { email: '  a@b.co ' } })]),
+		);
+		expect(rows[0]?.email).toBe('a@b.co');
 	});
 
 	test('the first of a duplicate pair, in id order, wins', async () => {
@@ -317,6 +351,7 @@ describe('run', () => {
 		const text = d.out.join('\n') + d.err.join('\n');
 		expect(text).toContain('1 exported');
 		expect(text).toContain('1 disabled');
+		expect(text).toContain('0 without kept id');
 		expect(text).not.toContain('example.com');
 		expect(text).not.toContain('$scrypt');
 		expect(text).not.toContain(ID(1));

@@ -40,15 +40,19 @@ One object a line, in the order of the janus ids:
 {"externalId":"01900000-0000-7000-8000-000000000001","id":"01900000-0000-7000-8000-000000000001","email":"ada@example.com","emailVerified":true,"name":"Ada Lovelace","passwordHash":"$scrypt$ln=14,r=8,p=1$…$…"}
 ```
 
-- `id` is the janus user id, which Clavix keeps as the user id, so the `sub` of
-  its tokens stays the id your records are keyed on. `externalId` is the same id.
+- `externalId` is the janus user id. `id` is the same id when it is a lowercase
+  UUID v7, which Clavix then keeps as the user id, so the `sub` of its tokens stays
+  the id your records are keyed on. Any other id (a v4, say) is exported with
+  `externalId` only and **not skipped**: Clavix mints a new `sub`, and the
+  `mapping.jsonl` of `users:import` links it to the old id, so re-key your records
+  from it. The summary counts these as "without kept id".
+- `email` is trimmed; an address longer than 254 characters is skipped.
 - `name` is trimmed and cut to 200 characters; a blank name is left out.
 - `emailVerified` is whether the user had verified the address.
 - `passwordHash` is janus's own scrypt hash, only when it passes the bounds
   Clavix checks (`ln` 10-20, `r` 1-32, `p` 1-16, `2^ln * r * p <= 2^20`). Any
   other hash is left out and the user signs in by code or link, or resets.
-- A disabled user, a user with no address in the field, a user whose id is not a
-  UUID and a repeated address (any case; the first in id order is kept) are
+- A disabled user, a user with no usable address in the field and a repeated address (any case; the first in id order is kept) are
   **skipped**, and counted by reason.
 
 The store is read in pages of 200 and each row is written as it is read, so
@@ -59,7 +63,7 @@ memory holds a page and the set of addresses, never the users.
 Counts only, on stdout, never an address, id, name or hash:
 
 ```text
-clavix-export: 1204 exported (1180 with a password, 24 without, 31 unverified); 7 skipped (5 disabled, 1 no e-mail, 0 id not a UUID, 1 duplicate e-mail); 2 hash(es) not scrypt, exported without a password
+clavix-export: 1204 exported (1180 with a password, 24 without, 31 unverified); 7 skipped (5 disabled, 1 no or invalid e-mail, 1 duplicate e-mail); 2 hash(es) not scrypt, exported without a password; 3 without kept id (re-key from mapping.jsonl)
 ```
 
 On a failure it prints `clavix-export: failed` (or the reason of a refusal such
