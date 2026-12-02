@@ -507,7 +507,7 @@ The detail lives in the package's `docs/` — `guide/`, `troubleshooting.md`,
 `roadmap.md` — which *Documentation* links.
 
 The repository skeleton (`build.ts`, `scripts/verify-artifacts.ts`,
-`scripts/publish.ts`, the workflows, `bunfig.toml`, the tsconfigs) is **copied
+`scripts/publish.ts`, the workflows, the tsconfigs) is **copied
 from nxgt-data, never shared**, as in nxgt-core, nxgt-http, nxgt-telemetry and
 nxgt-di, and nxgt-data's AGENTS.md, in its table of what is kept twice, says
 to change every copy when the reason holds for all. `verify-artifacts.ts` is

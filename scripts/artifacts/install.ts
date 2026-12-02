@@ -5,9 +5,6 @@ import { type Pkg, ROOT } from './packages';
 import { onRegistry } from './registry';
 import { readTarball, type Tarball } from './tarball';
 
-/** The repository's bunfig.toml: its @softistx scope reads with the read token. */
-const REPO_BUNFIG = join(ROOT, 'bunfig.toml');
-
 export type Packed = {
 	tarballs: Tarball[];
 	/** Each package's name to `file:<its tarball>`. */
@@ -110,9 +107,6 @@ export async function installAsConsumer(
 		join(workdir, 'package.json'),
 		`${JSON.stringify(probe, null, 2)}\n`,
 	);
-	// The probe sits outside the repository, so it does not see its bunfig.toml:
-	// without it the probe would not use the repository's registry settings.
-	await Bun.write(join(workdir, 'bunfig.toml'), Bun.file(REPO_BUNFIG));
 
 	console.log('Installing them as a consumer would…');
 	let install = await $`bun install`.cwd(workdir).quiet().nothrow();
