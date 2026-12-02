@@ -49,7 +49,7 @@
 		]
 	},
 	"devDependencies": {
-		"@softistx/mongo": "^0.31.0",
+		"@softistx/mongo": "^0.31.1",
 		"@softistx/janus": "workspace:^",
 		"@types/bun": "^1.4.5",
 		"mongodb": "^7.9.1",
