@@ -15,7 +15,10 @@ import { join } from 'node:path';
  * and api-keys/create/service-checks.ts, whose one catch wraps a `JSON.stringify` of the
  * caller's details, never a store, and refuses, and
  * signed-token.ts, whose one catch wraps a `JSON.parse` of the token's own body,
- * never a store, and answers `null`.
+ * never a store, and answers `null` — and social/profile.ts, whose one catch wraps
+ * `new URL` of the provider's picture, never a store, and answers `undefined` —
+ * and users/sign-in.ts, whose one catch wraps `refuseAfterPassword`, a check
+ * of the record already read, never a store, and rethrows after padding.
  */
 const GUARD = join(import.meta.dir, '..', 'stores', 'guard.ts');
 const OUTAGE = join(import.meta.dir, 'outage.ts');
@@ -34,6 +37,10 @@ const SERVICE_KEY = join(
 );
 /** `JSON.parse` of a signed token's own body: no store is called. */
 const SIGNED_TOKEN = join(import.meta.dir, 'signed-token.ts');
+/** `new URL` of the provider's picture: a malformed one is dropped, no store is called. */
+const PROFILE = join(import.meta.dir, 'social', 'profile.ts');
+/** `refuseAfterPassword`: a pure check on the record in hand; the catch pads, then rethrows. */
+const SIGN_IN = join(import.meta.dir, 'users', 'sign-in.ts');
 const ALLOWED = new Set([
 	GUARD,
 	OUTAGE,
@@ -46,6 +53,8 @@ const ALLOWED = new Set([
 	SEALER_FOR,
 	SERVICE_KEY,
 	SIGNED_TOKEN,
+	PROFILE,
+	SIGN_IN,
 ]);
 
 /** The body of every `catch` in a file, comments out, whitespace collapsed. */
@@ -156,6 +165,37 @@ describe('the scan: no catch around a store call, in auth, permissions or stores
 				.replace(/\s+/g, ' ')
 				.trim(),
 		).toBe('try { return await call();');
+
+		// sign-in's: the try holds `refuseAfterPassword` alone, and the catch
+		// only waits, then throws what it caught — never an answer.
+		const signIn = await catchBodies(SIGN_IN);
+		expect(signIn).toHaveLength(1);
+		expect(signIn[0]).toContain('throw error');
+		expect(signIn[0]).not.toContain('return');
+		const signInSource = await Bun.file(SIGN_IN).text();
+		expect(
+			signInSource
+				.slice(signInSource.indexOf('try {'), signInSource.indexOf('} catch'))
+				.replace(/\s+/g, ' ')
+				.trim(),
+		).toBe('try { refuseAfterPassword(type, record, where);');
+
+		// the profile's picture check: the try holds `new URL` and the URL's own
+		// checks, the catch answers `undefined`, nothing else; and the file
+		// reaches no store.
+		const profileSource = await Bun.file(PROFILE).text();
+		expect(
+			profileSource
+				.slice(profileSource.indexOf('} catch {'))
+				.split('}')[1]
+				?.replace(/\s+/g, ' ')
+				.trim(),
+		).toBe('catch { return undefined;');
+		expect(
+			[...profileSource.matchAll(/from '([^']+)'/g)]
+				.map((m) => m[1] as string)
+				.filter((i) => /\/port(\/|$)|\/stores\/(?!storable$)/.test(i)),
+		).toEqual([]);
 
 		// sealerFor's unseal: the try holds the decipher alone and the catch
 		// answers `null`, nothing else; and the file reaches no store.
