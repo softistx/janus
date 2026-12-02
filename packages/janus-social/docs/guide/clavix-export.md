@@ -52,8 +52,9 @@ One object a line, in the order of the janus ids:
 - `passwordHash` is janus's own scrypt hash, only when it passes the bounds
   Clavix checks (`ln` 10-20, `r` 1-32, `p` 1-16, `2^ln * r * p <= 2^20`). Any
   other hash is left out and the user signs in by code or link, or resets.
-- A disabled user, a user with no usable address in the field and a repeated address (any case; the first in id order is kept) are
-  **skipped**, and counted by reason.
+- A disabled user, a user with no usable address in the field and a repeated
+  address (any case; the first in id order is kept) are **skipped**, and
+  counted by reason.
 
 The store is read in pages of 200 and each row is written as it is read, so
 memory holds a page and the set of addresses, never the users.

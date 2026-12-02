@@ -166,7 +166,7 @@ describe('clavixRows', () => {
 		expect(report.withoutPassword).toBe(1);
 	});
 
-	test('skips with a reason: disabled, no e-mail, duplicate (any case)', async () => {
+	test('skips with a reason: disabled, no or invalid e-mail, duplicate (any case)', async () => {
 		const { rows, report } = await collect(
 			store([
 				record(1),
@@ -210,6 +210,13 @@ describe('clavixRows', () => {
 		}
 		expect(report.withoutKeptId).toBe(4);
 		expect(report.exported).toBe(5);
+	});
+
+	test('an address of exactly 254 characters is exported', async () => {
+		const email = `${'a'.repeat(244)}@example.io`;
+		expect(email).toHaveLength(256 - 2);
+		const { rows } = await collect(store([record(1, { fields: { email } })]));
+		expect(rows[0]?.email).toBe(email);
 	});
 
 	test('the e-mail is trimmed', async () => {
