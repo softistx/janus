@@ -19,6 +19,8 @@ defines no error class. The refusals the core itself decides (`EMAIL_UNVERIFIED`
 - At the provider's page: [`redirect_uri_mismatch`](#redirect_uri_mismatch-or-the-providers-own-words)
 - After the sign-in: [`EMAIL_UNVERIFIED` after a provider sign-in](#email_unverified-after-a-provider-sign-in), [second factor still asked after a provider sign-in](#second-factor-still-asked-after-a-provider-sign-in), [`EMAIL_UNVERIFIED` after a Microsoft sign-up](#email_unverified-after-a-microsoft-sign-up), [`EMAIL_UNVERIFIED` after a GitHub sign-up](#email_unverified-after-a-github-sign-up), [every Microsoft user signs up again](#every-microsoft-user-is-a-new-account-after-a-new-app-registration)
 
+- Command: [`clavix-export: …`](#clavix-export-)
+
 ---
 
 ## Wiring
@@ -829,3 +831,19 @@ No error: `social.complete` answers `secondFactor` for a user who has an active 
 **When:** you registered the app again (a new client id) and users who linked Microsoft before can no longer sign in with it.
 **Why:** the account id is `sub`, which Microsoft makes pairwise per app registration; a new registration gives new ids, so the stored links match nothing.
 **Fix:** keep the app registration. If it has to change, users sign in another way and link Microsoft again (`social.link`).
+
+## Command
+
+### `clavix-export: …`
+
+**When:** you run `bunx clavix-export <file>` and it exits `1` (or `2`, which prints the usage).
+
+**Why, by message:**
+
+- `MONGO_URL is not set`: the Mongo URL comes from the environment (the variable `--mongo-env` names). Set it.
+- `install @softistx/janus-mongo, @softistx/mongo and mongodb next to @softistx/janus-social`: the optional peers are missing. `bun add @softistx/janus-mongo @softistx/mongo mongodb`.
+- `the output file already exists: not overwritten`: the file is created with `wx` and never replaced. Choose another path or delete the old file yourself.
+- `the output file cannot be created (<code>)`: the directory is missing or not writable (`ENOENT`, `EACCES`).
+- `clavix-export: failed`: any other error (connection, a store failure). The driver's text is never printed, since it can carry the connection string. Call `createMongoStores(db).users.listUsers` from a script of your own to see the cause.
+
+**Fix:** as above. A failed run removes its partial file, so run it again.

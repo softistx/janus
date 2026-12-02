@@ -8,6 +8,8 @@ one command instead of writing an export script. The Mongo store
 
 ## Run it
 
+The command runs on Bun (its `#!` line is `bun`), so use `bunx`. It only reads the database.
+
 Freeze writes first, then, in the application's container (or any place that
 reaches the database), with the Mongo URL in the environment:
 
@@ -40,6 +42,7 @@ One object a line, in the order of the janus ids:
 
 - `id` is the janus user id, which Clavix keeps as the user id, so the `sub` of
   its tokens stays the id your records are keyed on. `externalId` is the same id.
+- `name` is trimmed and cut to 200 characters; a blank name is left out.
 - `emailVerified` is whether the user had verified the address.
 - `passwordHash` is janus's own scrypt hash, only when it passes the bounds
   Clavix checks (`ln` 10-20, `r` 1-32, `p` 1-16, `2^ln * r * p <= 2^20`). Any
@@ -60,7 +63,7 @@ clavix-export: 1204 exported (1180 with a password, 24 without, 31 unverified); 
 ```
 
 On a failure it prints `clavix-export: failed` (or the reason of a refusal such
-as an existing output file) and removes the partial file. The driver's own
+as an existing output file) and removes the partial file. A run stopped by a signal (Ctrl-C, a kill) leaves its partial file: delete it before running again. The driver's own
 message is never printed, since it can carry the connection string.
 
 Keep the file off the repository and delete it after the import: it holds

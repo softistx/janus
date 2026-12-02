@@ -1,5 +1,4 @@
 #!/usr/bin/env bun
-import type { UserStore } from '@softistx/janus';
 import { run } from '../clavix-export/cli';
 import { ExportRefused } from '../clavix-export/export';
 
@@ -27,11 +26,11 @@ const code = await run(process.argv.slice(2), {
 			args.partition === undefined ? {} : { partition: args.partition },
 		);
 		return {
-			users: stores.users as UserStore,
+			users: stores.users,
 			close: () => connection.close(),
 		};
 	},
 	stdout: (line) => console.log(line),
 	stderr: (line) => console.error(line),
 });
-process.exit(code);
+process.exitCode = code;
