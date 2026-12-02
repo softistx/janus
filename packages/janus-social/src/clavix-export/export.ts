@@ -1,0 +1,221 @@
+import { closeSync, fsyncSync, openSync, unlinkSync, writeSync } from 'node:fs';
+import type { UserRecord, UserStore } from '@softistx/janus';
+
+/**
+ * The export of a janus `UserStore` as the JSON Lines that Clavix's
+ * `users:import` reads, one object a line:
+ *
+ *     { "externalId", "id"?, "email", "emailVerified", "name"?, "passwordHash"? }
+ *
+ * - `id` is the janus user id when it is a UUID v7, kept by Clavix as the user
+ *   id, so the `sub` of its tokens stays the one the application's records key
+ *   on. Any other id is exported with `externalId` only: Clavix mints a `sub`
+ *   and its `mapping.jsonl` re-keys the user. No user is dropped for its id.
+ * - `passwordHash` is janus's own scrypt hash, taken as is, only when it passes
+ *   the bounds Clavix checks. Any other hash is left out: that account signs
+ *   in by code or link, or resets its password.
+ * - A disabled account is left out: an import creates active users.
+ *
+ * The store is read in pages and each row is written as it comes, so memory
+ * holds one page and the set of lowercased addresses (Clavix refuses a repeated
+ * address), never the users.
+ */
+
+const SCRYPT_HASH =
+	/^\$scrypt\$ln=(\d{1,2}),r=(\d{1,2}),p=(\d{1,2})\$[A-Za-z0-9+/=]{1,256}\$[A-Za-z0-9+/=]{1,256}$/;
+const MAX_HASH_LENGTH = 512;
+// Clavix keeps an `id` only when it is a lowercase hyphenated UUID v7 (version nibble 7, variant 8-b).
+const UUID_V7 =
+	/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const MAX_EMAIL_LENGTH = 254;
+const PAGE = 200;
+
+/** The same bounds as Clavix's own check: `ln` 10-20, `r` 1-32, `p` 1-16, `2^ln * r * p <= 2^20`. */
+export function isScryptHash(hash: string): boolean {
+	if (hash.length > MAX_HASH_LENGTH) return false;
+	const parsed = SCRYPT_HASH.exec(hash);
+	if (parsed === null) return false;
+	const ln = Number(parsed[1]);
+	const r = Number(parsed[2]);
+	const p = Number(parsed[3]);
+	if (ln < 10 || ln > 20 || r < 1 || r > 32 || p < 1 || p > 16) return false;
+	return 2 ** ln * r * p <= 2 ** 20;
+}
+
+export interface ClavixRow {
+	externalId: string;
+	id?: string;
+	email: string;
+	emailVerified: boolean;
+	name?: string;
+	passwordHash?: string;
+}
+
+/** Counts only: a report never holds an address, a name, an id or a hash. */
+export interface ExportReport {
+	exported: number;
+	withPassword: number;
+	withoutPassword: number;
+	unverified: number;
+	/** Accounts left out, by reason. */
+	skipped: {
+		disabled: number;
+		noEmail: number;
+		duplicateEmail: number;
+	};
+	/** Exported without a password because its hash is not a scrypt hash Clavix accepts. */
+	unsupportedHash: number;
+	/** Exported with `externalId` only (the id is not a UUID v7): re-key from Clavix's mapping. */
+	withoutKeptId: number;
+}
+
+export function emptyReport(): ExportReport {
+	return {
+		exported: 0,
+		withPassword: 0,
+		withoutPassword: 0,
+		unverified: 0,
+		skipped: { disabled: 0, noEmail: 0, duplicateEmail: 0 },
+		unsupportedHash: 0,
+		withoutKeptId: 0,
+	};
+}
+
+export function totalSkipped(report: ExportReport): number {
+	const s = report.skipped;
+	return s.disabled + s.noEmail + s.duplicateEmail;
+}
+
+export class ExportRefused extends Error {}
+
+export interface RowOptions {
+	/** The janus user type to export. Default `'user'`. */
+	type?: string;
+	/** The field of the user type holding the address. Default `'email'`. */
+	emailField?: string;
+	/** The field holding the display name. Default `'name'`. */
+	nameField?: string;
+}
+
+function rowOf(
+	record: UserRecord,
+	options: Required<RowOptions>,
+	seen: Set<string>,
+	report: ExportReport,
+): ClavixRow | null {
+	if (!record.active) {
+		report.skipped.disabled++;
+		return null;
+	}
+	const fields = record.fields as Record<string, unknown>;
+	const raw = fields[options.emailField];
+	const email = typeof raw === 'string' ? raw.trim() : '';
+	if (email === '' || email.length > MAX_EMAIL_LENGTH) {
+		report.skipped.noEmail++;
+		return null;
+	}
+	const key = email.toLowerCase();
+	if (seen.has(key)) {
+		report.skipped.duplicateEmail++;
+		return null;
+	}
+	seen.add(key);
+	const row: ClavixRow = {
+		externalId: record.id,
+		email,
+		emailVerified: record.emailVerifiedAt !== null,
+	};
+	if (UUID_V7.test(record.id)) row.id = record.id;
+	else report.withoutKeptId++;
+	const name = fields[options.nameField];
+	if (typeof name === 'string' && name.trim() !== '') {
+		row.name = name.trim().slice(0, 200);
+	}
+	const hash = record.password?.hash;
+	if (hash !== undefined && isScryptHash(hash)) {
+		row.passwordHash = hash;
+		report.withPassword++;
+	} else {
+		if (hash !== undefined) report.unsupportedHash++;
+		report.withoutPassword++;
+	}
+	if (!row.emailVerified) report.unverified++;
+	report.exported++;
+	return row;
+}
+
+/** The rows of one user type, in id order, read in pages. Counts go into `report`. */
+export async function* clavixRows(
+	users: UserStore,
+	report: ExportReport,
+	options: RowOptions = {},
+): AsyncGenerator<ClavixRow> {
+	const resolved: Required<RowOptions> = {
+		type: options.type ?? 'user',
+		emailField: options.emailField ?? 'email',
+		nameField: options.nameField ?? 'name',
+	};
+	const seen = new Set<string>();
+	let after: string | null = null;
+	do {
+		const page = await users.listUsers({
+			type: resolved.type,
+			after,
+			limit: PAGE,
+		});
+		for (const record of page.items) {
+			const row = rowOf(record, resolved, seen, report);
+			if (row !== null) yield row;
+		}
+		after = page.nextCursor;
+	} while (after !== null);
+}
+
+/** `writeSync` may write fewer bytes than asked: loop on the returned count. */
+export function writeAll(
+	fd: number,
+	text: string,
+	write: (fd: number, buffer: Buffer, offset: number) => number = (f, b, o) =>
+		writeSync(f, b, o),
+): void {
+	const buffer = Buffer.from(text);
+	let offset = 0;
+	while (offset < buffer.length) offset += write(fd, buffer, offset);
+}
+
+/**
+ * Writes the JSONL to `path`, created with mode 0600 and never over an existing
+ * file (`wx`). A run that fails leaves no partial file behind.
+ */
+export async function exportForClavix(
+	options: RowOptions & { users: UserStore; path: string },
+): Promise<ExportReport> {
+	const report = emptyReport();
+	let fd: number;
+	try {
+		fd = openSync(options.path, 'wx', 0o600);
+	} catch (error) {
+		const code = (error as NodeJS.ErrnoException).code;
+		throw new ExportRefused(
+			code === 'EEXIST'
+				? 'the output file already exists: not overwritten'
+				: `the output file cannot be created (${code ?? 'error'})`,
+		);
+	}
+	try {
+		for await (const row of clavixRows(options.users, report, options)) {
+			writeAll(fd, `${JSON.stringify(row)}\n`);
+		}
+		fsyncSync(fd);
+	} catch (error) {
+		closeSync(fd);
+		try {
+			unlinkSync(options.path);
+		} catch {
+			// The original error is the one to report.
+		}
+		throw error;
+	}
+	closeSync(fd);
+	return report;
+}

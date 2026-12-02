@@ -6,6 +6,9 @@
 	"type": "module",
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",
+	"bin": {
+		"clavix-export": "./dist/bin/clavix-export.js"
+	},
 	"files": [
 		"dist",
 		"docs",
@@ -50,7 +53,8 @@
 	},
 	"nxgt": {
 		"entrypoints": [
-			"src/index.ts"
+			"src/index.ts",
+			"src/bin/clavix-export.ts"
 		]
 	},
 	"dependencies": {
@@ -58,11 +62,28 @@
 	},
 	"devDependencies": {
 		"@softistx/janus": "workspace:^",
+		"@softistx/janus-mongo": "workspace:^",
+		"@softistx/mongo": ">=0.27.0 <1",
 		"@types/bun": "^1.4.5",
+		"mongodb": ">=7.0.0 <8",
 		"zod": "^4.6.7"
 	},
 	"peerDependencies": {
 		"@softistx/janus": "workspace:^",
+		"@softistx/janus-mongo": "workspace:^",
+		"@softistx/mongo": ">=0.27.0 <1",
+		"mongodb": ">=7.0.0 <8",
 		"typescript": "^6.0.3 || ^7.0.0"
+	},
+	"peerDependenciesMeta": {
+		"@softistx/janus-mongo": {
+			"optional": true
+		},
+		"@softistx/mongo": {
+			"optional": true
+		},
+		"mongodb": {
+			"optional": true
+		}
 	}
 }

@@ -69,7 +69,20 @@ bun add -d typescript
 Two peers are required: `@softistx/janus` (the exact range is in
 `peerDependencies`) and `typescript` (6 or 7). `oauth4webapi` is a dependency:
 you do not install it. `@softistx/janus` is a **peer**, so one copy of it defines
-`SocialError`. The package expects `"moduleResolution": "bundler"`.
+`SocialError`. `@softistx/janus-mongo`, `@softistx/mongo` and `mongodb` are optional peers, needed only by the `clavix-export` command. The package expects `"moduleResolution": "bundler"`.
+
+## Export users for Clavix
+
+The package ships a `clavix-export` command that reads a janus Mongo user store
+and writes the JSON Lines Clavix's `users:import` reads (id kept when it is a UUID v7, e-mail,
+verified flag, name, scrypt hash), streaming, with counts only on stdout:
+
+```sh
+MONGO_URL=mongodb://db.internal:27017/app bunx clavix-export users.jsonl
+```
+
+It needs `@softistx/janus-mongo`, `@softistx/mongo` and `mongodb` (optional
+peers). Options and output: [the guide](docs/guide/clavix-export.md).
 
 ## API
 
@@ -333,7 +346,7 @@ Each has its symptom in [troubleshooting](docs/troubleshooting.md).
 
 ## Documentation
 
-- [Guides](docs/README.md) — one page per provider, OIDC connections, and your own
+- [Guides](docs/README.md) — one page per provider, OIDC connections, your own, and the Clavix export
 - [Troubleshooting](docs/troubleshooting.md) — by the message you see
 - [Roadmap](docs/roadmap.md) — what is next, and what is not planned
 - [Social sign-in in `@softistx/janus`](https://github.com/softistx/janus/blob/develop/packages/janus/docs/guide/social.md) — the flow, the cookie, the cases `complete` decides, linking

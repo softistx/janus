@@ -280,18 +280,32 @@
     "packages/janus-social": {
       "name": "@softistx/janus-social",
       "version": "0.12.4",
+      "bin": {
+        "clavix-export": "./dist/bin/clavix-export.js",
+      },
       "dependencies": {
         "oauth4webapi": "^3.8.9",
       },
       "devDependencies": {
         "@softistx/janus": "workspace:^",
+        "@softistx/janus-mongo": "workspace:^",
+        "@softistx/mongo": ">=0.27.0 <1",
         "@types/bun": "^1.4.5",
+        "mongodb": ">=7.0.0 <8",
         "zod": "^4.6.7",
       },
       "peerDependencies": {
         "@softistx/janus": "workspace:^",
+        "@softistx/janus-mongo": "workspace:^",
+        "@softistx/mongo": ">=0.27.0 <1",
+        "mongodb": ">=7.0.0 <8",
         "typescript": "^6.0.3 || ^7.0.0",
       },
+      "optionalPeers": [
+        "@softistx/janus-mongo",
+        "@softistx/mongo",
+        "mongodb",
+      ],
     },
     "packages/janus-telemetry": {
       "name": "@softistx/janus-telemetry",
