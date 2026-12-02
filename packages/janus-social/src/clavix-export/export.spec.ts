@@ -213,8 +213,8 @@ describe('clavixRows', () => {
 	});
 
 	test('an address of exactly 254 characters is exported', async () => {
-		const email = `${'a'.repeat(244)}@example.io`;
-		expect(email).toHaveLength(256 - 2);
+		const email = `${'a'.repeat(243)}@example.io`;
+		expect(email).toHaveLength(254);
 		const { rows } = await collect(store([record(1, { fields: { email } })]));
 		expect(rows[0]?.email).toBe(email);
 	});
