@@ -4,7 +4,6 @@ import { onRegistry } from './registry';
 describe('onRegistry', () => {
 	test('asks npmjs, without a token, for every scope', async () => {
 		delete process.env['NPM_TOKEN'];
-		delete process.env['NPM_SOFTISTX_READ_TOKEN'];
 		const spy = spyOn(globalThis, 'fetch').mockImplementation(
 			(async () => new Response(null)) as unknown as typeof fetch,
 		);
