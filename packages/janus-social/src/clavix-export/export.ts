@@ -15,6 +15,10 @@ import type { UserRecord, UserStore } from '@softistx/janus';
  *   accepts: janus's scrypt, argon2id or argon2i (`Bun.password`'s default),
  *   or bcrypt, within the bounds Clavix checks. Any other hash is left out:
  *   that account signs in by code or link, or resets its password.
+ * - A user holding an active second factor (a TOTP confirmed with a first code;
+ *   an enrolment never confirmed does not count) is exported like the others
+ *   and counted: Clavix cannot import a factor, so that user enrols again. The
+ *   factor itself (secret, recovery codes) is never read into the output.
  * - A disabled account is left out: an import creates active users.
  *
  * The store is read in pages and each row is written as it comes, so memory
@@ -103,6 +107,8 @@ export interface ExportReport {
 	unsupportedHash: number;
 	/** Exported with `externalId` only (the id is not a UUID v7): re-key from Clavix's mapping. */
 	withoutKeptId: number;
+	/** Exported users who held an active (confirmed) second factor: they enrol again in Clavix. */
+	withSecondFactor: number;
 }
 
 export function emptyReport(): ExportReport {
@@ -114,6 +120,7 @@ export function emptyReport(): ExportReport {
 		skipped: { disabled: 0, noEmail: 0, duplicateEmail: 0 },
 		unsupportedHash: 0,
 		withoutKeptId: 0,
+		withSecondFactor: 0,
 	};
 }
 
@@ -131,11 +138,14 @@ export interface RowOptions {
 	emailField?: string;
 	/** The field holding the display name. Default `'name'`. */
 	nameField?: string;
+	/** Called with the `externalId` of each exported user holding an active second factor. */
+	onSecondFactor?: (externalId: string) => void;
 }
 
 function rowOf(
 	record: UserRecord,
-	options: Required<RowOptions>,
+	options: Required<Omit<RowOptions, 'onSecondFactor'>> &
+		Pick<RowOptions, 'onSecondFactor'>,
 	seen: Set<string>,
 	report: ExportReport,
 ): ClavixRow | null {
@@ -176,6 +186,10 @@ function rowOf(
 		report.withoutPassword++;
 	}
 	if (!row.emailVerified) report.unverified++;
+	if (record.secondFactor != null && record.secondFactor.confirmedAt != null) {
+		report.withSecondFactor++;
+		options.onSecondFactor?.(record.id);
+	}
 	report.exported++;
 	return row;
 }
@@ -186,10 +200,14 @@ export async function* clavixRows(
 	report: ExportReport,
 	options: RowOptions = {},
 ): AsyncGenerator<ClavixRow> {
-	const resolved: Required<RowOptions> = {
+	const resolved: Required<Omit<RowOptions, 'onSecondFactor'>> &
+		Pick<RowOptions, 'onSecondFactor'> = {
 		type: options.type ?? 'user',
 		emailField: options.emailField ?? 'email',
 		nameField: options.nameField ?? 'name',
+		...(options.onSecondFactor !== undefined && {
+			onSecondFactor: options.onSecondFactor,
+		}),
 	};
 	const seen = new Set<string>();
 	let after: string | null = null;
@@ -224,34 +242,68 @@ export function writeAll(
  * file (`wx`). A run that fails leaves no partial file behind.
  */
 export async function exportForClavix(
-	options: RowOptions & { users: UserStore; path: string },
+	options: Omit<RowOptions, 'onSecondFactor'> & {
+		users: UserStore;
+		path: string;
+		/** Also writes the `externalId` of each user with an active second factor, one a line (same mode, never over a file). */
+		mfaReportPath?: string;
+	},
 ): Promise<ExportReport> {
 	const report = emptyReport();
-	let fd: number;
-	try {
-		fd = openSync(options.path, 'wx', 0o600);
-	} catch (error) {
-		const code = (error as NodeJS.ErrnoException).code;
-		throw new ExportRefused(
-			code === 'EEXIST'
-				? 'the output file already exists: not overwritten'
-				: `the output file cannot be created (${code ?? 'error'})`,
-		);
+	const fd = createFile(options.path, 'the output file');
+	let mfaFd: number | undefined;
+	if (options.mfaReportPath !== undefined) {
+		try {
+			mfaFd = createFile(options.mfaReportPath, 'the MFA report file');
+		} catch (error) {
+			closeSync(fd);
+			removeQuietly(options.path);
+			throw error;
+		}
 	}
 	try {
-		for await (const row of clavixRows(options.users, report, options)) {
+		const rowOptions: RowOptions = { ...options };
+		if (mfaFd !== undefined) {
+			const target = mfaFd;
+			rowOptions.onSecondFactor = (id) => writeAll(target, `${id}\n`);
+		}
+		for await (const row of clavixRows(options.users, report, rowOptions)) {
 			writeAll(fd, `${JSON.stringify(row)}\n`);
 		}
 		fsyncSync(fd);
+		if (mfaFd !== undefined) fsyncSync(mfaFd);
 	} catch (error) {
 		closeSync(fd);
-		try {
-			unlinkSync(options.path);
-		} catch {
-			// The original error is the one to report.
+		removeQuietly(options.path);
+		if (mfaFd !== undefined) {
+			closeSync(mfaFd);
+			if (options.mfaReportPath !== undefined)
+				removeQuietly(options.mfaReportPath);
 		}
 		throw error;
 	}
 	closeSync(fd);
+	if (mfaFd !== undefined) closeSync(mfaFd);
 	return report;
+}
+
+function createFile(path: string, what: string): number {
+	try {
+		return openSync(path, 'wx', 0o600);
+	} catch (error) {
+		const code = (error as NodeJS.ErrnoException).code;
+		throw new ExportRefused(
+			code === 'EEXIST'
+				? `${what} already exists: not overwritten`
+				: `${what} cannot be created (${code ?? 'error'})`,
+		);
+	}
+}
+
+function removeQuietly(path: string): void {
+	try {
+		unlinkSync(path);
+	} catch {
+		// The original error is the one to report.
+	}
 }

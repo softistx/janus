@@ -844,6 +844,8 @@ No error: `social.complete` answers `secondFactor` for a user who has an active 
 - `install @softistx/janus-mongo, @softistx/mongo and mongodb next to @softistx/janus-social`: the optional peers are missing. `bun add @softistx/janus-mongo @softistx/mongo mongodb`.
 - `the output file already exists: not overwritten`: the file is created with `wx` and never replaced. Choose another path or delete the old file yourself.
 - `the output file cannot be created (<code>)`: the directory is missing or not writable (`ENOENT`, `EACCES`).
+- `the MFA report file already exists: not overwritten` (or `cannot be created`): `--mfa-report` follows the output file's rules. Choose another path or delete the old file.
+- A non-zero "with a second factor" count: not an error. Those users enrol again in Clavix and sign in with a password alone until then: require a second factor on the tenant before the import, and use `--mfa-report` to tell them.
 - `clavix-export: failed`: any other error (connection, a store failure). The driver's text is never printed, since it can carry the connection string. Call `createMongoStores(db).users.listUsers` from a script of your own to see the cause.
 
 **Fix:** as above. A failed run removes its partial file, so run it again.
