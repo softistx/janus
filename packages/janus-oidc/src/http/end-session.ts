@@ -5,10 +5,7 @@ import {
 	OAuthError,
 	type OAuthServer,
 } from '@softistx/janus-oauth';
-import {
-	type EndSessionRefusalReason,
-	END_SESSION_REFUSAL_REASONS as REASON,
-} from '../end-session-refusal';
+import { END_SESSION_REFUSAL_REASONS as REASON } from '../end-session-refusal';
 import { type IdTokenHint, readHint } from '../id-token/hint';
 import type { OidcConfirmReason, OidcEndSessionOptions } from '../types';
 import { invalidRequest, methodNotAllowed, redirect } from './respond';
