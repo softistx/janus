@@ -75,7 +75,7 @@ you do not install it. `@softistx/janus` is a **peer**, so one copy of it define
 
 The package ships a `clavix-export` command that reads a janus Mongo user store
 and writes the JSON Lines Clavix's `users:import` reads (id kept when it is a UUID v7, e-mail,
-verified flag, name, scrypt hash), streaming, with counts only on stdout:
+verified flag, name, and the password hash when Clavix accepts it: scrypt, argon2 or bcrypt), streaming, with counts only on stdout:
 
 ```sh
 MONGO_URL=mongodb://db.internal:27017/app bunx clavix-export users.jsonl
