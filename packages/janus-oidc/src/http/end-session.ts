@@ -5,6 +5,7 @@ import {
 	OAuthError,
 	type OAuthServer,
 } from '@softistx/janus-oauth';
+import { END_SESSION_REFUSAL_REASONS as REASON } from '../end-session-refusal';
 import { type IdTokenHint, readHint } from '../id-token/hint';
 import type { OidcConfirmReason, OidcEndSessionOptions } from '../types';
 import { invalidRequest, methodNotAllowed, redirect } from './respond';
@@ -32,6 +33,9 @@ const NAMES = {
 	logoutHint: 'logout_hint',
 	uiLocales: 'ui_locales',
 } as const;
+
+const NOT_REGISTERED =
+	'post_logout_redirect_uri is not registered for this client: no redirect is made';
 
 /** 16 KiB, as the token endpoint: a logout request is a few hundred bytes. */
 const MAX_BODY_BYTES = 16 * 1024;
@@ -65,17 +69,22 @@ async function paramsOf(request: Request): Promise<LogoutParams | Response> {
 		if (!type.toLowerCase().startsWith('application/x-www-form-urlencoded')) {
 			return invalidRequest(
 				'send the parameters as application/x-www-form-urlencoded',
+				REASON.unsupportedContentType,
 			);
 		}
 		const body = await cappedText(request);
-		if (body === null) return invalidRequest('the body is too large');
+		if (body === null)
+			return invalidRequest('the body is too large', REASON.bodyTooLarge);
 		source = new URLSearchParams(body);
 	}
 	const found: Record<string, string> = {};
 	for (const [key, name] of Object.entries(NAMES)) {
 		const values = source.getAll(name);
 		if (values.length > 1)
-			return invalidRequest(`${name} must not be repeated`);
+			return invalidRequest(
+				`${name} must not be repeated`,
+				REASON.repeatedParameter,
+			);
 		if (values[0] !== undefined && values[0] !== '') found[key] = values[0];
 	}
 	return found;
@@ -109,10 +118,9 @@ async function registeredRedirect(
 			if (!(error instanceof OAuthError)) throw error;
 		}
 	}
+	// an unknown client and an unregistered URI answer alike: no hint whether a client exists
 	if (client === null || !(client.postLogoutRedirectUris ?? []).includes(uri)) {
-		return invalidRequest(
-			'post_logout_redirect_uri is not registered for this client: no redirect is made',
-		);
+		return invalidRequest(NOT_REGISTERED, REASON.redirectNotRegistered);
 	}
 	const target = new URL(uri);
 	if (params.state !== undefined)
@@ -133,7 +141,7 @@ export function endSessionHandler(
 	request: Request,
 ): Promise<Response> | Response {
 	if (request.method !== 'GET' && request.method !== 'POST') {
-		return methodNotAllowed('GET, POST');
+		return methodNotAllowed('GET, POST', REASON.methodNotAllowed);
 	}
 	return logout(ctx, oauth, request);
 }

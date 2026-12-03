@@ -29,6 +29,7 @@ class of its own.
 - [A logout without `post_logout_redirect_uri` reaches your `confirm` page](#a-logout-without-post_logout_redirect_uri-reaches-your-confirm-page)
 - [`post_logout_redirect_uri is not registered for this client: no redirect is made`](#post_logout_redirect_uri-is-not-registered-for-this-client-no-redirect-is-made)
 - [The end-session endpoint answers 400 or 405](#the-end-session-endpoint-answers-400-or-405)
+- [End-session refusal codes (`error_reason`)](#end-session-refusal-codes-error_reason)
 - [`createOidcProvider: backchannelLogout needs the backchannelLogout option`](#createoidcprovider-backchannellogout-needs-the-backchannellogout-option)
 - [`createOidcProvider: backchannelLogout.retries must be a whole number from 0 to 5`](#createoidcprovider-backchannellogoutretries-must-be-a-whole-number-from-0-to-5)
 - [`createOidcProvider: backchannelLogout.concurrency must be a whole number from 1 to 64`](#createoidcprovider-backchannellogoutconcurrency-must-be-a-whole-number-from-1-to-64)
@@ -146,6 +147,22 @@ class of its own.
 **Descriptions:** `send the parameters as application/x-www-form-urlencoded` (a `POST` with another content type), `<name> must not be repeated` (a parameter sent twice), `the body is too large` (a `POST` body over 16 KiB). A URL `client_id` whose metadata document cannot be fetched answers `post_logout_redirect_uri is not registered …` too. A method other than GET or POST is a 405 with `Allow: GET, POST`.
 
 **Fix:** send each parameter once, in the query (GET) or a form body (POST).
+
+### End-session refusal codes (`error_reason`)
+
+**When:** the end-session endpoint refuses a request. The body is `{ "error": "invalid_request", "error_description": "…", "error_reason": "…" }`.
+
+**Why:** the `error_description` is for people and may be reworded; `error_reason` is stable (the `EndSessionRefusalReason` type, with the `END_SESSION_REFUSAL_REASONS` constants, both exported by `@softistx/janus-oidc`). Branch on it, for example to answer a browser (`Accept: text/html`) with your own page and leave API callers the JSON.
+
+| `error_reason` | Status | Cause |
+| --- | --- | --- |
+| `redirect_not_registered` | 400 | `post_logout_redirect_uri` is not exactly one of the client's `postLogoutRedirectUris`, or no usable client is identified (no `client_id` and no hint, or one with several audiences, an unknown client, a metadata document that cannot be used): the reason never tells whether a client exists |
+| `repeated_parameter` | 400 | a parameter is sent more than once |
+| `unsupported_content_type` | 400 | a `POST` that is not `application/x-www-form-urlencoded` |
+| `body_too_large` | 400 | a `POST` body over 16 KiB |
+| `method_not_allowed` | 405 | a method other than GET or POST (`Allow: GET, POST`) |
+
+**Fix:** register the URI and send `client_id` or a hint (first code), or send the request as the [guide](guide/end-session.md#the-request) describes.
 
 ### `createOidcProvider: backchannelLogout needs the backchannelLogout option`
 

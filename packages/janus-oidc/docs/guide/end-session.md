@@ -84,6 +84,12 @@ metadata fetcher's SSRF guard governs. A document that cannot be used is a
 A parameter sent twice is a 400, an empty one is absent; a `POST` must be
 `application/x-www-form-urlencoded` and at most 16 KiB.
 
+Every refusal is JSON with `error: "invalid_request"`, its `error_description`
+and a stable `error_reason` (`redirect_not_registered`, `repeated_parameter`, `unsupported_content_type`, `body_too_large`,
+`method_not_allowed`), typed `EndSessionRefusalReason`. Branch on the reason,
+never on the description. The codes are in the
+[troubleshooting page](../troubleshooting.md#end-session-refusal-codes-error_reason).
+
 ```
 GET /end-session?id_token_hint=eyJhbGciOi...
     &post_logout_redirect_uri=https%3A%2F%2Fapp.example.test%2Fsigned-out
