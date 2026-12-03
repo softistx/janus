@@ -14,9 +14,7 @@ export const END_SESSION_REFUSAL_REASONS = {
 	bodyTooLarge: 'body_too_large',
 	/** A parameter sent more than once. */
 	repeatedParameter: 'repeated_parameter',
-	/** `post_logout_redirect_uri` without a client the provider can use: no `client_id` and no usable hint, an unknown client, or a metadata document that cannot be used. */
-	unknownClient: 'unknown_client',
-	/** `post_logout_redirect_uri` is not exactly one of the client's registered URIs. */
+	/** `post_logout_redirect_uri` is not exactly one of the client's registered URIs. Also the answer when no client is identified or the client is unknown, so the reason never tells whether a client exists. */
 	redirectNotRegistered: 'redirect_not_registered',
 } as const;
 

@@ -31,7 +31,7 @@ describe('end-session: refusals', () => {
 			new Request(env.url({ post_logout_redirect_uri: back })),
 		);
 		expect(res.status).toBe(400);
-		expect((await res.json()).error_reason).toBe('unknown_client');
+		expect((await res.json()).error_reason).toBe('redirect_not_registered');
 		expect(env.confirmed).toHaveLength(0);
 	});
 
@@ -77,7 +77,7 @@ describe('end-session: refusals', () => {
 			),
 		);
 		expect(res.status).toBe(400);
-		expect((await res.json()).error_reason).toBe('unknown_client');
+		expect((await res.json()).error_reason).toBe('redirect_not_registered');
 		expect(res.headers.get('location')).toBeNull();
 		expect(env.confirmed).toHaveLength(0);
 	});
@@ -149,7 +149,6 @@ describe('end-session: refusals', () => {
 			'method_not_allowed',
 			'redirect_not_registered',
 			'repeated_parameter',
-			'unknown_client',
 			'unsupported_content_type',
 		]);
 	});

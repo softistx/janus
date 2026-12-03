@@ -85,8 +85,7 @@ A parameter sent twice is a 400, an empty one is absent; a `POST` must be
 `application/x-www-form-urlencoded` and at most 16 KiB.
 
 Every refusal is JSON with `error: "invalid_request"`, its `error_description`
-and a stable `error_reason` (`redirect_not_registered`, `unknown_client`,
-`repeated_parameter`, `unsupported_content_type`, `body_too_large`,
+and a stable `error_reason` (`redirect_not_registered`, `repeated_parameter`, `unsupported_content_type`, `body_too_large`,
 `method_not_allowed`), typed `EndSessionRefusalReason`. Branch on the reason,
 never on the description. The codes are in the
 [troubleshooting page](../troubleshooting.md#end-session-refusal-codes-error_reason).

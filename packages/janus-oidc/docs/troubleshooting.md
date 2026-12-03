@@ -156,14 +156,13 @@ class of its own.
 
 | `error_reason` | Status | Cause |
 | --- | --- | --- |
-| `redirect_not_registered` | 400 | `post_logout_redirect_uri` is not exactly one of the client's `postLogoutRedirectUris` |
-| `unknown_client` | 400 | `post_logout_redirect_uri` is sent but no usable client is identified: no `client_id` and no hint (or one with several audiences), an unknown client, or a metadata document that cannot be used |
+| `redirect_not_registered` | 400 | `post_logout_redirect_uri` is not exactly one of the client's `postLogoutRedirectUris`, or no usable client is identified (no `client_id` and no hint, or one with several audiences, an unknown client, a metadata document that cannot be used): the reason never tells whether a client exists |
 | `repeated_parameter` | 400 | a parameter is sent more than once |
 | `unsupported_content_type` | 400 | a `POST` that is not `application/x-www-form-urlencoded` |
 | `body_too_large` | 400 | a `POST` body over 16 KiB |
 | `method_not_allowed` | 405 | a method other than GET or POST (`Allow: GET, POST`) |
 
-**Fix:** register the URI and send `client_id` or a hint (first two), or send the request as the [guide](guide/end-session.md#the-request) describes.
+**Fix:** register the URI and send `client_id` or a hint (first code), or send the request as the [guide](guide/end-session.md#the-request) describes.
 
 ### `createOidcProvider: backchannelLogout needs the backchannelLogout option`
 

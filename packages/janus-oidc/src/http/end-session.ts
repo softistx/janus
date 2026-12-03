@@ -11,26 +11,8 @@ import {
 } from '../end-session-refusal';
 import { type IdTokenHint, readHint } from '../id-token/hint';
 import type { OidcConfirmReason, OidcEndSessionOptions } from '../types';
-import { privateJson, redirect } from './respond';
+import { invalidRequest, methodNotAllowed, redirect } from './respond';
 import { defaultRedirectUrl } from './urls';
-
-/** A 400 `invalid_request` carrying its stable `error_reason`. */
-function refuse(
-	reason: EndSessionRefusalReason,
-	description: string,
-	status = 400,
-	headers: Readonly<Record<string, string>> = {},
-): Response {
-	return privateJson(
-		{
-			error: 'invalid_request',
-			error_description: description,
-			error_reason: reason,
-		},
-		status,
-		headers,
-	);
-}
 
 /** What the endpoint needs: the application's hooks. */
 export interface EndSessionContext {
@@ -88,21 +70,24 @@ async function paramsOf(request: Request): Promise<LogoutParams | Response> {
 	} else {
 		const type = request.headers.get('content-type') ?? '';
 		if (!type.toLowerCase().startsWith('application/x-www-form-urlencoded')) {
-			return refuse(
-				REASON.unsupportedContentType,
+			return invalidRequest(
 				'send the parameters as application/x-www-form-urlencoded',
+				REASON.unsupportedContentType,
 			);
 		}
 		const body = await cappedText(request);
 		if (body === null)
-			return refuse(REASON.bodyTooLarge, 'the body is too large');
+			return invalidRequest('the body is too large', REASON.bodyTooLarge);
 		source = new URLSearchParams(body);
 	}
 	const found: Record<string, string> = {};
 	for (const [key, name] of Object.entries(NAMES)) {
 		const values = source.getAll(name);
 		if (values.length > 1)
-			return refuse(REASON.repeatedParameter, `${name} must not be repeated`);
+			return invalidRequest(
+				`${name} must not be repeated`,
+				REASON.repeatedParameter,
+			);
 		if (values[0] !== undefined && values[0] !== '') found[key] = values[0];
 	}
 	return found;
@@ -136,11 +121,9 @@ async function registeredRedirect(
 			if (!(error instanceof OAuthError)) throw error;
 		}
 	}
-	if (client === null) {
-		return refuse(REASON.unknownClient, NOT_REGISTERED);
-	}
-	if (!(client.postLogoutRedirectUris ?? []).includes(uri)) {
-		return refuse(REASON.redirectNotRegistered, NOT_REGISTERED);
+	// an unknown client and an unregistered URI answer alike: no hint whether a client exists
+	if (client === null || !(client.postLogoutRedirectUris ?? []).includes(uri)) {
+		return invalidRequest(NOT_REGISTERED, REASON.redirectNotRegistered);
 	}
 	const target = new URL(uri);
 	if (params.state !== undefined)
@@ -161,12 +144,7 @@ export function endSessionHandler(
 	request: Request,
 ): Promise<Response> | Response {
 	if (request.method !== 'GET' && request.method !== 'POST') {
-		return refuse(
-			REASON.methodNotAllowed,
-			'use GET, POST on this endpoint',
-			405,
-			{ allow: 'GET, POST' },
-		);
+		return methodNotAllowed('GET, POST', REASON.methodNotAllowed);
 	}
 	return logout(ctx, oauth, request);
 }

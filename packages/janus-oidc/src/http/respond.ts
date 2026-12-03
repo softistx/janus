@@ -29,11 +29,13 @@ export function publicJson(body: unknown): Response {
 export const notFound = (): Response =>
 	privateJson({ error: 'not_found' }, 404);
 
-export const methodNotAllowed = (allow: string): Response =>
+/** `reason` is the stable machine-readable `error_reason`, set by the end-session endpoint. */
+export const methodNotAllowed = (allow: string, reason?: string): Response =>
 	privateJson(
 		{
 			error: 'invalid_request',
 			error_description: `use ${allow} on this endpoint`,
+			...(reason === undefined ? {} : { error_reason: reason }),
 		},
 		405,
 		{ allow },
@@ -46,8 +48,15 @@ export const redirect = (location: string): Response =>
 		headers: { location, 'cache-control': 'no-store', pragma: 'no-cache' },
 	});
 
-export const invalidRequest = (description: string): Response =>
+export const invalidRequest = (
+	description: string,
+	reason?: string,
+): Response =>
 	privateJson(
-		{ error: 'invalid_request', error_description: description },
+		{
+			error: 'invalid_request',
+			error_description: description,
+			...(reason === undefined ? {} : { error_reason: reason }),
+		},
 		400,
 	);
