@@ -1,5 +1,11 @@
 # @softistx/janus-oidc
 
+## 0.10.0
+
+### Minor Changes
+
+- [#1144](https://github.com/softistx/janus/pull/1144) [`29b9819`](https://github.com/softistx/janus/commit/29b98190d5970a3e2b20e81c959406943d818165) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Every end-session refusal now carries a stable `error_reason` in its JSON body beside `error: "invalid_request"` and the `error_description`: `redirect_not_registered`, `repeated_parameter`, `unsupported_content_type`, `body_too_large` and `method_not_allowed`. The `EndSessionRefusalReason` type and the `END_SESSION_REFUSAL_REASONS` constants are exported, and the troubleshooting page lists the codes. Closes [#1143](https://github.com/softistx/janus/issues/1143).
+
 ## 0.9.3
 
 ### Patch Changes
