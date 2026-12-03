@@ -1,5 +1,11 @@
 # @softistx/janus-social
 
+## 0.15.0
+
+### Minor Changes
+
+- [#1150](https://github.com/softistx/janus/pull/1150) [`d7a27fd`](https://github.com/softistx/janus/commit/d7a27fd74d5099f30cefec66fc1ffb605a652afa) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `clavix-export` counts the exported users who hold an active second factor (a confirmed TOTP) and prints "N with a second factor (they enrol again in Clavix; require it on the tenant first)". The new `--mfa-report <file>` option writes their `externalId`s, one a line (mode 0600, never over a file, no secret). Clavix's `users:import` cannot carry a factor over, so those users sign in with a password alone until they enrol again, unless the tenant requires a second factor.
+
 ## 0.14.0
 
 ### Minor Changes
