@@ -11,9 +11,10 @@ import type { UserRecord, UserStore } from '@softistx/janus';
  *   id, so the `sub` of its tokens stays the one the application's records key
  *   on. Any other id is exported with `externalId` only: Clavix mints a `sub`
  *   and its `mapping.jsonl` re-keys the user. No user is dropped for its id.
- * - `passwordHash` is janus's own scrypt hash, taken as is, only when it passes
- *   the bounds Clavix checks. Any other hash is left out: that account signs
- *   in by code or link, or resets its password.
+ * - `passwordHash` is the stored hash, taken as is, only when it is one Clavix
+ *   accepts: janus's scrypt, argon2id or argon2i (`Bun.password`'s default),
+ *   or bcrypt, within the bounds Clavix checks. Any other hash is left out:
+ *   that account signs in by code or link, or resets its password.
  * - A disabled account is left out: an import creates active users.
  *
  * The store is read in pages and each row is written as it comes, so memory
@@ -24,6 +25,9 @@ import type { UserRecord, UserStore } from '@softistx/janus';
 const SCRYPT_HASH =
 	/^\$scrypt\$ln=(\d{1,2}),r=(\d{1,2}),p=(\d{1,2})\$[A-Za-z0-9+/=]{1,256}\$[A-Za-z0-9+/=]{1,256}$/;
 const MAX_HASH_LENGTH = 512;
+const ARGON2_HASH =
+	/^\$(argon2id|argon2i)\$v=19\$m=(\d{1,6}),t=(\d{1,3}),p=(\d{1,3})\$[A-Za-z0-9+/]{8,128}\$[A-Za-z0-9+/]{16,256}$/;
+const BCRYPT_HASH = /^\$2[aby]\$(\d{2})\$[./A-Za-z0-9]{53}$/;
 // Clavix keeps an `id` only when it is a lowercase hyphenated UUID v7 (version nibble 7, variant 8-b).
 const UUID_V7 =
 	/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -40,6 +44,38 @@ export function isScryptHash(hash: string): boolean {
 	const p = Number(parsed[3]);
 	if (ln < 10 || ln > 20 || r < 1 || r > 32 || p < 1 || p > 16) return false;
 	return 2 ** ln * r * p <= 2 ** 20;
+}
+
+/** argon2id or argon2i, v=19, `m` from `8 * p` to 65536 KiB, `t` 1-4, `p` 1-4: Clavix's bounds. */
+export function isArgon2Hash(hash: string): boolean {
+	if (hash.length > MAX_HASH_LENGTH) return false;
+	const parsed = ARGON2_HASH.exec(hash);
+	if (parsed === null) return false;
+	const memory = Number(parsed[2]);
+	const passes = Number(parsed[3]);
+	const lanes = Number(parsed[4]);
+	return (
+		memory >= 8 * lanes &&
+		memory <= 65536 &&
+		passes >= 1 &&
+		passes <= 4 &&
+		lanes >= 1 &&
+		lanes <= 4
+	);
+}
+
+/** bcrypt `$2a$`, `$2b$` or `$2y$`, cost 4-11: Clavix's bounds. */
+export function isBcryptHash(hash: string): boolean {
+	if (hash.length > MAX_HASH_LENGTH) return false;
+	const parsed = BCRYPT_HASH.exec(hash);
+	if (parsed === null) return false;
+	const cost = Number(parsed[1]);
+	return cost >= 4 && cost <= 11;
+}
+
+/** A hash Clavix's `users:import` accepts: scrypt, argon2 or bcrypt, within its bounds. */
+export function isImportableHash(hash: string): boolean {
+	return isScryptHash(hash) || isArgon2Hash(hash) || isBcryptHash(hash);
 }
 
 export interface ClavixRow {
@@ -63,7 +99,7 @@ export interface ExportReport {
 		noEmail: number;
 		duplicateEmail: number;
 	};
-	/** Exported without a password because its hash is not a scrypt hash Clavix accepts. */
+	/** Exported without a password because its hash is not one Clavix accepts (scrypt, argon2, bcrypt within bounds). */
 	unsupportedHash: number;
 	/** Exported with `externalId` only (the id is not a UUID v7): re-key from Clavix's mapping. */
 	withoutKeptId: number;
@@ -132,7 +168,7 @@ function rowOf(
 		row.name = name.trim().slice(0, 200);
 	}
 	const hash = record.password?.hash;
-	if (hash !== undefined && isScryptHash(hash)) {
+	if (hash !== undefined && isImportableHash(hash)) {
 		row.passwordHash = hash;
 		report.withPassword++;
 	} else {

@@ -16,10 +16,15 @@ import {
 	ExportRefused,
 	emptyReport,
 	exportForClavix,
+	isArgon2Hash,
+	isBcryptHash,
 	isScryptHash,
 	writeAll,
 } from './export';
 
+const ARGON2 =
+	'$argon2id$v=19$m=65536,t=2,p=1$c29tZXNhbHRzb21l$aGFzaGhhc2hoYXNoaGFzaGhhc2g';
+const BCRYPT = `$2b$10$${'a'.repeat(53)}`;
 const HASH = '$scrypt$ln=14,r=8,p=1$c2FsdHNhbHQ$aGFzaGhhc2hoYXNo';
 const ID = (n: number) =>
 	`01900000-0000-7000-8000-${String(n).padStart(12, '0')}`;
@@ -107,6 +112,27 @@ describe('isScryptHash', () => {
 	});
 });
 
+describe('isArgon2Hash and isBcryptHash', () => {
+	test('accept hashes within Clavix bounds', () => {
+		expect(isArgon2Hash(ARGON2)).toBe(true);
+		expect(isArgon2Hash(ARGON2.replace('$argon2id$', '$argon2i$'))).toBe(true);
+		expect(isBcryptHash(BCRYPT)).toBe(true);
+		expect(isBcryptHash(`$2y$04$${'a'.repeat(53)}`)).toBe(true);
+	});
+	test('refuse out-of-bounds parameters', () => {
+		expect(isArgon2Hash(ARGON2.replace('m=65536', 'm=131072'))).toBe(false);
+		expect(isArgon2Hash(ARGON2.replace('t=2', 't=5'))).toBe(false);
+		expect(isArgon2Hash(ARGON2.replace('p=1', 'p=5'))).toBe(false);
+		expect(isArgon2Hash(ARGON2.replace('m=65536,t=2,p=1', 'm=7,t=2,p=1'))).toBe(
+			false,
+		);
+		expect(isArgon2Hash(ARGON2.replace('v=19', 'v=16'))).toBe(false);
+		expect(isBcryptHash(`$2b$12$${'a'.repeat(53)}`)).toBe(false);
+		expect(isBcryptHash(`$2b$03$${'a'.repeat(53)}`)).toBe(false);
+		expect(isBcryptHash(`$2x$10$${'a'.repeat(53)}`)).toBe(false);
+	});
+});
+
 describe('clavixRows', () => {
 	test('maps a user: id kept, verified flag, name, hash', async () => {
 		const { rows, report } = await collect(store([record(1)]));
@@ -157,13 +183,39 @@ describe('clavixRows', () => {
 		});
 	});
 
-	test('a non-scrypt hash is exported without a password and counted', async () => {
+	test('an unknown-scheme hash is exported without a password and counted', async () => {
 		const { rows, report } = await collect(
 			store([record(1, { password: { hash: '$2b$10$abc' } })]),
 		);
 		expect(rows[0]?.passwordHash).toBeUndefined();
 		expect(report.unsupportedHash).toBe(1);
 		expect(report.withoutPassword).toBe(1);
+	});
+
+	test('an argon2id and a bcrypt hash are exported as they are', async () => {
+		const { rows, report } = await collect(
+			store([
+				record(1, { password: { hash: ARGON2 } }),
+				record(2, { password: { hash: BCRYPT } }),
+			]),
+		);
+		expect(rows.map((r) => r.passwordHash)).toEqual([ARGON2, BCRYPT]);
+		expect(report.withPassword).toBe(2);
+		expect(report.unsupportedHash).toBe(0);
+	});
+
+	test('an out-of-bounds argon2 and a bcrypt cost 12 are dropped and counted', async () => {
+		const { rows, report } = await collect(
+			store([
+				record(1, {
+					password: { hash: ARGON2.replace('m=65536', 'm=131072') },
+				}),
+				record(2, { password: { hash: `$2b$12$${'a'.repeat(53)}` } }),
+			]),
+		);
+		expect(rows.map((r) => r.passwordHash)).toEqual([undefined, undefined]);
+		expect(report.unsupportedHash).toBe(2);
+		expect(report.withoutPassword).toBe(2);
 	});
 
 	test('skips with a reason: disabled, no or invalid e-mail, duplicate (any case)', async () => {

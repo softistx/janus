@@ -49,9 +49,18 @@ One object a line, in the order of the janus ids:
 - `email` is trimmed; an address longer than 254 characters is skipped.
 - `name` is trimmed and cut to 200 characters; a blank name is left out.
 - `emailVerified` is whether the user had verified the address.
-- `passwordHash` is janus's own scrypt hash, only when it passes the bounds
-  Clavix checks (`ln` 10-20, `r` 1-32, `p` 1-16, `2^ln * r * p <= 2^20`). Any
-  other hash is left out and the user signs in by code or link, or resets.
+- `passwordHash` is the stored hash as is, only when it is a format Clavix
+  accepts, within its bounds:
+  - janus's scrypt: `ln` 10-20, `r` 1-32, `p` 1-16, `2^ln * r * p <= 2^20`;
+  - argon2id or argon2i (the default of `Bun.password`): `v=19`, `m` from
+    `8 * p` to 65536, `t` 1-4, `p` 1-4;
+  - bcrypt (`$2a$`, `$2b$`, `$2y$`): cost 4-11;
+  - at most 512 characters.
+
+  Clavix verifies an argon2 or bcrypt hash at the user's first sign-in and
+  rewrites it as scrypt. Any other hash (an out-of-bounds argon2 such as
+  `m=131072`, a bcrypt of cost 12, another scheme) is left out, counted as
+  "not importable", and the user signs in by code or link, or resets.
 - A disabled user, a user with no usable address in the field and a repeated
   address (any case; the first in id order is kept) are **skipped**, and
   counted by reason.
@@ -64,7 +73,7 @@ memory holds a page and the set of addresses, never the users.
 Counts only, on stdout, never an address, id, name or hash:
 
 ```text
-clavix-export: 1204 exported (1180 with a password, 24 without, 31 unverified); 7 skipped (5 disabled, 1 no or invalid e-mail, 1 duplicate e-mail); 2 hash(es) not scrypt, exported without a password; 3 without kept id (re-key from mapping.jsonl)
+clavix-export: 1204 exported (1180 with a password, 24 without, 31 unverified); 7 skipped (5 disabled, 1 no or invalid e-mail, 1 duplicate e-mail); 2 hash(es) not importable, exported without a password; 3 without kept id (re-key from mapping.jsonl)
 ```
 
 On a failure it prints `clavix-export: failed` (or the reason of a refusal such

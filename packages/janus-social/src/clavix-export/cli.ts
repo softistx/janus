@@ -74,7 +74,7 @@ export function summary(report: ExportReport): string {
 		`${totalSkipped(report)} skipped ` +
 		`(${s.disabled} disabled, ${s.noEmail} no or invalid e-mail, ` +
 		`${s.duplicateEmail} duplicate e-mail); ` +
-		`${report.unsupportedHash} hash(es) not scrypt, exported without a password; ` +
+		`${report.unsupportedHash} hash(es) not importable, exported without a password; ` +
 		`${report.withoutKeptId} without kept id (re-key from mapping.jsonl)`
 	);
 }
