@@ -27,6 +27,7 @@ It needs the Mongo packages the application already has, next to
 | `--type <name>` | `user` | The janus user type to export. |
 | `--email-field <name>` | `email` | The field of that type holding the address. |
 | `--name-field <name>` | `name` | The field holding the display name. |
+| `--mfa-report <file>` | none | Also writes the `externalId` of each exported user holding an active second factor, one a line (mode 0600, never over an existing file, no secret). |
 | `--partition <name>` | none | The partition of a store created with `createMongoStores(db, { partition })`. |
 | `--mongo-env <name>` | `MONGO_URL` | The environment variable holding the Mongo URL. |
 
@@ -61,6 +62,15 @@ One object a line, in the order of the janus ids:
   rewrites it as scrypt. Any other hash (an out-of-bounds argon2 such as
   `m=131072`, a bcrypt of cost 12, another scheme) is left out, counted as
   "not importable", and the user signs in by code or link, or resets.
+- **A second factor does not travel** (read this before the import).
+  `users:import` cannot carry a janus second factor (TOTP) over. A user who held
+  an active one (a TOTP confirmed with a first code; an enrolment never
+  confirmed does not count) is exported like the others and counted as "with a
+  second factor". In Clavix they sign in with their password alone until they
+  enrol again, **unless the tenant requires a second factor: require it on the
+  tenant before the import**. `--mfa-report <file>` writes their `externalId`s,
+  one a line (mode 0600, never over an existing file, no secret, no recovery
+  code), so the app can tell them to enrol again.
 - A disabled user, a user with no usable address in the field and a repeated
   address (any case; the first in id order is kept) are **skipped**, and
   counted by reason.
@@ -73,7 +83,7 @@ memory holds a page and the set of addresses, never the users.
 Counts only, on stdout, never an address, id, name or hash:
 
 ```text
-clavix-export: 1204 exported (1180 with a password, 24 without, 31 unverified); 7 skipped (5 disabled, 1 no or invalid e-mail, 1 duplicate e-mail); 2 hash(es) not importable, exported without a password; 3 without kept id (re-key from mapping.jsonl)
+clavix-export: 1204 exported (1180 with a password, 24 without, 31 unverified); 7 skipped (5 disabled, 1 no or invalid e-mail, 1 duplicate e-mail); 2 hash(es) not importable, exported without a password; 3 without kept id (re-key from mapping.jsonl); 12 with a second factor (they enrol again in Clavix; require it on the tenant first)
 ```
 
 On a failure it prints `clavix-export: failed` (or the reason of a refusal such

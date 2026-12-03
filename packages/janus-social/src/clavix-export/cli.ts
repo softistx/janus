@@ -16,6 +16,8 @@ options:
   --type <name>         janus user type to export (default: user)
   --email-field <name>  field holding the address (default: email)
   --name-field <name>   field holding the display name (default: name)
+  --mfa-report <file>   also write the externalId of each user with an active second
+                        factor, one a line (mode 0600, never over a file; no secret)
   --partition <name>    janus partition of a partitioned store
   --mongo-env <name>    environment variable holding the Mongo URL (default: MONGO_URL)
   -h, --help            print this help
@@ -28,6 +30,7 @@ export interface CliArguments {
 	emailField?: string;
 	nameField?: string;
 	partition?: string;
+	mfaReport?: string;
 	mongoEnv: string;
 }
 
@@ -36,6 +39,7 @@ const VALUE_FLAGS = {
 	'--email-field': 'emailField',
 	'--name-field': 'nameField',
 	'--partition': 'partition',
+	'--mfa-report': 'mfaReport',
 	'--mongo-env': 'mongoEnv',
 } as const;
 
@@ -75,7 +79,8 @@ export function summary(report: ExportReport): string {
 		`(${s.disabled} disabled, ${s.noEmail} no or invalid e-mail, ` +
 		`${s.duplicateEmail} duplicate e-mail); ` +
 		`${report.unsupportedHash} hash(es) not importable, exported without a password; ` +
-		`${report.withoutKeptId} without kept id (re-key from mapping.jsonl)`
+		`${report.withoutKeptId} without kept id (re-key from mapping.jsonl); ` +
+		`${report.withSecondFactor} with a second factor (they enrol again in Clavix; require it on the tenant first)`
 	);
 }
 
@@ -109,6 +114,7 @@ export async function run(
 		const report = await exportForClavix({
 			users: opened.users,
 			path: args.path,
+			...(args.mfaReport !== undefined && { mfaReportPath: args.mfaReport }),
 			...(args.type !== undefined && { type: args.type }),
 			...(args.emailField !== undefined && { emailField: args.emailField }),
 			...(args.nameField !== undefined && { nameField: args.nameField }),

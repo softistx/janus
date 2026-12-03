@@ -81,6 +81,12 @@ verified flag, name, and the password hash when Clavix accepts it: scrypt, argon
 MONGO_URL=mongodb://db.internal:27017/app bunx clavix-export users.jsonl
 ```
 
+**A second factor does not travel**: Clavix's `users:import` cannot carry a
+janus TOTP over, so those users sign in with a password alone until they enrol
+again, unless the tenant requires a second factor (require it first). The
+summary counts them ("N with a second factor"), and `--mfa-report <file>`
+writes their `externalId`s, one a line, no secret.
+
 It needs `@softistx/janus-mongo`, `@softistx/mongo` and `mongodb` (optional
 peers). Options and output: [the guide](docs/guide/clavix-export.md).
 

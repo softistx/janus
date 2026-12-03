@@ -91,6 +91,27 @@ afterEach(() => {
 	for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 
+function setup(users: UserStore) {
+	const out: string[] = [];
+	const err: string[] = [];
+	const closed = { n: 0 };
+	return {
+		out,
+		err,
+		closed,
+		deps: {
+			open: async () => ({
+				users,
+				close: async () => {
+					closed.n++;
+				},
+			}),
+			stdout: (l: string) => void out.push(l),
+			stderr: (l: string) => void err.push(l),
+		},
+	};
+}
+
 async function collect(users: UserStore) {
 	const report = emptyReport();
 	const rows = [];
@@ -377,27 +398,6 @@ describe('parseArguments', () => {
 });
 
 describe('run', () => {
-	function setup(users: UserStore) {
-		const out: string[] = [];
-		const err: string[] = [];
-		const closed = { n: 0 };
-		return {
-			out,
-			err,
-			closed,
-			deps: {
-				open: async () => ({
-					users,
-					close: async () => {
-						closed.n++;
-					},
-				}),
-				stdout: (l: string) => void out.push(l),
-				stderr: (l: string) => void err.push(l),
-			},
-		};
-	}
-
 	test('exits 2 with the usage on bad arguments', async () => {
 		const d = setup(store([]));
 		expect(await run([], d.deps)).toBe(2);
@@ -434,5 +434,66 @@ describe('run', () => {
 		const d = setup(store([]));
 		expect(await run([path], d.deps)).toBe(1);
 		expect(d.err.join()).toContain('already exists');
+	});
+});
+
+describe('second factor', () => {
+	const Secret = 'JBSWY3DPEHPK3PXP-secret';
+	const factor = (confirmedAt: Date | null) => ({
+		method: 'totp',
+		secret: Secret,
+		confirmedAt,
+		lastStep: null,
+		recoveryCodes: ['recovery-code-hash'],
+	});
+
+	test('counts only active factors and lists only their externalIds', async () => {
+		const users = store([
+			record(1, { secondFactor: factor(new Date(0)) }),
+			record(2),
+			record(3, { secondFactor: factor(null) }),
+		]);
+		const d = setup(users);
+		const path = tmp();
+		const mfa = tmp();
+		expect(await run([path, '--mfa-report', mfa], d.deps)).toBe(0);
+		const text = d.out.join('\n') + d.err.join('\n');
+		expect(text).toContain(
+			'1 with a second factor (they enrol again in Clavix; require it on the tenant first)',
+		);
+		expect(readFileSync(mfa, 'utf8')).toBe(`${ID(1)}\n`);
+		expect(statSync(mfa).mode & 0o777).toBe(0o600);
+		for (const out of [
+			text,
+			readFileSync(mfa, 'utf8'),
+			readFileSync(path, 'utf8'),
+		]) {
+			expect(out).not.toContain(Secret);
+			expect(out).not.toContain('recovery-code-hash');
+		}
+	});
+
+	test('without --mfa-report no report file is written and the count is still printed', async () => {
+		const d = setup(store([record(1, { secondFactor: factor(new Date(0)) })]));
+		expect(await run([tmp()], d.deps)).toBe(0);
+		expect(d.out.join()).toContain('1 with a second factor');
+	});
+
+	test('a disabled user with a factor is not counted', async () => {
+		const { report } = await collect(
+			store([record(1, { active: false, secondFactor: factor(new Date(0)) })]),
+		);
+		expect(report.withSecondFactor).toBe(0);
+	});
+
+	test('an existing report file is not overwritten and the export leaves nothing', async () => {
+		const path = tmp();
+		const mfa = tmp();
+		writeFileSync(mfa, 'x');
+		await expect(
+			exportForClavix({ users: store([record(1)]), path, mfaReportPath: mfa }),
+		).rejects.toThrow('already exists');
+		expect(existsSync(path)).toBe(false);
+		expect(readFileSync(mfa, 'utf8')).toBe('x');
 	});
 });
