@@ -5,10 +5,32 @@ import {
 	OAuthError,
 	type OAuthServer,
 } from '@softistx/janus-oauth';
+import {
+	type EndSessionRefusalReason,
+	END_SESSION_REFUSAL_REASONS as REASON,
+} from '../end-session-refusal';
 import { type IdTokenHint, readHint } from '../id-token/hint';
 import type { OidcConfirmReason, OidcEndSessionOptions } from '../types';
-import { invalidRequest, methodNotAllowed, redirect } from './respond';
+import { privateJson, redirect } from './respond';
 import { defaultRedirectUrl } from './urls';
+
+/** A 400 `invalid_request` carrying its stable `error_reason`. */
+function refuse(
+	reason: EndSessionRefusalReason,
+	description: string,
+	status = 400,
+	headers: Readonly<Record<string, string>> = {},
+): Response {
+	return privateJson(
+		{
+			error: 'invalid_request',
+			error_description: description,
+			error_reason: reason,
+		},
+		status,
+		headers,
+	);
+}
 
 /** What the endpoint needs: the application's hooks. */
 export interface EndSessionContext {
@@ -32,6 +54,9 @@ const NAMES = {
 	logoutHint: 'logout_hint',
 	uiLocales: 'ui_locales',
 } as const;
+
+const NOT_REGISTERED =
+	'post_logout_redirect_uri is not registered for this client: no redirect is made';
 
 /** 16 KiB, as the token endpoint: a logout request is a few hundred bytes. */
 const MAX_BODY_BYTES = 16 * 1024;
@@ -63,19 +88,21 @@ async function paramsOf(request: Request): Promise<LogoutParams | Response> {
 	} else {
 		const type = request.headers.get('content-type') ?? '';
 		if (!type.toLowerCase().startsWith('application/x-www-form-urlencoded')) {
-			return invalidRequest(
+			return refuse(
+				REASON.unsupportedContentType,
 				'send the parameters as application/x-www-form-urlencoded',
 			);
 		}
 		const body = await cappedText(request);
-		if (body === null) return invalidRequest('the body is too large');
+		if (body === null)
+			return refuse(REASON.bodyTooLarge, 'the body is too large');
 		source = new URLSearchParams(body);
 	}
 	const found: Record<string, string> = {};
 	for (const [key, name] of Object.entries(NAMES)) {
 		const values = source.getAll(name);
 		if (values.length > 1)
-			return invalidRequest(`${name} must not be repeated`);
+			return refuse(REASON.repeatedParameter, `${name} must not be repeated`);
 		if (values[0] !== undefined && values[0] !== '') found[key] = values[0];
 	}
 	return found;
@@ -109,10 +136,11 @@ async function registeredRedirect(
 			if (!(error instanceof OAuthError)) throw error;
 		}
 	}
-	if (client === null || !(client.postLogoutRedirectUris ?? []).includes(uri)) {
-		return invalidRequest(
-			'post_logout_redirect_uri is not registered for this client: no redirect is made',
-		);
+	if (client === null) {
+		return refuse(REASON.unknownClient, NOT_REGISTERED);
+	}
+	if (!(client.postLogoutRedirectUris ?? []).includes(uri)) {
+		return refuse(REASON.redirectNotRegistered, NOT_REGISTERED);
 	}
 	const target = new URL(uri);
 	if (params.state !== undefined)
@@ -133,7 +161,12 @@ export function endSessionHandler(
 	request: Request,
 ): Promise<Response> | Response {
 	if (request.method !== 'GET' && request.method !== 'POST') {
-		return methodNotAllowed('GET, POST');
+		return refuse(
+			REASON.methodNotAllowed,
+			'use GET, POST on this endpoint',
+			405,
+			{ allow: 'GET, POST' },
+		);
 	}
 	return logout(ctx, oauth, request);
 }

@@ -152,7 +152,7 @@ original `auth_time` and no `nonce`.
   `temporarily_unavailable`), which the token endpoint answers `503`.
 - **A failure rejects.** A `claims` or store failure is thrown for your
   framework's error handling (answer 503), never turned into a 401. The same holds for a `scopeClaims` function.
-- **`post_logout_redirect_uris` is exact and checked first.** A URI the client did not register is a 400 `invalid_request` with no redirect, and nothing is ended. Register it on the client (`postLogoutRedirectUris`); a trailing slash is another URI.
+- **`post_logout_redirect_uris` is exact and checked first.** A URI the client did not register is a 400 `invalid_request` with no redirect, and nothing is ended. Register it on the client (`postLogoutRedirectUris`); a trailing slash is another URI. Every end-session refusal also carries a stable `error_reason` (`EndSessionRefusalReason`, constants `END_SESSION_REFUSAL_REASONS`) beside the human `error_description`.
 - **`id_token_hint` is accepted expired**, as RP-Initiated Logout asks; only its signature, `iss`, `aud`, a non-empty `sub` and `typ` (absent or `JWT`: an access token is no hint) are checked. Without a usable hint, `confirm` decides: never end a session for an unproven request.
 - **A `scopeClaims` function runs on every discovery and userinfo request** (and each ID Token with `includeClaims`): cache what it reads.
 

@@ -20,6 +20,10 @@ export type {
 export { STANDARD_SCOPE_CLAIMS } from './claims/scopes';
 export type { OidcAddress, OidcStandardClaims } from './claims/types';
 export { createOidcProvider } from './create';
+export {
+	END_SESSION_REFUSAL_REASONS,
+	type EndSessionRefusalReason,
+} from './end-session-refusal';
 export type {
 	OidcClaims,
 	OidcClaimsContext,
