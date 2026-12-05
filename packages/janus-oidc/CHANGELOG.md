@@ -1,5 +1,13 @@
 # @softistx/janus-oidc
 
+## 0.10.1
+
+### Patch Changes
+
+- [#1152](https://github.com/softistx/janus/pull/1152) [`d962b5e`](https://github.com/softistx/janus/commit/d962b5e7af3a239467f2dce3b20053c7ad2db973) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Raise the `jose` dependency range to `^6.3.0`.
+- Updated dependencies [[`d962b5e`](https://github.com/softistx/janus/commit/d962b5e7af3a239467f2dce3b20053c7ad2db973)]:
+  - @softistx/janus-oauth@0.35.3
+
 ## 0.10.0
 
 ### Minor Changes
