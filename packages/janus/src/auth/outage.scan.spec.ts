@@ -192,6 +192,12 @@ describe('the scan: no catch around a store call, in auth, permissions or stores
 				.trim(),
 		).toBe('catch { return undefined;');
 		expect(
+			profileSource.slice(
+				profileSource.indexOf('try {'),
+				profileSource.indexOf('} catch {'),
+			),
+		).not.toMatch(/\bawait\b/);
+		expect(
 			[...profileSource.matchAll(/from '([^']+)'/g)]
 				.map((m) => m[1] as string)
 				.filter((i) => /\/port(\/|$)|\/stores\/(?!storable$)/.test(i)),
