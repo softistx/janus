@@ -21,7 +21,6 @@ concurrency:
   group: nightly
   cancel-in-progress: false
 
-
 jobs:
   # The pull request's job (ci.yml) tests what a change touches, on PGlite.
   # This one runs everything, as the old per-PR job did.
