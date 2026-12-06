@@ -77,6 +77,29 @@ describe('social.complete: signing up', () => {
 		]);
 	});
 
+	it('gives signUp the given name, family name and locale when the identity has them', async () => {
+		const seen: unknown[] = [];
+		const harness = social({
+			signUp: (profile) => {
+				seen.push(profile);
+				return { email: profile.email ?? '', name: 'Ada' };
+			},
+		});
+
+		await signInThrough(harness, {
+			...adaGoogle,
+			givenName: 'Ada',
+			familyName: 'Lovelace',
+			locale: 'fr-CA',
+		});
+
+		expect(seen[0]).toMatchObject({
+			givenName: 'Ada',
+			familyName: 'Lovelace',
+			locale: 'fr-CA',
+		});
+	});
+
 	it('refuses a stranger when signUp is absent or false', async () => {
 		for (const signUp of [false, undefined] as const) {
 			const harness = social({ signUp: signUp ?? false });

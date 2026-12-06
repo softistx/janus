@@ -86,6 +86,11 @@ interface OAuth2Identity {
 	readonly emailVerified: boolean;
 	readonly name?: string;
 	readonly picture?: string;
+	// Optional: an OIDC provider's given_name, family_name and locale, trimmed.
+	// social.signUp receives them; leave them out when the provider has none.
+	readonly givenName?: string;
+	readonly familyName?: string;
+	readonly locale?: string;
 }
 ```
 

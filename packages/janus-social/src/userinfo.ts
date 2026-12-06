@@ -38,7 +38,7 @@ function canonical(address: string): string | null {
 }
 
 /**
- * The claims to add: `name` and `picture` one by one, the e-mail and its
+ * The claims to add: `name`, `picture`, `given_name`, `family_name` and `locale` one by one, the e-mail and its
  * verified flag **as one pair from one source**, so an address from one
  * answer is never vouched for by the other's flag.
  */
@@ -48,7 +48,13 @@ function gaps(
 	names: UserinfoNames,
 ): Record<string, oauth.JsonValue> {
 	const filled: Record<string, oauth.JsonValue> = {};
-	for (const name of [names.name, names.picture]) {
+	for (const name of [
+		names.name,
+		names.picture,
+		'given_name',
+		'family_name',
+		'locale',
+	]) {
 		const value = info[name];
 		if (claims[name] === undefined && value !== undefined) filled[name] = value;
 	}

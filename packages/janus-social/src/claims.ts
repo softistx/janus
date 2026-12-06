@@ -10,6 +10,28 @@ export function text(claims: IDToken, name: string): string | undefined {
 	return typeof value === 'string' && value !== '' ? value : undefined;
 }
 
+/** A claim that is a string with something besides blanks, trimmed, or `undefined`. */
+export function trimmed(claims: IDToken, name: string): string | undefined {
+	const value = claims[name];
+	if (typeof value !== 'string') return undefined;
+	const clean = value.trim();
+	return clean === '' ? undefined : clean;
+}
+
+/** The optional `givenName`, `familyName` and `locale` the ID token carries (`given_name`, `family_name`, `locale`). */
+export function personOf(
+	claims: IDToken,
+): Pick<SocialIdentity, 'givenName' | 'familyName' | 'locale'> {
+	const givenName = trimmed(claims, 'given_name');
+	const familyName = trimmed(claims, 'family_name');
+	const locale = trimmed(claims, 'locale');
+	return {
+		...(givenName === undefined ? {} : { givenName }),
+		...(familyName === undefined ? {} : { familyName }),
+		...(locale === undefined ? {} : { locale }),
+	};
+}
+
 /** Whether the provider says `true` — as a boolean, or as the string some providers send. */
 export function isTrue(claims: IDToken, name: string): boolean {
 	const value = claims[name];
@@ -40,5 +62,6 @@ export function identityOf(
 		emailVerified: email !== null && verified,
 		...(name === undefined ? {} : { name }),
 		...(picture === undefined ? {} : { picture }),
+		...personOf(claims),
 	};
 }

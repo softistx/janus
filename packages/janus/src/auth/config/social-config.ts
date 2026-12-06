@@ -35,6 +35,19 @@ export interface SocialIdentity {
 	 */
 	readonly picture?: string;
 	/**
+	 * The person's given name (an OIDC `given_name` claim), trimmed; absent when
+	 * the provider sends none or a blank one. GitHub reports none.
+	 */
+	readonly givenName?: string;
+	/** The person's family name (an OIDC `family_name` claim), trimmed; absent as `givenName` is. */
+	readonly familyName?: string;
+	/**
+	 * The person's locale (an OIDC `locale` claim, a BCP 47 tag as sent),
+	 * trimmed; absent as `givenName` is. `social.signUp` receives it on its
+	 * `SocialProfile`.
+	 */
+	readonly locale?: string;
+	/**
 	 * The authentication context class the provider reports the sign-in met (an
 	 * OIDC `acr` claim), at most 256 characters. Evidence for a step-up request
 	 * (`SocialStepUpRequest.acrValues`): a flow that asked for one and gets no
