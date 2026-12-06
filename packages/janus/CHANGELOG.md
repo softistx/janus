@@ -1,5 +1,11 @@
 # @nxgt/janus
 
+## 0.90.0
+
+### Minor Changes
+
+- [#1155](https://github.com/softistx/janus/pull/1155) [`b834a9f`](https://github.com/softistx/janus/commit/b834a9f76d7e7dc406b0c363ad18aa9ce0ae481a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `SocialIdentity` gains optional `givenName`, `familyName` and `locale`, so a social sign-up can start an account with a first name, a last name and a language. They are trimmed and left out when the provider sends none or a blank value. The OpenID Connect engine reads `given_name`, `family_name` and `locale` from the ID token (and from userinfo, for a connection with `userinfo: true`, where the ID token lacks them); the `google`, `microsoft`, `oidc` presets and connections fill them, `github` leaves them out. `SocialProfile`, which `social.signUp` receives, carries them. Additive: nothing changes for an application that ignores them.
+
 ## 0.89.5
 
 ### Patch Changes
