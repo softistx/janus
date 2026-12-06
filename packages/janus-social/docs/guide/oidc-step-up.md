@@ -47,6 +47,7 @@ interface OidcStepUpOptions extends ProviderCredentials {
 | `email` | the `email` claim, or `null` when absent |
 | `emailVerified` | `email_verified` is `true` (a boolean or the string `"true"`) |
 | `name`, `picture` | the `name` and `picture` claims, when present |
+| `givenName`, `familyName`, `locale` | the `given_name`, `family_name` and `locale` claims, trimmed, when present and not blank |
 
 The scopes asked for are `openid email profile`. The tenant is read through
 OpenID Connect: its discovery document is fetched on first use and kept (a

@@ -2,7 +2,7 @@
 
 import type { SocialIdentity } from '@softistx/janus';
 import type { IDToken } from 'oauth4webapi';
-import { isTrue, text } from '../claims';
+import { isTrue, personOf, text } from '../claims';
 import { providerError } from '../failure';
 import type { UserinfoNames } from '../userinfo';
 import { domainOfEmail } from './domain';
@@ -80,5 +80,6 @@ export function connectionIdentity(
 		emailVerified: verified,
 		...(name === undefined ? {} : { name }),
 		...(picture === undefined ? {} : { picture }),
+		...personOf(claims),
 	};
 }

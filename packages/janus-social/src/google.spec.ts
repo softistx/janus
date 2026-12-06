@@ -60,6 +60,31 @@ describe('google', () => {
 		expect(unverified.emailVerified).toBe(false);
 	});
 
+	test('carries given name, family name and locale, with and without the claims', async () => {
+		idp.claims = { given_name: 'Ada', family_name: 'Lovelace', locale: 'fr' };
+		const withClaims = await provider().exchange({
+			callback: approved(),
+			...FLOW,
+		});
+		expect(withClaims).toMatchObject({
+			givenName: 'Ada',
+			familyName: 'Lovelace',
+			locale: 'fr',
+		});
+		idp.claims = {
+			given_name: undefined,
+			family_name: undefined,
+			locale: undefined,
+		};
+		const without = await provider().exchange({
+			callback: approved(),
+			...FLOW,
+		});
+		expect('givenName' in without).toBe(false);
+		expect('familyName' in without).toBe(false);
+		expect('locale' in without).toBe(false);
+	});
+
 	test('asks for a hosted domain and holds the ID token to it', async () => {
 		const url = await provider('example.test').authorizationUrl(FLOW);
 		expect(url.searchParams.get('hd')).toBe('example.test');

@@ -67,6 +67,7 @@ access token (PKCE and `state` are used; there is no ID token and no `nonce`).
 | `email` | the address that is both **primary** and **verified**, else `null` |
 | `emailVerified` | `true` exactly when `email` is not `null` |
 | `name`, `picture` | `name` and `avatar_url`, when present |
+| `givenName`, `familyName`, `locale` | never set: the GitHub API has no such fields |
 
 A verified secondary address is not taken: it is not the one the account answers
 to. A user with no verified primary address has `email: null`: they cannot sign

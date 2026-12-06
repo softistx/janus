@@ -270,9 +270,11 @@ and set `requireIssParameter: true` on a record whose provider sends `iss`
 
 **OIDC connections: userinfo is opt-in and only fills gaps.** `userinfo: true` on a record
 reads the issuer's `userinfo_endpoint` (through the guarded fetch) after the ID token is
-verified, and fills the mapped claims (`email`, `emailVerified`, `name`, `picture`) the ID
-token lacks (the e-mail and its verified flag as one pair from one source). The answer's `sub` must equal the ID token's, or the sign-in is refused; a claim
-the ID token carries is never replaced; no other claim is read. A provider without a
+verified, and fills the mapped claims (`email`, `emailVerified`, `name`, `picture`) and the standard
+`given_name`, `family_name` and `locale` the ID token lacks (the e-mail and its verified flag as one pair from one source). The answer's `sub` must equal the ID token's, or the sign-in is refused; a claim
+the ID token carries is never replaced; no other claim is read. The identity of every OIDC provider (`oidc`, `google`, `microsoft`, connections) also
+carries the optional `givenName`, `familyName` and `locale` (the `given_name`, `family_name` and `locale` claims,
+trimmed, left out when absent or blank), which `social.signUp` receives; `github` leaves them out. A provider without a
 `userinfo_endpoint`, a DPoP-bound access token or a failing endpoint is `PROVIDER_ERROR`,
 never a silent skip ([guide](docs/guide/oidc-connections.md#userinfo-fallback)).
 
