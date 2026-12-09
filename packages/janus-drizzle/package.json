@@ -50,7 +50,7 @@
 		]
 	},
 	"devDependencies": {
-		"@electric-sql/pglite": "0.6.1",
+		"@electric-sql/pglite": "0.6.3",
 		"@softistx/drizzle": "0.8.2",
 		"@softistx/janus": "workspace:^",
 		"@types/bun": "^1.4.5",
@@ -58,7 +58,7 @@
 		"drizzle-kit": "1.0.0-rc.4",
 		"drizzle-orm": "1.0.0-rc.4",
 		"pg": "^8",
-		"postgres": "^4.2.0",
+		"postgres": "^4.3.0",
 		"zod": "^4.6.7"
 	},
 	"peerDependencies": {
