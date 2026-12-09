@@ -1,5 +1,13 @@
 # @softistx/janus-oidc
 
+## 0.10.3
+
+### Patch Changes
+
+- [#1160](https://github.com/softistx/janus/pull/1160) [`5ec4458`](https://github.com/softistx/janus/commit/5ec4458c18307b89cfb7363ee2082d4d4bde2200) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Raise the `jose` dependency range to `^6.3.1` (`janus-oauth`, `janus-oidc`) and `@simplewebauthn/server` to `^14.2.0` (`janus-passkeys`).
+- Updated dependencies [[`5ec4458`](https://github.com/softistx/janus/commit/5ec4458c18307b89cfb7363ee2082d4d4bde2200)]:
+  - @softistx/janus-oauth@0.35.5
+
 ## 0.10.2
 
 ### Patch Changes
