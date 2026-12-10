@@ -1,5 +1,11 @@
 # @nxgt/janus-mail
 
+## 0.26.36
+
+### Patch Changes
+
+- [`e4c1156`](https://github.com/softistx/janus/commit/e4c115633caa51523be338d47e25d3b245dd2937) - Rebuild the shipped `mails/` on `@softistx/mail-ui` 1.5.3, `@softistx/mail-config` 1.2.3 and `@softistx/mail-presets` 1.8.4: the HTML differs by a trailing space after the root `div`, the `.txt` parts are unchanged.
+
 ## 0.26.35
 
 ### Patch Changes
