@@ -87,7 +87,7 @@ nxgt-mail, peers `janus-mail` at `>=1.5.0 <2` — 1.1.0 was the first version wi
 `createMailRenderer({ files })` and the exported `MANIFEST_FORMAT` (raised to 1.3.0 with the mail-* build packages) — and the
 specs run on 1.6.1 from the lock (the floor, 1.5.0, runs in the nightly),
 with `@softistx/mail-i18n` 1.3.2 (whose `@softistx/i18n-vue` is ^0.5.1), `@softistx/mail-ui`
-1.5.1, `@softistx/mail-config` 1.2.1 and `@softistx/mail-presets` 1.8.1 (whose
+1.5.3, `@softistx/mail-config` 1.2.3 and `@softistx/mail-presets` 1.8.4 (whose
 `confirm-action` is the step-up's e-mail, `stepUp`, and `confirm-new-email`
 the new address's, `changeEmail`; the manifest is format 2, and the presets render the send's run-time `preheader`, so no code rewrites the rendered e-mail), building `mails/` — whose
 HTML follows dark mode since `@softistx/mail-ui` 0.4.0, with a dark primary of its
