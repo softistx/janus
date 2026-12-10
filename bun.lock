@@ -60,7 +60,7 @@
         "graphql": "^17.1.0",
         "graphql-ws": "^6.5.0",
         "graphql-yoga": "^6.2.0",
-        "ws": "^8.23.1",
+        "ws": "^8.23.2",
         "zod": "^4.6.7",
       },
       "peerDependencies": {
@@ -83,7 +83,7 @@
       "devDependencies": {
         "@softistx/janus": "workspace:^",
         "@types/bun": "^1.4.5",
-        "hono": "^4.13.23",
+        "hono": "^4.13.24",
         "zod": "^4.6.7",
       },
       "peerDependencies": {
@@ -147,10 +147,10 @@
         "@maizzle/tailwindcss": "1.5.6",
         "@softistx/janus": "workspace:^",
         "@softistx/mail": "1.8.1",
-        "@softistx/mail-config": "1.2.2",
+        "@softistx/mail-config": "1.2.3",
         "@softistx/mail-i18n": "1.3.4",
-        "@softistx/mail-presets": "1.8.3",
-        "@softistx/mail-ui": "1.5.2",
+        "@softistx/mail-presets": "1.8.4",
+        "@softistx/mail-ui": "1.5.3",
         "@types/bun": "^1.4.5",
         "vue": "3.5.47",
         "vue-tsc": "^3.4.1",
@@ -183,7 +183,7 @@
     },
     "packages/janus-oauth": {
       "name": "@softistx/janus-oauth",
-      "version": "0.35.4",
+      "version": "0.35.5",
       "dependencies": {
         "jose": "^6.3.1",
       },
@@ -229,7 +229,7 @@
     },
     "packages/janus-oidc": {
       "name": "@softistx/janus-oidc",
-      "version": "0.10.2",
+      "version": "0.10.3",
       "dependencies": {
         "jose": "^6.3.1",
       },
@@ -248,7 +248,7 @@
     },
     "packages/janus-passkeys": {
       "name": "@softistx/janus-passkeys",
-      "version": "0.3.39",
+      "version": "0.3.40",
       "dependencies": {
         "@simplewebauthn/server": "^14.2.0",
       },
@@ -733,13 +733,13 @@
 
     "@softistx/mail": ["@softistx/mail@1.8.1", "", { "peerDependencies": { "@opentelemetry/api": "^1.9.0", "typescript": "^6.0.3 || ^7.0.0" }, "optionalPeers": ["@opentelemetry/api"] }, "sha512-8bkvPkeUjBHdhaIEP/eTkkjqRMku0gtRl7J3HvHZLZIo2fK6aOLCe303tz0WBJbbgmkMnL2VapLdnsDmimEBTg=="],
 
-    "@softistx/mail-config": ["@softistx/mail-config@1.2.2", "", { "dependencies": { "defu": "^6.1.4" }, "peerDependencies": { "@maizzle/framework": "^6.1.7", "@maizzle/tailwindcss": "^1.5.6", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-gaZr1V/AtWlL6Fj9POOaj4Kk2x4fjaWVmjjeHDVK4YY9o4Tmdkk1mPrtf0Q6JrcgNOraQFSeSkuEFPRPRnqkQg=="],
+    "@softistx/mail-config": ["@softistx/mail-config@1.2.3", "", { "dependencies": { "defu": "^6.1.4" }, "peerDependencies": { "@maizzle/framework": "^6.1.7", "@maizzle/tailwindcss": "^1.5.6", "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-Q0F2P6DLdZKG86+1IXlpJoagvflmPI1vloPK3IGPjMChwv0m8fAFgvGSzHl129Pq05RC9D9ERaaHcUJLm4n/jw=="],
 
     "@softistx/mail-i18n": ["@softistx/mail-i18n@1.3.4", "", { "dependencies": { "@formatjs/icu-messageformat-parser": "3.5.23", "@softistx/i18n-vue": "^0.5.3" }, "peerDependencies": { "@maizzle/framework": "^6.1.7", "@softistx/mail-config": "^1.2.2", "typescript": "^6.0.3", "vue": "^3.5.0" }, "optionalPeers": ["vue"] }, "sha512-VvP09ssh3zK3aa8dXeWGtz0E5lmWiatKI1ylpdmUVxA2v8gsohfgEdLjuJ9C3MMA0xWZWwPlzbD2TyqNeKApKQ=="],
 
-    "@softistx/mail-presets": ["@softistx/mail-presets@1.8.3", "", { "peerDependencies": { "@maizzle/framework": "^6.1.7", "@softistx/mail": "^1.8.1", "@softistx/mail-i18n": "^1.3.4", "@softistx/mail-ui": "^1.5.2", "typescript": "^6.0.3", "vue": "^3.5.0" } }, "sha512-xe6I4Q92s8TUpfDCCM1+p0eugvteojZhJj22xA47BASSQGx2r5MwAhYif2ppFPh+mqWueD0sZtr6zRzWNlF4gA=="],
+    "@softistx/mail-presets": ["@softistx/mail-presets@1.8.4", "", { "peerDependencies": { "@maizzle/framework": "^6.1.7", "@softistx/mail": "^1.8.1", "@softistx/mail-i18n": "^1.3.4", "@softistx/mail-ui": "^1.5.3", "typescript": "^6.0.3", "vue": "^3.5.0" } }, "sha512-vKtUcKN8YqToRRJV1zTPwA4coBGNrFqZ6PuPlE2WL3F1Q2dKui2KgCMqGkvNR7DwgVJE+h3+wDT4EyvhHKPYEw=="],
 
-    "@softistx/mail-ui": ["@softistx/mail-ui@1.5.2", "", { "dependencies": { "@softistx/mail": "^1.8.1", "unplugin-vue-components": "^32.1.0" }, "peerDependencies": { "@maizzle/framework": "^6.1.7", "@softistx/mail-config": "^1.2.2", "typescript": "^6.0.3", "vue": "^3.5.0" } }, "sha512-xRY5CFDONubChyewEOacm01Eoh+t/V4nMYZyyp1dylIg2fQwAuES6UwFKFQSn11l1iiPt8C27QXgqQHc0JktVw=="],
+    "@softistx/mail-ui": ["@softistx/mail-ui@1.5.3", "", { "dependencies": { "@softistx/mail": "^1.8.1", "unplugin-vue-components": "^32.1.0" }, "peerDependencies": { "@maizzle/framework": "^6.1.7", "@softistx/mail-config": "^1.2.3", "typescript": "^6.0.3", "vue": "^3.5.0" } }, "sha512-XsfPBYR8GoziP6Y7X/9HqmfhPbx50K4mRASqTasGNIUOcWhuwTGvmFRX/9K8jwB2HMYU3EcCffWqHYDH8Dh+GA=="],
 
     "@softistx/mongo": ["@softistx/mongo@0.33.1", "", { "peerDependencies": { "mongodb": ">=7.6.0 <8", "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-z1p3pi15o5T1ltaq1SldfaFvc9mgvOOaj72EDoMrl1UttgBziFFGVJKoDkvvrJppMEKu/+ZigQS4OPv2IYhI2A=="],
 
@@ -1113,7 +1113,7 @@
 
     "hast-util-whitespace": ["hast-util-whitespace@3.0.0", "", { "dependencies": { "@types/hast": "^3.0.0" } }, "sha512-88JUN06ipLwsnv+dVn+OIYOvAuvBMy/Qoi6O7mQHxdPXpjy+Cd6xRkWwux7DKO+4sYILtLBRIKgsdpS2gQc7qw=="],
 
-    "hono": ["hono@4.13.23", "", {}, "sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg=="],
+    "hono": ["hono@4.13.24", "", {}, "sha512-p981GJXImXdtToFBi2P9SiopUeDDqGiFYj/J29F0bNw9QiiTS/pyU5MwA2VhJCOdg0BD9rCamVrxVSv23PxPeg=="],
 
     "hookable": ["hookable@6.1.2", "", {}, "sha512-+abwxtiEA52GCVIsQqut3S/uKTbUwYIp4Pe/vv+6py5XiXBCqMZHg6pA6Y5qhgLSEys0/cYuPbO0z1QFj5ZCmg=="],
 
@@ -1573,7 +1573,7 @@
 
     "which": ["which@2.0.2", "", { "dependencies": { "isexe": "^2.0.0" }, "bin": { "node-which": "./bin/node-which" } }, "sha512-BLI3Tl1TW3Pvl70l3yq3Y64i+awpwXqsGBYWkkqMtnbXgrMD+yj7rhW0kuEDxzJaYXGjEW5ogapKNMEKNMjibA=="],
 
-    "ws": ["ws@8.23.1", "", { "peerDependencies": { "bufferutil": "^4.0.1", "utf-8-validate": ">=5.0.2" }, "optionalPeers": ["bufferutil", "utf-8-validate"] }, "sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA=="],
+    "ws": ["ws@8.23.2", "", { "peerDependencies": { "bufferutil": "^4.0.1", "utf-8-validate": ">=5.0.2" }, "optionalPeers": ["bufferutil", "utf-8-validate"] }, "sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g=="],
 
     "xtend": ["xtend@4.0.2", "", {}, "sha512-LKYU1iAXJXUgAXn9URjiu+MWhyUXHsvfp7mcuYm9dSUKK0/CjtrUwFAxD82/mCWbtLsGjFIad0wIsod4zrTAEQ=="],
 
