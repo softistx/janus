@@ -1,5 +1,11 @@
 # @nxgt/janus
 
+## 0.91.0
+
+### Minor Changes
+
+- [#1167](https://github.com/softistx/janus/pull/1167) [`5b47c71`](https://github.com/softistx/janus/commit/5b47c7108c65775256178c22e9d3b08033bb2968) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `signInProven` carries a proof made elsewhere: `amr` (RFC 8176, checked) and `authenticatedAt` (not in the future, not older than the session cap) are recorded on the session, and an `amr` with `mfa` skips the second-factor finish. New `auth.sessions.reauthenticate(user, sessionId, { amr, at })` raises a standing session of the user and merges the `amr`, answering `false` for a session that is not theirs. Unknown options are still a `TypeError`. janus-telemetry marks both as proven (`janus.reauthenticate.proven`, `janus.session.reauthenticated`).
+
 ## 0.90.0
 
 ### Minor Changes
