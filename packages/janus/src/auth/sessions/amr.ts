@@ -16,6 +16,7 @@
  * A second factor adds its methods to the first factor's, plus `mfa`.
  */
 
+import { types } from 'node:util';
 import type { Session } from '../types/session';
 
 /** The methods each proof records. */
@@ -123,14 +124,12 @@ export function provenAt(
 	where: string,
 	name: string,
 ): Date {
-	let time = Number.NaN;
-	if (value instanceof Date) {
-		try {
-			time = Date.prototype.getTime.call(value);
-		} catch {
-			time = Number.NaN;
-		}
-	}
+	// `types.isDate` is a brand check that never throws: a Proxy of a Date is
+	// refused, a Date from another realm is accepted. The read then needs no
+	// `catch`, which the outage scan forbids here.
+	const time = types.isDate(value)
+		? Date.prototype.getTime.call(value)
+		: Number.NaN;
 	if (Number.isNaN(time)) {
 		throw new TypeError(`${where}: ${name} must be a valid Date`);
 	}
