@@ -205,9 +205,121 @@ describe('signInProven with the proof it carries', () => {
 		expect(bare.status).toBe('secondFactor');
 	});
 
+	it("reads only the call's own plain options: a polluted prototype, an accessor, a lying array or Date cannot skip the second factor or stay fresh", async () => {
+		const context = secondFactor();
+		const { auth } = context;
+		const factor = await enrolled(context);
+
+		const proto = Object.prototype as { amr?: unknown };
+		proto.amr = ['mfa'];
+		try {
+			expect((await auth.signInProven(factor.user)).status).toBe(
+				'secondFactor',
+			);
+			expect(
+				(await auth.signInProven(factor.user, { deviceLabel: 'x' })).status,
+			).toBe('secondFactor');
+			expect(
+				(await auth.signInProven(factor.user, Object.create({ amr: ['mfa'] })))
+					.status,
+			).toBe('secondFactor');
+		} finally {
+			delete proto.amr;
+		}
+
+		const getter = {
+			get amr() {
+				return ['mfa'];
+			},
+		};
+		expect(
+			await rejection(auth.signInProven(factor.user, getter)),
+		).toBeInstanceOf(TypeError);
+
+		const quiet = Object.assign(['pwd'], { some: () => false });
+		expect((await auth.signInProven(factor.user, { amr: quiet })).status).toBe(
+			'secondFactor',
+		);
+		const bogus = Object.assign(['<script>'], { some: () => false });
+		expect(
+			await rejection(auth.signInProven(factor.user, { amr: bogus })),
+		).toBeInstanceOf(TypeError);
+
+		const liar = Object.defineProperty(['pwd'], Symbol.iterator, {
+			value: function* () {
+				yield 'mfa';
+			},
+		});
+		expect((await auth.signInProven(factor.user, { amr: liar })).status).toBe(
+			'secondFactor',
+		);
+
+		let reads = 0;
+		const flip = ['pwd'];
+		Object.defineProperty(flip, 0, {
+			get: () => (reads++ < 2 ? 'pwd' : 'mfa'),
+		});
+		expect((await auth.signInProven(factor.user, { amr: flip })).status).toBe(
+			'secondFactor',
+		);
+	});
+
+	it('copies a Date at the call: a lying getTime, a Date of another realm or a later setTime cannot put the stamp in the future', async () => {
+		const { auth } = setup();
+		const user = await auth.create(ada);
+
+		class Liar extends Date {
+			override getTime() {
+				return 0;
+			}
+		}
+		const future = new Liar(Date.now() + 365 * 86_400_000);
+		expect(
+			await rejection(auth.signInProven(user, { authenticatedAt: future })),
+		).toBeInstanceOf(TypeError);
+
+		const moving = new Date(Date.now() - 1_000);
+		const pending = auth.signInProven(user, { authenticatedAt: moving });
+		moving.setTime(Date.now() + 365 * 86_400_000);
+		// Checked and copied at the call, or refused: never a stamp past now.
+		const result = await pending.catch((error: unknown) => error);
+		if (result instanceof TypeError) return;
+		const opened = result as Awaited<typeof pending>;
+		if (opened.status !== 'signedIn') throw new Error('expected a session');
+		expect(opened.session.authenticatedAt.getTime()).toBeLessThanOrEqual(
+			Date.now(),
+		);
+	});
+
+	it('drops format, bidi and separator characters from a deviceLabel and never cuts a pair', async () => {
+		const { auth } = setup();
+		const user = await auth.create(ada);
+
+		const spoof = await auth.signInProven(user, {
+			deviceLabel: 'a\u202Eb\u200Bc\u2028d\uFEFFe\u00ADf\uD800g',
+		});
+		const emoji = await auth.signInProven(user, {
+			deviceLabel: `${'a'.repeat(255)}😀😀`,
+		});
+		if (spoof.status !== 'signedIn' || emoji.status !== 'signedIn') {
+			throw new Error('expected sessions');
+		}
+		expect(spoof.session.device).toBe('abcdefg');
+		expect(emoji.session.device).toBe(`${'a'.repeat(255)}😀`);
+		expect(emoji.session.device?.isWellFormed()).toBe(true);
+	});
+
 	it('is reachable from no transport: no client-facing package calls signInProven', async () => {
 		const root = new URL('../../../', import.meta.url).pathname;
-		for (const name of ['janus-hono', 'janus-graphql', 'janus-kit']) {
+		for (const name of [
+			'janus-hono',
+			'janus-graphql',
+			'janus-kit',
+			'janus-oauth',
+			'janus-oidc',
+			'janus-social',
+			'janus-passkeys',
+		]) {
 			const glob = new Bun.Glob('src/**/*.ts');
 			for await (const file of glob.scan({ cwd: `${root}${name}` })) {
 				if (file.includes('.spec.') || file.includes('fixtures')) continue;

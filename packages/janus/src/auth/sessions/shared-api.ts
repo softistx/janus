@@ -21,7 +21,7 @@ import type {
 	ServiceKeyAuthenticated,
 	SharedApi,
 } from '../types';
-import { mergeAmr, provenAmr, provenAt } from './amr';
+import { mergeAmr, ownOption, provenAmr, provenAt } from './amr';
 import { authenticate } from './authenticate';
 import { collectExpired } from './collect-expired';
 import { cookieOf } from './cookie';
@@ -59,13 +59,11 @@ function reauthenticationOf(
 			);
 		}
 	}
-	const given = options as { amr?: unknown; at?: unknown };
+	const amr = ownOption(options, 'amr', where);
+	const at = ownOption(options, 'at', where);
 	return {
-		amr: given.amr === undefined ? [] : provenAmr(given.amr, where),
-		at:
-			given.at === undefined
-				? undefined
-				: provenAt(given.at, now, where, 'options.at'),
+		amr: amr === undefined ? [] : provenAmr(amr, where),
+		at: at === undefined ? undefined : provenAt(at, now, where, 'options.at'),
 	};
 }
 
@@ -103,10 +101,12 @@ function sessionsApi(context: Context): InternalSharedApi['sessions'] {
 		async reauthenticate(user, sessionId, options) {
 			const where = 'sessions.reauthenticate';
 			const proof = reauthenticationOf(options, clock.now(), where);
-			// The store writes the whole `amr`, so a write racing another one on
-			// the same session can drop its values. Each writer re-reads after
-			// writing and writes again until its proof is there: the last one
-			// to write holds both.
+			// The store writes the whole `amr`, so a write racing another
+			// reauthenticate on the same session can drop its values. Each
+			// writer re-reads after writing and writes again until its proof is
+			// there. Best effort: a writer that is not this loop (a step-up
+			// confirm) can still be overwritten by a stale read, which only
+			// ever asks the user to prove again, never grants more.
 			for (let attempt = 0; attempt < REAUTHENTICATE_ATTEMPTS; attempt++) {
 				const session = (await standing(user, where)).find(
 					(one) => one.id === sessionId,

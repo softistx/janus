@@ -421,7 +421,7 @@ const result = await tenant.signInProven(tenantUser, {
   `assertFresh` and a step-up read. It must be a valid `Date`, not after
   now, and not older than the session's cap (`absolute`, else `lifespan`):
   a `TypeError` otherwise.
-- `deviceLabel` is the label `auth.sessions.list` shows, as on every sign-in: cut at 256 characters, control characters dropped.
+- `deviceLabel` is the label `auth.sessions.list` shows, as on every sign-in: cut at 256 characters (by character, never inside a pair), with control, format (bidi, zero-width) and line-separator characters dropped.
 - Any other key is a `TypeError`.
 - The session's `amr` and `authenticatedAt` reach OAuth as ever: pass
   `session.amr` as the `amr` of `approve` (or of `approveOptions`), and the
@@ -437,7 +437,9 @@ const raised = await tenant.sessions.reauthenticate(tenantUser, sessionId, {
 });
 ```
 
-It never extends the session's lifetime (`expiresAt` is untouched), only grows the `amr` and never lowers `authenticatedAt`, and two calls racing on one session both land (each re-reads after its write and writes again until its proof is there). It writes what `stepUp.confirm` writes — the session's `authenticatedAt` and
+It never extends the session's lifetime (`expiresAt` is untouched), only grows the `amr` and never lowers `authenticatedAt`, and two `reauthenticate` calls racing on one session both land (each re-reads after its write and writes again until its proof is there). That is best effort against a writer that is not this call, such as a step-up confirmation: a stale read can lower the stamp or drop its `mfa`, which only ever makes the person prove themselves again, never grants more.
+
+Options are read as the call's own plain properties: an inherited `amr` (a polluted prototype), a getter and a `Date` or array subclass that lies are not trusted, and the proof is copied before it is checked. It writes what `stepUp.confirm` writes — the session's `authenticatedAt` and
 the union of its `amr` and yours — through the store's
 `reauthenticateSession`, and answers `false` for a session that is not the
 user's, is revoked or lapsed, or does not exist. **It is privileged, like

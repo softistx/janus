@@ -70,24 +70,52 @@ const MAX_PROVEN_AMR = 16;
  * request's, and the message names the shape, not the value.
  */
 export function provenAmr(value: unknown, where: string): string[] {
-	if (
-		!Array.isArray(value) ||
-		value.length > MAX_PROVEN_AMR ||
-		value.some(
-			(method) => typeof method !== 'string' || !PROVEN_METHODS.has(method),
-		) ||
-		new Set(value).size !== value.length
-	) {
+	const refuse = (): never => {
 		throw new TypeError(
 			`${where}: amr must be a list of at most ${MAX_PROVEN_AMR} distinct RFC 8176 methods (${[...PROVEN_METHODS].join(', ')})`,
 		);
+	};
+	if (!Array.isArray(value)) return refuse();
+	// Copied by index first, through no method of the value: an own `some`, a
+	// custom iterator or a getter must not make the checks see one list and
+	// the session record another.
+	const length = value.length;
+	if (typeof length !== 'number' || length > MAX_PROVEN_AMR) return refuse();
+	const copy: string[] = [];
+	for (let index = 0; index < length; index++) {
+		const method: unknown = value[index];
+		if (typeof method !== 'string' || !PROVEN_METHODS.has(method)) {
+			return refuse();
+		}
+		if (copy.includes(method)) return refuse();
+		copy.push(method);
 	}
-	return [...(value as string[])];
+	return copy;
 }
 
 /**
- * The instant of a proof made elsewhere: a valid `Date`, not after `now`.
- * Anything else is a bare `TypeError`.
+ * The own data property `key` of an options object, or `undefined`. A value
+ * inherited from a prototype (a polluted `Object.prototype.amr`) is never
+ * read, and an accessor is refused: its value could change between checks.
+ */
+export function ownOption(
+	options: object | undefined,
+	key: string,
+	where: string,
+): unknown {
+	if (options === undefined || !Object.hasOwn(options, key)) return undefined;
+	const descriptor = Object.getOwnPropertyDescriptor(options, key);
+	if (descriptor === undefined || !('value' in descriptor)) {
+		throw new TypeError(`${where}: options.${key} must be a plain value`);
+	}
+	return descriptor.value;
+}
+
+/**
+ * The instant of a proof made elsewhere: a valid `Date`, not after `now`,
+ * returned as a copy so that nothing done to the caller's object afterwards
+ * (a `setTime`, a `getTime` override) moves it. Anything else is a bare
+ * `TypeError`.
  */
 export function provenAt(
 	value: unknown,
@@ -95,13 +123,21 @@ export function provenAt(
 	where: string,
 	name: string,
 ): Date {
-	if (!(value instanceof Date) || Number.isNaN(value.getTime())) {
+	let time = Number.NaN;
+	if (value instanceof Date) {
+		try {
+			time = Date.prototype.getTime.call(value);
+		} catch {
+			time = Number.NaN;
+		}
+	}
+	if (Number.isNaN(time)) {
 		throw new TypeError(`${where}: ${name} must be a valid Date`);
 	}
-	if (value.getTime() > now.getTime()) {
+	if (time > now.getTime()) {
 		throw new TypeError(`${where}: ${name} must not be in the future`);
 	}
-	return value;
+	return new Date(time);
 }
 
 /** `a` then `b`, each value once. */
