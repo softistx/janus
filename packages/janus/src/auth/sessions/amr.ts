@@ -64,8 +64,8 @@ const PROVEN_METHODS: ReadonlySet<string> = new Set([
 const MAX_PROVEN_AMR = 16;
 
 /**
- * The `amr` of a proof the application made elsewhere, checked and deduped:
- * a list of at most sixteen RFC 8176 methods (`fed` and `rec` too). Anything
+ * The `amr` of a proof the application made elsewhere, checked: a list of at
+ * most sixteen distinct RFC 8176 methods (`fed` and `rec` too). Anything
  * else is a bare `TypeError` — the value is the application's own, never a
  * request's, and the message names the shape, not the value.
  */
@@ -75,13 +75,14 @@ export function provenAmr(value: unknown, where: string): string[] {
 		value.length > MAX_PROVEN_AMR ||
 		value.some(
 			(method) => typeof method !== 'string' || !PROVEN_METHODS.has(method),
-		)
+		) ||
+		new Set(value).size !== value.length
 	) {
 		throw new TypeError(
-			`${where}: amr must be a list of at most ${MAX_PROVEN_AMR} RFC 8176 methods (${[...PROVEN_METHODS].join(', ')})`,
+			`${where}: amr must be a list of at most ${MAX_PROVEN_AMR} distinct RFC 8176 methods (${[...PROVEN_METHODS].join(', ')})`,
 		);
 	}
-	return mergeAmr(undefined, value as string[]);
+	return [...(value as string[])];
 }
 
 /**

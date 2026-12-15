@@ -40,6 +40,9 @@ export type InternalSharedApi = Omit<SharedApi<AnyUser>, 'authenticate'> & {
 	): Promise<Principal<AnyUser> | ServiceKeyAuthenticated | null>;
 };
 
+/** How many times `sessions.reauthenticate` writes again after a racing write. */
+const REAUTHENTICATE_ATTEMPTS = 10;
+
 /** What `sessions.reauthenticate` was given, checked: any other key is a `TypeError`. */
 function reauthenticationOf(
 	options: unknown,
@@ -100,20 +103,40 @@ function sessionsApi(context: Context): InternalSharedApi['sessions'] {
 		async reauthenticate(user, sessionId, options) {
 			const where = 'sessions.reauthenticate';
 			const proof = reauthenticationOf(options, clock.now(), where);
-			const found = await standing(user, where);
-			const session = found.find((one) => one.id === sessionId);
-			if (session === undefined) return false;
-			const at = Math.max(
-				session.authenticatedAt.getTime(),
-				(proof.at ?? clock.now()).getTime(),
+			// The store writes the whole `amr`, so a write racing another one on
+			// the same session can drop its values. Each writer re-reads after
+			// writing and writes again until its proof is there: the last one
+			// to write holds both.
+			for (let attempt = 0; attempt < REAUTHENTICATE_ATTEMPTS; attempt++) {
+				const session = (await standing(user, where)).find(
+					(one) => one.id === sessionId,
+				);
+				if (session === undefined) return false;
+				const wanted = Math.max(
+					session.authenticatedAt.getTime(),
+					(proof.at ?? clock.now()).getTime(),
+				);
+				const confirmed = await store.sessions.reauthenticateSession(
+					session.id,
+					new Date(wanted),
+					mergeAmr(session.amr, proof.amr),
+				);
+				// Revoked between the read and the write: signed out, never brought back.
+				if (confirmed === null) return false;
+				const after = (await standing(user, where)).find(
+					(one) => one.id === sessionId,
+				);
+				if (after === undefined) return false;
+				if (
+					after.authenticatedAt.getTime() >= wanted &&
+					proof.amr.every((method) => (after.amr ?? []).includes(method))
+				) {
+					return true;
+				}
+			}
+			throw new Error(
+				`${where}: the session kept changing under the write; try again`,
 			);
-			const confirmed = await store.sessions.reauthenticateSession(
-				session.id,
-				new Date(at),
-				mergeAmr(session.amr, proof.amr),
-			);
-			// Revoked between the read and the write: signed out, never brought back.
-			return confirmed !== null;
 		},
 	};
 }

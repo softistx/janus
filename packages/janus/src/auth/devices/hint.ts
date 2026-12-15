@@ -30,7 +30,10 @@ export function deviceLabel(
 	if (typeof label !== 'string') {
 		throw new TypeError(`${where}: options.deviceLabel must be a string`);
 	}
-	return label === '' ? undefined : label.slice(0, DEVICE_LABEL_MAX);
+	// Control characters are dropped: a label is shown in a session list.
+	// biome-ignore lint/suspicious/noControlCharactersInRegex: that is the point
+	const clean = label.replace(/[\u0000-\u001f\u007f-\u009f]/g, '');
+	return clean === '' ? undefined : clean.slice(0, DEVICE_LABEL_MAX);
 }
 
 /** What a session-opening answer says of the device. */

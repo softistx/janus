@@ -12,7 +12,7 @@ describe('signInProven with the proof it carries', () => {
 		const provedAt = new Date(clock.now().getTime() - 60_000);
 
 		const signedIn = await auth.signInProven(user, {
-			amr: ['pwd', 'otp', 'pwd'],
+			amr: ['pwd', 'otp'],
 			authenticatedAt: provedAt,
 			deviceLabel: 'Firefox on macOS',
 		});
@@ -46,6 +46,13 @@ describe('signInProven with the proof it carries', () => {
 			[1],
 			['password'],
 			[''],
+			['pwd', ''],
+			['pwd', 'pwd'],
+			['PWD'],
+			[' pwd'],
+			[undefined],
+			[{ toString: () => 'pwd' }],
+			{ length: 1, 0: 'pwd' },
 			Array.from({ length: 17 }, () => 'pwd'),
 			null,
 		];
@@ -120,5 +127,94 @@ describe('signInProven with the proof it carries', () => {
 			amr: ['hwk'],
 		});
 		expect(unverified.status).toBe('secondFactor');
+	});
+	it('refuses an authenticatedAt a millisecond past now, and accepts now', async () => {
+		const { auth, clock } = setup();
+		const user = await auth.create(ada);
+		const now = clock.now().getTime();
+
+		expect(
+			await rejection(
+				auth.signInProven(user, { authenticatedAt: new Date(now + 1) }),
+			),
+		).toBeInstanceOf(TypeError);
+		const edge = await auth.signInProven(user, {
+			authenticatedAt: new Date(now),
+		});
+		expect(edge.status).toBe('signedIn');
+	});
+
+	it('cuts a long deviceLabel, drops control characters, and refuses a label that is no string', async () => {
+		const { auth } = setup();
+		const user = await auth.create(ada);
+
+		const long = await auth.signInProven(user, {
+			deviceLabel: 'a'.repeat(1_000),
+		});
+		const dirty = await auth.signInProven(user, {
+			deviceLabel: 'Fire\u0000fox\n\u001b[31m on\u007f Mac\u0085',
+		});
+
+		if (long.status !== 'signedIn' || dirty.status !== 'signedIn') {
+			throw new Error('expected sessions');
+		}
+		expect(long.session.device).toHaveLength(256);
+		expect(dirty.session.device).toBe('Firefox[31m on Mac');
+		expect(
+			await rejection(
+				auth.signInProven(user, { deviceLabel: 7 as unknown as string }),
+			),
+		).toBeInstanceOf(TypeError);
+	});
+
+	it('refuses an unknown option next to valid ones, and opens nothing', async () => {
+		const { auth, store } = setup();
+		const user = await auth.create(ada);
+
+		for (const extra of [{ acr: 'x' }, { session: {} }, { satisfied: true }]) {
+			expect(
+				await rejection(
+					auth.signInProven(user, {
+						amr: ['pwd', 'mfa'],
+						...extra,
+					} as unknown as { amr: string[] }),
+				),
+			).toBeInstanceOf(TypeError);
+		}
+		expect(await store.sessions.revokeUserSessions(user.id, new Date())).toBe(
+			0,
+		);
+	});
+
+	it('does not skip the second factor for an amr that only looks multi-factor', async () => {
+		const context = secondFactor();
+		const { auth } = context;
+		const factor = await enrolled(context);
+
+		for (const amr of [
+			['otp'],
+			['user'],
+			['pwd', 'otp'],
+			['hwk', 'pin'],
+			['fed'],
+		]) {
+			const asked = await auth.signInProven(factor.user, { amr });
+			expect(asked.status).toBe('secondFactor');
+		}
+		const bare = await auth.signInProven(factor.user);
+		expect(bare.status).toBe('secondFactor');
+	});
+
+	it('is reachable from no transport: no client-facing package calls signInProven', async () => {
+		const root = new URL('../../../', import.meta.url).pathname;
+		for (const name of ['janus-hono', 'janus-graphql', 'janus-kit']) {
+			const glob = new Bun.Glob('src/**/*.ts');
+			for await (const file of glob.scan({ cwd: `${root}${name}` })) {
+				if (file.includes('.spec.') || file.includes('fixtures')) continue;
+				const text = await Bun.file(`${root}${name}/${file}`).text();
+				expect(text).not.toContain('signInProven');
+				expect(text).not.toContain('reauthenticate');
+			}
+		}
 	});
 });

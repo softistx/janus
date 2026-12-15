@@ -410,8 +410,8 @@ const result = await tenant.signInProven(tenantUser, {
 });
 ```
 
-- `amr` is recorded as given, each method once, after checking it: a list of
-  at most sixteen RFC 8176 methods (`pwd`, `otp`, `hwk`, `user`, `mfa`, … and
+- `amr` is recorded as given after checking it: a list of
+  at most sixteen distinct RFC 8176 methods (`pwd`, `otp`, `hwk`, `user`, `mfa`, … and
   the `fed` and `rec` janus records itself). Anything else is a `TypeError`.
 - An `amr` holding `mfa`, or `hwk` with `user` (what `isMultiFactor` reads),
   counts as the second factor: an active factor is **not** asked for again.
@@ -421,7 +421,7 @@ const result = await tenant.signInProven(tenantUser, {
   `assertFresh` and a step-up read. It must be a valid `Date`, not after
   now, and not older than the session's cap (`absolute`, else `lifespan`):
   a `TypeError` otherwise.
-- `deviceLabel` is the label `auth.sessions.list` shows, as on every sign-in.
+- `deviceLabel` is the label `auth.sessions.list` shows, as on every sign-in: cut at 256 characters, control characters dropped.
 - Any other key is a `TypeError`.
 - The session's `amr` and `authenticatedAt` reach OAuth as ever: pass
   `session.amr` as the `amr` of `approve` (or of `approveOptions`), and the
@@ -437,11 +437,11 @@ const raised = await tenant.sessions.reauthenticate(tenantUser, sessionId, {
 });
 ```
 
-It writes what `stepUp.confirm` writes — the session's `authenticatedAt` and
+It never extends the session's lifetime (`expiresAt` is untouched), only grows the `amr` and never lowers `authenticatedAt`, and two calls racing on one session both land (each re-reads after its write and writes again until its proof is there). It writes what `stepUp.confirm` writes — the session's `authenticatedAt` and
 the union of its `amr` and yours — through the store's
 `reauthenticateSession`, and answers `false` for a session that is not the
 user's, is revoked or lapsed, or does not exist. **It is privileged, like
-`signInProven`**: it checks no credential. It needs the sessions store's
+`signInProven`**: it checks no credential, and no janus transport (Hono, GraphQL, kit) exposes it or `signInProven` — only your server code calls them, with values your server established, never a request's `amr` or time. It needs the sessions store's
 `listUserSessions`, like `list` and `revoke`.
 `@softistx/janus-telemetry` marks both as proven
 (`janus.signIn.proven` on the sign-in, `janus.reauthenticate.proven` on the

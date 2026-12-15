@@ -68,6 +68,10 @@ describe('auth.sessions.reauthenticate', () => {
 		for (const options of [
 			{ amr: ['nope'] },
 			{ amr: 'pwd' as unknown as string[] },
+			{ amr: ['pwd', 'pwd'] },
+			{ amr: [''] },
+			{ amr: null as unknown as string[] },
+			{ at: Date.now() as unknown as Date },
 			{ at: new Date(now + 1_000) },
 			{ at: new Date(Number.NaN) },
 			{ nothing: true } as unknown as { amr: string[] },
@@ -94,5 +98,91 @@ describe('auth.sessions.reauthenticate', () => {
 				amr: ['pwd'],
 			}),
 		).toBe(true);
+	});
+	it('answers false for an expired session', async () => {
+		const { auth, clock } = setup();
+		const { user, session } = await auth.signUp({ ...ada, password });
+		clock.advance(400 * 24 * 3_600_000);
+
+		expect(
+			await auth.sessions.reauthenticate(user, session.id, { amr: ['otp'] }),
+		).toBe(false);
+	});
+
+	it('only grows the amr and never lowers authenticatedAt', async () => {
+		const { auth, clock, store } = setup();
+		const { user, token, session } = await auth.signUp({ ...ada, password });
+		clock.advance(600_000);
+		await auth.sessions.reauthenticate(user, session.id, { amr: ['otp'] });
+		const stamped = clock.now();
+
+		await auth.sessions.reauthenticate(user, session.id, { amr: ['hwk'] });
+		await auth.sessions.reauthenticate(user, session.id, {
+			at: new Date(stamped.getTime() - 300_000),
+		});
+		await auth.sessions.reauthenticate(user, session.id, {});
+
+		const current = await auth.authenticate(bearer(token));
+		expect(current?.session.amr).toEqual(['pwd', 'otp', 'hwk']);
+		expect(current?.session.authenticatedAt).toEqual(stamped);
+		expect(store).toBeDefined();
+	});
+
+	it('does not extend the session’s lifetime', async () => {
+		const { auth, clock, store } = setup();
+		const { user, session } = await auth.signUp({ ...ada, password });
+		const before = (
+			await store.sessions.listUserSessions?.(user.id, clock.now())
+		)?.find((one) => one.id === session.id);
+		clock.advance(3_600_000);
+
+		await auth.sessions.reauthenticate(user, session.id, {
+			amr: ['otp', 'mfa'],
+		});
+
+		const after = (
+			await store.sessions.listUserSessions?.(user.id, clock.now())
+		)?.find((one) => one.id === session.id);
+		expect(before).toBeDefined();
+		expect(after?.expiresAt).toEqual(before?.expiresAt);
+		expect(after?.createdAt).toEqual(before?.createdAt);
+	});
+
+	it('keeps every amr when calls race on one session', async () => {
+		const { auth, clock } = setup();
+		const { user, token, session } = await auth.signUp({ ...ada, password });
+		clock.advance(60_000);
+
+		const methods = ['otp', 'hwk', 'sms', 'face', 'fpt', 'pin'];
+		const done = await Promise.all(
+			methods.map((method) =>
+				auth.sessions.reauthenticate(user, session.id, { amr: [method] }),
+			),
+		);
+
+		expect(done.every(Boolean)).toBe(true);
+		const current = await auth.authenticate(bearer(token));
+		expect([...(current?.session.amr ?? [])].sort()).toEqual(
+			['pwd', ...methods].sort(),
+		);
+	});
+
+	it('never touches another user’s session, whatever the amr', async () => {
+		const { auth } = setup();
+		const first = await auth.signUp({ ...ada, password });
+		const other = await auth.signUp({
+			email: 'grace@example.test',
+			name: 'Grace',
+			password,
+		});
+
+		expect(
+			await auth.sessions.reauthenticate(other.user, first.session.id, {
+				amr: ['mfa'],
+			}),
+		).toBe(false);
+		expect((await auth.authenticate(bearer(first.token)))?.session.amr).toEqual(
+			['pwd'],
+		);
 	});
 });
