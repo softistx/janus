@@ -41,6 +41,7 @@ const auth = janus({
 | `rpName` | required | The name the browser shows when it asks |
 | `origins` | required, at least one | The origins a response may come from. Each is `https` (or `http://localhost`, `http://<name>.localhost` such as `http://tenant.app.localhost`, or `http://127.0.0.1`, on any port, for development; no other `http` host) and on `rpId`: the same host or a subdomain |
 | `relatedOrigins` | none | Origins on **another host** than `rpId` (a second domain), accepted beside `origins` by registration and sign-in. Each is `https` (or the same local dev hosts as `origins`), with no path, on any host. See [Related origins](#related-origins) |
+| `legacyRpIds` | none | Relying parties of credentials imported from another instance, `{ rpId, origins, relatedOrigins? }`, accepted for a first-factor sign-in only. See [Passkeys registered under another rpId](#passkeys-registered-under-another-rpid-merging-instances) |
 | `verifier` | required | A `PasskeyVerifier` |
 | `userVerification` | `'preferred'` | `'required'` asks the authenticator to verify the user (PIN, biometrics) and the core refuses any response, at registration, sign-in or step-up, whose verifier reports `userVerified: false`; at sign-in and step-up the refusal counts as a wrong code (a spent attempt); `'discouraged'` does not |
 | `freshWithin` | `'10m'` | How recently the session must have proved who it is to `register` or `remove` |
@@ -149,6 +150,59 @@ is `STEP_UP_REQUIRED`, and the usual [step-up](step-up.md) fixes it. Then, in th
    user registers again);
 8. `user.passkeyAdded` is emitted, carrying `passkey: { credentialId, name }`.
 
+## Passkeys registered under another rpId (merging instances)
+
+When you merge the users of several janus instances into one whose `rpId` is
+the parent domain, the passkeys registered earlier keep the `rpId` (a
+subdomain) and the WebAuthn user handle they were created with: a browser will
+only offer them on their own origin. List those relying parties with
+`legacyRpIds` and import each credential with its `rpId` and `userHandle`:
+
+```ts
+passkeys: {
+	rpId: 'example',
+	origins: ['https://example'],
+	firstFactor: true,
+	legacyRpIds: [
+		{ rpId: 'a.example', origins: ['https://a.example'] }, // relatedOrigins? as above
+	],
+	verifier,
+},
+```
+
+```ts
+await stores.passkeys.insertPasskey({
+	...record, // credentialId, userId (the account's), publicKey, counter, …
+	rpId: 'a.example',
+	userHandle: 'dTE', // base64url, exactly as the old instance gave the browser
+});
+```
+
+What it does, and what it never does:
+
+- A legacy credential **signs in** (first factor) only: `signInOptions({ rpId: 'a.example' })`
+  issues the challenge for that relying party, and the response must come from
+  one of **that entry's** origins, carry the hash of `a.example`, and report the
+  stored `userHandle`. Anything else is the one `CREDENTIALS_INVALID` /
+  `reason: 'passkey'` answer. `signInOptions()` without an rpId is the
+  instance's, and its challenge refuses a legacy credential (no downgrade, no
+  cross-use).
+- `signInOptions({ rpId })` refuses (`PASSKEY_INVALID`, `reason: 'rpId'`) an rpId
+  that is neither the instance's nor a configured legacy one.
+- A legacy credential is **never** used for registration (always the instance
+  rpId), step-up or the second factor, and it is left out of those allow lists.
+- `relatedOrigins` of a legacy entry apply to that entry only; they never widen
+  the instance's origins, and the reverse.
+- **Sunset**: remove the entry (or the whole list) and every credential of that
+  rpId is refused; nothing else changes. The records stay until the user removes them.
+- Counters and clone detection apply per record, as for any passkey.
+- `passkeys.list` shows `rpId` on a legacy passkey and leaves it out on the others.
+- A record without `rpId`/`userHandle` behaves exactly as before. An imported
+  record without `userHandle` is expected to carry the handle derived from its
+  `userId` (`base64url(utf8(userId))`).
+- `legacyRpIds` is validated at wiring: a lowercase host per entry, not the
+  instance's, no duplicates, origins on that entry's rpId (or `relatedOrigins`).
+
 ## Listing, renaming and removing
 
 ```ts
@@ -244,6 +298,8 @@ const signedIn = await auth.secondFactor.confirmPasskey(challenge, assertion, { 
   only one passes.
 
 ## Passkey as the first factor
+
+`signInOptions({ rpId })` asks for a legacy relying party; see [Passkeys registered under another rpId](#passkeys-registered-under-another-rpid-merging-instances).
 
 With `passkeys: { ..., firstFactor: true }` a
 passkey signs the user in alone. What changes:
@@ -462,6 +518,6 @@ if (result.status === 'secondFactor' && result.passkeyOptions) {
 - **One attempt per registration challenge.** A response that does not verify spends it. A sign-in or
   step-up challenge takes five, shared with the app's codes.
 - **A counter regression refuses, it does not disable.** Handle `user.passkeyCloneSuspected`.
-- **`rpId` is forever.** Credentials are scoped to it by the browser.
+- **`rpId` is forever.** Credentials are scoped to it by the browser. To move users under another rpId, keep the old one in `legacyRpIds` ([above](#passkeys-registered-under-another-rpid-merging-instances)) until the passkeys are re-registered.
 
 Related: [the second factor](second-factor.md), [step-up](step-up.md), [user events](events.md), [errors](errors.md).

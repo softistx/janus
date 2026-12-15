@@ -17,6 +17,10 @@ export function passkeysTable(table: TableFactory) {
 		{
 			credentialId: key('credential_id').primaryKey(),
 			userId: key('user_id').notNull(),
+			/** The relying party id it was registered under; `null` means the instance's `passkeys.rpId`. */
+			rpId: text('rp_id'),
+			/** The WebAuthn user handle (base64url) it was created with; `null` means the one derived from `user_id`. */
+			userHandle: text('user_handle'),
 			/** The COSE public key, base64url, as the authenticator reported it. */
 			publicKey: text('public_key').notNull(),
 			counter: bigint('counter', { mode: 'number' }).notNull(),

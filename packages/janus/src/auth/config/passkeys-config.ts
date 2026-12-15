@@ -3,6 +3,28 @@
 import type { Duration } from '../../time/duration';
 import type { PasskeyVerifier } from '../passkeys/verifier';
 
+/**
+ * A relying party id credentials were registered under **before they were
+ * imported** into this instance, accepted for an assertion only.
+ */
+export interface LegacyRpId {
+	/** The legacy domain: `'a.example.com'`. A host, no scheme, port or path; never the instance's `rpId`. */
+	readonly rpId: string;
+	/**
+	 * The origins an assertion under this `rpId` may come from. Each is an
+	 * `https` origin (or the development `http` forms of `origins`) whose host
+	 * is this `rpId` or one of its subdomains. **They are accepted for this
+	 * `rpId` only**: never for the instance's credentials or another entry's.
+	 */
+	readonly origins: readonly [string, ...string[]];
+	/**
+	 * Origins on another host that may run an assertion under this `rpId`
+	 * (related origin requests). Same rules as `PasskeysConfig.relatedOrigins`,
+	 * and the same scope: this entry's `rpId` only.
+	 */
+	readonly relatedOrigins?: readonly string[];
+}
+
 /** What passkeys need: who the relying party is, and the verifier that reads the browser's JSON. */
 export interface PasskeysConfig {
 	/** The domain credentials are scoped to: `'example.com'`. A host, no scheme, port or path. */
@@ -25,6 +47,16 @@ export interface PasskeysConfig {
 	 * `/.well-known/webauthn` on the `rpId` host, listing them: the library does not.
 	 */
 	readonly relatedOrigins?: readonly string[];
+	/**
+	 * Relying party ids of credentials imported from other instances
+	 * (`PasskeyRecord.rpId`), **for assertion only**: a registration always
+	 * uses `rpId`. A credential whose record names one of these signs in
+	 * (`passkeys.signIn` with `passkeys.signInOptions({ rpId })`, `firstFactor`)
+	 * only from that entry's origins, with the `userHandle` its record holds.
+	 * Remove an entry at its sunset date and its credentials are refused.
+	 * Empty or absent: no legacy credential is accepted.
+	 */
+	readonly legacyRpIds?: readonly LegacyRpId[];
 	/**
 	 * The WebAuthn library behind the port: `simpleWebAuthnVerifier()` from
 	 * `@softistx/janus-passkeys`, or your own. The core makes and spends the

@@ -15,6 +15,10 @@ export const passkeys = defineCollection({
 		/** The authenticator's credential id, base64url, byte for byte. */
 		credentialId: z.string(),
 		userId: z.string(),
+		/** The relying party id it was registered under; absent means the instance's `passkeys.rpId`. */
+		rpId: z.string().optional(),
+		/** The WebAuthn user handle (base64url) it was created with; absent means the one derived from `userId`. */
+		userHandle: z.string().optional(),
 		/** The COSE public key, base64url, written verbatim: a re-encoded key no longer verifies. */
 		publicKey: z.string(),
 		counter: z.int().nonnegative(),

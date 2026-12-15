@@ -2321,6 +2321,7 @@ const auth = janus({
 		rpName: 'Clinic',                          // what the browser shows
 		origins: ['https://app.example.com'],      // https (http://localhost, http://*.localhost or http://127.0.0.1 in dev), on rpId
 		// relatedOrigins: ['https://portal.customer.org']  origins on another host (https, no path); serve /.well-known/webauthn on the rpId host
+		// legacyRpIds: [{ rpId: 'a.example.com', origins: ['https://a.example.com'] }]  passkeys imported from another instance, kept under their own rpId: first-factor sign-in only (see the passkeys guide)
 		verifier: simpleWebAuthnVerifier(),
 		// userVerification: 'preferred' | 'required' | 'discouraged'   ('preferred')
 		// freshWithin: '10m'                      how recent the session must be to register or remove

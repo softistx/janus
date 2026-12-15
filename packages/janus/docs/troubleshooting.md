@@ -235,6 +235,7 @@ How the messages are shaped:
 **Passkeys**
 - [`PASSKEY_INVALID` — `passkeys.register: the browser's response did not verify (<reason>) …`](#passkey_invalid--passkeysregister-the-browsers-response-did-not-verify-reason--ask-for-new-options)
 - [`PASSKEY_INVALID` — `<call>: name must be 1 to 100 characters once trimmed`](#passkey_invalid--call-name-must-be-1-to-100-characters-once-trimmed)
+- [`PASSKEY_INVALID` — `passkeys.signInOptions: rpId is neither the instance's nor a configured legacy one`](#passkey_invalid--passkeyssigninoptions-rpid-is-neither-the-instances-nor-a-configured-legacy-one)
 - [`PASSKEY_TAKEN` — `passkeys.register: this credential is already registered`](#passkey_taken--passkeysregister-this-credential-is-already-registered)
 - [`PASSKEY_LIMIT` — `passkeys.register: the user already holds <n> passkeys …`](#passkey_limit--passkeysregister-the-user-already-holds-n-passkeys--remove-one-first)
 - [`SECOND_FACTOR_NOT_ENROLLED` — `passkeys.registrationOptions: the user has no active TOTP …`](#second_factor_not_enrolled--passkeysregistrationoptions-the-user-has-no-active-totp--a-passkey-is-only-registered-beside-one)
@@ -3100,6 +3101,16 @@ const { options, challenge } = await auth.passkeys.registrationOptions(user);
 **Why:** the name is what the user sees in their list. `register` checks it before the challenge is spent, so the user can correct it and send the same response again.
 **Fix:** answer 400 with `field`, and let the user retype the name.
 
+### `PASSKEY_INVALID` — `passkeys.signInOptions: rpId is neither the instance's nor a configured legacy one`
+
+`PasskeyError`, 400, carrying `reason: 'rpId'`. Nothing is issued.
+
+**When:** `passkeys.signInOptions({ rpId })` with a value that is not a string, or that is neither `passkeys.rpId` nor the `rpId` of an entry of `passkeys.legacyRpIds` (a match is exact: no case folding, suffix or prefix). Also after a sunset: the entry was removed while the page still asked for it.
+**Why:** a challenge is bound to one relying party, and only the configured ones may be asked for.
+**Fix:** ask for the rpId of the host the visitor is on, and only when it is a legacy one you still list; otherwise call `signInOptions()` with no argument. A legacy passkey whose entry was removed no longer signs in: the user signs in another way and registers a passkey again under the instance's rpId.
+
+**Imported records are compared exactly.** A record's `rpId` must equal the entry's `rpId` (lowercase, no port, no trailing dot) and its `userHandle` must be the unpadded base64url the browser sends; anything else is refused with `CREDENTIALS_INVALID`.
+
 ### `PASSKEY_TAKEN` — `passkeys.register: this credential is already registered`
 
 `PasskeyError`, 409.
@@ -3173,6 +3184,7 @@ A `TypeError` at wiring, and for the first two a compile error on the `passkeys`
 **When:** `passkeys` without `secondFactor` and without `firstFactor: true` (first-factor passkeys seal nothing and need no sealing key); with a store that has no `passkeys` slot (`janus() is given passkeys and store.passkeys is missing`); an `rpId` that is not a lowercase host; no `origins`, or one that is not an `https` origin (or `http://localhost` / `http://<name>.localhost` / `http://127.0.0.1`, any port) on `rpId`; a `relatedOrigins` entry that is not a well-formed `https` origin; a `verifier` missing a method; a `userVerification` outside the three; a `freshWithin` that is not a duration; a `maxPerUser` that is not a positive integer.
 **Why:** each would make registration fail for every user, or accept a response from the wrong place.
 **An origin on another domain** (`passkeys.origins: "https://…" is not on rpId "example.com" — a credential is only usable from rpId or one of its subdomains`): `origins` only takes `rpId` and its subdomains. List the other domain in `relatedOrigins` instead, and serve `/.well-known/webauthn` on the `rpId` host ([related origins](guide/passkeys.md#related-origins)). `relatedOrigins` entries must be `https` origins with no path.
+**`passkeys.legacyRpIds[i]`** (an rpId that is the instance's, listed twice, or not a lowercase host; no origins; an origin off that entry's rpId): a legacy entry is another relying party, with origins of its own. Remove the duplicate or the instance's own rpId from the list.
 **Fix:** read the message, which names the key:
 
 ```ts

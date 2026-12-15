@@ -27,7 +27,7 @@ export type {
 } from './janus-config';
 export type { MagicLinkConfig } from './magic-link-config';
 export { foldName, type Normalize, normalizeEmail } from './normalize';
-export type { PasskeysConfig } from './passkeys-config';
+export type { LegacyRpId, PasskeysConfig } from './passkeys-config';
 export type { PasswordConfig } from './password-config';
 export { isPhoneAddress, NOT_E164, normalizePhone } from './phone';
 export {

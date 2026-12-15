@@ -12,6 +12,8 @@ export function toPasskey(record: PasskeyRecord): Passkey {
 		aaguid: record.aaguid,
 		backupEligible: record.backupEligible,
 		backedUp: record.backedUp,
+		// Absent for a passkey of the instance's own rpId, as on the record.
+		...(record.rpId == null ? {} : { rpId: record.rpId }),
 		createdAt: new Date(record.createdAt.getTime()),
 		lastUsedAt:
 			record.lastUsedAt === null ? null : new Date(record.lastUsedAt.getTime()),

@@ -19,6 +19,13 @@ export interface Passkey {
 	/** The authenticator's credential id, base64url: what `rename` and `remove` name. */
 	readonly credentialId: string;
 	readonly userId: Id;
+	/**
+	 * The relying party id of a credential imported from another instance (see
+	 * `passkeys.legacyRpIds`). **Absent for a passkey of the instance's own
+	 * `passkeys.rpId`**, as on the stored record. The stored user handle is
+	 * never exposed.
+	 */
+	readonly rpId?: string;
 	/** The name the user gave it. */
 	readonly name: string;
 	/** What the authenticator reported at registration (`'internal'`, `'usb'`). */
@@ -156,8 +163,18 @@ export interface PasskeyFirstFactorApi<U> {
 		 * `navigator.credentials.get`, with no credential named. Anyone may call
 		 * it: **rate-limit it** where requests enter, as each call stores one
 		 * short-lived token.
+		 *
+		 * `rpId` names the relying party the page asks for: the instance's
+		 * `passkeys.rpId` (the default), or one `passkeys.legacyRpIds` lists, for
+		 * a passkey imported from another instance and used on its original
+		 * origin. **It is the page's host, so it is never trusted**: any other
+		 * value is `PASSKEY_INVALID` with `reason: 'rpId'`, nothing issued. The
+		 * challenge remembers it, and `signIn` accepts only a credential
+		 * registered under that same `rpId`, from that entry's origins.
 		 */
-		signInOptions(): Promise<PasskeySignInChallenge>;
+		signInOptions(options?: {
+			readonly rpId?: string;
+		}): Promise<PasskeySignInChallenge>;
 		/**
 		 * Finishes a passwordless
 		 * sign-in: spends `challenge`, finds the passkey `response` — what

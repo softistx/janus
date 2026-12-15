@@ -723,6 +723,22 @@ that ids are compared byte by byte. `drizzle-kit generate` writes the statement
 from the new tables. An application without API keys has no `api_keys` table
 and needs nothing.
 
+### To 0.31: the relying party of a passkey
+
+`passkeys` gains two nullable columns: `rp_id` (the relying party id the
+credential was registered under) and `user_handle` (the WebAuthn user handle it
+was created with, base64url). They are for passkeys imported from another
+instance (`passkeys.legacyRpIds` of `@softistx/janus`); a row without them is a
+passkey of this instance, read exactly as before. It is additive: no row is
+rewritten. **Apply the migration before you deploy**: until it runs, every
+passkey read and insert fails with `STORE_FAILED`, caused by `column "rp_id"
+does not exist`. An application without passkeys has no `passkeys` table and
+needs nothing.
+
+```sql
+alter table passkeys add column rp_id text, add column user_handle text;
+```
+
 ## Collecting lapsed sessions and tokens
 
 PostgreSQL has no TTL. A lapsed session is refused on every read, but it stays

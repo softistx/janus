@@ -48,7 +48,8 @@ export function passkeyFlows(
 				credentialId,
 				at('passkeys.remove'),
 			),
-		signInOptions: () => signInOptions(context, at('passkeys.signInOptions')),
+		signInOptions: (given) =>
+			signInOptions(context, given, at('passkeys.signInOptions')),
 		signIn: (challenge, response, options) =>
 			signInWithPasskey(
 				context,
