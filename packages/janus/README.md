@@ -491,7 +491,7 @@ else reaches the store and is asynchronous.
   tokens that authenticate nobody. It is idempotent, and calling it again
   finishes the job. It answers `false` for an unknown id, or for one of another
   type, and leaves that user untouched.
-- **Shared**: `authenticate`, `signOut`, `signOutEverywhere(user, { except, issuedBefore })`, `sessions.list(user)` and `sessions.revoke(user, sessionId)` ([guide](docs/guide/sessions.md#listing-and-revoking-one-users-sessions--authsessions)), with `{ deviceLabel }` on any sign-in
+- **Shared**: `authenticate`, `signOut`, `signOutEverywhere(user, { except, issuedBefore })`, `sessions.list(user)`, `sessions.revoke(user, sessionId)` and `sessions.reauthenticate(user, sessionId, { amr, at })` ([guide](docs/guide/sessions.md#listing-and-revoking-one-users-sessions--authsessions)), with `{ deviceLabel }` on any sign-in
   (`issuedBefore` ends only the sessions created **strictly before** that
   `Date`: one opened at that very millisecond stands, and anything but a valid
   `Date` throws a `TypeError`),
@@ -1236,7 +1236,13 @@ if (invitation === null) return new Response(null, { status: 404 });
 const result = await auth.signInProven(invitation.userId, { device: deviceCookie ?? null });
 if (result.status === 'secondFactor') return askForCode(result.challenge); // switch on status, as after signIn
 // result: { status: 'signedIn', user, session, token, newDevice, deviceToken }
+
+// A credential proved on another janus instance: carry what it recorded.
+await tenant.signInProven(user, { amr: ['pwd', 'otp', 'mfa'], authenticatedAt: provedAt, deviceLabel });
+await tenant.sessions.reauthenticate(user, sessionId, { amr: ['otp', 'mfa'], at: provedAt }); // false for another user's session
 ```
+
+`amr` (RFC 8176 methods, at most sixteen) and `authenticatedAt` (not after now, not older than the session cap) are checked, and an `amr` with `mfa` counts as the second factor; any other option is a `TypeError`.
 
 Signs in a user **the application proved by its own means** — an invitation
 token it issued and the person followed, a channel of its own it verified —
@@ -2604,7 +2610,7 @@ code; it does not stop it.
 **`signInProven` trusts the id you give it — give it only one your server
 proved.** It checks no credential: an id read off a request body, a query
 string or a cookie the client wrote signs in whoever sent it, as that user.
-Call it right after verifying a proof you issued — an invitation token
+The same holds for the `amr` and `authenticatedAt` you pass: an `amr` with `mfa` skips an active second factor, and `sessions.reauthenticate` raises a session on your word alone. Call it right after verifying a proof you issued — an invitation token
 (single use, expiring, stored hashed), a channel of your own — and take the
 id from that proof's record. For an invitation, it replaces
 `magicLink.request` + `confirm`, which counts against the mail throttle:

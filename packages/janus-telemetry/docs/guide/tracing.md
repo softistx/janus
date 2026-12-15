@@ -617,6 +617,10 @@ Not written yet: refresh-token reuse and counters or a duration histogram — th
 first needs an event from `@softistx/janus-oauth`, the second a metrics signal
 in `@softistx/telemetry`; the span's own duration covers latency until then.
 
+## Reauthenticating a session
+
+`auth.sessions.reauthenticate(user, sessionId, { amr, at })` raises a session on a proof made elsewhere. Its span, `janus.sessions.reauthenticate`, carries `janus.reauthenticate.proven: true` (no credential was checked here) and `janus.session.reauthenticated` (`true` when a session of the user was raised, `false` otherwise). The session id and the `amr` are never written.
+
 ## See also
 
 - [`@softistx/telemetry`](https://github.com/softistx/nxgt-telemetry/blob/develop/packages/telemetry/README.md) — installing a telemetry, exporters, sampling

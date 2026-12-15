@@ -97,6 +97,30 @@ export interface SharedApi<U extends { readonly type: string }> {
 		 * another user's.
 		 */
 		revoke(user: UserRef, sessionId: string): Promise<boolean>;
+		/**
+		 * Raises one of the user's standing sessions after the user proved who
+		 * they are again — on another instance, by their own means: the
+		 * session's `authenticatedAt` becomes `at` (now by default, and never
+		 * earlier than it already was) and its `amr` gains `amr`, each method
+		 * once, as a step-up does. `true` once written.
+		 *
+		 * **Privileged: nothing is checked here, the application carries the
+		 * proof.** Call it only after your server verified one.
+		 *
+		 * `false` — and nothing is written — when the session is not this
+		 * user's, is revoked or lapsed, or does not exist. An `amr` that is no
+		 * list of RFC 8176 methods, an `at` that is no date or after now, or any
+		 * other option is a `TypeError`. Needs a sessions store that implements
+		 * `listUserSessions`: `UNSUPPORTED` otherwise.
+		 */
+		reauthenticate(
+			user: UserRef,
+			sessionId: string,
+			options: {
+				readonly amr?: readonly string[];
+				readonly at?: Date;
+			},
+		): Promise<boolean>;
 	};
 
 	/** The user with this id, whatever their type, or `null`. */

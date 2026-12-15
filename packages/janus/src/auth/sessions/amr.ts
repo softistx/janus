@@ -11,7 +11,7 @@
  * | recovery code as a second factor | `rec`, `mfa` |
  * | passkey as a second factor or step-up | `hwk`, `user`, `mfa` |
  * | social provider | `fed`, plus what its `federatedAmr` grants |
- * | `signInProven` (the application's own proof) | none |
+ * | `signInProven` (the application's own proof) | none, or the `amr` it is given |
  *
  * A second factor adds its methods to the first factor's, plus `mfa`.
  */
@@ -28,6 +28,80 @@ export const AMR = {
 	passkeySecondFactor: ['hwk', 'user', 'mfa'],
 	social: ['fed'],
 } as const satisfies Record<string, readonly string[]>;
+
+/** The authentication methods of RFC 8176 a proof may name, beside `fed` and `rec`. */
+export const RFC_8176_METHODS = [
+	'pwd',
+	'otp',
+	'hwk',
+	'user',
+	'mfa',
+	'sms',
+	'swk',
+	'pin',
+	'fpt',
+	'face',
+	'iris',
+	'retina',
+	'mca',
+	'sc',
+	'tel',
+	'vbm',
+	'geo',
+	'kba',
+	'rba',
+	'wia',
+] as const;
+
+/** What a proof made elsewhere may record: RFC 8176, plus the `fed` and `rec` janus adds itself. */
+const PROVEN_METHODS: ReadonlySet<string> = new Set([
+	...RFC_8176_METHODS,
+	'fed',
+	'rec',
+]);
+
+/** The most methods one proof may name. */
+const MAX_PROVEN_AMR = 16;
+
+/**
+ * The `amr` of a proof the application made elsewhere, checked and deduped:
+ * a list of at most sixteen RFC 8176 methods (`fed` and `rec` too). Anything
+ * else is a bare `TypeError` — the value is the application's own, never a
+ * request's, and the message names the shape, not the value.
+ */
+export function provenAmr(value: unknown, where: string): string[] {
+	if (
+		!Array.isArray(value) ||
+		value.length > MAX_PROVEN_AMR ||
+		value.some(
+			(method) => typeof method !== 'string' || !PROVEN_METHODS.has(method),
+		)
+	) {
+		throw new TypeError(
+			`${where}: amr must be a list of at most ${MAX_PROVEN_AMR} RFC 8176 methods (${[...PROVEN_METHODS].join(', ')})`,
+		);
+	}
+	return mergeAmr(undefined, value as string[]);
+}
+
+/**
+ * The instant of a proof made elsewhere: a valid `Date`, not after `now`.
+ * Anything else is a bare `TypeError`.
+ */
+export function provenAt(
+	value: unknown,
+	now: Date,
+	where: string,
+	name: string,
+): Date {
+	if (!(value instanceof Date) || Number.isNaN(value.getTime())) {
+		throw new TypeError(`${where}: ${name} must be a valid Date`);
+	}
+	if (value.getTime() > now.getTime()) {
+		throw new TypeError(`${where}: ${name} must not be in the future`);
+	}
+	return value;
+}
 
 /** `a` then `b`, each value once. */
 export function mergeAmr(

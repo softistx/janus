@@ -4,31 +4,10 @@
  */
 
 import type { FederatedAmr, SocialIdentity } from '../config';
-import { AMR, mergeAmr } from '../sessions/amr';
+import { AMR, mergeAmr, RFC_8176_METHODS } from '../sessions/amr';
 
 /** The RFC 8176 methods a mapping may grant; `fed` is always recorded and not listed. */
-const GRANTABLE: ReadonlySet<string> = new Set([
-	'pwd',
-	'otp',
-	'hwk',
-	'user',
-	'mfa',
-	'sms',
-	'swk',
-	'pin',
-	'fpt',
-	'face',
-	'iris',
-	'retina',
-	'mca',
-	'sc',
-	'tel',
-	'vbm',
-	'geo',
-	'kba',
-	'rba',
-	'wia',
-]);
+const GRANTABLE: ReadonlySet<string> = new Set(RFC_8176_METHODS);
 
 /** The most reported `amr` values the core reads. */
 const MAX_REPORTED_AMR = 16;

@@ -77,7 +77,10 @@ export type {
 	PreparedSignUp,
 	SignUpOutcome,
 } from './prepared';
-export type { ProvenSignInApi } from './proven-sign-in';
+export type {
+	ProvenSignInApi,
+	ProvenSignInOptions,
+} from './proven-sign-in';
 export type { AnyTypeResetPasswordApi } from './reset-password';
 export type {
 	RecoveredSignIn,

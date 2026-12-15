@@ -23,7 +23,8 @@ export function toSession(record: SessionRecord): Session {
  *
  * `device` is what the sign-in was told of the device, and the answer says
  * whether it is new to the user; `signUp` mints a first token and is never
- * new. `amr` is what the user proved (`./amr`). Reporting a new device is the caller's, once its sign-in is complete
+ * new. `amr` is what the user proved (`./amr`), and `authenticatedAt` when
+ * they proved it, when that was before now (a proof made elsewhere). Reporting a new device is the caller's, once its sign-in is complete
  * (`reportNewDevice`).
  */
 export async function openSession(
@@ -33,6 +34,7 @@ export async function openSession(
 	device: DeviceHint,
 	signUp = false,
 	amr: readonly string[] = [],
+	authenticatedAt?: Date,
 ): Promise<SignedIn<AnyUser>> {
 	const now = context.clock.now();
 	const token = mintSecret();
@@ -40,7 +42,7 @@ export async function openSession(
 		id: mintId(now.getTime()),
 		tokenHash: hashSecret(token),
 		userId: user.id,
-		authenticatedAt: now,
+		authenticatedAt: authenticatedAt ?? now,
 		// A cap shorter than the lifespan ends the session at the cap.
 		expiresAt: new Date(
 			now.getTime() +

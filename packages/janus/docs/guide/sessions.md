@@ -268,6 +268,10 @@ const revoked = await auth.sessions.revoke(user, sessions[0].id); // true
   — and revokes nothing — for a session that is not the user's, is already
   revoked or lapsed, or does not exist: a session id taken off a URL cannot
   reach another user's.
+- `reauthenticate(user, sessionId, { amr?, at? })` raises one of the user's
+  standing sessions after a proof made elsewhere — see
+  [below](#carrying-a-proof-made-elsewhere). `true` once written; `false`
+  for a session that is not the user's, revoked, lapsed or unknown.
 - `device` is the `deviceLabel`, cut at 256 characters. It is the client's
   word: show it, never trust it. It is **not** the `device` token of
   [`janus({ devices })`](devices.md), and needs no such wiring.
@@ -296,7 +300,7 @@ what every other sign-in answers — a `SignedIn`, or a challenge when their
 second factor is active.
 
 ```ts
-signInProven(user: UserRef, options?: SignInOptions): Promise<SignInResult<User>>
+signInProven(user: UserRef, options?: ProvenSignInOptions): Promise<SignInResult<User>>
 // SignedIn<User> on a type that cannot have a second factor (no password and no e-mail)
 ```
 
@@ -388,6 +392,61 @@ five links for the invitee's address made the real acceptance answer
 been sent. `signInProven` counts nothing, sends nothing, and spends nothing:
 a link or a code already in the person's inbox still works afterwards.
 
+### Carrying a proof made elsewhere
+
+A person may prove their credentials on one janus instance (an account pool,
+say) while the session is opened on another. The second instance would
+otherwise record `amr: []` and an `authenticatedAt` of now, and lose what
+MFA policy and step-up read. Hand over what the first instance recorded:
+
+```ts
+const proved = await accounts.authenticate(request); // the instance that checked the credentials
+if (proved === null) return new Response(null, { status: 401 });
+
+const result = await tenant.signInProven(tenantUser, {
+	amr: proved.session.amr, // ['pwd', 'otp', 'mfa']
+	authenticatedAt: proved.session.authenticatedAt,
+	deviceLabel: request.headers.get('user-agent') ?? undefined,
+});
+```
+
+- `amr` is recorded as given, each method once, after checking it: a list of
+  at most sixteen RFC 8176 methods (`pwd`, `otp`, `hwk`, `user`, `mfa`, … and
+  the `fed` and `rec` janus records itself). Anything else is a `TypeError`.
+- An `amr` holding `mfa`, or `hwk` with `user` (what `isMultiFactor` reads),
+  counts as the second factor: an active factor is **not** asked for again.
+  Any other `amr`, or none, still gets the challenge, and the proof's
+  `authenticatedAt` is dropped for the session the confirmation opens.
+- `authenticatedAt` becomes the session's `authenticatedAt`, which
+  `assertFresh` and a step-up read. It must be a valid `Date`, not after
+  now, and not older than the session's cap (`absolute`, else `lifespan`):
+  a `TypeError` otherwise.
+- `deviceLabel` is the label `auth.sessions.list` shows, as on every sign-in.
+- Any other key is a `TypeError`.
+- The session's `amr` and `authenticatedAt` reach OAuth as ever: pass
+  `session.amr` as the `amr` of `approve` (or of `approveOptions`), and the
+  ID Token's `auth_time` follows the session unless given.
+
+To raise a session that already exists — the person proved themselves again
+on the other instance — use `auth.sessions.reauthenticate`:
+
+```ts
+const raised = await tenant.sessions.reauthenticate(tenantUser, sessionId, {
+	amr: ['otp', 'mfa'], // merged into the session's, as a step-up does
+	at: provedAt, // default: now; never earlier than the session already had
+});
+```
+
+It writes what `stepUp.confirm` writes — the session's `authenticatedAt` and
+the union of its `amr` and yours — through the store's
+`reauthenticateSession`, and answers `false` for a session that is not the
+user's, is revoked or lapsed, or does not exist. **It is privileged, like
+`signInProven`**: it checks no credential. It needs the sessions store's
+`listUserSessions`, like `list` and `revoke`.
+`@softistx/janus-telemetry` marks both as proven
+(`janus.signIn.proven` on the sign-in, `janus.reauthenticate.proven` on the
+`janus.sessions.reauthenticate` span).
+
 ### What it does, and what it does not
 
 - **The same ending as every sign-in.** A user whose second factor is active
@@ -401,8 +460,8 @@ a link or a code already in the person's inbox still works afterwards.
 - **Refused as every sign-in refuses.** An inactive user is `USER_INACTIVE`;
   a malformed id, an unknown one, a deleted user or a user of another type
   is `NOT_FOUND`, as for `get` — never `null`, since a sign-in that found
-  nobody must not be read past. Options that are not `{ device }` are a
-  `TypeError`, as on every sign-in.
+  nobody must not be read past. Options that are not an object, an unknown
+  option, or an invalid `amr` or `authenticatedAt` are a `TypeError`.
 - **No e-mail proved.** `emailVerified` stays as it was: the call does not
   know your proof reached the inbox. Nothing is dropped either — unlike a
   first proof by link or code, the password and second factor stay. When
@@ -480,7 +539,8 @@ the field existed reads `amr: []`.
 | Recovery code as second factor | `rec`, `mfa` (not grantable through `federatedAmr`) |
 | Passkey as second factor or step-up | `hwk`, `user`, `mfa` |
 | Social sign-in | `fed`, plus what the provider's `federatedAmr` grants ([social](social.md)) |
-| `signInProven` | nothing: the proof is yours |
+| `signInProven` | nothing, or the `amr` you give it: the proof is yours |
+| `sessions.reauthenticate` | the `amr` you give it, merged |
 
 Sessions stored before this change keep `otp` for a recovery code; test for `rec` to spot one.
 

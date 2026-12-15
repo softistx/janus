@@ -66,4 +66,27 @@ describe('instrumentJanus()', () => {
 			],
 		).toBe('secondFactor');
 	});
+
+	it('traces a session raised by a proof made elsewhere as proven, never its amr or token', async () => {
+		const { auth } = setup();
+		const { user, session, token } = await auth.patient.signUp({
+			email,
+			password,
+		});
+
+		const { spans, logs } = await collect(async () => {
+			await auth.sessions.reauthenticate(user, session.id, { amr: ['otp'] });
+		});
+
+		const span = spans.find(
+			(span) => span.name === 'janus.sessions.reauthenticate',
+		);
+		expect(span?.attributes).toMatchObject({
+			'janus.reauthenticate.proven': true,
+			'janus.session.reauthenticated': true,
+		});
+		const written = JSON.stringify({ spans, logs });
+		expect(written).not.toContain(token);
+		expect(written).not.toContain(session.id);
+	});
 });

@@ -28,7 +28,11 @@ export type Finish = (
 	 * second factor (a provider that opted in and reported a multi-factor
 	 * `amr`): an active factor is not challenged.
 	 */
-	options?: { readonly satisfied?: boolean },
+	options?: {
+		readonly satisfied?: boolean;
+		/** When the proof was made, when before now: a proof made elsewhere. */
+		readonly authenticatedAt?: Date;
+	},
 ) => Promise<SignInResult<AnyUser>>;
 
 /**

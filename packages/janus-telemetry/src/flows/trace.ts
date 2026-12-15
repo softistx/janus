@@ -23,6 +23,11 @@ function answered(scope: SpanScope, call: Call, outcome: Outcome): void {
 		if (typeof value === 'object' && value !== null && 'renewed' in value) {
 			scope.attribute('janus.session.renewed', value.renewed === true);
 		}
+		// A session raised by a proof made elsewhere: marked, as `signInProven` is.
+		if (call.flow === 'sessions.reauthenticate') {
+			scope.attribute('janus.reauthenticate.proven', true);
+			scope.attribute('janus.session.reauthenticated', outcome.value === true);
+		}
 		const status = SIGN_INS.has(call.flow) ? statusOf(value) : undefined;
 		if (status !== undefined) scope.attribute('janus.signIn.status', status);
 	}

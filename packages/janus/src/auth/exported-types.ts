@@ -56,6 +56,7 @@ export type {
 	PreparedRequest,
 	Principal,
 	ProvenSignInApi,
+	ProvenSignInOptions,
 	RecoveredSignIn,
 	RecoveryCodesIssued,
 	RequestLike,
