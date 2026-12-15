@@ -64,6 +64,7 @@ The words — **user event**, **listener** — are defined in
 | `user.passkeyCloneSuspected` | `secondFactor.confirmPasskey` and `stepUp.confirmPasskey`, when an assertion's counter did not move forward (both counters non-zero). It carries `passkey: { credentialId, name }` | for a counter of `0`, stored or received, which is always accepted; for any other refusal. The call is refused, the passkey stays active |
 | `user.apiKeyCreated` | `apiKeys.create`, once the key is stored. See [API keys](api-keys.md) | for a create refused (`STEP_UP_REQUIRED`, `API_KEY_LIMIT`, …) |
 | `user.apiKeyRevoked` | every call that revoked keys: `apiKeys.revoke`, `apiKeys.revokeAll`, `apiKeys.revokeAllBound`, and the password reset and first proof of an e-mail that revoke the user's keys. **One event per call**, carrying `count`, the keys it ended | for a call that ended none (a key already revoked, a user with no standing key); for `delete`, which sends `user.deleted` |
+| `user.credentialsCopied` | `copyCredentials`, on the target user, once per run that copied something. Carries `credentials`, the report of the run: states and counts, never a secret. [Merging two accounts](account-merge.md) | for a run that copied nothing (everything skipped, kept or not taken) |
 | `user.deleted` | `delete`, when it deleted the user | for a replay that finds nobody, or an id of another user type |
 
 `user.passwordChanged` carries `first`: `true` when the user had no password
@@ -408,6 +409,7 @@ type UserEventType =
 	| 'user.passkeyCloneSuspected'
 	| 'user.apiKeyCreated'
 	| 'user.apiKeyRevoked'
+	| 'user.credentialsCopied'
 	| 'user.deleted';
 
 interface UserEvent {
@@ -422,6 +424,7 @@ interface UserEvent {
 	readonly formerAvatarId?: string | null; // on user.avatarChanged and user.avatarRemoved only: the avatar id before, null for none
 	readonly first?: boolean;             // on user.passwordChanged only: true when the user had no password before
 	readonly count?: number;              // on user.apiKeyRevoked only: how many keys the call revoked
+	readonly credentials?: CopyCredentialsReport; // on user.credentialsCopied only: the report; in the process only
 	readonly provider?: string;           // on user.socialLinked and user.socialUnlinked only: the application's name for the provider, never the account id
 	readonly passkey?: { readonly credentialId: string; readonly name: string }; // on the three passkey events only; stays in the process, a webhook does not carry it
 }

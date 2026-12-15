@@ -6,7 +6,6 @@
 
 import type { ResolvedType } from '../config';
 import { type Context, findRecord } from '../context';
-import { assertCanHold } from '../passkeys/registration-options';
 import { relyingPartyFor } from '../passkeys/relying-party';
 import { requirePasskeys } from '../passkeys/wiring';
 import type {
@@ -17,16 +16,15 @@ import type {
 	UserRecord,
 } from '../port/types';
 import { seal, tryUnseal } from '../sealing';
-import {
-	assertEmailProved,
-	assertPhoneProved,
-	isActive,
-} from '../second-factor/factor';
+import { isActive } from '../second-factor/factor';
 import { findProvider } from '../social/find-provider';
+import { proved } from './holds';
 import type { Parsed } from './options';
 import { CopyCredentialsRefusal } from './refusal';
 import type { Registered } from './registry';
 import type { CopyCredentialsReport } from './types';
+
+type PasskeyCount = CopyCredentialsReport['passkeys'];
 
 const where = 'copyCredentials';
 
@@ -48,6 +46,12 @@ export interface Plan {
 }
 
 const none = { copied: 0, skipped: 0 } as const;
+const noPasskeys: PasskeyCount = {
+	copied: 0,
+	skipped: 0,
+	held: 0,
+	conflicts: 0,
+};
 
 const userHandleOf = (userId: string): string =>
 	Buffer.from(userId, 'utf8').toString('base64url');
@@ -58,8 +62,15 @@ export async function plan(
 	to: Registered,
 	parsed: Parsed,
 ): Promise<Plan> {
-	if (parsed.from.userId === parsed.to.userId && from.store === to.store) {
+	const sameStore = from.store === to.store;
+	if (parsed.from.userId === parsed.to.userId && sameStore) {
 		throw refuse('same-user', 'the source and the target are the same user');
+	}
+	if (from.context === to.context || sameStore) {
+		throw refuse(
+			'same-instance',
+			'the source and the target are on the same instance: copying credentials is for two instances',
+		);
 	}
 	const source = await findRecord(from.context, parsed.from.userId, null);
 	if (source === null)
@@ -78,27 +89,54 @@ export async function plan(
 			'the target user has a type its instance does not know',
 		);
 	}
+	const sourceType = from.context.config.types.get(source.type);
+	if (sourceType === undefined) {
+		throw refuse(
+			'source-missing',
+			'the source user has a type its instance does not know',
+		);
+	}
+	// Both sides must have proved the e-mail and the phone number they hold:
+	// an unproved address is typed in by whoever registered it, so a copy
+	// from or onto it would hand the credentials to a stranger.
+	if (!proved(sourceType, source)) {
+		throw refuse(
+			'source-unproved',
+			'the source user e-mail or phone number is not proved: only a user who proved them is a person to copy from',
+		);
+	}
+	if (!proved(type, target)) {
+		throw refuse(
+			'target-unproved',
+			'the target user e-mail or phone number is not proved: prove it first (verifyEmail, phoneCode.confirm)',
+		);
+	}
 
 	const password = parsed.take.password
 		? planPassword(to, source, target, type)
 		: null;
 	const factor = parsed.take.secondFactor
-		? planSecondFactor(from.context, to.context, source, target, type)
+		? planSecondFactor(from.context, to.context, source, target)
 		: null;
 	const factorActive = factor?.write != null || isActive(target.secondFactor);
 	const passkeys = parsed.take.passkeys
-		? await planPasskeys(
-				from.context,
-				to.context,
-				source,
-				target,
-				type,
-				factorActive,
-			)
+		? await planPasskeys(from.context, to.context, source, target, factorActive)
 		: null;
 	const links = parsed.take.socialLinks
 		? await planLinks(from.context, to.context, source, target, type)
 		: null;
+	// A password or a link would let the target in with one factor where the
+	// source needs two: never copy them past the source's second factor.
+	if (
+		isActive(source.secondFactor) &&
+		!factorActive &&
+		(password?.write != null || (links?.write.length ?? 0) > 0)
+	) {
+		throw refuse(
+			'second-factor-required',
+			'the source user has a second factor and the target would sign in without one: take the second factor too, or enrol one on the target user first',
+		);
+	}
 
 	return {
 		target,
@@ -112,7 +150,7 @@ export async function plan(
 			password: password?.state ?? 'not-taken',
 			secondFactor: factor?.state ?? 'not-taken',
 			recoveryCodesReset: factor?.reset ?? false,
-			passkeys: passkeys?.count ?? none,
+			passkeys: passkeys?.count ?? noPasskeys,
 			socialLinks: links?.count ?? none,
 		},
 	};
@@ -141,9 +179,11 @@ function planPassword(
 			'the target user type does not sign in with a password',
 		);
 	}
-	if (
-		!to.context.verifiers.some((verifier) => hash.startsWith(verifier.prefix))
-	) {
+	// The same first match as a sign-in reads the hash with.
+	const verifier = to.context.verifiers.find((candidate) =>
+		hash.startsWith(candidate.prefix),
+	);
+	if (verifier === undefined) {
 		throw refuse(
 			'password-unverifiable',
 			'no verifier of the target instance reads the source hash — wire one in verifiers',
@@ -151,7 +191,7 @@ function planPassword(
 	}
 	return {
 		state: 'copied',
-		write: { hash, updatedAt: source.password.updatedAt },
+		write: { hash, updatedAt: to.context.clock.now() },
 	};
 }
 
@@ -160,7 +200,6 @@ function planSecondFactor(
 	to: Context,
 	source: UserRecord,
 	target: UserRecord,
-	type: ResolvedType,
 ): {
 	state: CopyCredentialsReport['secondFactor'];
 	write: SecondFactorRecord | null;
@@ -202,8 +241,6 @@ function planSecondFactor(
 			'the target user already has another second factor — remove it first',
 		);
 	}
-	assertEmailProved(type, target, where, 'a second factor is copied');
-	assertPhoneProved(type, target, where, 'a second factor is copied');
 	return {
 		state: 'copied',
 		write: {
@@ -213,7 +250,7 @@ function planSecondFactor(
 			lastStep: held.lastStep,
 			recoveryCodes: [],
 		},
-		reset: held.recoveryCodes.length > 0,
+		reset: true,
 	};
 }
 
@@ -222,14 +259,13 @@ async function planPasskeys(
 	to: Context,
 	source: UserRecord,
 	target: UserRecord,
-	type: ResolvedType,
 	factorActive: boolean,
 ): Promise<{
-	count: { copied: number; skipped: number };
+	count: PasskeyCount;
 	write: PasskeyRecord[];
 }> {
 	const held = (await from.store.passkeys?.listUserPasskeys(source.id)) ?? [];
-	if (held.length === 0) return { count: none, write: [] };
+	if (held.length === 0) return { count: noPasskeys, write: [] };
 	if (to.config.passkeys === null || to.store.passkeys === undefined) {
 		throw refuse(
 			'passkeys-unconfigured',
@@ -239,6 +275,8 @@ async function planPasskeys(
 	const { settings, store } = requirePasskeys(to, where);
 	const write: PasskeyRecord[] = [];
 	let skipped = 0;
+	let others = 0;
+	let conflicts = 0;
 	for (const passkey of held) {
 		const rpId = passkey.rpId ?? from.config.passkeys?.rp.rpId;
 		if (rpId === undefined || relyingPartyFor(settings, rpId) === null) {
@@ -249,13 +287,12 @@ async function planPasskeys(
 		}
 		const there = await store.findPasskey(passkey.credentialId);
 		if (there !== null) {
-			if (there.userId !== target.id) {
-				throw refuse(
-					'passkey-held',
-					'a passkey is already registered to another user of the target instance',
-				);
-			}
-			skipped += 1;
+			// Held by another user: theirs, left alone (never a refusal, so
+			// that squatting an id cannot block a merge). Held by the target
+			// with another key: left as it is, and reported.
+			if (there.userId !== target.id) others += 1;
+			else if (there.publicKey !== passkey.publicKey) conflicts += 1;
+			else skipped += 1;
 			continue;
 		}
 		write.push({
@@ -265,7 +302,13 @@ async function planPasskeys(
 			userHandle: passkey.userHandle ?? userHandleOf(source.id),
 		});
 	}
-	if (write.length === 0) return { count: { copied: 0, skipped }, write };
+	const counts = (copied: number): PasskeyCount => ({
+		copied,
+		skipped,
+		held: others,
+		conflicts,
+	});
+	if (write.length === 0) return { count: counts(0), write };
 	const existing = await store.listUserPasskeys(target.id);
 	if (existing.length + write.length > settings.maxPerUser) {
 		throw refuse(
@@ -279,9 +322,7 @@ async function planPasskeys(
 			'the target user would hold a passkey and no active second factor: take the second factor too, or turn passkeys.firstFactor on',
 		);
 	}
-	// Inactive, unproved e-mail or phone: the same refusals as registering one.
-	assertCanHold(target, type, where, true);
-	return { count: { copied: write.length, skipped }, write };
+	return { count: counts(write.length), write };
 }
 
 async function planLinks(

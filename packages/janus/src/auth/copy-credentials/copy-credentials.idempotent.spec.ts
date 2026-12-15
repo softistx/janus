@@ -33,7 +33,7 @@ describe('copyCredentials: idempotent', () => {
 			password: 'unchanged',
 			secondFactor: 'unchanged',
 			recoveryCodesReset: false,
-			passkeys: { copied: 0, skipped: 1 },
+			passkeys: { copied: 0, skipped: 1, held: 0, conflicts: 0 },
 			socialLinks: { copied: 0, skipped: 1 },
 		});
 		expect(await stored(w.neo, w.to.user.id)).toEqual(after);
@@ -117,7 +117,7 @@ describe('copyCredentials: idempotent', () => {
 			password: 'none',
 			secondFactor: 'none',
 			recoveryCodesReset: false,
-			passkeys: { copied: 0, skipped: 0 },
+			passkeys: { copied: 0, skipped: 0, held: 0, conflicts: 0 },
 			socialLinks: { copied: 0, skipped: 0 },
 		});
 	});

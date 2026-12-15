@@ -112,7 +112,7 @@ describe('copyCredentials: a store that fails mid-copy', () => {
 		expect(again).toMatchObject({
 			password: 'unchanged',
 			secondFactor: 'unchanged',
-			passkeys: { copied: 0, skipped: 1 },
+			passkeys: { copied: 0, skipped: 1, held: 0, conflicts: 0 },
 			socialLinks: { copied: 1, skipped: 0 },
 		});
 	});

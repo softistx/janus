@@ -220,7 +220,7 @@ describe('copyCredentials: refuses, and writes nothing', () => {
 		).toEqual([]);
 	});
 
-	it('a passkey whose credential id another user of the target holds', async () => {
+	it('a passkey whose credential id another user of the target holds is left to them', async () => {
 		const w = await merge();
 		const other = await newAda(w.neo, 'grace@example.test');
 		const held = await w.old.store.passkeys?.findPasskey(w.from.credentialId);
@@ -230,18 +230,20 @@ describe('copyCredentials: refuses, and writes nothing', () => {
 			userId: other.user.id as never,
 		});
 
-		const error = await rejection(
-			run({ auth: w.old, user: w.from.user }, { auth: w.neo, user: w.to.user }),
+		const report = await run(
+			{ auth: w.old, user: w.from.user },
+			{ auth: w.neo, user: w.to.user },
 		);
 
-		refused(error, 'passkey-held');
+		expect(report.passkeys).toEqual({
+			copied: 0,
+			skipped: 0,
+			held: 1,
+			conflicts: 0,
+		});
 		expect(
 			(await w.neo.store.passkeys?.findPasskey(w.from.credentialId))?.userId,
 		).toBe(other.user.id);
-		expect((await stored(w.neo, w.to.user.id))?.secondFactor).toBeNull();
-		expect(
-			await w.neo.store.socialLinks?.listUserSocialLinks(w.to.user.id as never),
-		).toEqual([]);
 	});
 
 	it('a social subject another user of the target holds', async () => {
@@ -413,7 +415,7 @@ describe('copyCredentials: refuses, and writes nothing', () => {
 			run({ auth: w.old, user: w.from.user }, { auth: w.neo, user: w.to.user }),
 		);
 
-		expect(error).toMatchObject({ code: 'EMAIL_UNVERIFIED' });
+		refused(error, 'target-unproved');
 		expect((await stored(w.neo, w.to.user.id))?.password).toBeNull();
 	});
 });
@@ -599,7 +601,7 @@ describe('copyCredentials: options are data, own, and known', () => {
 			to: { auth: w.neo.auth, user: w.to.user },
 			take: {
 				password: true,
-				secondFactor: false,
+				secondFactor: true,
 				passkeys: false,
 				socialLinks: false,
 			},

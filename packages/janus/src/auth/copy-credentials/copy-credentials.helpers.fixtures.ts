@@ -71,6 +71,7 @@ export function failing(
 	slot: 'users' | 'passkeys' | 'socialLinks',
 	method: string,
 	after = 0,
+	message = 'disk is gone',
 ): JanusStores {
 	let calls = 0;
 	const target = stores[slot] as unknown as Record<string, unknown>;
@@ -80,10 +81,82 @@ export function failing(
 			if (key !== method || typeof value !== 'function') return value;
 			return (...args: unknown[]) => {
 				calls += 1;
-				if (calls > after) return Promise.reject(new Error('disk is gone'));
+				if (calls > after) return Promise.reject(new Error(message));
 				return value.apply(object, args);
 			};
 		},
 	});
 	return { ...stores, [slot]: wrapped } as JanusStores;
+}
+
+/**
+ * A store whose method `name` of slot `slot` runs `after` once the real call
+ * has landed: a race, where something else changes the target between two of
+ * the copy's writes.
+ */
+export function hooked(
+	stores: JanusStores,
+	slot: 'users' | 'passkeys' | 'socialLinks',
+	method: string,
+	after: () => Promise<void>,
+): JanusStores {
+	const target = stores[slot] as unknown as Record<string, unknown>;
+	const wrapped = new Proxy(target, {
+		get(object, key) {
+			const value = Reflect.get(object, key);
+			if (key !== method || typeof value !== 'function') return value;
+			return async (...args: unknown[]) => {
+				const answer = await value.apply(object, args);
+				await after();
+				return answer;
+			};
+		},
+	});
+	return { ...stores, [slot]: wrapped } as JanusStores;
+}
+
+/** A store whose method `name` of slot `slot` always rejects, carrying `data` in its cause. */
+export function broken(
+	stores: JanusStores,
+	slot: 'users' | 'passkeys' | 'socialLinks',
+	method: string,
+	data = 'disk is gone',
+): JanusStores {
+	return failing(stores, slot, method, 0, data);
+}
+
+/** Marks the e-mail of a user as unproved, as a squatter's account is. */
+export async function unproveEmail(instance: Instance, id: string) {
+	const record = await instance.store.users.findUser(id as never);
+	if (record === null) throw new Error('no such user');
+	await instance.store.users.updateUser(
+		record.id,
+		{ updatedAt: instance.clock.now(), emailVerifiedAt: null },
+		record.version,
+	);
+}
+
+/** A store whose method rejects with `message` once `arm()` is called. */
+export function armable(
+	stores: JanusStores,
+	slot: 'users' | 'passkeys' | 'socialLinks',
+	method: string,
+	message: string,
+) {
+	let armed = false;
+	const target = stores[slot] as unknown as Record<string, unknown>;
+	const wrapped = new Proxy(target, {
+		get(object, key) {
+			const value = Reflect.get(object, key);
+			if (key !== method || typeof value !== 'function') return value;
+			return (...args: unknown[]) =>
+				armed ? Promise.reject(new Error(message)) : value.apply(object, args);
+		},
+	});
+	return {
+		stores: { ...stores, [slot]: wrapped } as JanusStores,
+		arm: () => {
+			armed = true;
+		},
+	};
 }

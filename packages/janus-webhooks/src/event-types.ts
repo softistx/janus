@@ -27,6 +27,7 @@ const EVENT_TYPES = {
 	'user.passkeyCloneSuspected': true,
 	'user.apiKeyCreated': true,
 	'user.apiKeyRevoked': true,
+	'user.credentialsCopied': true,
 	'user.deleted': true,
 } as const satisfies Record<UserEventType, true>;
 

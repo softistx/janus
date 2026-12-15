@@ -56,27 +56,35 @@ describe('copyCredentials: nothing secret in what it answers', () => {
 		]);
 	});
 
-	it('emits no event: the copy is an operator action with nothing to tell a listener', async () => {
+	it('emits one event that holds the report and no secret', async () => {
 		const w = await setup();
 		const before = w.events.length;
 
-		await run(
+		const report = await run(
 			{ auth: w.old, user: w.from.user },
 			{ auth: w.neo, user: w.to.user },
 		);
 
-		expect(w.events.slice(before)).toEqual([]);
+		const sent = w.events.slice(before);
+		expect(sent).toHaveLength(1);
+		expect(sent[0]).toMatchObject({
+			type: 'user.credentialsCopied',
+			userId: w.to.user.id,
+			credentials: report,
+		});
+		const text = JSON.stringify(sent);
+		for (const secret of await sensitive(w)) expect(text).not.toContain(secret);
 	});
 
 	it('a refusal names no secret, hash, seed or credential id', async () => {
 		const w = await setup();
-		const other = await newAda(w.neo, 'grace@example.test');
-		const held = await w.old.store.passkeys?.findPasskey(w.from.credentialId);
-		if (held == null) throw new Error('expected a passkey');
-		await w.neo.store.passkeys?.insertPasskey({
-			...held,
-			userId: other.user.id as never,
-		});
+		const record = await w.neo.store.users.findUser(w.to.user.id as never);
+		if (record === null) throw new Error('no user');
+		await w.neo.store.users.updateUser(
+			record.id,
+			{ updatedAt: w.neo.clock.now(), emailVerifiedAt: null },
+			record.version,
+		);
 		const refusals = [
 			await rejection(
 				run(

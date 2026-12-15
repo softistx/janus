@@ -104,6 +104,12 @@ const listening = janus({
 				void count;
 				return;
 			}
+			case 'user.credentialsCopied': {
+				const report = event.credentials;
+				const state: string | undefined = report?.password;
+				void state;
+				return;
+			}
 			default: {
 				const never: never = event.type;
 				void never;

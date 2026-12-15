@@ -34,7 +34,7 @@ describe('copyCredentials: the target signs in with each copied credential', () 
 			password: 'copied',
 			secondFactor: 'copied',
 			recoveryCodesReset: true,
-			passkeys: { copied: 1, skipped: 0 },
+			passkeys: { copied: 1, skipped: 0, held: 0, conflicts: 0 },
 			socialLinks: { copied: 1, skipped: 0 },
 		});
 	});
@@ -197,19 +197,22 @@ describe('copyCredentials: the target signs in with each copied credential', () 
 		});
 	});
 
-	it('a Google account of the old instance signs the target in', async () => {
+	it('a Google account of the old instance reaches the second factor of the target', async () => {
 		const w = await merge();
 		await run(
 			{ auth: w.old, user: w.from.user },
 			{ auth: w.neo, user: w.to.user },
-			{ ...everything, secondFactor: false, passkeys: false },
+			{ ...everything, passkeys: false },
 		);
 
 		const result = await googleSignIn(w.neo);
 
+		// The factor travelled with the link: the Google account no longer
+		// skips the second step on the target.
 		expect(result).toMatchObject({
-			status: 'signedIn',
-			user: { id: w.to.user.id },
+			status: 'secondFactor',
+			userId: w.to.user.id,
+			methods: ['totp'],
 		});
 	});
 
@@ -241,21 +244,21 @@ describe('copyCredentials: the target signs in with each copied credential', () 
 			{ auth: w.old, user: w.from.user },
 			{ auth: w.neo, user: w.to.user },
 			{
-				password: true,
-				secondFactor: false,
+				password: false,
+				secondFactor: true,
 				passkeys: false,
 				socialLinks: false,
 			},
 		);
 
 		expect(report).toEqual({
-			password: 'copied',
-			secondFactor: 'not-taken',
-			recoveryCodesReset: false,
-			passkeys: { copied: 0, skipped: 0 },
+			password: 'not-taken',
+			secondFactor: 'copied',
+			recoveryCodesReset: true,
+			passkeys: { copied: 0, skipped: 0, held: 0, conflicts: 0 },
 			socialLinks: { copied: 0, skipped: 0 },
 		});
-		expect((await stored(w.neo, w.to.user.id))?.secondFactor).toBeNull();
+		expect((await stored(w.neo, w.to.user.id))?.password).toBeNull();
 		expect(
 			await w.neo.store.passkeys?.listUserPasskeys(w.to.user.id as never),
 		).toEqual([]);

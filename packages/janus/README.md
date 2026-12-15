@@ -1948,6 +1948,7 @@ await auth.signUp({ email, password }); // the listener has the event before thi
 | `user.passkeyCloneSuspected` | `secondFactor.confirmPasskey` or `stepUp.confirmPasskey`, when an assertion's counter did not move forward (both counters non-zero) — carrying `passkey`; the call is refused and the passkey stays active |
 | `user.apiKeyCreated` | `apiKeys.create`, once the key is stored |
 | `user.apiKeyRevoked` | every call that revoked keys (`apiKeys.revoke`, `revokeAll`, `revokeAllBound`, a password reset, the first proof of an e-mail) — **one event per call**, carrying `count`; none when it revoked nothing |
+| `user.credentialsCopied` | `copyCredentials`, on the target user, once per run that copied something — carrying `credentials`, the report (states and counts, no secret; in the process only); none for a run that copied nothing |
 | `user.deleted` | `delete`, once — a replay that deletes nobody sends nothing |
 
 - **The user is named by id, and nothing else**: no login, no field, no
@@ -2302,10 +2303,17 @@ core pages through the scope's pending invitations.
 An operator script copies one user's credentials onto a user of another
 instance. It validates everything, then writes; it never overwrites a password
 or a second factor the target holds; recovery codes cannot be copied, so the
-report says `recoveryCodesReset` and the user mints new ones.
+report says `recoveryCodesReset` and the user mints new ones. **Both users must
+have proved their e-mail and phone number**, else a `CopyCredentialsRefusal`
+(`source-unproved`, `target-unproved`).
 
 ```ts
 import { copyCredentials } from '@softistx/janus';
+
+declare const oldAuth: object;
+declare const newAuth: object;
+declare const oldUser: { id: string };
+declare const newUser: { id: string };
 
 const report = await copyCredentials({
 	from: { auth: oldAuth, user: oldUser },
@@ -2313,10 +2321,15 @@ const report = await copyCredentials({
 	take: { password: true, secondFactor: true, passkeys: true, socialLinks: true },
 });
 // { password: 'copied', secondFactor: 'copied', recoveryCodesReset: true,
-//   passkeys: { copied: 1, skipped: 0 }, socialLinks: { copied: 1, skipped: 0 } }
+//   passkeys: { copied: 1, skipped: 0, held: 0, conflicts: 0 },
+//   socialLinks: { copied: 1, skipped: 0 } }
 ```
 
-Run again, it skips what the target holds. See [the guide](docs/guide/account-merge.md).
+The writes are not one transaction: a refusal raised after the first write has
+`afterWrite: true`, and running the call again finishes the rest. See [the
+guide](docs/guide/account-merge.md) and its
+[troubleshooting](docs/troubleshooting.md#copying-credentials-copycredentials).
+A run that copied something emits `user.credentialsCopied`.
 
 ### Passkeys as a second factor, or the first
 

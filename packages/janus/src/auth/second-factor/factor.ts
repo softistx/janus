@@ -36,15 +36,33 @@ export function assertEmailProved(
 	where: string,
 	what: string,
 ): void {
-	if (
-		emailOf(type, record.fields) !== null &&
-		record.emailVerifiedAt === null
-	) {
+	if (!emailProved(type, record)) {
 		throw new EmailUnverifiedError(
 			`${where}: the e-mail is not verified — ${what} after it is proved`,
 			{ userId: record.id, userType: type.name },
 		);
 	}
+}
+
+/** Whether the e-mail of `record` is proved, or the type has none to prove. */
+export function emailProved(
+	type: ResolvedType,
+	record: Pick<UserRecord, 'fields' | 'emailVerifiedAt'>,
+): boolean {
+	return (
+		emailOf(type, record.fields) === null || record.emailVerifiedAt !== null
+	);
+}
+
+/** Whether the phone of `record` is proved, or the type or the user has none. */
+export function phoneProved(
+	type: ResolvedType,
+	record: Pick<UserRecord, 'fields' | 'phoneVerifiedAt'>,
+): boolean {
+	return (
+		phoneOf(type, record.fields) === null ||
+		record.phoneVerifiedAt !== undefined
+	);
 }
 
 /**
@@ -58,10 +76,7 @@ export function assertPhoneProved(
 	where: string,
 	what: string,
 ): void {
-	if (
-		phoneOf(type, record.fields) !== null &&
-		record.phoneVerifiedAt === undefined
-	) {
+	if (!phoneProved(type, record)) {
 		throw new PhoneChangeNeedsProofError(
 			`${where}: the phone number is not verified — ${what} after it is proved (changePhone), or once it is removed`,
 			{ userId: record.id, userType: type.name },

@@ -1,19 +1,26 @@
 /**
  * `copyCredentials`: copies one user's sign-in credentials onto a user of
  * another janus instance, the operator step of an account merge. The shapes
- * are in `./types`; the checks in `./plan`; the writes here.
+ * are in `./types`; the checks in `./plan`; the writes in `./write`.
  *
- * **Validate everything, then write.** Every refusal is decided before the
- * first write. The writes that follow are not one transaction (the stores
- * share none): the user's password and second factor go in one atomic
- * `updateUser`, then the passkeys, then the links, one insert at a time. A
- * store failing in between leaves what was written, and the same call run
- * again finishes the rest — each kind skips what the target already holds.
+ * **Validate everything, then write.** Every refusal the plan can reach is
+ * decided before the first write, and writes nothing. The writes that follow
+ * are not one transaction (the stores share none): the password and second
+ * factor go in one atomic `updateUser`, then the passkeys, then the links.
+ * Two things can still go wrong after that first write: a store failing, and
+ * the target changing under the run (removed, disabled, no longer proved, its
+ * second factor gone) or another user taking a credential id. A change of the
+ * target is a `CopyCredentialsRefusal` with `afterWrite` `true`; the passkeys
+ * or links of that step are withdrawn, what earlier steps wrote stays, and
+ * the same call run again finishes the rest — each kind skips what the
+ * target already holds.
  *
- * Nothing is moved: the source keeps every credential. No event is emitted
- * and nothing is logged; the report holds counts and states only.
+ * Nothing is moved: the source keeps every credential. One
+ * `user.credentialsCopied` event follows a run that copied something; it
+ * carries the report (states and counts, no secret), and nothing is logged.
  */
 
+import { emit } from '../events';
 import { parseOptions } from './options';
 import { plan } from './plan';
 import { CopyCredentialsRefusal } from './refusal';
@@ -26,6 +33,7 @@ export { CopyCredentialsRefusal } from './refusal';
 export type {
 	CopyCredentialsCount,
 	CopyCredentialsOptions,
+	CopyCredentialsPasskeyCount,
 	CopyCredentialsReport,
 	CopyCredentialsSide,
 	CopyCredentialsTake,
@@ -45,5 +53,20 @@ export async function copyCredentials(
 	}
 	const planned = await plan(from, to, parsed);
 	await write(planned);
-	return planned.report;
+	const { report } = planned;
+	if (
+		report.password === 'copied' ||
+		report.secondFactor === 'copied' ||
+		report.passkeys.copied > 0 ||
+		report.socialLinks.copied > 0
+	) {
+		await emit(
+			to.context,
+			'user.credentialsCopied',
+			planned.target,
+			to.context.clock.now(),
+			{ credentials: report },
+		);
+	}
+	return report;
 }

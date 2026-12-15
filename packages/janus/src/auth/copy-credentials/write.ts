@@ -1,15 +1,21 @@
-/** The writes of `copyCredentials`: decided by the plan, nothing is checked here but races. */
+/**
+ * The writes of `copyCredentials`: decided by the plan, nothing is checked
+ * here but races. A race is a `CopyCredentialsRefusal` too, marked
+ * `afterWrite` since earlier steps of the run have already written.
+ */
 
-import { assertCanHold } from '../passkeys/registration-options';
 import { requirePasskeys } from '../passkeys/wiring';
+import { blocked } from './holds';
 import type { Plan } from './plan';
 import { CopyCredentialsRefusal } from './refusal';
+import { undoing } from './undoing';
 
 const where = 'copyCredentials';
 
 export async function write(planned: Plan): Promise<void> {
 	const { context, target, type } = planned;
-	if (planned.password !== null || planned.secondFactor !== null) {
+	const wrote = planned.password !== null || planned.secondFactor !== null;
+	if (wrote) {
 		// One atomic write under the version the plan read: a user who changed
 		// meanwhile is a StoreConflict and nothing else is written.
 		await context.store.users.updateUser(
@@ -24,50 +30,75 @@ export async function write(planned: Plan): Promise<void> {
 			target.version,
 		);
 	}
+	const raced = (
+		reason: ConstructorParameters<typeof CopyCredentialsRefusal>[0],
+		message: string,
+	) => new CopyCredentialsRefusal(reason, `${where}: ${message}`, true);
 
 	if (planned.passkeys.length > 0) {
 		const { settings, store } = requirePasskeys(context, where);
 		const inserted: string[] = [];
-		let kept = false;
-		try {
-			for (const passkey of planned.passkeys) {
-				const held = await store.insertPasskey(passkey);
-				if (held.userId !== target.id || held.publicKey !== passkey.publicKey) {
-					throw new CopyCredentialsRefusal(
-						'passkey-held',
-						`${where}: a passkey was registered to another user of the target instance meanwhile`,
-					);
+		await undoing(
+			async () => {
+				for (const passkey of planned.passkeys) {
+					const held = await store.insertPasskey(passkey);
+					if (
+						held.userId !== target.id ||
+						held.publicKey !== passkey.publicKey
+					) {
+						throw raced(
+							'passkey-held',
+							'a passkey was registered to another user of the target instance meanwhile',
+						);
+					}
+					inserted.push(passkey.credentialId);
 				}
-				inserted.push(passkey.credentialId);
-			}
-			// A second factor disabled or an address changed while we wrote: the
-			// same checks as registering one, then nothing is kept.
-			const after = await context.store.users.findUser(target.id);
-			if (after === null) {
-				throw new CopyCredentialsRefusal(
-					'target-missing',
-					`${where}: the target user was removed meanwhile`,
+				// A second factor disabled, an address unproved or the user
+				// gone while we wrote: nothing of the passkeys is kept.
+				const refusal = blocked(
+					await context.store.users.findUser(target.id),
+					type,
+					where,
+					{ firstFactor: settings.firstFactor },
 				);
-			}
-			assertCanHold(after, type, where, settings.firstFactor);
-			kept = true;
-		} finally {
-			if (!kept) {
-				for (const credentialId of inserted) {
-					await store.deletePasskey(target.id, credentialId);
-				}
-			}
-		}
+				if (refusal !== null) throw refusal;
+			},
+			() =>
+				inserted.map(async (credentialId) =>
+					store.deletePasskey(target.id, credentialId),
+				),
+		);
 	}
 
 	const links = context.store.socialLinks;
-	for (const link of planned.links) {
-		const held = await links?.insertSocialLink(link);
-		if (held !== undefined && held.userId !== target.id) {
-			throw new CopyCredentialsRefusal(
-				'social-link-held',
-				`${where}: a social account was linked to another user of the target instance meanwhile`,
-			);
+	if (planned.links.length > 0 && links !== undefined) {
+		const inserted: { provider: string; accountId: string }[] = [];
+		for (const link of planned.links) {
+			const held = await links.insertSocialLink(link);
+			if (held.userId !== target.id) {
+				throw raced(
+					'social-link-held',
+					'a social account was linked to another user of the target instance meanwhile',
+				);
+			}
+			inserted.push(link);
 		}
+		// The same guard as the passkeys: a target that stopped being proved
+		// or active while the links went in keeps none of this run's links.
+		await undoing(
+			async () => {
+				const refusal = blocked(
+					await context.store.users.findUser(target.id),
+					type,
+					where,
+					false,
+				);
+				if (refusal !== null) throw refusal;
+			},
+			() =>
+				inserted.map(async (link) =>
+					links.deleteSocialLink(target.id, link.provider, link.accountId),
+				),
+		);
 	}
 }
