@@ -24,6 +24,7 @@ Nothing yet.
 
 ## Shipped
 
+- **`user.credentialsCopied`** (next minor) — the event `copyCredentials` of `@softistx/janus` sends is known to `types`, `webhooks()` and `verifyWebhook`, and posted with the user only: the report (`credentials`) and `partial` stay in the sender's process.
 - **Insert-only mode and `redeliver`** (next minor) — `webhooks({ queue, deliver: false })` inserts and sends nothing, for an API process beside a worker that passes the same queue and endpoints; `redeliver(event, endpointId)` puts a stored event back for one endpoint with the same `webhook-id`. The queues guide shows a guarded `fetch` with DNS pinning. [#965](https://github.com/softistx/janus/issues/965)
 - **Limits per endpoint, or per owner** (0.15.0) — a queue takes `maxInFlight` (requests in flight for one endpoint, across processes) and `maxPending` (deliveries held for one endpoint; one more is refused and reported to `onRefused`), counted per owner with `groupOf`. With `endpoints` a function, each claim now starts from another endpoint in turn, so one backlog no longer takes every claim. [#974](https://github.com/softistx/janus/issues/974)
 - **`verifyStandardWebhook`** (0.14.0) — the receiving side for any Standard Webhooks sender: `{ id, timestamp, payload }` or `null`, with `whsec_` secrets, rotation, a constant-time compare and a replay window in milliseconds. [#966](https://github.com/softistx/janus/issues/966)

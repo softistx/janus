@@ -1966,7 +1966,7 @@ await auth.signUp({ email, password }); // the listener has the event before thi
   flow answers, so a durable queue has the event by then. `occurredAt` is the
   write's own time. A refused flow sends nothing.
 - **Typed**: `events` is a `UserEventListener`; `UserEventType` is the closed
-  union of the twenty-two types, so a `switch` on `event.type` is exhaustive —
+  union of the twenty-three types, so a `switch` on `event.type` is exhaustive —
   and a new type, like the two recovery-code ones in 0.10, the two change
   ones in 0.14, `user.newDeviceSignedIn` in 0.17, the two avatar ones in 0.29 or
   the two social ones in 0.38,
@@ -2007,7 +2007,7 @@ async events(event) {
 
 To post them as signed webhooks:
 [`@softistx/janus-webhooks`](https://github.com/softistx/janus/tree/develop/packages/janus-webhooks).
-[The user events guide](docs/guide/events.md) has the listener, the twenty-two
+[The user events guide](docs/guide/events.md) has the listener, the twenty-three
 types, mail for a recovery code used or a password or e-mail changed, what a failure costs, and a test.
 
 ### Permissions — `@softistx/janus/permissions`
@@ -2325,11 +2325,13 @@ const report = await copyCredentials({
 //   socialLinks: { copied: 1, skipped: 0 } }
 ```
 
-The writes are not one transaction: a refusal raised after the first write has
-`afterWrite: true`, and running the call again finishes the rest. See [the
+The writes are not one transaction: a refusal has `afterWrite: true` only when
+something this run wrote is still stored (anything withdrawn does not count),
+`copiedBeforeFailure(error)` reports what stayed after any other failure, and
+running the call again finishes the rest. See [the
 guide](docs/guide/account-merge.md) and its
 [troubleshooting](docs/troubleshooting.md#copying-credentials-copycredentials).
-A run that copied something emits `user.credentialsCopied`.
+A run that copied something emits `user.credentialsCopied` (with `partial: true` when it stopped part-way).
 
 ### Passkeys as a second factor, or the first
 

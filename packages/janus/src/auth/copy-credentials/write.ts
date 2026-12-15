@@ -1,7 +1,16 @@
 /**
  * The writes of `copyCredentials`: decided by the plan, nothing is checked
- * here but races. A race is a `CopyCredentialsRefusal` too, marked
- * `afterWrite` since earlier steps of the run have already written.
+ * here but races. A race is a `CopyCredentialsRefusal` too. `write` keeps a
+ * `Written` ledger of what is stored on the target and not withdrawn, from
+ * which `copyCredentials` says (`afterWrite`, the partial report and event)
+ * what a failed run left behind.
+ *
+ * **Withdrawal scope**: a run withdraws only what it inserted itself, by
+ * `(target.id, credential)` or `(target.id, provider, account)`, the owner
+ * being part of the key, so a credential another user holds (a rival that won
+ * the race) is never touched. A concurrent identical copy that inserted the
+ * very same record for this target is withdrawn too if this run then fails:
+ * a re-run puts it back.
  */
 
 import { requirePasskeys } from '../passkeys/wiring';
@@ -12,7 +21,21 @@ import { undoing } from './undoing';
 
 const where = 'copyCredentials';
 
-export async function write(planned: Plan): Promise<void> {
+/** What a run has stored on the target and not withdrawn. */
+export interface Written {
+	/** The password and second factor go in one atomic write: both or neither. */
+	user: boolean;
+	passkeys: number;
+	links: number;
+}
+
+export const nothingWritten = (): Written => ({
+	user: false,
+	passkeys: 0,
+	links: 0,
+});
+
+export async function write(planned: Plan, written: Written): Promise<void> {
 	const { context, target, type } = planned;
 	const wrote = planned.password !== null || planned.secondFactor !== null;
 	if (wrote) {
@@ -29,11 +52,12 @@ export async function write(planned: Plan): Promise<void> {
 			},
 			target.version,
 		);
+		written.user = true;
 	}
 	const raced = (
 		reason: ConstructorParameters<typeof CopyCredentialsRefusal>[0],
 		message: string,
-	) => new CopyCredentialsRefusal(reason, `${where}: ${message}`, true);
+	) => new CopyCredentialsRefusal(reason, `${where}: ${message}`);
 
 	if (planned.passkeys.length > 0) {
 		const { settings, store } = requirePasskeys(context, where);
@@ -52,6 +76,7 @@ export async function write(planned: Plan): Promise<void> {
 						);
 					}
 					inserted.push(passkey.credentialId);
+					written.passkeys += 1;
 				}
 				// A second factor disabled, an address unproved or the user
 				// gone while we wrote: nothing of the passkeys is kept.
@@ -64,29 +89,33 @@ export async function write(planned: Plan): Promise<void> {
 				if (refusal !== null) throw refusal;
 			},
 			() =>
-				inserted.map(async (credentialId) =>
-					store.deletePasskey(target.id, credentialId),
-				),
+				inserted.map(async (credentialId) => {
+					await store.deletePasskey(target.id, credentialId);
+					written.passkeys -= 1;
+				}),
 		);
 	}
 
 	const links = context.store.socialLinks;
 	if (planned.links.length > 0 && links !== undefined) {
 		const inserted: { provider: string; accountId: string }[] = [];
-		for (const link of planned.links) {
-			const held = await links.insertSocialLink(link);
-			if (held.userId !== target.id) {
-				throw raced(
-					'social-link-held',
-					'a social account was linked to another user of the target instance meanwhile',
-				);
-			}
-			inserted.push(link);
-		}
-		// The same guard as the passkeys: a target that stopped being proved
-		// or active while the links went in keeps none of this run's links.
+		// One step, like the passkeys: a link held by another user at any
+		// position, a store failing mid-loop, or a target that stopped being
+		// proved or active once the links went in, withdraws every link this
+		// run already inserted.
 		await undoing(
 			async () => {
+				for (const link of planned.links) {
+					const held = await links.insertSocialLink(link);
+					if (held.userId !== target.id) {
+						throw raced(
+							'social-link-held',
+							'a social account was linked to another user of the target instance meanwhile',
+						);
+					}
+					inserted.push(link);
+					written.links += 1;
+				}
 				const refusal = blocked(
 					await context.store.users.findUser(target.id),
 					type,
@@ -96,9 +125,14 @@ export async function write(planned: Plan): Promise<void> {
 				if (refusal !== null) throw refusal;
 			},
 			() =>
-				inserted.map(async (link) =>
-					links.deleteSocialLink(target.id, link.provider, link.accountId),
-				),
+				inserted.map(async (link) => {
+					await links.deleteSocialLink(
+						target.id,
+						link.provider,
+						link.accountId,
+					);
+					written.links -= 1;
+				}),
 		);
 	}
 }

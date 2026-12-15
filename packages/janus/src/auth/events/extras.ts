@@ -78,4 +78,11 @@ export interface EventExtras {
 	 * webhook delivers does not carry it.
 	 */
 	readonly credentials?: CopyCredentialsReport;
+	/**
+	 * On `user.credentialsCopied` only: `true` when the run stopped (a refusal
+	 * or a store failure) with some of what it wrote still stored, so
+	 * `credentials` is what stayed, not what was asked. Absent on a complete
+	 * copy. Stays in the process, like `credentials`.
+	 */
+	readonly partial?: boolean;
 }

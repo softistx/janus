@@ -81,7 +81,10 @@ import type { EventExtras } from './events/extras';
  *   a revoked key included). Never by `delete`, which sends `user.deleted`;
  * - `user.credentialsCopied` — by `copyCredentials`, on the target user, once
  *   per call that copied something (a re-run that copies nothing sends none).
- *   Carries `credentials`: states and counts, never a secret or an id;
+ *   Carries `credentials`: states and counts, never a secret or an id. A run
+ *   that stopped with some of it written sends one more, `partial: true`,
+ *   whose `credentials` is what stayed; a refusal before any write, or a
+ *   copy fully withdrawn, sends none;
  * - `user.deleted` — by `delete`, once; a replay that finds nobody is none.
  */
 export type UserEventType =

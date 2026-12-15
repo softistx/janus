@@ -28,7 +28,7 @@ export function blocked(
 	const refuse = (
 		reason: ConstructorParameters<typeof CopyCredentialsRefusal>[0],
 		message: string,
-	) => new CopyCredentialsRefusal(reason, `${where}: ${message}`, true);
+	) => new CopyCredentialsRefusal(reason, `${where}: ${message}`);
 	if (after === null)
 		return refuse('target-missing', 'the target user was removed meanwhile');
 	if (!after.active)

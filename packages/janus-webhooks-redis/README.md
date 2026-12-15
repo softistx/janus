@@ -142,7 +142,9 @@ and how long it stays.
   a 0.9.x process, and one of `user.apiKeyCreated` or `user.apiKeyRevoked`,
   written by 0.11.0, in a 0.10.x or earlier process, and one of
   `user.phoneVerified`, written by 0.14.0, in a 0.13.x or earlier process, and one of
-  `user.phoneChanged`, written by 0.15.0, in a 0.14.x or earlier process — and that
+  `user.phoneChanged`, written by 0.15.0, in a 0.14.x or earlier process, and
+  `user.credentialsCopied`, written by the release that adds `copyCredentials`,
+  in any earlier process — and that
   endpoint's claims fail
   there until every process is upgraded. Upgrade
   `@softistx/janus`, `@softistx/janus-webhooks` and `@softistx/janus-webhooks-redis`
@@ -182,7 +184,8 @@ and how long it stays.
   `user.passkeyAdded`, `user.passkeyRemoved` and `user.passkeyCloneSuspected`
   out of the list until every process runs 0.10.0 or later, and
   `user.apiKeyCreated` and `user.apiKeyRevoked` until every process runs
-  0.11.0 or later.
+  0.11.0 or later, and `user.credentialsCopied` until every process runs the
+  release that adds it.
 
 - **Send events of your own only once every process sharing a queue is
   upgraded** to 0.12.0 or later: an earlier process that claims a generic

@@ -100,12 +100,51 @@ such a refusal writes nothing. Then:
 
 The stores share no transaction, so two things can happen after the first write:
 
-- **A store fails** (`StoreFailure`): what was written stays. If the withdrawal
-  of a step also fails, the error you get is the original, with the failures of
-  the withdrawal as an `AggregateError` on its `cause`.
-- **The target changes under the run**, or another user takes a credential id:
-  a `CopyCredentialsRefusal` whose `afterWrite` is `true`. The password and
-  factor of step 1 stay; the passkeys or links of the step are withdrawn.
+- **A store fails** (`StoreFailure`), at any position of a step: the passkeys
+  or links this run already inserted in that step are withdrawn, what earlier
+  steps wrote stays. If a withdrawal also fails, the error you get is the
+  original, with the failures on its `cause` as an
+  `AggregateError([prior, ...failures])` (`prior` only when the original
+  already had a `cause`).
+- **The target changes under the run**, or another user takes a credential id
+  or a social account at any position: a `CopyCredentialsRefusal`, the same
+  withdrawal.
+
+A run withdraws only what it inserted itself, by the target user and the
+credential, so a credential another user holds is never touched.
+
+### What stayed: `afterWrite`, `copiedBeforeFailure`, `partial`
+
+When a run stops, **what still stored on the target** decides three signals,
+so you never have to guess:
+
+- `error.afterWrite` on a `CopyCredentialsRefusal` is `true` when the password
+  or second factor was written, or passkeys or links were not withdrawn. It is
+  `false` for a refusal before any write, a passkeys-only run fully withdrawn,
+  or a first link held.
+- A `StoreFailure` has no `afterWrite`. `copiedBeforeFailure(error)` answers,
+  for any error the call threw, the report of what stayed, or `undefined` when
+  nothing did. A kind that did not land reads `'not-taken'` and zero copied.
+- One `user.credentialsCopied` event with `partial: true` and that report goes
+  to your `events` listener. A refusal before any write, or a copy fully
+  withdrawn, sends none. Like `credentials`, `partial` stays in your process:
+  a webhook does not carry it.
+
+```ts
+import { copiedBeforeFailure } from '@softistx/janus';
+
+declare const attempt: () => Promise<unknown>; // your call to copyCredentials
+
+try {
+	await attempt();
+} catch (error) {
+	const stayed = copiedBeforeFailure(error);
+	if (stayed !== undefined) {
+		// part of the copy is on the target: log `stayed` (counts only), then run the call again
+	}
+	throw error;
+}
+```
 
 **Run the same call again** once the cause is gone: every kind skips what the
 target user already holds, so it finishes the rest. Running it twice never
@@ -117,7 +156,11 @@ duplicates and never changes what a first run wrote.
   the two users must exist and be active.
 - The two sides must be two instances: the same user of the same store is
   `same-user`, and any other pair that shares a store or an instance is
-  `same-instance`.
+  `same-instance`. This is decided on the instance and its store object: two
+  separate `janus()` wrappers built over one database (two connections to it,
+  two store objects) are **not** detected as the same instance, so never give
+  `copyCredentials` two such wrappers: the two "users" would be one account
+  written onto itself.
 - Without `passkeys.firstFactor`, a passkey needs an active second factor on the
   target, so ask for `secondFactor` too.
 - The target's `passkeys.maxPerUser`.
@@ -193,10 +236,11 @@ The reasons: `invalid-options`, `unknown-instance`, `same-user`,
 `second-factor-unconfigured`, `secret-unreadable`, `second-factor-differs`,
 `passkeys-unconfigured`, `passkey-held`, `passkey-rpid-unlisted`,
 `passkey-limit`, `passkey-needs-second-factor`, `social-unconfigured`,
-`social-provider-unknown`, `social-link-held`. `afterWrite` is `true` only for
+`social-provider-unknown`, `social-link-held`. Only
 `target-missing`, `target-disabled`, `target-unproved`,
-`passkey-needs-second-factor`, `passkey-held` and `social-link-held` raised
-once the run had begun to write. A store that fails is a `StoreFailure`. Each is in
+`passkey-needs-second-factor`, `passkey-held` and `social-link-held` can come
+once the run has begun to write, and `afterWrite` says whether anything of it
+remains (see above). A store that fails is a `StoreFailure`. Each is in
 [Troubleshooting](../troubleshooting.md#copying-credentials-copycredentials).
 
 Passkeys imported from an instance of another `rpId` need the old one in the

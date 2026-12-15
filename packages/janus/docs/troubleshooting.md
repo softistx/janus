@@ -3214,7 +3214,7 @@ An adapter's stores need their passkeys table or collection — [writing an adap
 
 ## Copying credentials (`copyCredentials`)
 
-A `CopyCredentialsRefusal` is a `TypeError` with a closed `reason` and `afterWrite`; its message names no secret, hash or credential id. A refusal with `afterWrite: false` was decided before the first write: nothing was written. One with `afterWrite: true` came after it: see the "meanwhile" entries below. See [the guide](guide/account-merge.md).
+A `CopyCredentialsRefusal` is a `TypeError` with a closed `reason` and `afterWrite`; its message names no secret, hash or credential id. `afterWrite` says whether anything this run wrote is still stored on the target when it stops: `false` for a refusal before the first write, a passkeys-only or links-only run fully withdrawn, or a first link held; `true` when the password or second factor, or passkeys or links not withdrawn, remain (see the "meanwhile" entries below). For a failure that is not a refusal (a `StoreFailure`), `copiedBeforeFailure(error)` answers the report of what stayed, or `undefined`; a run that left something also sends one `user.credentialsCopied` event with `partial: true`. See [the guide](guide/account-merge.md).
 
 ### `copyCredentials: <name> must be an object` / `has a key it does not take` / `must be a plain value` / `.auth must be what janus() answered` / `.user must be a user` / `.user.id must be a non-empty string` — reason `invalid-options`
 
@@ -3237,7 +3237,7 @@ A `CopyCredentialsRefusal` is a `TypeError` with a closed `reason` and `afterWri
 
 ### `copyCredentials: the source and the target are on the same instance: copying credentials is for two instances` — reason `same-instance`
 
-**Why:** both sides are one instance, or two instances over one store: copying would only duplicate credentials inside it.
+**Why:** both sides are one instance, or two instances over one store object: copying would only duplicate credentials inside it. Two separate `janus()` wrappers built over one database through two store objects are not detected: never do that.
 **Fix:** use two separate instances.
 
 ### `copyCredentials: the source user does not exist` / `the target user does not exist` — reasons `source-missing`, `target-missing`
@@ -3311,19 +3311,19 @@ A `CopyCredentialsRefusal` is a `TypeError` with a closed `reason` and `afterWri
 
 **Fix:** configure the provider on the target type, or leave `socialLinks` out.
 
-### `copyCredentials: the target user was removed meanwhile` / `was disabled meanwhile` / `the target user e-mail or phone number is no longer proved` / `the target user lost its active second factor meanwhile` — reasons `target-missing`, `target-disabled`, `target-unproved`, `passkey-needs-second-factor`, with `afterWrite: true`
+### `copyCredentials: the target user was removed meanwhile` / `was disabled meanwhile` / `the target user e-mail or phone number is no longer proved` / `the target user lost its active second factor meanwhile` — reasons `target-missing`, `target-disabled`, `target-unproved`, `passkey-needs-second-factor`, with `afterWrite` `true` when something stays
 
-**Why:** the target changed while the passkeys or links were being inserted. Those of this run are withdrawn; the password and second factor already written stay.
+**Why:** the target changed while the passkeys or links were being inserted. Those of this run are withdrawn; the password and second factor already written stay (then `afterWrite` is `true`).
 **Fix:** fix the cause (re-enable, re-prove, re-enrol) and run the same call again: it skips what is already there.
 
-### `copyCredentials: a passkey was registered to another user of the target instance meanwhile` / `a social account was linked to another user of the target instance meanwhile` — reasons `passkey-held`, `social-link-held`, with `afterWrite: true`
+### `copyCredentials: a passkey was registered to another user of the target instance meanwhile` / `a social account was linked to another user of the target instance meanwhile` — reasons `passkey-held`, `social-link-held`, with `afterWrite` `true` when something stays
 
-**Why:** another user of the target took the credential between the plan and the insert.
+**Why:** another user of the target took the credential between the plan and the insert, at any position of the step; the credentials this run already inserted in the step are withdrawn.
 **Fix:** run the call again: a passkey held by another user is then skipped and counted in `passkeys.held`; for a link, decide which account is the person.
 
 ### A `StoreFailure` with an `AggregateError` as its `cause`
 
-**Why:** a store failed during the write, and the withdrawal of this step's inserts failed too. The original error is what is thrown; the `cause` lists the failed withdrawals, and may carry store data (a driver message, an id): log it, never show it.
+**Why:** a store failed during the write, and the withdrawal of this step's inserts failed too. The original error is what is thrown; the `cause` is an `AggregateError([prior, ...failures])` (`prior` only when the error already had a cause) that lists the failed withdrawals, and may carry store data (a driver message, an id): log it, never show it.
 **Fix:** restore the store, then run the call again. A passkey or link left by a failed withdrawal is skipped on the re-run.
 
 ---

@@ -43,6 +43,7 @@ export type {
 } from './copy-credentials/index';
 export {
 	CopyCredentialsRefusal,
+	copiedBeforeFailure,
 	copyCredentials,
 } from './copy-credentials/index';
 export {
