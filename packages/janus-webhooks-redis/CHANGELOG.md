@@ -1,5 +1,17 @@
 # @nxgt/janus-webhooks-redis
 
+## 0.16.0
+
+### Minor Changes
+
+- [#1177](https://github.com/softistx/janus/pull/1177) [`73fd292`](https://github.com/softistx/janus/commit/73fd29213c5ec8366a2be61be78f94ebf54ba590) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Add `copyCredentials({ from, to, take })`, an operator step that copies one user's password hash, TOTP seed (opened with the source's keys and sealed again for the target user), passkeys (with their `rpId` and `userHandle`) and social links onto a user of another janus instance, for an account merge. Both users must have proved their e-mail and phone number (`source-unproved`, `target-unproved`), a source with a second factor cannot give its password or links to a target without one (`second-factor-required`), and the two sides must be two instances (`same-instance`). Everything the plan can reach is validated before the first write; a target's own password or second factor is never overwritten; a passkey id another target user holds is left to them (`passkeys.held`) and one the target holds with another key is `conflicts`; a social subject another target user holds is refused; re-running skips what the target holds. Every refusal is a `CopyCredentialsRefusal` with a `reason` and `afterWrite`; `afterWrite` and `copiedBeforeFailure(error)` say what stayed on the target when a run stopped; a failed withdrawal rides on the original error's `cause` as `AggregateError([prior, ...failures])` (`prior` only when the error already had a cause), and a link or passkey failing or held mid-step withdraws what the step already inserted. Recovery codes cannot be copied, so the report says `recoveryCodesReset`. A run that copied something emits `user.credentialsCopied` (the report in the process only), and one that stopped with part of it written emits it with `partial: true`; `@softistx/janus-webhooks` knows the new type.
+
+### Patch Changes
+
+- Updated dependencies [[`73fd292`](https://github.com/softistx/janus/commit/73fd29213c5ec8366a2be61be78f94ebf54ba590)]:
+  - @softistx/janus@0.93.0
+  - @softistx/janus-webhooks@0.19.0
+
 ## 0.15.9
 
 ### Patch Changes
