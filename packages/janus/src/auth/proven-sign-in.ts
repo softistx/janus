@@ -10,7 +10,7 @@ import type { ResolvedType } from './config';
 import { type AnyUser, type Context, getRecord, refId } from './context';
 import { deviceHint, reportNewDevice } from './devices';
 import type { Finish } from './email-sign-in';
-import { isMultiFactor, provenAmr, provenAt } from './sessions/amr';
+import { isMultiFactor, ownOption, provenAmr, provenAt } from './sessions/amr';
 import type { ProvenSignInApi, SignInResult } from './types';
 
 /** The options `signInProven` reads; any other key is a wiring mistake. */
@@ -35,14 +35,12 @@ function proofOf(
 			);
 		}
 	}
-	const given = options as
-		| { amr?: unknown; authenticatedAt?: unknown }
-		| undefined;
-	const amr = given?.amr === undefined ? [] : provenAmr(given.amr, where);
-	if (given?.authenticatedAt === undefined)
-		return { amr, authenticatedAt: undefined };
+	const givenAmr = ownOption(options, 'amr', where);
+	const givenAt = ownOption(options, 'authenticatedAt', where);
+	const amr = givenAmr === undefined ? [] : provenAmr(givenAmr, where);
+	if (givenAt === undefined) return { amr, authenticatedAt: undefined };
 	const authenticatedAt = provenAt(
-		given.authenticatedAt,
+		givenAt,
 		now,
 		where,
 		'options.authenticatedAt',

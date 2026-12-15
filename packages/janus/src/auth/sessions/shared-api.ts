@@ -21,7 +21,7 @@ import type {
 	ServiceKeyAuthenticated,
 	SharedApi,
 } from '../types';
-import { mergeAmr, provenAmr, provenAt } from './amr';
+import { mergeAmr, ownOption, provenAmr, provenAt } from './amr';
 import { authenticate } from './authenticate';
 import { collectExpired } from './collect-expired';
 import { cookieOf } from './cookie';
@@ -40,6 +40,9 @@ export type InternalSharedApi = Omit<SharedApi<AnyUser>, 'authenticate'> & {
 	): Promise<Principal<AnyUser> | ServiceKeyAuthenticated | null>;
 };
 
+/** How many times `sessions.reauthenticate` writes again after a racing write. */
+const REAUTHENTICATE_ATTEMPTS = 10;
+
 /** What `sessions.reauthenticate` was given, checked: any other key is a `TypeError`. */
 function reauthenticationOf(
 	options: unknown,
@@ -56,13 +59,11 @@ function reauthenticationOf(
 			);
 		}
 	}
-	const given = options as { amr?: unknown; at?: unknown };
+	const amr = ownOption(options, 'amr', where);
+	const at = ownOption(options, 'at', where);
 	return {
-		amr: given.amr === undefined ? [] : provenAmr(given.amr, where),
-		at:
-			given.at === undefined
-				? undefined
-				: provenAt(given.at, now, where, 'options.at'),
+		amr: amr === undefined ? [] : provenAmr(amr, where),
+		at: at === undefined ? undefined : provenAt(at, now, where, 'options.at'),
 	};
 }
 
@@ -100,20 +101,42 @@ function sessionsApi(context: Context): InternalSharedApi['sessions'] {
 		async reauthenticate(user, sessionId, options) {
 			const where = 'sessions.reauthenticate';
 			const proof = reauthenticationOf(options, clock.now(), where);
-			const found = await standing(user, where);
-			const session = found.find((one) => one.id === sessionId);
-			if (session === undefined) return false;
-			const at = Math.max(
-				session.authenticatedAt.getTime(),
-				(proof.at ?? clock.now()).getTime(),
+			// The store writes the whole `amr`, so a write racing another
+			// reauthenticate on the same session can drop its values. Each
+			// writer re-reads after writing and writes again until its proof is
+			// there. Best effort: a writer that is not this loop (a step-up
+			// confirm) can still be overwritten by a stale read, which only
+			// ever asks the user to prove again, never grants more.
+			for (let attempt = 0; attempt < REAUTHENTICATE_ATTEMPTS; attempt++) {
+				const session = (await standing(user, where)).find(
+					(one) => one.id === sessionId,
+				);
+				if (session === undefined) return false;
+				const wanted = Math.max(
+					session.authenticatedAt.getTime(),
+					(proof.at ?? clock.now()).getTime(),
+				);
+				const confirmed = await store.sessions.reauthenticateSession(
+					session.id,
+					new Date(wanted),
+					mergeAmr(session.amr, proof.amr),
+				);
+				// Revoked between the read and the write: signed out, never brought back.
+				if (confirmed === null) return false;
+				const after = (await standing(user, where)).find(
+					(one) => one.id === sessionId,
+				);
+				if (after === undefined) return false;
+				if (
+					after.authenticatedAt.getTime() >= wanted &&
+					proof.amr.every((method) => (after.amr ?? []).includes(method))
+				) {
+					return true;
+				}
+			}
+			throw new Error(
+				`${where}: the session kept changing under the write; try again`,
 			);
-			const confirmed = await store.sessions.reauthenticateSession(
-				session.id,
-				new Date(at),
-				mergeAmr(session.amr, proof.amr),
-			);
-			// Revoked between the read and the write: signed out, never brought back.
-			return confirmed !== null;
 		},
 	};
 }

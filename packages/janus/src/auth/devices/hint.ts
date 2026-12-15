@@ -30,7 +30,12 @@ export function deviceLabel(
 	if (typeof label !== 'string') {
 		throw new TypeError(`${where}: options.deviceLabel must be a string`);
 	}
-	return label === '' ? undefined : label.slice(0, DEVICE_LABEL_MAX);
+	// Control, format (bidi, zero-width) and line-separator characters are
+	// dropped, then lone surrogates, and the cut is by code point: a label is
+	// shown in a session list.
+	const clean = label.replace(/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/gu, '');
+	if (clean === '') return undefined;
+	return Array.from(clean).slice(0, DEVICE_LABEL_MAX).join('');
 }
 
 /** What a session-opening answer says of the device. */

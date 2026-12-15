@@ -3,10 +3,14 @@ import { decodeProtectedHeader, jwtVerify } from 'jose';
 import * as oauth4webapi from 'oauth4webapi';
 import {
 	authorizationCodeFlow,
+	bearer,
 	clientId,
+	codeOf,
 	issuer,
 	localJwks,
+	query,
 	setup,
+	tokenRequest,
 	tokensOf,
 } from '../test/flow';
 
@@ -28,6 +32,29 @@ async function expectedAtHash(token: string, algorithm: 'SHA-256' | 'SHA-512') {
 }
 
 describe('the ID Token of an authorization code flow', () => {
+	test('carries the amr and auth_time of a sign-in proven elsewhere, from signInProven', async () => {
+		const env = await setup();
+		const provedAt = new Date(Date.now() - 300_000);
+		const signedIn = await env.auth.signInProven(env.user, {
+			amr: ['pwd', 'otp', 'mfa'],
+			authenticatedAt: provedAt,
+		});
+		if (signedIn.status !== 'signedIn') throw new Error('expected a session');
+		const current = await env.auth.authenticate(bearer(signedIn.token));
+		if (current === null) throw new Error('no session');
+		const { requestId } = await env.oauth.authorize(query());
+		const { redirectTo } = await env.oauth.approve(current, requestId, {
+			amr: current.session.amr,
+		});
+		const response = await tokenRequest(env.endpoints, codeOf(redirectTo));
+		const tokens = (await response.json()) as Record<string, string>;
+		const jwks = await localJwks(env.oauth);
+		const { payload } = await jwtVerify(tokens['id_token'] ?? '', jwks);
+
+		expect(payload['amr']).toEqual(['pwd', 'otp', 'mfa']);
+		expect(payload['auth_time']).toBe(Math.floor(provedAt.getTime() / 1000));
+	});
+
 	test('oauth4webapi validates it: issuer, audience, expiry, nonce, auth_time', async () => {
 		const env = await setup();
 		const as = await authorizationServer(env);
