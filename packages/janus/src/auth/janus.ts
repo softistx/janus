@@ -9,6 +9,7 @@ import {
 } from './config';
 import { warnThrottleWindow } from './config/warn-throttle-window';
 import { createContext } from './context';
+import { register } from './copy-credentials/registry';
 import { anyTypeChangeEmail } from './email-flows/any-type-change-email';
 import { anyTypeResetPassword } from './email-flows/any-type-reset-password';
 import { anyTypeVerifyEmail } from './email-flows/any-type-verify-email';
@@ -135,6 +136,7 @@ export function janus<const C extends JanusConfig>(
 				...anyTypeVerifyEmail(context),
 				...anyTypeResetPassword(context),
 			};
+	register(surface, { context, store: config.store });
 	return surface as unknown as Janus<C>;
 }
 

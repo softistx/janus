@@ -2297,6 +2297,27 @@ use it are in the [invitations guide](./docs/guide/invitations.md). A store may
 implement the optional `findPendingInvitation(scope, email)`; without it the
 core pages through the scope's pending invitations.
 
+### Merging two accounts — `copyCredentials`
+
+An operator script copies one user's credentials onto a user of another
+instance. It validates everything, then writes; it never overwrites a password
+or a second factor the target holds; recovery codes cannot be copied, so the
+report says `recoveryCodesReset` and the user mints new ones.
+
+```ts
+import { copyCredentials } from '@softistx/janus';
+
+const report = await copyCredentials({
+	from: { auth: oldAuth, user: oldUser },
+	to: { auth: newAuth, user: newUser },
+	take: { password: true, secondFactor: true, passkeys: true, socialLinks: true },
+});
+// { password: 'copied', secondFactor: 'copied', recoveryCodesReset: true,
+//   passkeys: { copied: 1, skipped: 0 }, socialLinks: { copied: 1, skipped: 0 } }
+```
+
+Run again, it skips what the target holds. See [the guide](docs/guide/account-merge.md).
+
 ### Passkeys as a second factor, or the first
 
 A passkey (a WebAuthn credential) is a second factor **beside TOTP, never
@@ -3122,6 +3143,7 @@ guide](docs/guide/phone-code.md).
 - [Invitations](docs/guide/invitations.md) — inviting into an organization: issue, resend, revoke, list, preview and accept, the e-mail link, the errors and the traps
 - [Migrating invitations](docs/guide/migrating-invitations.md) — importing an older system's invitation history: the field mapping, dry run, re-running and what keeps it
 - [Sign-in codes by phone](docs/guide/phone-code.md) — a code the application sends by SMS: E.164 numbers, signing up on the first code, the phone proof, the errors and a test
+- [Merging two accounts](docs/guide/account-merge.md) — `copyCredentials`: copy a user's password, authenticator, passkeys and social links to a user of another instance
 - [Passkeys](docs/guide/passkeys.md) — registering, listing, renaming and removing a second-factor passkey: the configuration, the two-step registration, freshness, the errors and a test with a fake verifier
 - [Social sign-in](docs/guide/social.md) — the flow, every sign-in case, linking, writing a provider, a test with a fake
 - [Troubleshooting](docs/troubleshooting.md) — by the error message you see

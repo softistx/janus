@@ -21,6 +21,9 @@ How the messages are shaped:
 **Sessions**
 - [`session.amr` is `[]`](#sessionamr-is---or-ismultifactor-is-false)
 
+**Copying credentials**
+- [`copyCredentials` refusals](#copying-credentials-copycredentials)
+
 **Background work**
 - [`<name> failed in the background: <error>`](#name-failed-in-the-background-error)
 
@@ -3206,6 +3209,57 @@ host is refused. Browsers refuse an IP address as `rpId`, so prefer
 `localhost`.
 
 An adapter's stores need their passkeys table or collection — [writing an adapter](guide/adapters.md).
+
+---
+
+## Copying credentials (`copyCredentials`)
+
+A `CopyCredentialsRefusal` is a `TypeError` with a `reason`; its message names no secret, hash or credential id. A refusal is decided before the first write: nothing was written. See [the guide](guide/account-merge.md).
+
+### `copyCredentials: <name> has a key it does not take` / `must be true or false, and is required` / `asks for nothing` — reason `invalid-options`
+
+**When:** the options carry a key the call does not list, `take` misses one of `password`, `secondFactor`, `passkeys`, `socialLinks`, one is not a boolean, all are `false`, or a value is an accessor.
+**Why:** the call reads own data properties only, so nothing inherited or computed between the check and the write can widen what is copied.
+**Fix:** pass `take: { password, secondFactor, passkeys, socialLinks }`, four booleans, at least one `true`, and plain `from` and `to` objects.
+
+### `copyCredentials: from.auth and to.auth must be what janus() answered` — reason `unknown-instance`
+
+**Why:** the object is not an instance built by `janus()` in this process (a copy, a mock, or an instance from another copy of `@softistx/janus`).
+**Fix:** pass the very `auth` `janus()` returned, from one process that holds both instances, with one copy of `@softistx/janus` installed.
+
+### `copyCredentials: the source and the target are the same user` — reason `same-user`
+
+**Fix:** the two users must differ; two instances over one store count as one.
+
+### `copyCredentials: the source user does not exist` / `the target user does not exist` / `is disabled` — reasons `source-missing`, `target-missing`, `source-disabled`, `target-disabled`
+
+**Fix:** pass the id of an existing, active user of each instance; enable the user first.
+
+### `copyCredentials: the source second-factor secret does not open …` — reason `secret-unreadable`
+
+**Why:** the source's seed was sealed under a key its instance no longer holds, or for another user id. It fails closed rather than copy an unreadable seed.
+**Fix:** put the key back in the source's `secondFactor.keys`, or leave `secondFactor` out of `take` and ask the person to enroll again.
+
+### `copyCredentials: the target user already has another second factor` — reason `second-factor-differs`
+
+**Fix:** the target's own factor is never replaced: disable it (a step-up) first, or leave `secondFactor` out.
+
+### `copyCredentials: a passkey belongs to a relying party the target instance does not list` — reason `passkey-rpid-unlisted`
+
+**Fix:** add the source's `rpId` to the target's `passkeys.legacyRpIds` with its origins, or leave `passkeys` out. See [passkeys](guide/passkeys.md#passkeys-registered-under-another-rpid-merging-instances).
+
+### `copyCredentials: a passkey is already registered to another user of the target instance` — reason `passkey-held` (and `social-link-held` for a social account)
+
+**Why:** the credential id (or the provider's subject) belongs to a different target user: two accounts of the target already claim it.
+**Fix:** decide which account is the person, and remove the credential from the other one. Nothing was copied.
+
+### `copyCredentials: the target user would hold a passkey and no active second factor` — reason `passkey-needs-second-factor`
+
+**Fix:** also take `secondFactor`, or turn `passkeys.firstFactor` on in the target.
+
+### Other reasons
+
+`password-unverifiable`: no verifier of the target reads the hash prefix, wire one in `verifiers`. `password-unsupported`: the target type has no password. `second-factor-unconfigured`, `passkeys-unconfigured`, `social-unconfigured`: the target instance lacks that feature. `passkey-limit`: past `passkeys.maxPerUser`. `social-provider-unknown`: the target type does not configure the provider.
 
 ---
 
