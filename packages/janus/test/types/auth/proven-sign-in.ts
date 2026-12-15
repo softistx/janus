@@ -38,7 +38,17 @@ async function allowed(userId: string) {
 	const token: string | undefined =
 		result.status === 'signedIn' ? result.token : undefined;
 	const api: ProvenSignInApi<{ readonly id: string }> = one;
-	return [badge, guest.status, token, api];
+	// A proof made elsewhere: its methods, its instant, a label for the session.
+	const carried = await one.signInProven(userId, {
+		amr: ['pwd', 'otp'],
+		authenticatedAt: new Date(),
+		deviceLabel: 'Firefox on macOS',
+	});
+	const raised: boolean = await one.sessions.reauthenticate(userId, 'ses', {
+		amr: ['otp'],
+		at: new Date(),
+	});
+	return [badge, guest.status, token, api, carried.status, raised];
 }
 
 export const checked = { provenSignIn, allowed };

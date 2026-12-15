@@ -88,6 +88,27 @@ describe('nonce, authTime, amr and acr', () => {
 		});
 	});
 
+	it('carries the amr and the time of a proof made elsewhere from signInProven to the tokens', async () => {
+		const { oauth, store, auth, clock, ready } = setup();
+		await ready;
+		const user = await auth.create(ada);
+		const provedAt = new Date(clock.now().getTime() - 120_000);
+		const { token } = await auth.signInProven(user.id, {
+			amr: ['pwd', 'otp', 'mfa'],
+			authenticatedAt: provedAt,
+		});
+		const current = await auth.authenticate(bearer(token));
+		if (current === null) throw new Error('no session');
+		const { requestId } = await oauth.authorize(query());
+		const { redirectTo } = await oauth.approve(current, requestId, {
+			amr: current.session.amr,
+		});
+		const tokens = await oauth.exchange(tokenRequest(codeOf(redirectTo)));
+		expect(
+			await store.findAccessToken(hashOAuthSecret(tokens.access_token)),
+		).toMatchObject({ authTime: provedAt, amr: ['pwd', 'otp', 'mfa'] });
+	});
+
 	it('defaults sid to the janus session id, an explicit sid wins, and the grants carry it', async () => {
 		const { oauth, store, auth, clock, ready } = setup();
 		await ready;

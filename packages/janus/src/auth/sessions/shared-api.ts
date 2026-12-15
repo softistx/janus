@@ -21,6 +21,7 @@ import type {
 	ServiceKeyAuthenticated,
 	SharedApi,
 } from '../types';
+import { mergeAmr, provenAmr, provenAt } from './amr';
 import { authenticate } from './authenticate';
 import { collectExpired } from './collect-expired';
 import { cookieOf } from './cookie';
@@ -38,6 +39,32 @@ export type InternalSharedApi = Omit<SharedApi<AnyUser>, 'authenticate'> & {
 		},
 	): Promise<Principal<AnyUser> | ServiceKeyAuthenticated | null>;
 };
+
+/** What `sessions.reauthenticate` was given, checked: any other key is a `TypeError`. */
+function reauthenticationOf(
+	options: unknown,
+	now: Date,
+	where: string,
+): { amr: string[]; at: Date | undefined } {
+	if (typeof options !== 'object' || options === null) {
+		throw new TypeError(`${where}: options must be { amr, at }`);
+	}
+	for (const key of Object.keys(options)) {
+		if (key !== 'amr' && key !== 'at') {
+			throw new TypeError(
+				`${where}: options.${key} is not an option — amr and at only`,
+			);
+		}
+	}
+	const given = options as { amr?: unknown; at?: unknown };
+	return {
+		amr: given.amr === undefined ? [] : provenAmr(given.amr, where),
+		at:
+			given.at === undefined
+				? undefined
+				: provenAt(given.at, now, where, 'options.at'),
+	};
+}
 
 /** `auth.sessions`: one user's standing sessions, listed and revoked one by one. */
 function sessionsApi(context: Context): InternalSharedApi['sessions'] {
@@ -68,6 +95,25 @@ function sessionsApi(context: Context): InternalSharedApi['sessions'] {
 			const found = await standing(user, 'sessions.revoke');
 			if (!found.some((session) => session.id === sessionId)) return false;
 			return store.sessions.revokeSession(sessionId, clock.now());
+		},
+
+		async reauthenticate(user, sessionId, options) {
+			const where = 'sessions.reauthenticate';
+			const proof = reauthenticationOf(options, clock.now(), where);
+			const found = await standing(user, where);
+			const session = found.find((one) => one.id === sessionId);
+			if (session === undefined) return false;
+			const at = Math.max(
+				session.authenticatedAt.getTime(),
+				(proof.at ?? clock.now()).getTime(),
+			);
+			const confirmed = await store.sessions.reauthenticateSession(
+				session.id,
+				new Date(at),
+				mergeAmr(session.amr, proof.amr),
+			);
+			// Revoked between the read and the write: signed out, never brought back.
+			return confirmed !== null;
 		},
 	};
 }

@@ -259,6 +259,11 @@ Declared here so the review agent does not flag them on every pass.
   `src/create.ts`): the arguments
   are the application's own values, never a value from a request, and a
   wiring mistake has no visitor to answer.
+  A thirteenth: the `amr`, `authenticatedAt` and `at` of `signInProven` and
+  `sessions.reauthenticate` throw a `TypeError` at call time when invalid
+  (`packages/janus/src/auth/sessions/amr.ts`): they are the proof the
+  application itself carries, never a value from a request, and the message
+  names the shape, never the value.
 - A message reports a **shape and never a value**, names the call the consumer
   wrote, and **never contains a URI** — a connection string holds a password.
 - `process.emitWarning` is the only logging channel. A library does not own
