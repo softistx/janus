@@ -1,5 +1,11 @@
 # @nxgt/janus
 
+## 0.91.1
+
+### Patch Changes
+
+- [#1169](https://github.com/softistx/janus/pull/1169) [`0f802dd`](https://github.com/softistx/janus/commit/0f802dd949869f4c81d50cce6fc586128592c851) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Harden the proof a server-side caller passes to `signInProven` and `sessions.reauthenticate`: options are read as own plain properties only (an inherited `amr` or a getter is never trusted), the `amr` list is copied by index before it is checked, a proof's `Date` is copied at the call, and a `deviceLabel` drops format, bidi and line-separator characters and is cut by character.
+
 ## 0.91.0
 
 ### Minor Changes
