@@ -39,7 +39,7 @@ received[0];
 The words — **user event**, **listener** — are defined in
 [the vocabulary](vocabulary.md#identities).
 
-## The twenty-two types
+## The twenty-three types
 
 | `type` | Sent by | Not sent |
 | --- | --- | --- |
@@ -64,6 +64,7 @@ The words — **user event**, **listener** — are defined in
 | `user.passkeyCloneSuspected` | `secondFactor.confirmPasskey` and `stepUp.confirmPasskey`, when an assertion's counter did not move forward (both counters non-zero). It carries `passkey: { credentialId, name }` | for a counter of `0`, stored or received, which is always accepted; for any other refusal. The call is refused, the passkey stays active |
 | `user.apiKeyCreated` | `apiKeys.create`, once the key is stored. See [API keys](api-keys.md) | for a create refused (`STEP_UP_REQUIRED`, `API_KEY_LIMIT`, …) |
 | `user.apiKeyRevoked` | every call that revoked keys: `apiKeys.revoke`, `apiKeys.revokeAll`, `apiKeys.revokeAllBound`, and the password reset and first proof of an e-mail that revoke the user's keys. **One event per call**, carrying `count`, the keys it ended | for a call that ended none (a key already revoked, a user with no standing key); for `delete`, which sends `user.deleted` |
+| `user.credentialsCopied` | `copyCredentials`, on the target user, once per run that copied something. Carries `credentials`, the report of the run: states and counts, never a secret. A run that stopped (a refusal or a store failure) with some of it still written sends one more, with `partial: true` and the report of what stayed. [Merging two accounts](account-merge.md) | for a run that copied nothing (everything skipped, kept or not taken), a refusal before any write, or a copy fully withdrawn |
 | `user.deleted` | `delete`, when it deleted the user | for a replay that finds nobody, or an id of another user type |
 
 `user.passwordChanged` carries `first`: `true` when the user had no password
@@ -77,8 +78,8 @@ A reset whose link verifies the e-mail sends both, `user.passwordReset`
 first. **A reset does not also send `user.passwordChanged`**: a listener that
 cares about every new password handles both types, as the `switch` below
 does — one event per write, rather than two a listener would have to tell
-apart. Switch on `type`: the twenty-two are a closed set, and TypeScript refuses a
-twenty-second. A new type is a compile error in a `switch` that exhausts them — the
+apart. Switch on `type`: the twenty-three are a closed set, and TypeScript refuses a
+twenty-fourth. A new type is a compile error in a `switch` that exhausts them — the
 two recovery-code types, added in 0.10, the two change types, added in
 0.14, `user.newDeviceSignedIn`, added in 0.17, the two avatar types, added in 0.29,
 the two social types, added in 0.38, and `user.phoneVerified`, added in 0.82, each broke such a `switch` until it handled them.
@@ -408,6 +409,7 @@ type UserEventType =
 	| 'user.passkeyCloneSuspected'
 	| 'user.apiKeyCreated'
 	| 'user.apiKeyRevoked'
+	| 'user.credentialsCopied'
 	| 'user.deleted';
 
 interface UserEvent {
@@ -422,6 +424,8 @@ interface UserEvent {
 	readonly formerAvatarId?: string | null; // on user.avatarChanged and user.avatarRemoved only: the avatar id before, null for none
 	readonly first?: boolean;             // on user.passwordChanged only: true when the user had no password before
 	readonly count?: number;              // on user.apiKeyRevoked only: how many keys the call revoked
+	readonly credentials?: CopyCredentialsReport; // on user.credentialsCopied only: the report; in the process only
+	readonly partial?: boolean; // on user.credentialsCopied only: true when the run stopped with part of it written; in the process only
 	readonly provider?: string;           // on user.socialLinked and user.socialUnlinked only: the application's name for the provider, never the account id
 	readonly passkey?: { readonly credentialId: string; readonly name: string }; // on the three passkey events only; stays in the process, a webhook does not carry it
 }

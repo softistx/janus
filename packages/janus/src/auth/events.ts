@@ -79,6 +79,12 @@ import type { EventExtras } from './events/extras';
  *   of an e-mail that revoke the user's keys. **One event per call**, carrying
  *   `count`, the keys it ended; a call that ended none sends none (revoking
  *   a revoked key included). Never by `delete`, which sends `user.deleted`;
+ * - `user.credentialsCopied` — by `copyCredentials`, on the target user, once
+ *   per call that copied something (a re-run that copies nothing sends none).
+ *   Carries `credentials`: states and counts, never a secret or an id. A run
+ *   that stopped with some of it written sends one more, `partial: true`,
+ *   whose `credentials` is what stayed; a refusal before any write, or a
+ *   copy fully withdrawn, sends none;
  * - `user.deleted` — by `delete`, once; a replay that finds nobody is none.
  */
 export type UserEventType =
@@ -103,6 +109,7 @@ export type UserEventType =
 	| 'user.passkeyCloneSuspected'
 	| 'user.apiKeyCreated'
 	| 'user.apiKeyRevoked'
+	| 'user.credentialsCopied'
 	| 'user.deleted';
 
 /**

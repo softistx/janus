@@ -33,6 +33,19 @@ export type {
 	UserSchema,
 	UserTypeConfig,
 } from './config';
+export type {
+	CopyCredentialsCount,
+	CopyCredentialsOptions,
+	CopyCredentialsReason,
+	CopyCredentialsReport,
+	CopyCredentialsSide,
+	CopyCredentialsTake,
+} from './copy-credentials/index';
+export {
+	CopyCredentialsRefusal,
+	copiedBeforeFailure,
+	copyCredentials,
+} from './copy-credentials/index';
 export {
 	DEVICE_COOKIE,
 	type DeviceCookieOptions,

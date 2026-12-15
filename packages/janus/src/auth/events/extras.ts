@@ -1,3 +1,4 @@
+import type { CopyCredentialsReport } from '../copy-credentials/types';
 import type { SocialProfileClaims } from '../types/social-profile';
 
 /**
@@ -70,4 +71,18 @@ export interface EventExtras {
 	 * delivers does not carry it.
 	 */
 	readonly count?: number;
+	/**
+	 * On `user.credentialsCopied` only: what the run did, as the report of
+	 * `copyCredentials` says it — states and counts, never a secret, a hash, a
+	 * credential id or a provider account. Stays in the process: an event a
+	 * webhook delivers does not carry it.
+	 */
+	readonly credentials?: CopyCredentialsReport;
+	/**
+	 * On `user.credentialsCopied` only: `true` when the run stopped (a refusal
+	 * or a store failure) with some of what it wrote still stored, so
+	 * `credentials` is what stayed, not what was asked. Absent on a complete
+	 * copy. Stays in the process, like `credentials`.
+	 */
+	readonly partial?: boolean;
 }

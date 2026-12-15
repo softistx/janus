@@ -21,6 +21,9 @@ How the messages are shaped:
 **Sessions**
 - [`session.amr` is `[]`](#sessionamr-is---or-ismultifactor-is-false)
 
+**Copying credentials**
+- [`copyCredentials` refusals](#copying-credentials-copycredentials)
+
 **Background work**
 - [`<name> failed in the background: <error>`](#name-failed-in-the-background-error)
 
@@ -3206,6 +3209,122 @@ host is refused. Browsers refuse an IP address as `rpId`, so prefer
 `localhost`.
 
 An adapter's stores need their passkeys table or collection — [writing an adapter](guide/adapters.md).
+
+---
+
+## Copying credentials (`copyCredentials`)
+
+A `CopyCredentialsRefusal` is a `TypeError` with a closed `reason` and `afterWrite`; its message names no secret, hash or credential id. `afterWrite` says whether anything this run wrote is still stored on the target when it stops: `false` for a refusal before the first write, a passkeys-only or links-only run fully withdrawn, or a first link held; `true` when the password or second factor, or passkeys or links not withdrawn, remain (see the "meanwhile" entries below). For a failure that is not a refusal (a `StoreFailure`), `copiedBeforeFailure(error)` answers the report of what stayed, or `undefined` (read the target again after a `StoreFailure`: a write may have committed before the throw, so the report can undercount); a run that left something also sends one `user.credentialsCopied` event with `partial: true`. See [the guide](guide/account-merge.md).
+
+### `copyCredentials: <name> must be an object` / `has a key it does not take` / `must be a plain value` / `.auth must be what janus() answered` / `.user must be a user` / `.user.id must be a non-empty string` — reason `invalid-options`
+
+**When:** the options carry a key the call does not list, a value is an accessor, `from` or `to` lacks an `auth` or a user with a string `id`.
+**Why:** the call reads own data properties only, so nothing inherited or computed between the check and the write can widen what is copied.
+**Fix:** pass plain `from` and `to` objects, `{ auth, user: { id } }`.
+
+### `copyCredentials: take.<kind> must be true or false, and is required` / `take asks for nothing: set at least one kind to true` — reason `invalid-options`
+
+**Fix:** pass `take: { password, secondFactor, passkeys, socialLinks }`, four booleans, at least one `true`.
+
+### `copyCredentials: from.auth and to.auth must be what janus() answered` — reason `unknown-instance`
+
+**Why:** the object is not an instance built by `janus()` in this process (a copy, a mock, or an instance from another copy of `@softistx/janus`).
+**Fix:** pass the very `auth` `janus()` returned, from one process that holds both instances, with one copy of `@softistx/janus` installed.
+
+### `copyCredentials: the source and the target are the same user` — reason `same-user`
+
+**Fix:** the two users must differ.
+
+### `copyCredentials: the source and the target are on the same instance: copying credentials is for two instances` — reason `same-instance`
+
+**Why:** both sides are one instance, or two instances over one store object: copying would only duplicate credentials inside it. Two separate `janus()` wrappers built over one database through two store objects are not detected: never do that.
+**Fix:** use two separate instances.
+
+### `copyCredentials: the source user does not exist` / `the target user does not exist` — reasons `source-missing`, `target-missing`
+
+**Fix:** pass the id of an existing user of each instance.
+
+### `copyCredentials: the target user has a type its instance does not know` / `the source user has a type its instance does not know` — reasons `target-missing`, `source-missing`
+
+**Fix:** the user's `type` is not one of its instance's `types`: wire the type or pick another user.
+
+### `copyCredentials: the source user is disabled` / `the target user is disabled` — reasons `source-disabled`, `target-disabled`
+
+**Fix:** enable the user first.
+
+### `copyCredentials: the source user e-mail or phone number is not proved: only a user who proved them is a person to copy from` — reason `source-unproved`
+
+**Why:** an unproved address was typed in by whoever registered it, so the account may belong to a stranger who squatted the person's address; copying from it would carry the real owner's credentials away.
+**Fix:** have the person prove the address (`verifyEmail`, `phoneCode.confirm`) on the source instance, or pick the right source user.
+
+### `copyCredentials: the target user e-mail or phone number is not proved: prove it first (verifyEmail, phoneCode.confirm)` — reason `target-unproved`
+
+**Why:** the credentials would land on an account whose address nobody proved.
+**Fix:** prove the target's address first. Nothing was written.
+
+### `copyCredentials: the source user has a second factor and the target would sign in without one` — reason `second-factor-required`
+
+**Why:** copying the password or the social links alone would let the target in with one step where the source needs two.
+**Fix:** also take `secondFactor`, or enrol one on the target user first.
+
+### `copyCredentials: the source second-factor secret does not open …` — reason `secret-unreadable`
+
+**Why:** the source's seed was sealed under a key its instance no longer holds, or for another user id. It fails closed rather than copy an unreadable seed.
+**Fix:** put the key back in the source's `secondFactor.keys`, or leave `secondFactor` out of `take` and ask the person to enroll again.
+
+### `copyCredentials: the target user already has another second factor — remove it first` — reason `second-factor-differs`
+
+**Fix:** the target's own factor is never replaced: disable it (a step-up) first, or leave `secondFactor` out.
+
+### `copyCredentials: a passkey belongs to a relying party the target instance does not list in passkeys.legacyRpIds, so it could never sign in` — reason `passkey-rpid-unlisted`
+
+**Why:** a passkey signs in only under its own `rpId`: the target's `rpId` or one of its `legacyRpIds`.
+**Fix:** add the source's `rpId` to the target's `passkeys.legacyRpIds` with its origins, or leave `passkeys` out. See [passkeys](guide/passkeys.md#passkeys-registered-under-another-rpid-merging-instances).
+
+### `copyCredentials: a social account is already linked to another user of the target instance` — reason `social-link-held`
+
+**Why:** the provider's subject belongs to a different target user: two accounts of the target already claim it. (A passkey id another target user holds is not a refusal: it is skipped and counted in `passkeys.held`.)
+**Fix:** decide which account is the person and unlink it from the other one. Nothing was copied.
+
+### `copyCredentials: the target user would hold a passkey and no active second factor: take the second factor too, or turn passkeys.firstFactor on` — reason `passkey-needs-second-factor`
+
+**Fix:** also take `secondFactor`, or turn `passkeys.firstFactor` on in the target.
+
+### `copyCredentials: the target user would hold more than <n> passkeys` — reason `passkey-limit`
+
+**Fix:** raise `passkeys.maxPerUser` on the target, or remove one of its passkeys.
+
+### `copyCredentials: no verifier of the target instance reads the source hash — wire one in verifiers` — reason `password-unverifiable`
+
+**Why:** the target has no verifier for the hash prefix (an argon2 or bcrypt hash, a pepper or a custom hasher of the old instance).
+**Fix:** wire the same verifier in the target's `verifiers`.
+
+### `copyCredentials: the target user type does not sign in with a password` — reason `password-unsupported`
+
+**Fix:** leave `password` out, or give the target type a password.
+
+### `copyCredentials: the target instance has no secondFactor wiring` / `no passkeys wiring` / `the target user type has no social sign-in` — reasons `second-factor-unconfigured`, `passkeys-unconfigured`, `social-unconfigured`
+
+**Fix:** wire that feature on the target, or leave the kind out of `take`.
+
+### `copyCredentials: a link belongs to a provider the target instance does not configure` — reason `social-provider-unknown`
+
+**Fix:** configure the provider on the target type, or leave `socialLinks` out.
+
+### `copyCredentials: the target user was removed meanwhile` / `was disabled meanwhile` / `the target user e-mail or phone number is no longer proved` / `the target user lost its active second factor meanwhile` — reasons `target-missing`, `target-disabled`, `target-unproved`, `passkey-needs-second-factor`, with `afterWrite` `true` when something stays
+
+**Why:** the target changed while the passkeys or links were being inserted. Those of this run are withdrawn; the password and second factor already written stay (then `afterWrite` is `true`).
+**Fix:** fix the cause (re-enable, re-prove, re-enrol) and run the same call again: it skips what is already there.
+
+### `copyCredentials: a passkey was registered to another user of the target instance meanwhile` / `a social account was linked to another user of the target instance meanwhile` — reasons `passkey-held`, `social-link-held`, with `afterWrite` `true` when something stays
+
+**Why:** another user of the target took the credential between the plan and the insert, at any position of the step; the credentials this run already inserted in the step are withdrawn.
+**Fix:** run the call again: a passkey held by another user is then skipped and counted in `passkeys.held`; for a link, decide which account is the person.
+
+### A `StoreFailure` with an `AggregateError` as its `cause`
+
+**Why:** a store failed during the write, and the withdrawal of this step's inserts failed too. The original error is what is thrown; the `cause` is an `AggregateError([prior, ...failures])` (`prior` only when the error already had a cause) that lists the failed withdrawals, and may carry store data (a driver message, an id): log it, never show it.
+**Fix:** restore the store, then run the call again. A passkey or link left by a failed withdrawal is skipped on the re-run.
 
 ---
 
