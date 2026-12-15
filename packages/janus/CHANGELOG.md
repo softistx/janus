@@ -1,5 +1,11 @@
 # @nxgt/janus
 
+## 0.92.1
+
+### Patch Changes
+
+- [#1175](https://github.com/softistx/janus/pull/1175) [`37a45b2`](https://github.com/softistx/janus/commit/37a45b2e282e082fbe7cba29f7de3b53c8897e88) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Fix the outage scan failing on `sessions/amr.ts`: `provenAt` now brand-checks the proven `Date` with `util.types.isDate` instead of a `try`/`catch`, so no `catch` sits near the session code. Behaviour is unchanged: a non-Date or invalid Date is still a `TypeError`, and the instant is still copied at the call.
+
 ## 0.92.0
 
 ### Minor Changes
