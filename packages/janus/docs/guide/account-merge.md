@@ -246,3 +246,7 @@ remains (see above). A store that fails is a `StoreFailure`. Each is in
 Passkeys imported from an instance of another `rpId` need the old one in the
 target's `passkeys.legacyRpIds`: see [Passkeys registered under another
 rpId](passkeys.md#passkeys-registered-under-another-rpid-merging-instances).
+
+A shared error object (one instance thrown by a failing store on several runs) carries the report of the last run that failed on it: a later run that leaves nothing clears it.
+
+After a `StoreFailure`, read the target again before relying on the report: a write may have committed before the store threw, so the report can undercount what stayed.

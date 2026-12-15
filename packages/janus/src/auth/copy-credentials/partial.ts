@@ -17,7 +17,10 @@ export function markPartial(
 	report: CopyCredentialsReport | undefined,
 ): void {
 	if (typeof error !== 'object' || error === null) return;
+	// A shared error object carries the report of the last run that failed on it.
 	if (report !== undefined) left.set(error, report);
+	else left.delete(error);
+	else left.delete(error);
 	if (error instanceof CopyCredentialsRefusal) {
 		Object.defineProperty(error, 'afterWrite', {
 			value: report !== undefined,
