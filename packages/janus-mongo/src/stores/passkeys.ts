@@ -19,6 +19,8 @@ function toRecord(document: PasskeyDocument): PasskeyRecord {
 	return {
 		credentialId: document.credentialId,
 		userId: document.userId as Id,
+		...(document.rpId == null ? {} : { rpId: document.rpId }),
+		...(document.userHandle == null ? {} : { userHandle: document.userHandle }),
 		publicKey: document.publicKey,
 		counter: document.counter,
 		transports: [...document.transports],
@@ -60,6 +62,11 @@ async function insertIfAbsent(
 			{
 				$setOnInsert: {
 					userId: record.userId,
+					// Written only when the record names them: absent stays absent.
+					...(record.rpId === undefined ? {} : { rpId: record.rpId }),
+					...(record.userHandle === undefined
+						? {}
+						: { userHandle: record.userHandle }),
 					publicKey: record.publicKey,
 					counter: record.counter,
 					transports: [...record.transports],

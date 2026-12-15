@@ -3,6 +3,7 @@
 import type { Context } from '../context';
 import { requireSettings } from '../second-factor/factor';
 import { type AssertionPurpose, assertionChallenge } from './challenge';
+import { rpIdOf } from './relying-party';
 
 /**
  * The JSON for `navigator.credentials.get`, allowing the user's passkeys —
@@ -19,7 +20,11 @@ export async function assertionOptions(
 	const settings = context.config.passkeys;
 	const store = context.store.passkeys;
 	if (settings === null || store === undefined) return null;
-	const held = await store.listUserPasskeys(userId);
+	// Only the instance's own relying party: the options name one `rpId`, and a
+	// legacy credential signs in through `passkeys.signIn` alone.
+	const held = (await store.listUserPasskeys(userId)).filter(
+		(passkey) => rpIdOf(settings, passkey) === settings.rp.rpId,
+	);
 	if (held.length === 0) return null;
 	const sealer = requireSettings(
 		context,

@@ -171,6 +171,7 @@ describe('the optional passkeys slot a store lacks', () => {
 		);
 
 		expect(needing.map((c) => c.id)).toEqual([
+			'passkeys.findRpIdVerbatim',
 			'passkeys.findVerbatim',
 			'passkeys.bytesRoundTrip',
 			'passkeys.listIsolation',

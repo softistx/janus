@@ -9,6 +9,49 @@ const needs = 'passkeys';
 /** What a passkey's reads answer: the record verbatim, nothing as `null` or `[]`. */
 export const passkeyReadCases: readonly ConformanceCase[] = [
 	{
+		id: 'passkeys.findRpIdVerbatim',
+		group,
+		needs,
+		name: 'keeps a passkey’s rpId and userHandle, and leaves them absent (not null) when the record has none',
+		async run({ stores }) {
+			const passkeys = passkeysOf(stores);
+			const legacy = passkeyRecord({
+				rpId: 'a.example',
+				userHandle: 'dTE',
+			});
+			equal(
+				await passkeys.insertPasskey(legacy),
+				legacy,
+				'insertPasskey should answer the record with its rpId and userHandle',
+			);
+			equal(
+				await passkeys.findPasskey(legacy.credentialId),
+				legacy,
+				'findPasskey should answer the stored rpId and userHandle verbatim',
+			);
+			const plain = passkeyRecord();
+			await passkeys.insertPasskey(plain);
+			const found = await passkeys.findPasskey(plain.credentialId);
+			equal(
+				found,
+				plain,
+				'a record written without rpId and userHandle should read back without them',
+			);
+			equal(
+				found !== null && ('rpId' in found || 'userHandle' in found),
+				false,
+				'an absent rpId or userHandle should stay absent, never null or undefined keys',
+			);
+			equal(
+				(await passkeys.listUserPasskeys(legacy.userId)).map(
+					(record) => record.rpId,
+				),
+				['a.example'],
+				'listUserPasskeys should carry the rpId',
+			);
+		},
+	},
+	{
 		id: 'passkeys.findVerbatim',
 		group,
 		needs,

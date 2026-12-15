@@ -10,7 +10,7 @@ import { AMR } from '../sessions/amr';
 import type { PasskeySignInOptions, SignedIn } from '../types';
 import { refuseAfterPassword } from '../users/sign-in';
 import { checkAssertion, credentialIdOf } from './assert';
-import { SIGN_IN_ADDRESS } from './sign-in-options';
+import { signInRpId } from './sign-in-options';
 import { requireFirstFactor } from './wiring';
 
 /**
@@ -38,7 +38,7 @@ export async function signInWithPasskey(
 	where: string,
 ): Promise<SignedIn<AnyUser>> {
 	// Before anything is spent: a wiring mistake costs the visitor nothing.
-	const { store } = requireFirstFactor(context, where);
+	const { settings, store } = requireFirstFactor(context, where);
 	const device = deviceHint(context, given.options, where);
 	const guard = guardOf(given.options, where);
 	const challenge = given.challenge;
@@ -52,9 +52,10 @@ export async function signInWithPasskey(
 		where,
 		'challenge',
 	);
-	// A registration's challenge is no sign-in's.
-	if (token.address !== SIGN_IN_ADDRESS)
-		throw unknownOneTime(where, 'challenge');
+	// A registration's challenge is no sign-in's, and the relying party the
+	// challenge was issued for is read back from it (never from the request).
+	const rpId = signInRpId(settings, token.address);
+	if (rpId === null) throw unknownOneTime(where, 'challenge');
 
 	const refuse = () =>
 		new CredentialError(
@@ -68,15 +69,6 @@ export async function signInWithPasskey(
 	if (held === null) throw refuse();
 	const record = await findRecord(context, held.userId, type.name);
 	if (record === null) throw refuse();
-	// A discoverable credential carries the user handle it was made for.
-	const handle = userHandleOf(given.response);
-	// With nobody named before the ceremony, WebAuthn requires the handle.
-	if (
-		handle === null ||
-		handle !== Buffer.from(record.id, 'utf8').toString('base64url')
-	) {
-		throw refuse();
-	}
 
 	const accepted = await checkAssertion(
 		context,
@@ -86,6 +78,11 @@ export async function signInWithPasskey(
 			assertion: given.response,
 			expectedChallenge: challenge,
 			requireUserVerified: true,
+			// The relying party the challenge was issued for: no other one signs in.
+			rpId,
+			// A discoverable credential carries the user handle it was made for,
+			// and with nobody named before the ceremony WebAuthn requires it.
+			userHandleRequired: true,
 			beforeRecord: async () => {
 				refuseAfterPassword(type, record, where);
 				// Your policy, with nothing opened or recorded yet.
@@ -118,12 +115,4 @@ function guardOf(
 		throw new TypeError(`${where}: options.guard must be a function`);
 	}
 	return guard;
-}
-
-/** The user handle a browser's assertion carries, or `null` when it has none. */
-function userHandleOf(response: unknown): string | null {
-	const handle = (
-		response as { response?: { userHandle?: unknown } } | null | undefined
-	)?.response?.userHandle;
-	return typeof handle === 'string' && handle !== '' ? handle : null;
 }

@@ -1,6 +1,7 @@
 /** Resolves `passkeys`: the relying party, the verifier and the freshness window, each refused at wiring when it cannot work. */
 
 import { parseDuration } from '../../time/duration';
+import type { PasskeyRelyingParty } from '../passkeys/verifier';
 import type { PasskeysConfig } from './passkeys-config';
 import type { ResolvedConfig } from './resolved-config';
 
@@ -46,6 +47,7 @@ export function resolvePasskeys(
 		resolveOrigins(config.origins, config.rpId, at),
 		at,
 	);
+	const legacy = resolveLegacy(config, at);
 	for (const method of VERIFIER_METHODS) {
 		if (
 			typeof (config.verifier as unknown as Record<string, unknown> | null)?.[
@@ -80,6 +82,17 @@ export function resolvePasskeys(
 			origins,
 			userVerification,
 		},
+		legacy: new Map(
+			[...legacy].map(([rpId, legacyOrigins]) => [
+				rpId,
+				{
+					rpId,
+					rpName: config.rpName,
+					origins: legacyOrigins,
+					userVerification,
+				},
+			]),
+		) as ReadonlyMap<string, PasskeyRelyingParty>,
 		verifier: config.verifier,
 		maxPerUser,
 		firstFactor: config.firstFactor ?? false,
@@ -88,6 +101,54 @@ export function resolvePasskeys(
 			`${at}.freshWithin`,
 		),
 	};
+}
+
+/**
+ * `legacyRpIds`: each entry its own relying party. Its origins are checked
+ * against **its** rpId and kept apart: they are never merged into the
+ * instance's origins nor another entry's, so no list widens another.
+ */
+function resolveLegacy(
+	config: PasskeysConfig,
+	at: string,
+): ReadonlyMap<string, readonly string[]> {
+	const entries: unknown = config.legacyRpIds;
+	const legacy = new Map<string, readonly string[]>();
+	if (entries === undefined) return legacy;
+	if (!Array.isArray(entries)) {
+		throw new TypeError(
+			`${at}.legacyRpIds must be a list of { rpId, origins } entries`,
+		);
+	}
+	for (const [index, entry] of entries.entries()) {
+		const here = `${at}.legacyRpIds[${index}]`;
+		if (typeof entry !== 'object' || entry === null) {
+			throw new TypeError(`${here} must be { rpId, origins, relatedOrigins? }`);
+		}
+		const { rpId, origins, relatedOrigins } = entry as Record<string, unknown>;
+		if (typeof rpId !== 'string' || !RP_ID.test(rpId)) {
+			throw new TypeError(
+				`${here}.rpId must be a lowercase host such as "a.example.com", with no scheme, port or path`,
+			);
+		}
+		if (rpId === config.rpId) {
+			throw new TypeError(
+				`${here}.rpId "${rpId}" is the instance's rpId — a legacy rpId is another one; the instance's own credentials need no entry`,
+			);
+		}
+		if (legacy.has(rpId)) {
+			throw new TypeError(`${here}.rpId "${rpId}" is listed twice`);
+		}
+		legacy.set(
+			rpId,
+			resolveRelatedOrigins(
+				relatedOrigins,
+				resolveOrigins(origins, rpId, here),
+				here,
+			),
+		);
+	}
+	return legacy;
 }
 
 function resolveOrigins(

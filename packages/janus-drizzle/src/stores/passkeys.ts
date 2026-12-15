@@ -18,6 +18,8 @@ function toRecord(row: Row): PasskeyRecord {
 	return {
 		credentialId: row.credentialId,
 		userId: row.userId as Id,
+		...(row.rpId === null ? {} : { rpId: row.rpId }),
+		...(row.userHandle === null ? {} : { userHandle: row.userHandle }),
 		publicKey: row.publicKey,
 		counter: row.counter,
 		transports: [...row.transports],

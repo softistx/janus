@@ -23,6 +23,23 @@ export interface PasskeyRecord {
 	readonly userId: Id;
 	/** The credential's public key, COSE-encoded, base64url. */
 	readonly publicKey: string;
+	/**
+	 * The relying party id the credential was registered under. **Absent means
+	 * the instance's `passkeys.rpId`**: a record without it behaves as every
+	 * record did before this field. A value other than the instance's is a
+	 * *legacy* credential (an import from another instance), accepted for an
+	 * assertion only while `passkeys.legacyRpIds` lists that exact `rpId`; once
+	 * no entry lists it, the credential is refused. Stores write it verbatim.
+	 */
+	readonly rpId?: string;
+	/**
+	 * The WebAuthn user handle the credential was created with, base64url, as
+	 * an assertion carries it. **Absent means the handle janus derives from
+	 * `userId`** (`base64url(utf8(userId))`). An imported credential keeps the
+	 * handle its authenticator holds (the previous instance's user id), which
+	 * differs from the new `userId`. Stores write it verbatim.
+	 */
+	readonly userHandle?: string;
 	/** The signature counter last accepted. `0` for an authenticator without one. */
 	readonly counter: number;
 	/** The transports the authenticator reported at registration (`'usb'`, `'internal'`). */

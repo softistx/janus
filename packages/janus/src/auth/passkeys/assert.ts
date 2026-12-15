@@ -10,6 +10,7 @@ import { emit } from '../events';
 import type { PasskeyRecord, UserRecord } from '../port/types';
 import { requireSettings } from '../second-factor/factor';
 import { type AssertionPurpose, assertionChallenge } from './challenge';
+import { isLegacy, relyingPartyFor, rpIdOf } from './relying-party';
 import { requirePasskeys } from './wiring';
 
 /**
@@ -24,6 +25,26 @@ export function regressed(stored: number, received: number): boolean {
 export function credentialIdOf(assertion: unknown): string | null {
 	const id = (assertion as { id?: unknown } | null | undefined)?.id;
 	return typeof id === 'string' && id !== '' ? id : null;
+}
+
+/** The user handle a browser's assertion carries: `null` when it carries none, `false` when it is not a string. */
+export function userHandleOf(assertion: unknown): string | null | false {
+	const handle = (
+		assertion as { response?: { userHandle?: unknown } } | null | undefined
+	)?.response?.userHandle;
+	if (handle === undefined || handle === null || handle === '') return null;
+	return typeof handle === 'string' ? handle : false;
+}
+
+/**
+ * The user handle `held` was created with: the one stored (an imported
+ * credential keeps its authenticator's), or the one derived from the user id.
+ */
+export function expectedUserHandle(
+	held: Pick<PasskeyRecord, 'userHandle'>,
+	user: Pick<UserRecord, 'id'>,
+): string {
+	return held.userHandle ?? Buffer.from(user.id, 'utf8').toString('base64url');
 }
 
 /**
@@ -96,6 +117,19 @@ export async function checkAssertion(
 		readonly assertion: unknown;
 		readonly expectedChallenge: string;
 		readonly requireUserVerified: boolean;
+		/**
+		 * The relying party the challenge was issued for; the instance's when
+		 * absent. A credential registered under another is refused: a challenge
+		 * for one `rpId` never signs a credential in under another.
+		 */
+		readonly rpId?: string;
+		/**
+		 * The assertion must carry the user handle (a discoverable sign-in that
+		 * named nobody first). Otherwise a handle it carries is still compared
+		 * when the record holds one or is legacy; a record with neither is not
+		 * checked, as before.
+		 */
+		readonly userHandleRequired?: boolean;
 		/** Called after the assertion verified and before its use is recorded. */
 		readonly beforeRecord?: () => Promise<void>;
 	},
@@ -106,9 +140,31 @@ export async function checkAssertion(
 		emit(context, 'user.passkeyCloneSuspected', user, context.clock.now(), {
 			passkey: { credentialId: held.credentialId, name: held.name },
 		});
+	// The record's own relying party, and only when the challenge was issued
+	// for it: a legacy credential whose entry is gone (sunset) finds none.
+	const recordRpId = rpIdOf(settings, held);
+	const party =
+		recordRpId === (given.rpId ?? settings.rp.rpId)
+			? relyingPartyFor(settings, recordRpId)
+			: null;
+	if (party === null) return false;
+	// The handle is the authenticator's report, not signed: it is one more
+	// consistency check, never the proof.
+	const handle = userHandleOf(given.assertion);
+	if (handle === false) return false;
+	if (handle === null) {
+		if (given.userHandleRequired === true) return false;
+	} else if (
+		(given.userHandleRequired === true ||
+			held.userHandle !== undefined ||
+			isLegacy(settings, held)) &&
+		handle !== expectedUserHandle(held, user)
+	) {
+		return false;
+	}
 	const rp = given.requireUserVerified
-		? { ...settings.rp, userVerification: 'required' as const }
-		: settings.rp;
+		? { ...party, userVerification: 'required' as const }
+		: party;
 	const verified = await settings.verifier.verifyAuthentication({
 		rp,
 		response: given.assertion,

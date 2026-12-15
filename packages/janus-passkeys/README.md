@@ -105,6 +105,9 @@ Each ceremony takes knobs for the refusal cases: `origin`, `rpId`, `type`,
   `https://example.com`. An origin on another domain goes in the core's
   `passkeys.relatedOrigins` (and `/.well-known/webauthn` on the `rpId` host);
   the verifier accepts whatever the core passes.
+- **One verifier, several relying parties.** The core passes the credential's own
+  `rp` (the instance's, or a `passkeys.legacyRpIds` entry's) on every call; the
+  verifier checks the origin and the rpId hash against exactly that `rp`.
 
 Each has its symptom in [troubleshooting](docs/troubleshooting.md).
 

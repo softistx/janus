@@ -103,6 +103,8 @@ export interface ResolvedConfig {
 	/** `null` without `passkeys`. */
 	readonly passkeys: {
 		readonly rp: PasskeyRelyingParty;
+		/** The legacy relying parties by `rpId`, each with its own origins; never merged into `rp.origins`. */
+		readonly legacy: ReadonlyMap<string, PasskeyRelyingParty>;
 		readonly verifier: PasskeyVerifier;
 		readonly freshWithinMs: number;
 		readonly maxPerUser: number;
