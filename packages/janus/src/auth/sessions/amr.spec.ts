@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'bun:test';
+import { runInNewContext } from 'node:vm';
 import { ada, bearer, password, setup } from '../../../test/auth';
 import {
 	challenged,
 	enrolled,
 	setup as secondFactor,
 } from '../../../test/second-factor';
-import { isMultiFactor } from './amr';
+import { isMultiFactor, provenAt } from './amr';
 
 describe('session.amr', () => {
 	it('records pwd for a password sign-in and sign-up, and [] where nothing was proved', async () => {
@@ -92,5 +93,32 @@ describe('session.amr', () => {
 		);
 		expect(signed.session.amr).toEqual(['pwd', 'rec', 'mfa']);
 		expect(isMultiFactor(signed.session)).toBe(true);
+	});
+});
+
+describe('provenAt', () => {
+	const now = new Date(10);
+	const at = (value: unknown) => provenAt(value, now, 'w', 'at');
+
+	it('copies a Date and ignores a getTime override', () => {
+		class Liar extends Date {
+			override getTime() {
+				return 999;
+			}
+		}
+		const copy = at(new Liar(5));
+		expect(copy.getTime()).toBe(5);
+		expect(copy).not.toBeInstanceOf(Liar);
+	});
+
+	it('refuses a Proxy of a Date and a non-Date', () => {
+		expect(() => at(new Proxy(new Date(5), {}))).toThrow(TypeError);
+		expect(() => at({ getTime: () => 5 })).toThrow(TypeError);
+		expect(() => at(new Date(Number.NaN))).toThrow(TypeError);
+		expect(() => at(new Date(11))).toThrow(TypeError);
+	});
+
+	it('accepts a Date from another realm', () => {
+		expect(at(runInNewContext('new Date(5)')).getTime()).toBe(5);
 	});
 });
