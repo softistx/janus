@@ -378,13 +378,13 @@ const signedIn = await auth.secondFactor.confirm(challenge, code);
 
 ### Refusing a sign-in by policy
 
-`confirm` and `recover` take a `guard(user)` option, like
+`confirm`, `recover` and `confirmPasskey` take a `guard(user)` option, like
 [`passkeys.signIn`](passkeys.md): it runs once the code matched, **before
 the code is spent, the factor written or any session or device token
 opened**. Throw to refuse (an upstream account that was disabled); what is
 thrown is rethrown as it is, and the challenge is not spent and the TOTP step
 and the recovery code stay as they were. The attempt the call counted on the
-challenge (and on the account's code window) stays counted. A wrong code never reaches it, and a `guard` that is
+challenge (and on the account's code window) stays counted. A wrong code (or an assertion that does not verify) never reaches it, and with `confirmPasskey` the passkey's own use is already recorded, and a `guard` that is
 not a function is a `TypeError`.
 
 ```ts

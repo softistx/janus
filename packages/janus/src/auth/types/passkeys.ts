@@ -7,6 +7,7 @@
  */
 
 import type { Id } from '../../ids/id';
+import type { SecondFactorSignInOptions } from './second-factor';
 import type { Authenticated } from './session';
 import type { SecondFactorSignedIn, SignedIn, SignInOptions } from './sign-in';
 import type { UserRef } from './user';
@@ -239,12 +240,14 @@ export interface PasskeySignInApi<U> {
 		 * the passkey's counter, `backedUp` and `lastUsedAt` are updated.
 		 * An unknown, spent or lapsed challenge is `TOKEN_UNKNOWN`,
 		 * `TOKEN_SPENT` or `TOKEN_EXPIRED`. The `device` is given here again,
-		 * as for `confirm`.
+		 * as for `confirm`, and so is `guard`: it runs once the assertion
+		 * verified, before the challenge is spent or a session exists (the
+		 * passkey's own use is already recorded).
 		 */
 		confirmPasskey(
 			challenge: string,
 			assertion: unknown,
-			options?: SignInOptions,
+			options?: SecondFactorSignInOptions<U>,
 		): Promise<SecondFactorSignedIn<U, 'passkey'>>;
 	};
 }

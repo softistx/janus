@@ -81,7 +81,11 @@ export function fakeVerifier(): PasskeyVerifier {
 }
 
 export function setup(
-	options: { answerToken?: boolean; device?: boolean } = {},
+	options: {
+		answerToken?: boolean;
+		device?: boolean;
+		signInGuard?: (user: { readonly id: string }, ctx: unknown) => void;
+	} = {},
 ) {
 	const clock = fixedClock(Date.UTC(2026, 10, 6));
 	const auth = janus({
@@ -119,6 +123,9 @@ export function setup(
 			auth,
 			...(options.answerToken === true ? { answerToken: true } : {}),
 			...(options.device === true ? { device: true as const } : {}),
+			...(options.signInGuard === undefined
+				? {}
+				: { signInGuard: options.signInGuard as never }),
 		}),
 		// biome-ignore lint/style/useNamingConvention: a resolver map's keys are the schema's type names.
 		PasskeySignedIn: { user: (r: { user: { email: string } }) => r.user },

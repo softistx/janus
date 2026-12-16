@@ -51,7 +51,10 @@ export interface PasskeyTypeApi {
 		confirmPasskey(
 			challenge: string,
 			assertion: unknown,
-			options?: { readonly device?: string | null },
+			options?: {
+				readonly device?: string | null;
+				readonly guard?: (user: AnyUser) => void | Promise<void>;
+			},
 		): Promise<SignedIn<AnyUser>>;
 	};
 }
@@ -137,13 +140,14 @@ export interface PasskeyResolversOptions<
 	 */
 	readonly device?: DeviceCookieOptions | true;
 	/**
-	 * Your policy for `passkeySignIn` (with `firstFactor: true`): runs once the
-	 * assertion verified and the user is known, **before the session and its
+	 * Your policy for `passkeySignIn` (with `firstFactor: true`) and for
+	 * `confirmSecondFactorPasskey`: runs once the assertion verified and the
+	 * user is known, **before the session and its
 	 * cookie exist**; throw to refuse (an e-mail domain that must sign in
 	 * through SSO). A thrown `GraphQLError` is answered as it is. The
 	 * passkey's use is not recorded and no session, cookie or device token
 	 * is made. Needs `@softistx/janus` with the `guard` option of
-	 * `passkeys.signIn`. Off by default.
+	 * `passkeys.signIn` and `secondFactor.confirmPasskey`. Off by default.
 	 */
 	readonly signInGuard?: (user: AnyUser, ctx: Ctx) => void | Promise<void>;
 }

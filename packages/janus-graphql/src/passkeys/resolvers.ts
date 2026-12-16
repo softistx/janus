@@ -51,11 +51,6 @@ export function passkeyResolvers<
 	) {
 		throw new TypeError('passkeyResolvers: signInGuard must be a function.');
 	}
-	if (options.signInGuard !== undefined && firstFactor !== true) {
-		throw new TypeError(
-			'passkeyResolvers: signInGuard guards passkeySignIn, which needs firstFactor: true.',
-		);
-	}
 	const bind = binder(type, firstFactor === true);
 	// An instance is bound once, at wiring; a function is asked on every field.
 	const fixed = typeof source === 'function' ? undefined : bind(source);
@@ -179,6 +174,7 @@ function confirmSecondFactorPasskey({
 	bound,
 	answerToken,
 	device,
+	signInGuard,
 }: Deps): Mutations['confirmSecondFactorPasskey'] {
 	return async (_, { challenge, assertion }, ctx) => {
 		const { auth, api } = await bound(ctx);
@@ -194,9 +190,16 @@ function confirmSecondFactorPasskey({
 			.confirmPasskey(
 				challenge,
 				parsed,
-				device === undefined
+				device === undefined && signInGuard === undefined
 					? undefined
-					: { device: deviceOf(request, device) },
+					: {
+							...(device === undefined
+								? {}
+								: { device: deviceOf(request, device) }),
+							...(signInGuard === undefined
+								? {}
+								: { guard: (user) => signInGuard(user, ctx) }),
+						},
 			)
 			.then(undefined, rethrown);
 		return {

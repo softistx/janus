@@ -175,7 +175,9 @@ opened: no session, no session cookie, no device-trust token, and the
 challenge is not spent and the recovery code stays as it was (the attempt
 the call counted stays counted). A thrown `GraphQLError`
 is answered as it is, so nothing has to be revoked and the browser holds no
-cookie. It has the same shape as `passkeyResolvers({ signInGuard })`.
+cookie. It has the same shape as `passkeyResolvers({ signInGuard })`, which
+guards `confirmSecondFactorPasskey` (the passkey way to answer the same
+challenge) with the same option: give both the same policy.
 
 ```ts
 import { GraphQLError } from 'graphql';

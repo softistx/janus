@@ -7,10 +7,12 @@ import { requirePasskeys } from '../passkeys/wiring';
 import { openSession } from '../sessions';
 import { AMR } from '../sessions/amr';
 import { restartSignInCount } from '../sign-in-attempts';
-import type { SecondFactorSignedIn, SignInOptions } from '../types';
+import type { SecondFactorSignedIn, SecondFactorSignInOptions } from '../types';
 import {
+	guardOf,
 	openChallenge,
 	refuseCode,
+	runGuard,
 	secondFactorAmr,
 	spendChallenge,
 } from './redeem';
@@ -32,13 +34,14 @@ export async function confirmWithPasskey(
 	given: {
 		readonly challenge: string;
 		readonly assertion: unknown;
-		readonly options: SignInOptions | undefined;
+		readonly options: SecondFactorSignInOptions<AnyUser> | undefined;
 	},
 	at: At,
 ): Promise<SecondFactorSignedIn<AnyUser, 'passkey'>> {
 	const where = at('secondFactor.confirmPasskey');
 	// Before any attempt is counted: a wiring mistake costs the user nothing.
 	requirePasskeys(context, where);
+	const guard = guardOf(given.options, where);
 	const device = deviceHint(context, given.options, where);
 	const opened = await openChallenge(context, type, given.challenge, where);
 	const { record } = opened;
@@ -55,6 +58,8 @@ export async function confirmWithPasskey(
 	);
 	if (!accepted) return refuseCode(context, type, opened, where);
 
+	// The policy guard: the passkey's use is already recorded, nothing else is.
+	await runGuard(context, guard, record);
 	await spendChallenge(context, opened.secret, where);
 	// The sign-in is complete: the password's count starts again.
 	await restartSignInCount(context, type, record, where);

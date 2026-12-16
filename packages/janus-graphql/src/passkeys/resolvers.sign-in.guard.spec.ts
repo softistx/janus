@@ -85,7 +85,7 @@ describe('passkeyResolvers({ firstFactor: true, signInGuard })', () => {
 		expect(done.cookies).toEqual([]);
 	});
 
-	it('is a TypeError at wiring when it is not a function or firstFactor is off', () => {
+	it('is a TypeError at wiring when it is not a function', () => {
 		const auth = instanceOf();
 		expect(() =>
 			passkeyResolvers({
@@ -94,8 +94,5 @@ describe('passkeyResolvers({ firstFactor: true, signInGuard })', () => {
 				signInGuard: 'no' as never,
 			}),
 		).toThrow(TypeError);
-		expect(() =>
-			passkeyResolvers({ auth, signInGuard: () => undefined }),
-		).toThrow(/firstFactor/);
 	});
 });

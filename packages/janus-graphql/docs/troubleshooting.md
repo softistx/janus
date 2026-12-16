@@ -1180,9 +1180,9 @@ device cookies are HTTP.
 
 ### `TypeError: passkeyResolvers: signInGuard …`
 
-**Why:** `signInGuard` is not a function, or it was given without `firstFactor: true`: it guards `passkeySignIn`, which exists only with `firstFactor`.
+**Why:** `signInGuard` is not a function.
 
-**Fix:** pass `firstFactor: true` and a function `(user, ctx) => { … }` that throws to refuse, or drop `signInGuard`.
+**Fix:** pass a function `(user, ctx) => { … }` that throws to refuse, or drop `signInGuard`.
 
 ### `TypeError: secondFactorResolvers(): signInGuard must be a function`
 
