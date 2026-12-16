@@ -183,7 +183,7 @@ describe('consent: request, approve, deny', () => {
 		});
 	});
 
-	it('a new consent re-uses the user x client x resource grant and replaces its scopes', async () => {
+	it('a narrowing consent replaces the standing grant with a new one', async () => {
 		const { oauth, auth, ready } = setup();
 		await ready;
 		const user = await auth.create(ada);
@@ -195,7 +195,7 @@ describe('consent: request, approve, deny', () => {
 			user,
 			(await oauth.authorize(query({ scope: 'read' }))).requestId,
 		);
-		expect(second.grantId).toBe(first.grantId);
+		expect(second.grantId).not.toBe(first.grantId);
 	});
 
 	describe('with the signed-in session (auth)', () => {

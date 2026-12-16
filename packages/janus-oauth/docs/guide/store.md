@@ -73,9 +73,13 @@ rotated. Neither writes. The caller revokes the grant (`code.grantId`,
 ## Grants
 
 There is one grant per user, client and resource. `upsertGrant` creates it,
-or — when it exists — keeps its `id` and `createdAt`, sets the scopes and
-`updatedAt`, and re-opens it if it was revoked. It answers what is stored,
-which may carry a different `id` from the one proposed. The conformance case `grants.reopenRevoked` checks the re-opening (`revokedAt` cleared).
+or — when a standing one exists — keeps its `id` and `createdAt` and sets the
+scopes and `updatedAt`. A revoked grant is never re-opened: the upsert drops it
+and stores a new grant under a new `id` (the proposed one, unless it is the
+revoked id), so no code, token or device authorization issued before the
+revocation stands again. It answers what is stored, which may carry a different
+`id` from the one proposed. The conformance cases `grants.upsertReplacesRevoked`
+and `grants.upsertRevokedNewId` check it.
 
 A user id must never equal a client id: the server tells a `client_credentials` token (subject = client id) from a user's by `userId === clientId` (`subjectTypeOf`).
 
@@ -88,8 +92,8 @@ mark and is revoked by a second `revokeGrant`, which only works if the mark was
 already readable.
 
 A narrower re-consent (`approve` with fewer scopes than the standing grant)
-revokes the grant first, so its broader tokens die, then re-opens it with the
-new scopes. Refresh and `authenticate` also cap a token's scopes by the grant's.
+revokes the grant first, so its broader tokens die, then stores a new grant
+with the new scopes. Refresh and `authenticate` also cap a token's scopes by the grant's.
 
 `deleteUserGrants` is what deleting a user calls: it removes the user's
 grants, tokens and codes.

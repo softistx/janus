@@ -1,4 +1,4 @@
-import type { Id } from '@softistx/janus';
+import { type Id, mintId } from '@softistx/janus';
 import { oauthPageLimit, pageAfter } from '../page';
 import type {
 	OAuthGrantRecord,
@@ -76,10 +76,19 @@ function revoke(state: MemoryContext, id: string, at: Date, spare?: string) {
 	return true;
 }
 
-/** Stores a grant, or updates the one of the same user, client and resource. */
+/**
+ * Stores a grant, or updates the standing one of the same user, client and
+ * resource. A revoked one is never re-opened: it is replaced by a new grant
+ * under a new id, so nothing issued under it stands again.
+ */
 function upsertGrant(state: MemoryContext, grant: OAuthGrantRecord) {
-	const held = grantOf(state, grant.userId, grant.clientId, grant.resource);
-	const fresh = copyGrant(grant);
+	let held = grantOf(state, grant.userId, grant.clientId, grant.resource);
+	let fresh = copyGrant(grant);
+	if (held !== undefined && held.revokedAt !== null) {
+		state.grants.delete(held.id);
+		if (fresh.id === held.id) fresh = { ...fresh, id: mintId() };
+		held = undefined;
+	}
 	let stored: OAuthGrantRecord = fresh;
 	if (held !== undefined) {
 		// The bound is set from `grant` as the scopes are: absent removes it.

@@ -1,3 +1,4 @@
+import { mintId } from '@softistx/janus';
 import type {
 	OAuthGrantRecord,
 	OAuthResourceRevocation,
@@ -66,7 +67,16 @@ function upsertGrant(
 			clientId: grant.clientId,
 			resource: grant.resource,
 		};
-		const document = encode(partition, toGrantDocument(grant));
+		let document = encode(partition, toGrantDocument(grant));
+		// A revoked grant is never re-opened: it is removed and a new grant, under
+		// a new id, takes its place, so nothing issued under it stands again.
+		const replaced = await grants.findOneAndDelete({
+			...key,
+			revokedAt: { $ne: null },
+		});
+		if (replaced !== null && replaced._id === document._id) {
+			document = encode(partition, toGrantDocument({ ...grant, id: mintId() }));
+		}
 		// Two concurrent upserts on a new key can both try to insert; the
 		// unique index refuses the second, which then finds the first.
 		for (let attempt = 0; ; attempt += 1) {

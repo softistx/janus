@@ -171,7 +171,7 @@ who?.clientName; // string | null
 It needs a store with the optional `listBoundGrants` (the memory and MongoDB
 stores have it); `approve` throws a `TypeError` for a bad shape or a store
 without it. Approving again with another object, or none, revokes the tokens
-the grant opened before re-opening it. See
+the grant opened and opens a new grant. See
 [Refresh, revocation and grants](docs/guide/refresh-and-grants.md#bound-grants).
 
 ### Client authentication and OpenID Connect hooks

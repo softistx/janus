@@ -146,7 +146,7 @@ bare token holder cannot revoke a grant without naming its client.
   grant opened. RFC 7009 §2.1 asks that the access tokens of the same grant
   are invalidated too; the server goes one step further and revokes the grant,
   because a refresh token that stood alone would let the client rebuild the
-  session. The user's next consent re-opens the grant.
+  session. The user's next consent opens a new grant; what the revoked one issued stays refused.
 
 ## Grants: what the user allowed
 
@@ -213,8 +213,8 @@ const page = await oauth.grants.listBound(bound, { limit: 50 }); // the object o
   stays pending) and for a store without the optional `listBoundGrants`, which
   would drop it. `listBound` throws the same `TypeError` on such a store.
 - There is still one grant per user, client and resource. Approving again with
-  **another bound, or none, revokes the tokens the grant opened** before
-  re-opening it, as a narrower consent does; the same bound keeps them.
+  **another bound, or none, revokes the tokens the grant opened** and opens a
+  new grant, as a narrower consent does; the same bound keeps them.
 - `OAuthGrantView.authorizationDetails` and `OAuthClientGrantView.authorizationDetails` are the RFC 9396 details the last consent kept (`[]` for none), a copy of the stored ones.
 - `OAuthGrantView.bound` and `OAuthClientGrantView.bound` are `null` for none.
   A `bound` of the wrong shape given to `list`, `revokeAllBound` or `listBound`

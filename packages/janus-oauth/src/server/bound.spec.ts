@@ -80,7 +80,7 @@ describe('approve with a bound object', () => {
 		const env = await signedIn();
 		const first = await consent(env, env.a, W1);
 		const second = await consent(env, env.a, W2);
-		expect(second.grantId).toBe(first.grantId);
+		expect(second.grantId).not.toBe(first.grantId);
 		expect(await authenticated(env, first.token)).toBeNull();
 		expect((await authenticated(env, second.token))?.bound).toEqual(W2);
 	});

@@ -109,12 +109,12 @@ describe('grants', () => {
 		expect((await env.store.findGrant(bobs.grantId))?.revokedAt).toBeNull();
 	});
 
-	it('a new consent re-opens a revoked grant', async () => {
+	it('a new consent after a revocation opens a new grant, never the revoked one', async () => {
 		const env = await twoUsers();
 		const first = await consent(env, env.a);
 		await env.oauth.grants.revoke(env.a, first.grantId);
 		const again = await consent(env, env.a);
-		expect(again.grantId).toBe(first.grantId);
+		expect(again.grantId).not.toBe(first.grantId);
 		expect(await env.oauth.grants.list(env.a)).toHaveLength(1);
 	});
 	it('admin side: lists clients, lists a client grants of every user, revokes them with their tokens', async () => {

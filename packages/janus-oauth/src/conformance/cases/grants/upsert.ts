@@ -57,11 +57,10 @@ export const grantUpsertCases: readonly OAuthStoreCase[] = [
 	{
 		id: 'grants.upsertKeepsIdentity',
 		group,
-		name: 'keeps the id and creation of the grant a user, client and resource already have, takes the new scopes, and re-opens it',
+		name: 'keeps the id and creation of the standing grant a user, client and resource already have, and takes the new scopes',
 		async run({ store }) {
 			const first = grantOf({ scopes: ['read'] });
 			await store.upsertGrant(first);
-			await store.revokeGrant(first.id, at(10));
 
 			const again = grantOf({
 				id: mintId(T0 + 1),
@@ -75,7 +74,6 @@ export const grantUpsertCases: readonly OAuthStoreCase[] = [
 				...first,
 				scopes: ['read', 'write'],
 				updatedAt: at(500),
-				revokedAt: null,
 			};
 			equal(stored, expected, 'upsertGrant answers the grant it kept');
 			equal(await store.findGrant(first.id), expected, 'findGrant after');
@@ -83,6 +81,75 @@ export const grantUpsertCases: readonly OAuthStoreCase[] = [
 				await store.findGrant(again.id),
 				null,
 				'the proposed id was not used',
+			);
+		},
+	},
+	{
+		id: 'grants.upsertReplacesRevoked',
+		group,
+		name: 'never re-opens a revoked grant: a new approval of the same user, client and resource is a new grant under a new id',
+		async run({ store }) {
+			const first = grantOf({ scopes: ['read'] });
+			await store.upsertGrant(first);
+			await store.revokeGrant(first.id, at(10));
+
+			const again = grantOf({
+				id: mintId(T0 + 1),
+				userId: first.userId,
+				scopes: ['read', 'write'],
+				createdAt: at(500),
+				updatedAt: at(500),
+			});
+			const stored = await store.upsertGrant(again);
+			equal(stored, again, 'upsertGrant answers the new grant, as given');
+			equal(await store.findGrant(again.id), again, 'findGrant of the new id');
+			equal(
+				await store.findUserGrant(first.userId, first.clientId, first.resource),
+				again,
+				'findUserGrant answers the new grant',
+			);
+			const old = await store.findGrant(first.id);
+			equal(
+				old === null || old.revokedAt !== null,
+				true,
+				'the revoked id is gone or still revoked, never standing',
+			);
+			equal(
+				(await store.listUserGrants(first.userId)).filter(
+					(one) => one.revokedAt === null,
+				).length,
+				1,
+				'how many grants stand for the user',
+			);
+		},
+	},
+	{
+		id: 'grants.upsertRevokedNewId',
+		group,
+		name: 'gives a new id to the grant that replaces a revoked one when it is offered the revoked id',
+		async run({ store }) {
+			const first = grantOf({ scopes: ['read'] });
+			await store.upsertGrant(first);
+			await store.revokeGrant(first.id, at(10));
+
+			const stored = await store.upsertGrant({
+				...first,
+				scopes: ['write'],
+				updatedAt: at(500),
+				revokedAt: null,
+			});
+			equal(stored.id === first.id, false, 'the revoked id is not reused');
+			equal(stored.revokedAt, null, 'the new grant stands');
+			equal(
+				await store.findGrant(stored.id),
+				stored,
+				'findGrant of the new id',
+			);
+			const old = await store.findGrant(first.id);
+			equal(
+				old === null || old.revokedAt !== null,
+				true,
+				'the revoked id never stands again',
 			);
 		},
 	},
