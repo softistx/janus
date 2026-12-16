@@ -1,5 +1,16 @@
 # @nxgt/janus-oauth-mongo
 
+## 0.25.0
+
+### Minor Changes
+
+- [#1189](https://github.com/softistx/janus/pull/1189) [`d8a4463`](https://github.com/softistx/janus/commit/d8a4463bd5ab0cbd23255cdf1c905345e2c258a9) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Revoking an OAuth grant is final. Approving again after a revocation (or with a narrower or differently bound consent) now opens a new grant under a new id instead of re-opening the revoked one, so a code, a refresh token, an access token or a device authorization issued before the revocation is refused and never stands again. `upsertGrant` of the memory and MongoDB stores replaces a revoked grant by a new one (a standing grant still keeps its id), `approveDevice` names a new grant when the standing one is revoked or narrowed, and the store conformance suite replaces `grants.reopenRevoked` and `grants.upsertKeepsIdentity` with `grants.upsertReplacesRevoked` and `grants.upsertRevokedNewId`. A custom store must do the same: never clear `revokedAt` in `upsertGrant`. A first code issued before a narrower re-consent is now refused (`invalid_grant`) instead of answering the narrower scope. Artifacts without any new field keep working: nothing changes in stored data. The revoked grant row is deleted on the new approval, so `grants.revoke(user, oldId)` then answers `false` and its history is gone; `revokeGrant` still closes the tokens stored under the old id. A code issued before its grant's `createdAt` is refused too, `approveDevice` offers a new id when it updates a standing grant, and the MongoDB `upsertGrant` never clears `revokedAt` under a concurrent revoke. A store keeps an offered id only when no row holds it; an upsert that finds the removed id offered again answers whatever is stored, so the store relies on its caller never offering the id of a grant that may be revoked, and the server offers a new id whenever it updates a standing grant.
+
+### Patch Changes
+
+- Updated dependencies [[`d8a4463`](https://github.com/softistx/janus/commit/d8a4463bd5ab0cbd23255cdf1c905345e2c258a9)]:
+  - @softistx/janus-oauth@0.36.0
+
 ## 0.24.8
 
 ### Patch Changes
