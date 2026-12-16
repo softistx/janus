@@ -1,5 +1,11 @@
 # @nxgt/janus
 
+## 0.96.0
+
+### Minor Changes
+
+- [#1186](https://github.com/softistx/janus/pull/1186) [`90870e6`](https://github.com/softistx/janus/commit/90870e6d47f9334ce27c5b7c407602d53cb65c07) Thanks [@SteveGT96](https://github.com/SteveGT96)! - A password-reset link can be looked at without spending it, and a reset can be refused before anything is written. `resetPassword.inspect(token)` answers the id of the user the link was issued to (at the root of several types, `{ id, type }`), or `null` for an unknown, spent, lapsed or stale link, all alike so it cannot tell which users exist; it writes nothing and leaves the link valid. `resetPassword.confirm(token, password, { beforeConfirm })` runs `beforeConfirm(user)` once the link is known to be usable and before it is spent, the password set, the e-mail marked verified or any session ended: a throw aborts with nothing written and the link still valid. Both read through the store's optional `findToken` (`UNSUPPORTED` without it).
+
 ## 0.95.0
 
 ### Minor Changes
