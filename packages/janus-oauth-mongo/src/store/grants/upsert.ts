@@ -66,10 +66,10 @@ export function upsertGrant(
 			);
 			if (stored !== null) return toGrant(decode(partition, stored));
 			// A revoked grant is never re-opened: it is removed and a new grant,
-			// under a new id, takes its place. The removed row's id is never
-			// given back. An id offered with no row to replace is kept: the
-			// server offers an existing grant's id only to update it, and an
-			// artefact older than its grant is refused by its `createdAt`.
+			// under a new id, takes its place. An id offered with no row to replace
+			// is kept: the caller offers an existing grant's id only to update it
+			// (the server offers a new one then). A code older than its grant is
+			// refused by its `createdAt`.
 			const replaced = await grants.findOneAndDelete({
 				...key,
 				revokedAt: { $ne: null },

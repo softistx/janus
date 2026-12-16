@@ -147,8 +147,9 @@ describe('a revoked grant id never stands again', () => {
 		// The store keeps an offered id that no row holds, so the second upsert
 		// may land under it: the contract is the caller's. The server never
 		// offers the id of a grant that may be revoked (`settleApproval` offers
-		// a new id when it updates a standing grant), which is what its device
-		// spec checks. At most one grant stands for the key either way.
+		// a new id when it updates a standing grant), which is what the device spec
+		// of grant.reapprove.spec.ts checks ("refuses a device approval decided on
+		// a standing grant that was revoked and deleted before it settled"). At most one grant stands for the key either way.
 		expect(second).toBeDefined();
 		expect(
 			(await plain.listUserGrants(userId)).filter((g) => g.revokedAt === null),
