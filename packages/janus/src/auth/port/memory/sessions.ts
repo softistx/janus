@@ -40,9 +40,16 @@ export function memorySessionStore(): SessionStore {
 		},
 
 		async reauthenticateSession(id, at, amr) {
+			const stored = byId.get(id);
+			if (stored === undefined) return null;
+			// Merged, never replaced: the stamp only rises, the methods only grow.
 			return standingWrite(index, id, {
-				authenticatedAt: new Date(at),
-				...(amr === undefined ? {} : { amr: [...amr] }),
+				authenticatedAt: new Date(
+					Math.max(stored.authenticatedAt.getTime(), at.getTime()),
+				),
+				...(amr === undefined
+					? {}
+					: { amr: [...new Set([...(stored.amr ?? []), ...amr])] }),
 			});
 		},
 

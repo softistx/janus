@@ -345,11 +345,14 @@ not count it. The conformance suite accepts both.
 
 ### `SessionStore.reauthenticateSession`
 
-Moves `authenticatedAt` to `at` — **only while the session is not revoked**
-— and, when `amr` is given, **replaces** `SessionRecord.amr` (an optional
-`string[]`, the RFC 8176 methods proved; the core passes the union, and a store
-writes and reads it back like any field, `[]` for a session without one), in
-the same write. It answers the record as written, every other field as it was. It is
+Raises `authenticatedAt` to `at` — the later of the stored stamp and `at`,
+never lower — **only while the session is not revoked**, and, when `amr` is
+given, **adds** its methods to `SessionRecord.amr` (an optional `string[]`, the
+RFC 8176 methods proved; a set union that keeps what is held, in order, then the
+new methods; `[]` for a session without one), in the same write. The merge is
+atomic: two confirmations racing on one session must keep every method and the
+highest stamp, so a store merges in the write itself and never reads, merges and
+writes back. It answers the record as written, every other field as it was. It is
 what a step-up calls once a signed-in user proved again who they are, so
 that "signed in less than ten minutes ago" is one field of the session
 `authenticate` already read. `null` for no session, or a revoked one: a
@@ -362,16 +365,19 @@ import type { SessionStore } from '@softistx/janus';
 export const reauthenticateSession: SessionStore['reauthenticateSession'] = async (id, at, amr) => {
 	const written = await sessions.findOneAndUpdate(
 		{ _id: id, revokedAt: null },
-		{ $set: amr === undefined ? { authenticatedAt: at } : { authenticatedAt: at, amr: [...amr] } },
+		{
+			$max: { authenticatedAt: at },
+			...(amr === undefined ? {} : { $addToSet: { amr: { $each: [...amr] } } }),
+		},
 		{ returnDocument: 'after' },
 	);
 	return written === null ? null : toSession(written);
 };
 ```
 
-In SQL, `update … set authenticated_at = $2 [, amr = $3] where id = $1 and revoked_at is
+In SQL, `update … set authenticated_at = greatest(authenticated_at, $2) [, amr = <union with $3>] where id = $1 and revoked_at is
 null returning *`; in Redis, one Lua script that checks `revokedAt` is empty
-before its `HSET`s. The conformance case `sessions.amr` checks the round trip. The expiry does not move, so neither does a TTL. It has
+before its `HSET`s. The conformance cases `sessions.amr` (the round trip) and `sessions.reauthenticateMerge` (a later stamp and every method survive racing writes) check it. The expiry does not move, so neither does a TTL. It has
 its own outage case, and `sessions.reauthenticateRace` races it against
 `revokeSession`.
 

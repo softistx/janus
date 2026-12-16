@@ -74,14 +74,15 @@ export function sessionStore(
 		reauthenticateSession: (id, at, amr) =>
 			run$('reauthenticateSession', async () => {
 				// The same filter as an extension's: a confirmation racing a
-				// revocation matches nothing.
+				// revocation matches nothing. One update merges the proof, so
+				// racing writers never lower the stamp or drop a method.
 				const written = await collection.raw.findOneAndUpdate(
 					{ _id: keyOf(partition, id), revokedAt: null },
 					{
-						$set:
-							amr === undefined
-								? { authenticatedAt: at }
-								: { authenticatedAt: at, amr: [...amr] },
+						$max: { authenticatedAt: at },
+						...(amr === undefined
+							? {}
+							: { $addToSet: { amr: { $each: [...amr] } } }),
 					},
 					{ returnDocument: 'after' },
 				);

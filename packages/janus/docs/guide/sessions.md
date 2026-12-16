@@ -437,7 +437,7 @@ const raised = await tenant.sessions.reauthenticate(tenantUser, sessionId, {
 });
 ```
 
-It never extends the session's lifetime (`expiresAt` is untouched), only grows the `amr` and never lowers `authenticatedAt`, and two `reauthenticate` calls racing on one session both land (each re-reads after its write and writes again until its proof is there). That is best effort against a writer that is not this call, such as a step-up confirmation: a stale read can lower the stamp or drop its `mfa`, which only ever makes the person prove themselves again, never grants more.
+It never extends the session's lifetime (`expiresAt` is untouched), only grows the `amr` and never lowers `authenticatedAt`, and two `reauthenticate` calls racing on one session both land, and so does a step-up confirmation racing one: the store merges in a single write (the later `authenticatedAt`, the union of the `amr` methods), so no writer can lower the stamp or drop a method another proved.
 
 Options are read as the call's own plain properties: an inherited `amr` (a polluted prototype), a getter and a `Date` or array subclass that lies are not trusted, and the proof is copied before it is checked. It writes what `stepUp.confirm` writes — the session's `authenticatedAt` and
 the union of its `amr` and yours — through the store's
@@ -562,8 +562,9 @@ current && isMultiFactor(current.session); // true
 ```
 
 A store of your own writes `SessionRecord.amr` as given and, when
-`reauthenticateSession(id, at, amr)` is given an `amr`, replaces it in the same
-write (the core passes the union). Without one it stays.
+`reauthenticateSession(id, at, amr)` is given an `amr`, adds its methods to the
+stored ones in the same atomic write (a set union) and keeps the later of the
+stored `authenticatedAt` and `at`. Without an `amr` it stays.
 
 ## What is stored
 
