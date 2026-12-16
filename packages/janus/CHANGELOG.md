@@ -1,5 +1,11 @@
 # @nxgt/janus
 
+## 0.97.0
+
+### Minor Changes
+
+- [#1195](https://github.com/softistx/janus/pull/1195) [`74f98cf`](https://github.com/softistx/janus/commit/74f98cf79fdb520f63a059da512f4925d441dcbb) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Export `CODE_ATTEMPTS` (5) from the package entry: the number of attempts one second-factor or e-mailed code challenge takes, so a UI can word the limit without hard-coding it. Documented in the second-factor guide.
+
 ## 0.96.0
 
 ### Minor Changes
