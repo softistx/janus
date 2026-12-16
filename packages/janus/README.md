@@ -2424,12 +2424,12 @@ await auth.passkeys.signIn(challenge, response, {
 `secondFactor.confirm` and `secondFactor.recover` take the same `guard` option
 (`SecondFactorSignInOptions`): it runs once the code (or recovery code) matched and
 before it is spent, the factor written or any session or device token opened,
-so a refusal leaves the challenge usable and nothing to revoke:
+so a refusal leaves the challenge unspent and nothing to revoke (see [the guide](docs/guide/second-factor.md#refusing-a-sign-in-by-policy)):
 
 ```ts
 await auth.secondFactor.confirm(challenge, code, {
 	guard: (user) => {
-		if (isDisabledUpstream(user)) throw new Error('Account disabled');
+		if (isDisabledUpstream(user)) throw new Error('Account disabled'); // your own check
 	},
 });
 ```

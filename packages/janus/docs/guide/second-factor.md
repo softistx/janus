@@ -382,14 +382,15 @@ const signedIn = await auth.secondFactor.confirm(challenge, code);
 [`passkeys.signIn`](passkeys.md): it runs once the code matched, **before
 the code is spent, the factor written or any session or device token
 opened**. Throw to refuse (an upstream account that was disabled); what is
-thrown is rethrown as it is, and the challenge, the TOTP step and the recovery
-code stay as they were. A wrong code never reaches it, and a `guard` that is
+thrown is rethrown as it is, and the challenge is not spent and the TOTP step
+and the recovery code stay as they were. The attempt the call counted on the
+challenge (and on the account's code window) stays counted. A wrong code never reaches it, and a `guard` that is
 not a function is a `TypeError`.
 
 ```ts
 await auth.secondFactor.confirm(challenge, code, {
 	guard: (user) => {
-		if (isDisabledUpstream(user)) throw new Error('Account disabled');
+		if (isDisabledUpstream(user)) throw new Error('Account disabled'); // your own check
 	},
 });
 ```

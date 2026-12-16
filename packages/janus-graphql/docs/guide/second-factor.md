@@ -172,16 +172,19 @@ secondFactorResolvers({
 policy refuses. It runs on `confirmSecondFactor` and `recoverSecondFactor`
 once the code (or recovery code) matched, and before anything is spent or
 opened: no session, no session cookie, no device-trust token, and the
-challenge and the recovery code stay as they were. A thrown `GraphQLError`
+challenge is not spent and the recovery code stays as it was (the attempt
+the call counted stays counted). A thrown `GraphQLError`
 is answered as it is, so nothing has to be revoked and the browser holds no
 cookie. It has the same shape as `passkeyResolvers({ signInGuard })`.
 
 ```ts
+import { GraphQLError } from 'graphql';
+
 secondFactorResolvers({
 	auth,
 	device: true,
 	signInGuard: async (user, ctx) => {
-		if (await isDisabledUpstream(user)) {
+		if (await isDisabledUpstream(user)) { // your own check
 			throw new GraphQLError('Account disabled', {
 				extensions: { code: 'ACCOUNT_DISABLED' },
 			});
