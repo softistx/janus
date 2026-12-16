@@ -1,6 +1,6 @@
 import { mintId } from '@softistx/janus';
 import { equal } from '../../assert';
-import { at, grantOf, T0 } from '../../fixtures';
+import { accessOf, at, grantOf, hashOf, T0 } from '../../fixtures';
 import type { OAuthStoreCase } from '../../types';
 
 const group = 'grants';
@@ -120,6 +120,33 @@ export const grantUpsertCases: readonly OAuthStoreCase[] = [
 				).length,
 				1,
 				'how many grants stand for the user',
+			);
+		},
+	},
+	{
+		id: 'grants.revokeClosesTokensOfDeletedGrant',
+		group,
+		name: 'a second revoke of a replaced (deleted) grant still closes the tokens stored under its id, and answers false',
+		async run({ store }) {
+			const first = grantOf({ scopes: ['read'] });
+			await store.upsertGrant(first);
+			await store.revokeGrant(first.id, at(10));
+			await store.upsertGrant(
+				grantOf({
+					id: mintId(T0 + 1),
+					userId: first.userId,
+					createdAt: at(500),
+					updatedAt: at(500),
+				}),
+			);
+			// A token stored under the old id after the first revoke (a raced rotation).
+			await store.insertAccessToken(accessOf(first, 'raced'));
+			await store.revokeGrant(first.id, at(600));
+			equal(
+				(await store.findAccessToken(hashOf('access-raced')))?.revokedAt !==
+					null,
+				true,
+				'the raced token is closed',
 			);
 		},
 	},

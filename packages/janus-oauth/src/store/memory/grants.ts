@@ -57,11 +57,11 @@ const grantOf = (
 /** Revokes a grant and its tokens, and spends the approved device authorizations under it (but `spare`); `false` when there is no such grant. */
 function revoke(state: MemoryContext, id: string, at: Date, spare?: string) {
 	const { grants, access, refresh } = state;
-	// Spent whether or not the grant exists.
+	// Spent, and the tokens closed, whether or not the grant exists: a token
+	// stored under a grant replaced since is closed here.
 	spendDevices(state, (device) => device.grantId === id, spare);
 	const grant = grants.get(id);
-	if (grant === undefined) return false;
-	if (grant.revokedAt === null)
+	if (grant !== undefined && grant.revokedAt === null)
 		grants.set(id, { ...grant, revokedAt: new Date(at.getTime()) });
 	for (const [hash, token] of access) {
 		if (token.grantId === id && token.revokedAt === null) {
@@ -73,7 +73,7 @@ function revoke(state: MemoryContext, id: string, at: Date, spare?: string) {
 			refresh.set(hash, { ...token, revokedAt: new Date(at.getTime()) });
 		}
 	}
-	return true;
+	return grant !== undefined;
 }
 
 /**
@@ -85,9 +85,14 @@ function upsertGrant(state: MemoryContext, grant: OAuthGrantRecord) {
 	let held = grantOf(state, grant.userId, grant.clientId, grant.resource);
 	let fresh = copyGrant(grant);
 	if (held !== undefined && held.revokedAt !== null) {
-		state.grants.delete(held.id);
-		if (fresh.id === held.id) fresh = { ...fresh, id: mintId() };
+		const removed = held.id;
+		state.grants.delete(removed);
 		held = undefined;
+		// The removed grant's id is never given back.
+		if (fresh.id === removed) fresh = { ...fresh, id: mintId() };
+	} else if (held === undefined && state.grants.get(fresh.id) !== undefined) {
+		// An offered id naming a grant that is not this key's standing one.
+		fresh = { ...fresh, id: mintId() };
 	}
 	let stored: OAuthGrantRecord = fresh;
 	if (held !== undefined) {

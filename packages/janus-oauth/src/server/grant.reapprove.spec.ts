@@ -132,4 +132,26 @@ describe('a re-approved grant is a new grant', () => {
 			oauth.exchange(pollParams(second.device_code, { resource })),
 		).resolves.toMatchObject({ token_type: 'Bearer' });
 	});
+
+	it('refuses an access token and a refresh token older than a grant that took its id back', async () => {
+		const { oauth, store, user, first, grantId, clock } = await opened();
+		const held = await store.findGrant(grantId);
+		if (held === null) throw new Error('expected the grant');
+		// A store that brought the id back (a bug or a race): the grant row is
+		// new, the artefacts under its id are older than it.
+		await store.deleteUserGrants(user.id);
+		clock.advance(60_000);
+		await store.upsertGrant({
+			...held,
+			createdAt: clock.now(),
+			updatedAt: clock.now(),
+			revokedAt: null,
+		});
+		expect(
+			await oauth.authenticate(bearer(first.access_token), { resource }),
+		).toBeNull();
+		expect(
+			await refused(oauth.exchange(refreshRequest(first.refresh_token))),
+		).toMatchObject({ code: 'invalid_grant' });
+	});
 });

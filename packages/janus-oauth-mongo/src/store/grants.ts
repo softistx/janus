@@ -6,7 +6,7 @@ import type {
 	OAuthStore,
 } from '@softistx/janus-oauth';
 import { toGrant, toGrantDocument } from '../records';
-import { duplicateOf, onKey, run, unexpectedDuplicate } from '../translate';
+import { isDuplicateKey, onKey, run, unexpectedDuplicate } from '../translate';
 import type { StoreContext } from './context';
 import { grantReads } from './grant-reads';
 import { decode, encode, keyOf, where } from './scope';
@@ -67,59 +67,60 @@ function upsertGrant(
 			clientId: grant.clientId,
 			resource: grant.resource,
 		};
-		let document = encode(partition, toGrantDocument(grant));
-		// A revoked grant is never re-opened: it is removed and a new grant, under
-		// a new id, takes its place, so nothing issued under it stands again.
-		const replaced = await grants.findOneAndDelete({
-			...key,
-			revokedAt: { $ne: null },
-		});
-		if (replaced !== null && replaced._id === document._id) {
-			document = encode(partition, toGrantDocument({ ...grant, id: mintId() }));
-		}
-		// Two concurrent upserts on a new key can both try to insert; the
-		// unique index refuses the second, which then finds the first.
+		const offered = encode(partition, toGrantDocument(grant));
 		for (let attempt = 0; ; attempt += 1) {
-			try {
-				const stored = await grants.findOneAndUpdate(
-					key,
-					{
-						$set: {
-							scopes: document.scopes,
-							updatedAt: document.updatedAt,
-							revokedAt: null,
-							...(document.bound === undefined
-								? {}
-								: { bound: document.bound }),
-							...(document.authorizationDetails === undefined
-								? {}
-								: { authorizationDetails: document.authorizationDetails }),
-						},
-						$setOnInsert: {
-							_id: document._id,
-							createdAt: document.createdAt,
-						},
-						// The new grant's bound object and details replace the old
-						// ones, or none.
-						...(unsetOf(document).length === 0
+			// A standing grant keeps its id and creation; the filter on
+			// `revokedAt: null` means a revoke that lands now is never undone.
+			const stored = await grants.findOneAndUpdate(
+				{ ...key, revokedAt: null },
+				{
+					$set: {
+						scopes: offered.scopes,
+						updatedAt: offered.updatedAt,
+						...(offered.bound === undefined ? {} : { bound: offered.bound }),
+						...(offered.authorizationDetails === undefined
 							? {}
-							: {
-									$unset: Object.fromEntries(
-										unsetOf(document).map((k) => [k, '']),
-									),
-								}),
+							: { authorizationDetails: offered.authorizationDetails }),
 					},
-					{ upsert: true, returnDocument: 'after' },
-				);
-				if (stored === null) {
-					throw new Error('the upsert answered no document');
-				}
-				return toGrant(decode(partition, stored));
+					...(unsetOf(offered).length === 0
+						? {}
+						: {
+								$unset: Object.fromEntries(
+									unsetOf(offered).map((k) => [k, '']),
+								),
+							}),
+				},
+				{ returnDocument: 'after' },
+			);
+			if (stored !== null) return toGrant(decode(partition, stored));
+			// A revoked grant is never re-opened: it is removed and a new grant,
+			// under a new id, takes its place, so nothing issued under it stands
+			// again. The row removed is never given its id back; an id offered with no row to replace
+			// is kept, and what was issued under an older grant of that id is refused by
+			// its `createdAt` (see the server's standing check).
+			const replaced = await grants.findOneAndDelete({
+				...key,
+				revokedAt: { $ne: null },
+			});
+			const revokedOffered =
+				replaced === null &&
+				(await grants.findOne({
+					_id: offered._id,
+					revokedAt: { $ne: null },
+				})) !== null;
+			const document =
+				(replaced !== null && replaced._id === offered._id) || revokedOffered
+					? encode(partition, toGrantDocument({ ...grant, id: mintId() }))
+					: offered;
+			try {
+				await grants.insertOne({ ...document, revokedAt: null });
+				return toGrant(decode(partition, { ...document, revokedAt: null }));
 			} catch (error) {
-				const duplicate = await duplicateOf(Promise.reject(error));
-				if (duplicate === null) throw error;
-				if (attempt === 0 && onKey(duplicate)) continue;
-				throw unexpectedDuplicate('upsertGrant', duplicate);
+				// Two concurrent upserts on a new key: the unique index refuses
+				// the second, which starts over and finds the first.
+				if (!isDuplicateKey(error)) throw error;
+				if (attempt < 4 && onKey(error)) continue;
+				throw unexpectedDuplicate('upsertGrant', error);
 			}
 		}
 	});
@@ -140,8 +141,9 @@ function revokeGrant(
 			[{ $set: { revokedAt: { $ifNull: ['$revokedAt', at] } } }],
 		);
 		// Always, even when the grant was revoked before: a token stored
-		// since (a rotation that raced the first revoke) is closed here.
-		if (result.matchedCount === 1) await closeTokens(ctx, { grantId: id }, at);
+		// since (a rotation that raced the first revoke) is closed here, and
+		// so is one raced past a grant that was replaced (deleted) meanwhile.
+		await closeTokens(ctx, { grantId: id }, at);
 		await spendDevices(ctx, { grantId: id }, spare);
 		return result.matchedCount === 1;
 	});

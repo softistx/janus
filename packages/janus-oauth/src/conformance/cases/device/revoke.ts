@@ -45,7 +45,7 @@ export const deviceRevokeCases: readonly OAuthStoreCase[] = [
 	{
 		id: 'device.revokeSpendsApproval',
 		group: 'device',
-		name: 'revokeGrant, revokeUserGrants, revokeClientGrants and revokeGrantsByResource spend an approved, unconsumed authorization: after a re-consent re-opens the grant, its poll is not approved, and the new approval is',
+		name: 'revokeGrant, revokeUserGrants, revokeClientGrants and revokeGrantsByResource spend an approved, unconsumed authorization: after a re-consent opens a new grant, its poll is not approved, and the new approval is',
 		needs: 'device',
 		async run({ store }) {
 			const device = deviceStoreOf(store);
@@ -81,7 +81,7 @@ export const deviceRevokeCases: readonly OAuthStoreCase[] = [
 
 				await revoke.run(store, grant);
 
-				// A re-consent re-opens the grant (same id) and approves a second code.
+				// A re-consent opens a new grant (a new id) and approves a second code.
 				await store.upsertGrant({ ...grant, updatedAt: at(3_000) });
 				await device.insertDeviceAuthorization(second);
 				await device.decideDeviceAuthorization(
@@ -102,7 +102,7 @@ export const deviceRevokeCases: readonly OAuthStoreCase[] = [
 				equal(
 					spent.status,
 					'denied',
-					`${revoke.name}: the spent approval answers denied, never replayed (a replay would revoke the re-opened grant)`,
+					`${revoke.name}: the spent approval answers denied, never replayed (a replay would revoke the new grant)`,
 				);
 				ok(
 					(await poll(second)).status === 'approved',

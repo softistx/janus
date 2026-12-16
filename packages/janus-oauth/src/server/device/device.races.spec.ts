@@ -96,7 +96,7 @@ describe('device grant: approval order', () => {
 		const second = await oauth.authorizeDevice(deviceParams({ scope: 'read' }));
 		const next = await oauth.approveDevice(user, second.user_code);
 		expect(next.grantId).not.toBe(old.grantId);
-		expect((await store.findGrant(old.grantId))?.revokedAt).not.toBeNull();
+		expect(await store.findGrant(old.grantId)).toBeNull();
 		expect((await store.findGrant(next.grantId))?.revokedAt).toBeNull();
 		expect(
 			(await oauth.introspect({ token: tokens.access_token }))?.active,
@@ -127,7 +127,7 @@ describe('device grant: approval order', () => {
 			),
 		).toBe('access_denied');
 		// The spent code revokes nothing: the new grant and its tokens stand.
-		expect((await store.findGrant(grantId))?.revokedAt).not.toBeNull();
+		expect(await store.findGrant(grantId)).toBeNull();
 		expect((await store.findGrant(reapproved.grantId))?.revokedAt).toBeNull();
 		expect(
 			(await oauth.introspect({ token: tokens.access_token }))?.active,

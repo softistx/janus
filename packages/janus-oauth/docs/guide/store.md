@@ -78,8 +78,13 @@ scopes and `updatedAt`. A revoked grant is never re-opened: the upsert drops it
 and stores a new grant under a new `id` (the proposed one, unless it is the
 revoked id), so no code, token or device authorization issued before the
 revocation stands again. It answers what is stored, which may carry a different
-`id` from the one proposed. The conformance cases `grants.upsertReplacesRevoked`
-and `grants.upsertRevokedNewId` check it.
+`id` from the one proposed. The revoked row is deleted, so its history is gone
+and `grants.revoke(user, oldId)` then answers `false`; `revokeGrant(oldId)` still
+closes the tokens stored under that id. An upsert never clears `revokedAt` of a
+row, including under a race: the update matches a standing grant only, and the
+server also refuses a code or token issued before its grant's `createdAt`. The
+conformance cases `grants.upsertReplacesRevoked`, `grants.upsertRevokedNewId` and
+`grants.revokeClosesTokensOfDeletedGrant` check it.
 
 A user id must never equal a client id: the server tells a `client_credentials` token (subject = client id) from a user's by `userId === clientId` (`subjectTypeOf`).
 
@@ -230,7 +235,7 @@ The replay cache is not an `OAuthStore` method: it is the separate `DPoPReplayCa
 
 A detail is arbitrary JSON (`{ type, locations?, actions?, ... }`), so a store must keep it **exactly**: nested objects and arrays, the order of an array, keys such as `$x`, `a.b` or `__proto__`, unicode and fractions. The order of an object's keys does not matter (the server compares details in a canonical form), the order of the list does. Rules:
 
-- **`upsertGrant`** sets the details from the grant it is given, as it sets the scopes, and **removes them when the grant has none** (a new consent replaces what the last one allowed, as `bound` is). The grant keeps them through a revoke and a re-open.
+- **`upsertGrant`** sets the details from the grant it is given, as it sets the scopes, and **removes them when the grant has none** (a new consent replaces what the last one allowed, as `bound` is). A revoked grant is deleted when its user, client and resource are approved again, and the new grant has its own id and its own details; the revoked row's history is gone, and `grants.revoke(user, oldId)` then answers `false`.
 - **`rotateRefreshToken`** stores the pair's details as given: the successor's may be narrower than the spent token's, or absent.
 - **`decideDeviceAuthorization`** stores the details of an approved decision, and removes the asked ones when the approval carries none; a denial leaves them.
 - **Every read answers them verbatim, deep-copied**: a caller that changes what it read, or what it wrote, changes nothing in the store.
