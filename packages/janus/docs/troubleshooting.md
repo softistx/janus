@@ -3692,7 +3692,7 @@ In SQL, `update … set authenticated_at = $2 where id = $1 and revoked_at is nu
 
 Also `reauthenticateSession with an older stamp should keep the later authenticatedAt …` and `concurrent reauthenticateSession calls: every amr value should be kept — one atomic merge, never a read then a write`.
 
-**When:** the case `sessions.reauthenticateMerge`, on an adapter written before `@softistx/janus` 0.94, whose `reauthenticateSession` writes `at` and `amr` as given.
+**When:** the case `sessions.reauthenticateMerge`, on an adapter written before the merge semantics (`@softistx/janus` 0.94), whose `reauthenticateSession` writes `at` and `amr` as given.
 **Why:** a step-up confirmation and a `sessions.reauthenticate` can land on one session at the same time. A store that overwrites lets the writer that holds a stale read lower `authenticatedAt` or drop an `amr` method the other proved. It never grants more, but the person has to prove themselves again.
 **Fix:** merge inside the write — the later stamp, the union of the methods:
 

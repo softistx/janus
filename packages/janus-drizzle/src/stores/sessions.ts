@@ -117,7 +117,7 @@ async function reauthenticateSession(
 		// One UPDATE merges the proof: the stamp only rises and the methods
 		// only grow, whatever the order of racing writers.
 		.set({
-			authenticatedAt: sql`greatest(${tables.sessions.authenticatedAt}, ${at})`,
+			authenticatedAt: sql`greatest(${tables.sessions.authenticatedAt}, ${stamp(at)})`,
 			...(amr === undefined
 				? {}
 				: {
