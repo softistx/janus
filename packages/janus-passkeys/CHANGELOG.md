@@ -1,5 +1,11 @@
 # @softistx/janus-passkeys
 
+## 0.3.47
+
+### Patch Changes
+
+- [#1192](https://github.com/softistx/janus/pull/1192) [`df402de`](https://github.com/softistx/janus/commit/df402de8e825b1bfd7bb8a78ab858872386eb78f) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Bump `@simplewebauthn/server` to `^14.2.1`.
+
 ## 0.3.46
 
 ### Patch Changes
