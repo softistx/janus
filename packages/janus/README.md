@@ -2421,6 +2421,19 @@ await auth.passkeys.signIn(challenge, response, {
 });
 ```
 
+`secondFactor.confirm` and `secondFactor.recover` take the same `guard` option
+(`SecondFactorSignInOptions`): it runs once the code (or recovery code) matched and
+before it is spent, the factor written or any session or device token opened,
+so a refusal leaves the challenge usable and nothing to revoke:
+
+```ts
+await auth.secondFactor.confirm(challenge, code, {
+	guard: (user) => {
+		if (isDisabledUpstream(user)) throw new Error('Account disabled');
+	},
+});
+```
+
 A refused assertion is `CREDENTIALS_INVALID` with `reason: 'passkey'` (for
 your logs, never a body); a bad, spent or lapsed challenge is a `TOKEN_*` error; no TOTP is asked.
 `signInOptions` is anonymous and stores a token per call: rate-limit it. A type

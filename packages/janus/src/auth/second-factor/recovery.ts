@@ -6,12 +6,18 @@ import { emit } from '../events';
 import { openSession } from '../sessions';
 import { AMR } from '../sessions/amr';
 import { restartSignInCount } from '../sign-in-attempts';
-import type { RecoveredSignIn, SignedIn, SignInOptions } from '../types';
+import type {
+	RecoveredSignIn,
+	SecondFactorSignInOptions,
+	SignedIn,
+} from '../types';
 import { findRecoveryCode } from './recovery-codes';
 import {
 	countAccountCode,
+	guardOf,
 	openChallenge,
 	refuseCode,
+	runGuard,
 	secondFactorAmr,
 	spendChallenge,
 } from './redeem';
@@ -32,12 +38,13 @@ export async function recoverWithCode(
 	given: {
 		readonly challenge: string;
 		readonly code: string;
-		readonly options: SignInOptions | undefined;
+		readonly options: SecondFactorSignInOptions<AnyUser> | undefined;
 	},
 	at: At,
 ): Promise<RecoveredSignIn<AnyUser>> {
 	const where = at('secondFactor.recover');
 	const device = deviceHint(context, given.options, where);
+	const guard = guardOf(given.options, where);
 	const { code } = given;
 	const opened = await openChallenge(context, type, given.challenge, where);
 	await countAccountCode(context, opened, where);
@@ -52,6 +59,8 @@ export async function recoverWithCode(
 		where,
 	);
 	if (found === -1) return refuseCode(context, type, opened, where);
+	// Your policy, before the code is spent or any session opened.
+	await runGuard(context, guard, record);
 
 	const recoveryCodes = factor.recoveryCodes.filter(
 		(_, index) => index !== found,

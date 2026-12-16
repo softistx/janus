@@ -72,6 +72,7 @@ export type {
 	SecondFactorRequired,
 	SecondFactorResealed,
 	SecondFactorSignedIn,
+	SecondFactorSignInOptions,
 	ServiceKeyAuthenticated,
 	ServiceKeysApi,
 	Session,

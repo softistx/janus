@@ -1,6 +1,6 @@
 import { SecondFactorError, UserInactiveError } from '../../errors/janus-error';
 import type { ResolvedType } from '../config';
-import { type Context, findRecord } from '../context';
+import { type AnyUser, type Context, findRecord, toUser } from '../context';
 import {
 	burnOneTime,
 	codeInvalid,
@@ -10,6 +10,7 @@ import {
 } from '../one-time';
 import type { SecondFactorRecord, UserRecord } from '../port/types';
 import { mergeAmr } from '../sessions/amr';
+import type { SecondFactorSignInOptions } from '../types';
 import { countSignInCodeAttempt } from './app-code-attempts';
 import { isActive, requireSettings, type Settings } from './factor';
 
@@ -130,3 +131,24 @@ export const secondFactorAmr = (
 	opened: Pick<OpenedChallenge, 'firstFactor'>,
 	second: readonly string[],
 ): string[] => mergeAmr(opened.firstFactor, second);
+
+/** The `guard` option, or `undefined`; a `TypeError` for a value that is not a function. */
+export function guardOf(
+	options: SecondFactorSignInOptions<AnyUser> | undefined,
+	where: string,
+): ((user: AnyUser) => void | Promise<void>) | undefined {
+	const guard = options?.guard;
+	if (guard !== undefined && typeof guard !== 'function') {
+		throw new TypeError(`${where}: options.guard must be a function`);
+	}
+	return guard;
+}
+
+/** Runs the policy `guard` with the user, once the code verified and before anything is written. */
+export async function runGuard(
+	context: Context,
+	guard: ((user: AnyUser) => void | Promise<void>) | undefined,
+	record: UserRecord,
+): Promise<void> {
+	await guard?.(toUser(context, record));
+}

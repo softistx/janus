@@ -149,6 +149,7 @@ or disables a factor: that is your decision, as options.
 | --- | --- |
 | `freshWithin: '10m'` | The four writes call `requireFresh(ctx, '10m')` first: an older session is `STEP_UP_REQUIRED`, 403. `sessionConfirmedUntil` and `confirmStepUp` answer when the proof ends |
 | `guard(action, user, ctx)` | Runs before each write, after the freshness check, with `action` one of `enroll`, `activate`, `regenerateRecoveryCodes`, `disable`. Throw to refuse: an admin who must keep the factor, an e-mail the account must have proved |
+| `signInGuard(user, ctx)` | Runs on `confirmSecondFactor` and `recoverSecondFactor` once the code verified, **before the code is spent and before the session, its cookie and the device-trust token exist**. Throw to refuse: an upstream account that was disabled. See [Refusing a sign-in by policy](#refusing-a-sign-in-by-policy) |
 | `sendStepUpCode(issued, ctx)` | Sends the e-mailed step-up code |
 
 ```ts
@@ -164,6 +165,34 @@ secondFactorResolvers({
 	},
 });
 ```
+
+### Refusing a sign-in by policy
+
+`signInGuard(user, ctx)` is for a sign-in the second factor proved but your
+policy refuses. It runs on `confirmSecondFactor` and `recoverSecondFactor`
+once the code (or recovery code) matched, and before anything is spent or
+opened: no session, no session cookie, no device-trust token, and the
+challenge and the recovery code stay as they were. A thrown `GraphQLError`
+is answered as it is, so nothing has to be revoked and the browser holds no
+cookie. It has the same shape as `passkeyResolvers({ signInGuard })`.
+
+```ts
+secondFactorResolvers({
+	auth,
+	device: true,
+	signInGuard: async (user, ctx) => {
+		if (await isDisabledUpstream(user)) {
+			throw new GraphQLError('Account disabled', {
+				extensions: { code: 'ACCOUNT_DISABLED' },
+			});
+		}
+	},
+});
+```
+
+A wrong code never reaches it. It needs `@softistx/janus` with the `guard`
+option of `secondFactor.confirm` and `recover`; a value that is not a function
+is a `TypeError` at wiring.
 
 `janus-graphql` counts no attempts of its own: the core counts five per
 challenge, and five app codes per user per 15 minutes across
@@ -202,7 +231,7 @@ createYoga({
 - Give `useJanus()` the same function, so `@authenticated`, `ctx.janus` and the
   field resolvers agree on the instance. Challenges, the factor and the
   step-ups live in the chosen instance's store.
-- `type`, `answerToken`, `device`, `freshWithin`, `guard` and `sendStepUpCode`
+- `type`, `answerToken`, `device`, `freshWithin`, `guard`, `signInGuard` and `sendStepUpCode`
   apply to every instance the function answers.
 
 ## Traps

@@ -75,6 +75,8 @@ for what causes each.
 - [`CREDENTIALS_INVALID` or `TOKEN_*` on `passkeySignIn`](#credentials_invalid-or-token_-on-passkeysignin)
 - [`TypeError: … passkeys.firstFactor` on `passkeySignInOptions`](#typeerror--passkeysfirstfactor-on-passkeysigninoptions)
 - [`TypeError: passkeyResolvers: signInGuard …`](#typeerror-passkeyresolvers-signinguard-)
+- [`TypeError: secondFactorResolvers(): signInGuard must be a function`](#typeerror-secondfactorresolvers-signinguard-must-be-a-function)
+- [A refused second-factor sign-in still sets a cookie](#a-refused-second-factor-sign-in-still-sets-a-cookie)
 - [`BAD_USER_INPUT`, 400, on a passkey field](#bad_user_input-400-on-a-passkey-field)
 - [`PASSKEY_INVALID`, `PASSKEY_TAKEN` or `STEP_UP_REQUIRED` on `registerPasskey`](#passkey_invalid-passkey_taken-or-step_up_required-on-registerpasskey)
 - [A passkey sign-in sets no session cookie](#a-passkey-sign-in-sets-no-session-cookie)
@@ -1181,6 +1183,18 @@ device cookies are HTTP.
 **Why:** `signInGuard` is not a function, or it was given without `firstFactor: true`: it guards `passkeySignIn`, which exists only with `firstFactor`.
 
 **Fix:** pass `firstFactor: true` and a function `(user, ctx) => { … }` that throws to refuse, or drop `signInGuard`.
+
+### `TypeError: secondFactorResolvers(): signInGuard must be a function`
+
+**Why:** `signInGuard` was given something else than a function.
+
+**Fix:** pass `(user, ctx) => { … }` that throws to refuse, or drop it.
+
+### A refused second-factor sign-in still sets a cookie
+
+**Why:** the refusal was thrown after `confirmSecondFactor` or `recoverSecondFactor` ran, for example from a wrapper resolver. By then the session exists and its cookie, and the device-trust cookie, are queued for the response.
+
+**Fix:** refuse inside `secondFactorResolvers({ signInGuard })`, which runs before the code is spent and before the session or any cookie exists. It needs `@softistx/janus` with the `guard` option of `secondFactor.confirm` and `recover`.
 
 ### `BAD_USER_INPUT`, 400, on a passkey field
 

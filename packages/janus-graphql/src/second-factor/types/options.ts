@@ -73,6 +73,17 @@ export interface SecondFactorResolversOptions<
 		ctx: Context,
 	) => void | Promise<void>;
 	/**
+	 * Your policy for `confirmSecondFactor` and `recoverSecondFactor`: runs
+	 * once the code (or recovery code) verified and the user is known,
+	 * **before the code is spent and before the session, its cookie and the
+	 * device-trust token exist**; throw to refuse (a user whose upstream
+	 * account was disabled). A thrown `GraphQLError` is answered as it is. No
+	 * session, cookie or device token is made, and the challenge stays as it
+	 * was. Needs `@softistx/janus` with the `guard` option of
+	 * `secondFactor.confirm` and `recover`. Off by default.
+	 */
+	readonly signInGuard?: (user: AnyUser, ctx: Context) => void | Promise<void>;
+	/**
 	 * Sends the e-mailed code of a step-up for a user with no active factor
 	 * (`issued.email`, `issued.code`). Without it, `requestStepUp` refuses such
 	 * a user with a `TypeError` before issuing anything.

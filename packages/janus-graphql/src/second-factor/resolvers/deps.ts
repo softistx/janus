@@ -57,6 +57,14 @@ export function depsOf(
 			"secondFactorResolvers(): freshWithin is a duration with its unit, such as '10m'",
 		);
 	}
+	if (
+		options.signInGuard !== undefined &&
+		typeof options.signInGuard !== 'function'
+	) {
+		throw new TypeError(
+			'secondFactorResolvers(): signInGuard must be a function',
+		);
+	}
 	const bind = (auth: SecondFactorAuth): Deps => ({
 		auth,
 		api: apiOf<SecondFactorTypeApi>(auth, type, SURFACE),

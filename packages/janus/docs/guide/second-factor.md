@@ -376,6 +376,24 @@ const signedIn = await auth.secondFactor.confirm(challenge, code);
 | `USER_INACTIVE` | the user was deactivated since `signIn`. The challenge is spent | answer 403, as `signIn` would |
 | `SECOND_FACTOR_NOT_ENROLLED` | the factor was disabled since `signIn`. The challenge is spent | sign in again: the password alone now opens a session |
 
+### Refusing a sign-in by policy
+
+`confirm` and `recover` take a `guard(user)` option, like
+[`passkeys.signIn`](passkeys.md): it runs once the code matched, **before
+the code is spent, the factor written or any session or device token
+opened**. Throw to refuse (an upstream account that was disabled); what is
+thrown is rethrown as it is, and the challenge, the TOTP step and the recovery
+code stay as they were. A wrong code never reaches it, and a `guard` that is
+not a function is a `TypeError`.
+
+```ts
+await auth.secondFactor.confirm(challenge, code, {
+	guard: (user) => {
+		if (isDisabledUpstream(user)) throw new Error('Account disabled');
+	},
+});
+```
+
 ### Giving the device again
 
 With [`janus({ devices })`](devices.md), the challenge carries **no
