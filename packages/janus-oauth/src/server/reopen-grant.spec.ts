@@ -121,9 +121,10 @@ describe('reopenGrant: authorization details replace, and narrowing sweeps (RFC 
 			undefined,
 			clock.now(),
 		);
-		expect(again.id).toBe(first.id);
+		expect(again.id).not.toBe(first.id);
+		expect((await store.findGrant(first.id))?.revokedAt).not.toBeNull();
 		expect(
-			'authorizationDetails' in ((await store.findGrant(first.id)) ?? {}),
+			'authorizationDetails' in ((await store.findGrant(again.id)) ?? {}),
 		).toBe(false);
 	});
 

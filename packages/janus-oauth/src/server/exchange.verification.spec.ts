@@ -165,11 +165,13 @@ describe('exchangeCode', () => {
 		);
 	});
 
-	it('a first code exchanged after a narrower re-consent answers the narrower scope', async () => {
+	it('refuses a code issued before a narrower re-consent: the narrowing closes the grant, the new one is another', async () => {
 		const { oauth, user, code } = await approved();
 		const { requestId } = await oauth.authorize(query());
 		await oauth.approve(user, requestId, { scopes: ['read'] });
-		expect((await oauth.exchangeCode(tokenRequest(code))).scope).toBe('read');
+		expect(await refused(oauth.exchangeCode(tokenRequest(code)))).toMatchObject(
+			{ code: 'invalid_grant' },
+		);
 	});
 
 	it('refuses a code whose scopes the grant no longer shares', async () => {

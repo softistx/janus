@@ -1,33 +1,11 @@
 import type {
-	OAuthGrantRecord,
 	OAuthResourceRevocation,
 	OAuthResourceSelector,
-	OAuthStore,
 } from '@softistx/janus-oauth';
-import { toGrant, toGrantDocument } from '../records';
-import { duplicateOf, onKey, run, unexpectedDuplicate } from '../translate';
-import type { StoreContext } from './context';
-import { grantReads } from './grant-reads';
-import { decode, encode, keyOf, where } from './scope';
-import { spendDevices } from './spend-devices';
-
-type GrantMethods = Required<
-	Pick<
-		OAuthStore,
-		| 'upsertGrant'
-		| 'findGrant'
-		| 'findUserGrant'
-		| 'listUserGrants'
-		| 'revokeGrant'
-		| 'revokeUserGrants'
-		| 'revokeGrantsByResource'
-		| 'deleteUserGrants'
-		| 'listClientGrants'
-		| 'revokeClientGrants'
-		| 'listBoundGrants'
-		| 'listGrantsBySid'
-	>
->;
+import { run } from '../../translate';
+import type { StoreContext } from '../context';
+import { keyOf, where } from '../scope';
+import { spendDevices } from '../spend-devices';
 
 type Ctx = StoreContext;
 
@@ -43,80 +21,8 @@ async function closeTokens(
 	await collections.refresh.updateMany(open, stamp);
 }
 
-/** The members of a grant a consent without them removes. */
-const unsetOf = (document: {
-	readonly bound?: unknown;
-	readonly authorizationDetails?: unknown;
-}) => [
-	...(document.bound === undefined ? ['bound' as const] : []),
-	...(document.authorizationDetails === undefined
-		? ['authorizationDetails' as const]
-		: []),
-];
-
-function upsertGrant(
-	{ collections, partition }: Ctx,
-	grant: OAuthGrantRecord,
-): Promise<OAuthGrantRecord> {
-	const { grants } = collections;
-	return run('upsertGrant', async () => {
-		const key = {
-			...where(partition),
-			userId: grant.userId,
-			clientId: grant.clientId,
-			resource: grant.resource,
-		};
-		const document = encode(partition, toGrantDocument(grant));
-		// Two concurrent upserts on a new key can both try to insert; the
-		// unique index refuses the second, which then finds the first.
-		for (let attempt = 0; ; attempt += 1) {
-			try {
-				const stored = await grants.findOneAndUpdate(
-					key,
-					{
-						$set: {
-							scopes: document.scopes,
-							updatedAt: document.updatedAt,
-							revokedAt: null,
-							...(document.bound === undefined
-								? {}
-								: { bound: document.bound }),
-							...(document.authorizationDetails === undefined
-								? {}
-								: { authorizationDetails: document.authorizationDetails }),
-						},
-						$setOnInsert: {
-							_id: document._id,
-							createdAt: document.createdAt,
-						},
-						// The new grant's bound object and details replace the old
-						// ones, or none.
-						...(unsetOf(document).length === 0
-							? {}
-							: {
-									$unset: Object.fromEntries(
-										unsetOf(document).map((k) => [k, '']),
-									),
-								}),
-					},
-					{ upsert: true, returnDocument: 'after' },
-				);
-				if (stored === null) {
-					throw new Error('the upsert answered no document');
-				}
-				return toGrant(decode(partition, stored));
-			} catch (error) {
-				const duplicate = await duplicateOf(Promise.reject(error));
-				if (duplicate === null) throw error;
-				if (attempt === 0 && onKey(duplicate)) continue;
-				throw unexpectedDuplicate('upsertGrant', duplicate);
-			}
-		}
-	});
-}
-
 /** Un-transacted by contract: the grant is marked BEFORE its tokens are swept, so a token stored after the mark is closed by a second call. */
-function revokeGrant(
+export function revokeGrant(
 	ctx: Ctx,
 	id: string,
 	at: Date,
@@ -130,14 +36,19 @@ function revokeGrant(
 			[{ $set: { revokedAt: { $ifNull: ['$revokedAt', at] } } }],
 		);
 		// Always, even when the grant was revoked before: a token stored
-		// since (a rotation that raced the first revoke) is closed here.
-		if (result.matchedCount === 1) await closeTokens(ctx, { grantId: id }, at);
+		// since (a rotation that raced the first revoke) is closed here, and
+		// so is one raced past a grant that was replaced (deleted) meanwhile.
+		await closeTokens(ctx, { grantId: id }, at);
 		await spendDevices(ctx, { grantId: id }, spare);
 		return result.matchedCount === 1;
 	});
 }
 
-function revokeUserGrants(ctx: Ctx, userId: string, at: Date): Promise<number> {
+export function revokeUserGrants(
+	ctx: Ctx,
+	userId: string,
+	at: Date,
+): Promise<number> {
 	return run('revokeUserGrants', async () => {
 		const result = await ctx.collections.grants.updateMany(
 			{ ...where(ctx.partition), userId, revokedAt: null },
@@ -149,7 +60,7 @@ function revokeUserGrants(ctx: Ctx, userId: string, at: Date): Promise<number> {
 	});
 }
 
-function revokeClientGrants(
+export function revokeClientGrants(
 	ctx: Ctx,
 	clientId: string,
 	at: Date,
@@ -166,7 +77,7 @@ function revokeClientGrants(
 	});
 }
 
-function revokeGrantsByResource(
+export function revokeGrantsByResource(
 	ctx: Ctx,
 	selector: OAuthResourceSelector,
 	at: Date,
@@ -212,7 +123,7 @@ function revokeGrantsByResource(
 	});
 }
 
-function deleteUserGrants(
+export function deleteUserGrants(
 	{ collections, partition }: Ctx,
 	userId: string,
 ): Promise<number> {
@@ -228,18 +139,4 @@ function deleteUserGrants(
 		const result = await grants.deleteMany(mine);
 		return result.deletedCount;
 	});
-}
-
-/** The grants, and the sweeps of a grant's or a user's tokens that go with revoking or deleting them. */
-export function grantStore(ctx: StoreContext): GrantMethods {
-	return {
-		upsertGrant: (grant) => upsertGrant(ctx, grant),
-		...grantReads(ctx),
-		revokeClientGrants: (clientId, at) => revokeClientGrants(ctx, clientId, at),
-		revokeGrant: (id, at, options) => revokeGrant(ctx, id, at, options?.spare),
-		revokeUserGrants: (userId, at) => revokeUserGrants(ctx, userId, at),
-		revokeGrantsByResource: (selector, at, options) =>
-			revokeGrantsByResource(ctx, selector, at, options?.dryRun === true),
-		deleteUserGrants: (userId) => deleteUserGrants(ctx, userId),
-	};
 }

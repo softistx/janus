@@ -150,10 +150,11 @@ describe('the device flow with authorization details (RFC 9396)', () => {
 		clock.advance(6_000);
 		const old = await oauth.exchangeDeviceCode(pollParams(first.device_code));
 		const second = await oauth.authorizeDevice(asked(payment));
-		await oauth.approveDevice(user, second.user_code, {});
-		expect((await store.findGrant(grantId))?.authorizationDetails).toEqual([
-			payment,
-		]);
+		const next = await oauth.approveDevice(user, second.user_code, {});
+		expect(next.grantId).not.toBe(grantId);
+		expect((await store.findGrant(next.grantId))?.authorizationDetails).toEqual(
+			[payment],
+		);
 		expect((await oauth.introspect({ token: old.access_token }))?.active).toBe(
 			false,
 		);

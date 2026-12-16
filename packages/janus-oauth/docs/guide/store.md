@@ -73,9 +73,24 @@ rotated. Neither writes. The caller revokes the grant (`code.grantId`,
 ## Grants
 
 There is one grant per user, client and resource. `upsertGrant` creates it,
-or — when it exists — keeps its `id` and `createdAt`, sets the scopes and
-`updatedAt`, and re-opens it if it was revoked. It answers what is stored,
-which may carry a different `id` from the one proposed. The conformance case `grants.reopenRevoked` checks the re-opening (`revokedAt` cleared).
+or — when a standing one exists — keeps its `id` and `createdAt` and sets the
+scopes and `updatedAt`. A revoked grant is never re-opened: the upsert deletes it and stores a new
+grant under a new `id`, so nothing issued under the old id is honoured through
+it again. An update never clears `revokedAt`: it matches a standing grant only. An `id` offered with no
+row to replace is kept (the device flow records it before the grant exists), so
+the contract is shared: the caller offers an existing grant's `id` only to
+update it, and the server offers a new one in that case (a revoked or deleted
+grant then answers another `id`, and the approval is refused as raced). An
+upsert that finds the removed `id` offered again answers whatever is stored: the
+store relies on its caller never offering the `id` of a grant that may be revoked. An
+offered `id` held by a row of another key is never overwritten: the grant takes
+a new one. The server also refuses a code issued before its grant's
+`createdAt`. The upsert answers what is stored, which may carry a different `id`
+from the one proposed. The revoked row is deleted, so its history is gone and
+`grants.revoke(user, oldId)` then answers `false`; `revokeGrant(oldId)` still
+closes the tokens stored under that id. The conformance cases
+`grants.upsertReplacesRevoked`, `grants.upsertRevokedNewId` and
+`grants.revokeClosesTokensOfDeletedGrant` check it.
 
 A user id must never equal a client id: the server tells a `client_credentials` token (subject = client id) from a user's by `userId === clientId` (`subjectTypeOf`).
 
@@ -88,8 +103,8 @@ mark and is revoked by a second `revokeGrant`, which only works if the mark was
 already readable.
 
 A narrower re-consent (`approve` with fewer scopes than the standing grant)
-revokes the grant first, so its broader tokens die, then re-opens it with the
-new scopes. Refresh and `authenticate` also cap a token's scopes by the grant's.
+revokes the grant first, so its broader tokens die, then stores a new grant
+with the new scopes. Refresh and `authenticate` also cap a token's scopes by the grant's.
 
 `deleteUserGrants` is what deleting a user calls: it removes the user's
 grants, tokens and codes.
@@ -226,7 +241,7 @@ The replay cache is not an `OAuthStore` method: it is the separate `DPoPReplayCa
 
 A detail is arbitrary JSON (`{ type, locations?, actions?, ... }`), so a store must keep it **exactly**: nested objects and arrays, the order of an array, keys such as `$x`, `a.b` or `__proto__`, unicode and fractions. The order of an object's keys does not matter (the server compares details in a canonical form), the order of the list does. Rules:
 
-- **`upsertGrant`** sets the details from the grant it is given, as it sets the scopes, and **removes them when the grant has none** (a new consent replaces what the last one allowed, as `bound` is). The grant keeps them through a revoke and a re-open.
+- **`upsertGrant`** sets the details from the grant it is given, as it sets the scopes, and **removes them when the grant has none** (a new consent replaces what the last one allowed, as `bound` is). A revoked grant is deleted when its user, client and resource are approved again, and the new grant has its own id and its own details; the revoked row's history is gone, and `grants.revoke(user, oldId)` then answers `false`.
 - **`rotateRefreshToken`** stores the pair's details as given: the successor's may be narrower than the spent token's, or absent.
 - **`decideDeviceAuthorization`** stores the details of an approved decision, and removes the asked ones when the approval carries none; a denial leaves them.
 - **Every read answers them verbatim, deep-copied**: a caller that changes what it read, or what it wrote, changes nothing in the store.

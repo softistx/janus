@@ -14,7 +14,7 @@ export const grantDetailsCases: readonly OAuthStoreCase[] = [
 	{
 		id: 'grants.authorizationDetailsRoundTrip',
 		group: 'grants',
-		name: 'keeps the authorization details of a grant, replaces them at each upsert, removes them when the new grant has none, and keeps them through a revoke and a re-open',
+		name: 'keeps the authorization details of a grant, replaces them at each upsert, removes them when the new grant has none, and keeps them through a revoke and a re-approval',
 		async run({ store }) {
 			const details = awkwardDetails();
 			const grant = grantOf({ authorizationDetails: details });
@@ -67,14 +67,19 @@ export const grantDetailsCases: readonly OAuthStoreCase[] = [
 					updatedAt: at(20),
 				}),
 			);
-			equal(reopened.revokedAt, null, 'the grant is re-opened');
-			await keepsDetails(read, awkwardDetails(), 'a re-opened grant');
+			equal(reopened.revokedAt, null, 'the new grant stands');
+			const readNow = () =>
+				store.findUserGrant(grant.userId, grant.clientId, grant.resource);
+			await keepsDetails(readNow, awkwardDetails(), 'a re-approved grant');
 
 			const cleared = await store.upsertGrant(
 				grantOf({ id: mintId(T0 + 3), userId, updatedAt: at(30) }),
 			);
 			lacksDetails(cleared, 'upsertGrant without details answers none');
-			lacksDetails(await read(), 'findGrant after upserting without details');
+			lacksDetails(
+				await readNow(),
+				'findUserGrant after upserting without details',
+			);
 		},
 	},
 ];

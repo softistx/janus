@@ -11,7 +11,7 @@ import { assertApproverFresh } from '../decide';
 import { OAuthError } from '../errors';
 import { emitOAuthEvent } from '../events';
 import type { ServerContext } from '../options';
-import { settleApproval, settledDetails } from '../reopen-grant';
+import { narrowsGrant, settleApproval, settledDetails } from '../reopen-grant';
 import { requireDevice } from './options';
 import { hashUserCode } from './user-code';
 
@@ -125,7 +125,19 @@ export async function approveDevice(
 		pending.clientId,
 		pending.resource,
 	);
-	const grantId = standing?.id ?? mintId();
+	// A revoked grant is never re-opened, and a narrowing approval closes the
+	// standing one: either way the approval names a new grant.
+	const held = settledDetails(
+		authorizationDetails,
+		(pending.authorizationDetails ?? []).length === 0,
+		standing,
+	);
+	const standingId = standing?.id;
+	const closes =
+		standing === null ||
+		standing.revokedAt !== null ||
+		narrowsGrant(standing, scopes, bound, held);
+	const grantId = closes || standingId === undefined ? mintId() : standingId;
 	const decided = await ctx.store.decideDeviceAuthorization?.(
 		userCodeHash,
 		{
@@ -154,11 +166,7 @@ export async function approveDevice(
 		pending,
 		standing,
 		scopes,
-		authorizationDetails: settledDetails(
-			authorizationDetails,
-			(pending.authorizationDetails ?? []).length === 0,
-			standing,
-		),
+		authorizationDetails: held,
 		bound,
 		now,
 		grantId,

@@ -925,6 +925,12 @@ await oauth.createClient({ name: 'Bank app', redirectUris: [callback], authoriza
 **Why:** a token is live on a scope or a detail; with neither left there is nothing to issue.
 **Fix:** start a new authorization.
 
+### `invalid_grant` on a code, refresh token or device code issued before the user revoked, then approved again
+
+**When:** a user revokes an application, approves it again, and a code, a refresh token or a device code from before the revocation is presented.
+**Why:** a revocation is final for what was issued before it. Approving again opens a new grant under a new id, so nothing issued under the revoked grant stands again; a narrower or differently bound consent does the same. A store that re-opened the revoked row under its old id would revive them.
+**Fix:** start a new authorization. A custom store must not clear `revokedAt` in `upsertGrant`: it replaces a revoked grant by a new one (the `grants.upsertReplacesRevoked` conformance case).
+
 ### `TypeError: token: the store (<Class>) did not keep the authorizationDetails of an access token / a refresh token ...`
 
 **When:** the token endpoint read back an access token or a refresh token that should hold details and they were missing. A code is not read back; the `codes.authorizationDetailsRoundTrip` conformance case checks the store keeps its details.

@@ -180,6 +180,11 @@ export async function settleApproval(
 	if (narrowsGrant(standing, scopes, bound, details)) {
 		await ctx.store.revokeGrant(standing.id, now, { spare: approval.spare });
 	}
+	// The standing grant's own id is never offered for insertion: if it was
+	// revoked since the decision, the store answers another id and the
+	// approval is refused as raced, never given a revoked id back.
+	const offered =
+		standing !== null && grantId === standing.id ? mintId() : grantId;
 	const grant = await openGrant(
 		ctx,
 		userId,
@@ -187,7 +192,7 @@ export async function settleApproval(
 		scopes,
 		bound,
 		now,
-		grantId,
+		offered,
 		details,
 	);
 	await assertGrantDetailsStored(
