@@ -48,7 +48,7 @@ export const sessionReauthenticationCases: readonly ConformanceCase[] = [
 	{
 		id: 'sessions.amr',
 		group,
-		name: 'keeps the methods a session proved, and replaces them only when a step-up gives them',
+		name: 'keeps the methods a session proved, and adds the ones a step-up gives',
 		async run({ stores }) {
 			const record = sessionRecord({ amr: ['hwk', 'user'] });
 			await stores.sessions.insertSession(record);
@@ -73,12 +73,12 @@ export const sessionReauthenticationCases: readonly ConformanceCase[] = [
 					])
 				)?.amr,
 				['hwk', 'user', 'otp', 'mfa'],
-				'reauthenticateSession with amr should replace it',
+				'reauthenticateSession with amr should add the new methods after the ones the session held',
 			);
 			equal(
 				(await stores.sessions.findSessionByTokenHash(record.tokenHash))?.amr,
 				['hwk', 'user', 'otp', 'mfa'],
-				'the replaced amr should read back the same',
+				'the merged amr should read back the same',
 			);
 
 			const legacy = sessionRecord();
@@ -89,6 +89,58 @@ export const sessionReauthenticationCases: readonly ConformanceCase[] = [
 				[],
 				'a session written without amr reads as none',
 			);
+		},
+	},
+	{
+		id: 'sessions.reauthenticateMerge',
+		group,
+		name: 'merges a step-up into the session: authenticatedAt only rises, amr only grows, whatever the order of racing writes',
+		async run({ stores }) {
+			const early = at('2026-02-01T00:00:00.000Z');
+			const late = at('2026-02-01T00:10:00.000Z');
+			const record = sessionRecord({
+				authenticatedAt: late,
+				amr: ['pwd', 'otp'],
+			});
+			await stores.sessions.insertSession(record);
+
+			equal(
+				await stores.sessions.reauthenticateSession(record.id, early, [
+					'pwd',
+					'hwk',
+				]),
+				{ ...record, authenticatedAt: late, amr: ['pwd', 'otp', 'hwk'] },
+				'reauthenticateSession with an older stamp should keep the later authenticatedAt and add only the missing methods, in order',
+			);
+			equal(
+				(await stores.sessions.reauthenticateSession(record.id, early, []))
+					?.amr,
+				['pwd', 'otp', 'hwk'],
+				'reauthenticateSession with an empty amr should drop nothing',
+			);
+
+			for (let round = 0; round < 10; round += 1) {
+				const raced = sessionRecord({ authenticatedAt: early });
+				await stores.sessions.insertSession(raced);
+				await Promise.all([
+					stores.sessions.reauthenticateSession(raced.id, late, ['otp', 'mfa']),
+					stores.sessions.reauthenticateSession(raced.id, early, ['hwk']),
+					stores.sessions.reauthenticateSession(raced.id, late, ['pwd']),
+				]);
+				const read = await stores.sessions.findSessionByTokenHash(
+					raced.tokenHash,
+				);
+				equal(
+					read?.authenticatedAt,
+					late,
+					'concurrent reauthenticateSession calls: the highest authenticatedAt should win — one atomic merge, never a read then a write',
+				);
+				equal(
+					[...(read?.amr ?? [])].sort(),
+					['hwk', 'mfa', 'otp', 'pwd'],
+					'concurrent reauthenticateSession calls: every amr value should be kept — one atomic merge, never a read then a write',
+				);
+			}
 		},
 	},
 	{

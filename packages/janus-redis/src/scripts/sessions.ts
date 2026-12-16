@@ -72,8 +72,9 @@ return written
 `;
 
 /**
- * `ARGV`: prefix, id, at, set (`'1'` to replace `amr`), amr (space-separated).
- * Moves `authenticatedAt` of a standing session — a
+ * `ARGV`: prefix, id, at, set (`'1'` to merge `amr`), amr (space-separated).
+ * Raises `authenticatedAt` of a standing session to `at` (never lowers it) and
+ * adds the `amr` methods it lacks — a
  * step-up — and answers it as written; `nil` for a session absent or
  * revoked, so a confirmation racing a revocation never brings it back. The
  * expiry, and so every key's, stays as it was.
@@ -82,8 +83,24 @@ export const REAUTHENTICATE_SESSION = `${SESSION_FIELDS}
 local key = ARGV[1] .. 'session:' .. ARGV[2]
 if redis.call('EXISTS', key) == 0 then return false end
 if redis.call('HGET', key, 'revokedAt') ~= '' then return false end
-redis.call('HSET', key, 'authenticatedAt', ARGV[3])
-if ARGV[4] == '1' then redis.call('HSET', key, 'amr', ARGV[5]) end
+local held = tonumber(redis.call('HGET', key, 'authenticatedAt'))
+if held == nil or held < tonumber(ARGV[3]) then
+	redis.call('HSET', key, 'authenticatedAt', ARGV[3])
+end
+if ARGV[4] == '1' then
+	local known, merged = {}, {}
+	for method in string.gmatch(redis.call('HGET', key, 'amr') or '', '%S+') do
+		known[method] = true
+		table.insert(merged, method)
+	end
+	for method in string.gmatch(ARGV[5], '%S+') do
+		if not known[method] then
+			known[method] = true
+			table.insert(merged, method)
+		end
+	end
+	redis.call('HSET', key, 'amr', table.concat(merged, ' '))
+end
 return session(key, ARGV[2])
 `;
 

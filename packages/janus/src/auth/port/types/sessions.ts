@@ -91,7 +91,8 @@ export interface SessionStore {
 	): Promise<SessionRecord | null>;
 
 	/**
-	 * Moves `authenticatedAt` to `at`, **only while the session is not
+	 * Raises `authenticatedAt` to `at` (it never lowers it: the later of the
+	 * stored stamp and `at` wins), **only while the session is not
 	 * revoked**, and answers the record as written: what a step-up calls once
 	 * the user proved again, on this session, who they are. `expiresAt` and
 	 * every other field stay as they were.
@@ -101,9 +102,11 @@ export interface SessionStore {
 	 * Whether the session may be confirmed — standing, not lapsed — is the
 	 * core's decision, made before the call.
 	 *
-	 * When `amr` is given it **replaces** the session's `amr` in the same step
-	 * (the core passes the union of what the session held and what was just
-	 * proved); without it `amr` stays as it was.
+	 * When `amr` is given it is **added to** the session's `amr` in the same
+	 * step (a set union: methods already held stay, in order, and the new ones
+	 * follow); without it `amr` stays as it was. The merge is one atomic write
+	 * (`$max` and `$addToSet` in MongoDB, `greatest()` in SQL), so two
+	 * racing confirmations never lose a method nor move the stamp backwards.
 	 */
 	reauthenticateSession(
 		id: SessionId,

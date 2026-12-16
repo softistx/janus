@@ -680,7 +680,7 @@ current && isMultiFactor(current.session); // true
 
 `reauthenticateSession(id, at, amr?)` moves a standing session's `authenticatedAt`
 — what a step-up writes once a signed-in user proved again who they are —
-and, when `amr` is given, replaces the session's `amr` (the RFC 8176 methods
+never lowering it, and, when `amr` is given, adds its methods to the session's `amr` (the RFC 8176 methods
 proved, [`session.amr`](docs/guide/sessions.md#what-the-session-proved--amr)),
 and answers `null` for a revoked one, which it never brings back:
 
@@ -2201,7 +2201,7 @@ There are 110 cases. They cover:
 - versions: a refused update writes nothing;
 - **omission**, named after the Kratos `PUT` trap;
 - pagination;
-- sessions: `reauthenticateSession` moves `authenticatedAt` (and replaces `amr` only when given) and nothing else,
+- sessions: `reauthenticateSession` raises `authenticatedAt` (and merges `amr` only when given, racing writes included) and nothing else,
   and never brings back a revoked session, even one revoked at the same
   moment; `revokeUserSessions` with `issuedBefore` revokes only the sessions
   created strictly before the cut-off (one created at it stands), with or

@@ -114,11 +114,28 @@ async function reauthenticateSession(
 	// revocation matches nothing.
 	const [row] = await db
 		.update(tables.sessions)
-		.set(
-			amr === undefined
-				? { authenticatedAt: at }
-				: { authenticatedAt: at, amr: [...amr] },
-		)
+		// One UPDATE merges the proof: the stamp only rises and the methods
+		// only grow, whatever the order of racing writers.
+		.set({
+			authenticatedAt: sql`greatest(${tables.sessions.authenticatedAt}, ${stamp(at)})`,
+			...(amr === undefined
+				? {}
+				: {
+						amr: sql`coalesce(${tables.sessions.amr}, '{}'::text[]) || array(
+							select m.method
+							from (
+								select distinct on (u.method) u.method, u.ord
+								from unnest(array[${sql.join(
+									[...amr].map((method) => sql`${method}`),
+									sql`, `,
+								)}]::text[]) with ordinality as u(method, ord)
+								order by u.method, u.ord
+							) m
+							where m.method <> all(coalesce(${tables.sessions.amr}, '{}'::text[]))
+							order by m.ord
+						)`,
+					}),
+		})
 		.where(and(eq(tables.sessions.id, id), isNull(tables.sessions.revokedAt)))
 		.returning();
 	return row === undefined ? null : toSession(row);

@@ -282,6 +282,7 @@ How the messages are shaped:
 - [`expected null, got undefined — an absence is null; undefined is a store that forgot to answer`](#expected-null-got-undefined--an-absence-is-null-undefined-is-a-store-that-forgot-to-answer)
 - [`findUser should answer recoveryCodes [] as [] — never null, never undefined`](#finduser-should-answer-recoverycodes--as---never-null-never-undefined)
 - [`reauthenticateSession racing revokeSession: the session should stay revoked — one conditional write, never a read then a write`](#reauthenticatesession-racing-revokesession-the-session-should-stay-revoked--one-conditional-write-never-a-read-then-a-write)
+- [`concurrent reauthenticateSession calls: the highest authenticatedAt should win — one atomic merge, never a read then a write`](#concurrent-reauthenticatesession-calls-the-highest-authenticatedat-should-win--one-atomic-merge-never-a-read-then-a-write)
 - [`tokens.insertToken: the store could not answer`, in `tokens.everyKind`](#tokensinserttoken-the-store-could-not-answer-in-tokenseverykind)
 - [`consumeToken for a signInCode token redeemed as magicLink`, in `tokens.magicLinkKind`](#consumetoken-for-a-signincode-token-redeemed-as-magiclink-in-tokensmagiclinkkind)
 - [`consumeToken for a verifyEmail token redeemed as changeEmail`, in `tokens.changeEmailKind`](#consumetoken-for-a-verifyemail-token-redeemed-as-changeemail-in-tokenschangeemailkind)
@@ -296,7 +297,7 @@ A session stored before `amr` existed reads `amr: []`, and `signInProven` record
 nothing (the proof is the application's). A step-up adds its methods, so the
 session reads right after the user proves again. A custom store must write and
 read `SessionRecord.amr` and honour the third argument of `reauthenticateSession`
-(the conformance case `sessions.amr` checks it).
+(the conformance cases `sessions.amr` and `sessions.reauthenticateMerge` check it).
 
 ## Background work
 
@@ -3686,6 +3687,28 @@ return written === null ? null : toSession(written);
 ```
 
 In SQL, `update … set authenticated_at = $2 where id = $1 and revoked_at is null returning *`; in Redis, a Lua script that checks `revokedAt == ''` before its `HSET`. See [`SessionStore.reauthenticateSession`](guide/adapters.md#sessionstorereauthenticatesession).
+
+### `concurrent reauthenticateSession calls: the highest authenticatedAt should win — one atomic merge, never a read then a write`
+
+Also `reauthenticateSession with an older stamp should keep the later authenticatedAt …` and `concurrent reauthenticateSession calls: every amr value should be kept — one atomic merge, never a read then a write`.
+
+**When:** the case `sessions.reauthenticateMerge`, on an adapter written before the merge semantics (`@softistx/janus` 0.94), whose `reauthenticateSession` writes `at` and `amr` as given.
+**Why:** a step-up confirmation and a `sessions.reauthenticate` can land on one session at the same time. A store that overwrites lets the writer that holds a stale read lower `authenticatedAt` or drop an `amr` method the other proved. It never grants more, but the person has to prove themselves again.
+**Fix:** merge inside the write — the later stamp, the union of the methods:
+
+```ts
+// MongoDB
+const written = await sessions.findOneAndUpdate(
+	{ _id: id, revokedAt: null },
+	{
+		$max: { authenticatedAt: at },
+		...(amr === undefined ? {} : { $addToSet: { amr: { $each: [...amr] } } }),
+	},
+	{ returnDocument: 'after' },
+);
+```
+
+In SQL, `set authenticated_at = greatest(authenticated_at, $2)` and an `amr` that appends the methods it lacks; in Redis, the Lua script compares the stamp and appends the missing methods before its `HSET`. See [`SessionStore.reauthenticateSession`](guide/adapters.md#sessionstorereauthenticatesession).
 
 ### `tokens.insertToken: the store could not answer`, in `tokens.everyKind`
 
