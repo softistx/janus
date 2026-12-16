@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { GraphQLError } from 'graphql';
 import {
 	adaWithTotp,
 	CONFIRM,
@@ -118,5 +119,45 @@ describe('passkeyResolvers: confirmSecondFactorPasskey', () => {
 		);
 		expect(bad.status).toBe(400);
 		expect(bad.body.errors?.[0]?.extensions?.['code']).toBe('BAD_USER_INPUT');
+	});
+
+	it('runs signInGuard with the user and the context, and signs in when it passes', async () => {
+		let seen: { email: string; hasRequest: boolean } | undefined;
+		const h = setup({
+			signInGuard: (user, ctx) => {
+				seen = {
+					email: (user as unknown as { email: string }).email,
+					hasRequest: (ctx as { request?: unknown }).request instanceof Request,
+				};
+			},
+		});
+		const result = await challenged(h);
+		const done = await h.ask(
+			CONFIRM,
+			{},
+			{ c: result.challenge, a: assertion(result) },
+		);
+		expect(seen).toEqual({ email, hasRequest: true });
+		expect(done.body.errors).toBeUndefined();
+		expect(done.cookies[0]).toContain('=');
+	});
+
+	it('refuses with signInGuard before any session, cookie or device token', async () => {
+		const h = setup({
+			device: true,
+			signInGuard: async () => {
+				throw new GraphQLError('Use SSO', {
+					extensions: { code: 'SSO_REQUIRED' },
+				});
+			},
+		});
+		const result = await challenged(h);
+		const done = await h.ask(
+			CONFIRM,
+			{},
+			{ c: result.challenge, a: assertion(result) },
+		);
+		expect(done.body.errors?.[0]?.extensions?.['code']).toBe('SSO_REQUIRED');
+		expect(done.cookies).toEqual([]);
 	});
 });

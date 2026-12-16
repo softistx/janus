@@ -5,7 +5,12 @@ import { deviceOf } from '../../device';
 import { rethrown } from '../../errors';
 import { requestOf } from '../../surface/request';
 import { signedInAnswer } from '../../surface/signed-in';
-import type { AnyUser, SecondFactorResolvers, SignedInOut } from '../types';
+import type {
+	AnyUser,
+	Context,
+	SecondFactorResolvers,
+	SignedInOut,
+} from '../types';
 import type { Deps, DepsSource } from './deps';
 
 type Mutations = SecondFactorResolvers['Mutation'];
@@ -25,6 +30,19 @@ function signedIn(
 	};
 }
 
+/** The sign-in options of a redeem: the device, and the `signInGuard` bound to the request's context. */
+function redeemOptions(deps: Deps, request: Request, ctx: Context) {
+	const { signInGuard } = deps.options;
+	const device =
+		deps.device === undefined ? {} : { device: deviceOf(request, deps.device) };
+	return {
+		...device,
+		...(signInGuard === undefined
+			? {}
+			: { guard: (user: AnyUser) => signInGuard(user, ctx) }),
+	};
+}
+
 /** `confirmSecondFactor`: redeems a sign-in's challenge with the app's code. */
 export function confirmSecondFactor(
 	source: DepsSource,
@@ -33,13 +51,7 @@ export function confirmSecondFactor(
 		const deps = await source(ctx);
 		const request = requestOf(ctx, 'secondFactorResolvers');
 		const done = await deps.api.secondFactor
-			.confirm(
-				challenge,
-				code,
-				deps.device === undefined
-					? undefined
-					: { device: deviceOf(request, deps.device) },
-			)
+			.confirm(challenge, code, redeemOptions(deps, request, ctx))
 			.then(undefined, rethrown);
 		return signedIn(deps, request, done, null, 'totp');
 	};
@@ -53,13 +65,7 @@ export function recoverSecondFactor(
 		const deps = await source(ctx);
 		const request = requestOf(ctx, 'secondFactorResolvers');
 		const done = await deps.api.secondFactor
-			.recover(
-				challenge,
-				recoveryCode,
-				deps.device === undefined
-					? undefined
-					: { device: deviceOf(request, deps.device) },
-			)
+			.recover(challenge, recoveryCode, redeemOptions(deps, request, ctx))
 			.then(undefined, rethrown);
 		return signedIn(deps, request, done, done.recoveryCodesLeft, 'recovery');
 	};

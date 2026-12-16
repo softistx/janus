@@ -88,6 +88,7 @@ export type {
 	SecondFactorApi,
 	SecondFactorEnrolment,
 	SecondFactorResealed,
+	SecondFactorSignInOptions,
 	SpentRecoveryCode,
 } from './second-factor';
 export type {

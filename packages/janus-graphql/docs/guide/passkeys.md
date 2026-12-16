@@ -147,7 +147,7 @@ The session cookie, `answerToken` and `device` work as for `confirmSecondFactorP
 
 ## Refusing a sign-in by policy
 
-`passkeyResolvers({ auth, firstFactor: true, signInGuard })` runs `signInGuard(user, ctx)` on `passkeySignIn` once the assertion verified, **before the session, its cookie and the device token exist** and before the passkey's use is recorded. Throw to refuse: a `GraphQLError` is answered as it is, so nothing has to be revoked and the browser holds no cookie.
+`passkeyResolvers({ auth, firstFactor: true, signInGuard })` runs `signInGuard(user, ctx)` on `passkeySignIn` (and on `confirmSecondFactorPasskey`) once the assertion verified, **before the session, its cookie and the device token exist**. On `passkeySignIn` it also runs before the passkey's use is recorded; on `confirmSecondFactorPasskey` the use is already recorded, the challenge is not spent. Throw to refuse: a `GraphQLError` is answered as it is, so nothing has to be revoked and the browser holds no cookie.
 
 ```ts
 passkeyResolvers({

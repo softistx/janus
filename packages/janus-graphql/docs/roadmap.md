@@ -40,6 +40,7 @@ Nothing yet.
 
 Newest first; from the first release on, the package's CHANGELOG holds every one.
 
+- **A guard on `confirmSecondFactor` and `recoverSecondFactor`** — 0.39.0. `secondFactorResolvers({ signInGuard })` refuses a second-factor sign-in by policy before the code is spent and before the session, its cookie and the device-trust token exist, as `passkeyResolvers({ signInGuard })` does for a passkey; that option now also guards `confirmSecondFactorPasskey`. [#1182](https://github.com/softistx/janus/issues/1182)
 - **graxia entry point** — 0.36.0. `@softistx/janus-graphql/graxia` serves a `@softistx/graxia` server (what `@alxia/graphql` 0.17 runs on; from 0.38.0 the peer is `@softistx/graxia`, graxia's scope move): `janusGraxia()` puts `ctx.janus` on the context and renews the session cookie, `guardGraxiaSchema()` applies the directives, and `janusGraxiaMaskError()` is the `maskError` with `janusMaskError()`'s behaviour. [#1000](https://github.com/softistx/janus/issues/1000)
 - **Per-connection callbacks on `socialSignInComplete`** — 0.35.0. `socialResolvers({ bindCallback })` binds the callback to the connection whose URL received it (`connections.callback(id, callback)`), so a connection with a per-connection `redirectUri` completes through the resolver. [#987](https://github.com/softistx/janus/issues/987)
 - **`replaced` on `SocialSignedIn`** — 0.34.0. `replaced: Boolean!` says the sign-in took over an unverified account that held the e-mail (the core's `social.unverifiedHolder`), for the audit trail.

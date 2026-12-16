@@ -11,13 +11,15 @@ import { restartSignInCount } from '../sign-in-attempts';
 import type {
 	SecondFactorRequired,
 	SecondFactorSignedIn,
-	SignInOptions,
+	SecondFactorSignInOptions,
 } from '../types';
 import { acceptCode, requireSettings } from './factor';
 import {
 	countAccountCode,
+	guardOf,
 	openChallenge,
 	refuseCode,
+	runGuard,
 	secondFactorAmr,
 	spendChallenge,
 } from './redeem';
@@ -68,7 +70,7 @@ export function challengeFlows(context: Context, type: ResolvedType, at: At) {
 		async confirm(
 			challenge: string,
 			code: string,
-			options?: SignInOptions,
+			options?: SecondFactorSignInOptions<AnyUser>,
 		): Promise<SecondFactorSignedIn<AnyUser, 'totp'>> {
 			return confirmChallenge(context, type, challenge, code, at, options);
 		},
@@ -86,10 +88,11 @@ async function confirmChallenge(
 	challenge: string,
 	code: string,
 	at: At,
-	options: SignInOptions | undefined,
+	options: SecondFactorSignInOptions<AnyUser> | undefined,
 ): Promise<SecondFactorSignedIn<AnyUser, 'totp'>> {
 	const where = at('secondFactor.confirm');
 	const device = deviceHint(context, options, where);
+	const guard = guardOf(options, where);
 	const opened = await openChallenge(context, type, challenge, where);
 	await countAccountCode(context, opened, where);
 	const { record } = opened;
@@ -104,6 +107,8 @@ async function confirmChallenge(
 		where,
 	);
 	if (accepted === null) return refuseCode(context, type, opened, where);
+	// Your policy, with nothing written, spent or opened yet.
+	await runGuard(context, guard, record);
 
 	// Read, decided, then written under the version read: of two codes
 	// accepted at once, the second write is VERSION_CONFLICT.

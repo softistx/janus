@@ -41,12 +41,18 @@ export interface SecondFactorTypeApi {
 		confirm(
 			challenge: string,
 			code: string,
-			options?: { readonly device?: string | null },
+			options?: {
+				readonly device?: string | null;
+				readonly guard?: (user: AnyUser) => void | Promise<void>;
+			},
 		): Promise<SignedIn<AnyUser>>;
 		recover(
 			challenge: string,
 			code: string,
-			options?: { readonly device?: string | null },
+			options?: {
+				readonly device?: string | null;
+				readonly guard?: (user: AnyUser) => void | Promise<void>;
+			},
 		): Promise<SignedIn<AnyUser> & { readonly recoveryCodesLeft: number }>;
 		recoveryCodesLeft(user: { readonly id: string }): Promise<number | null>;
 	};

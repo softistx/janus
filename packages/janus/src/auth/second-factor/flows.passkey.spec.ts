@@ -240,3 +240,54 @@ describe('secondFactor.confirmPasskey', () => {
 		expect(events).toEqual([]);
 	});
 });
+
+describe('secondFactor.confirmPasskey: the guard option', () => {
+	it('runs with the user once the assertion verified, and refuses before any session', async () => {
+		const context = setup();
+		const { auth } = context;
+		const { credentialId, user } = await withPasskey(context);
+		const issued = await secondFactorChallenge(auth);
+		const before = (await auth.sessions.list(user)).length;
+		const seen: string[] = [];
+
+		const error = await rejection(
+			auth.secondFactor.confirmPasskey(
+				issued.challenge,
+				assertion(issued.passkeyOptions, credentialId, { counter: 7 }),
+				{
+					guard: async (who) => {
+						seen.push(who.id);
+						throw new Error('upstream account disabled');
+					},
+				},
+			),
+		);
+
+		expect(error).toMatchObject({ message: 'upstream account disabled' });
+		expect(seen).toEqual([user.id]);
+		expect((await auth.sessions.list(user)).length).toBe(before);
+	});
+
+	it('does not run for an assertion that does not verify', async () => {
+		const context = setup();
+		const { auth } = context;
+		const { credentialId } = await withPasskey(context);
+		const issued = await secondFactorChallenge(auth);
+		let called = false;
+
+		await rejection(
+			auth.secondFactor.confirmPasskey(
+				issued.challenge,
+				assertion(issued.passkeyOptions, 'unknown-credential', { counter: 7 }),
+				{
+					guard: () => {
+						called = true;
+					},
+				},
+			),
+		);
+
+		expect(called).toBe(false);
+		expect(credentialId).toBeDefined();
+	});
+});

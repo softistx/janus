@@ -157,6 +157,7 @@ export interface Policy {
 	device?: boolean;
 	freshWithin?: '10m';
 	guard?: SecondFactorResolversOptions['guard'];
+	signInGuard?: SecondFactorResolversOptions['signInGuard'];
 	sendStepUpCode?: SecondFactorResolversOptions['sendStepUpCode'];
 }
 
@@ -179,6 +180,9 @@ export function yogaOf({ auth, clock }: Instance, policy: Policy) {
 			? {}
 			: { freshWithin: policy.freshWithin }),
 		...(policy.guard === undefined ? {} : { guard: policy.guard }),
+		...(policy.signInGuard === undefined
+			? {}
+			: { signInGuard: policy.signInGuard }),
 		...(policy.sendStepUpCode === undefined
 			? {}
 			: { sendStepUpCode: policy.sendStepUpCode }),

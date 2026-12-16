@@ -9,6 +9,23 @@
 import type { SecondFactorSignedIn, SignedIn, SignInOptions } from './sign-in';
 import type { UserRef, WriteOptions } from './user';
 
+/**
+ * What `secondFactor.confirm` and `secondFactor.recover` take besides the
+ * options of every sign-in: a `guard` of your policy.
+ */
+export interface SecondFactorSignInOptions<U> extends SignInOptions {
+	/**
+	 * Runs once the code (or recovery code) verified and the user is known,
+	 * **before the code is spent and before any session or device token
+	 * exists**: throw to refuse (an upstream account that was disabled). What
+	 * is thrown is rethrown as it is; nothing is opened, so no token and no
+	 * cookie exist to revoke. The challenge stays as it was, so a refused
+	 * user can try again. It runs after the built-in `USER_INACTIVE` refusal
+	 * and only for a code that matched.
+	 */
+	readonly guard?: (user: U) => void | Promise<void>;
+}
+
 /** What `secondFactor.enroll` answers: show both, keep neither. */
 export interface SecondFactorEnrolment {
 	/** The TOTP secret, in base32: for a user who types it in instead of scanning. */
@@ -144,7 +161,7 @@ export interface SecondFactorApi<U> {
 		confirm(
 			challenge: string,
 			code: string,
-			options?: SignInOptions,
+			options?: SecondFactorSignInOptions<U>,
 		): Promise<SecondFactorSignedIn<U, 'totp'>>;
 		/**
 		 * Redeems `signIn`'s challenge with a **recovery code** instead of the
@@ -160,7 +177,7 @@ export interface SecondFactorApi<U> {
 		recover(
 			challenge: string,
 			code: string,
-			options?: SignInOptions,
+			options?: SecondFactorSignInOptions<U>,
 		): Promise<RecoveredSignIn<U>>;
 		/**
 		 * How many recovery codes the user still holds — what `recover`
