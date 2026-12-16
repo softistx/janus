@@ -424,7 +424,8 @@ The adapter's store must list the `changeEmail` token kind first:
 readonly resetPassword: {
 	request(email: string): Promise<(IssuedToken & { user: User }) | null>;
 	prepare(email: string): Promise<PreparedRequest<IssuedToken & { user: User }>>; // { send() }, below
-	confirm(token: string, password: string): Promise<User>;
+	confirm(token: string, password: string, options?: ResetPasswordConfirmOptions<User>): Promise<User>; // { beforeConfirm?(user) }
+	inspect(token: string): Promise<string | null>; // the user's id, the token untouched
 };
 ```
 
@@ -473,6 +474,50 @@ written and the earlier ones spent, against a lookup alone. To keep that off
 the visitor's request and still answer them `MAIL_THROTTLED`, call
 `resetPassword.prepare(email)` there and its `send()` in the background:
 [requests in two steps](#requests-in-two-steps).
+
+### Looking at a link without spending it — `inspect` and `beforeConfirm`
+
+`confirm` spends the link, sets the password, proves the e-mail and signs the
+user out everywhere in one step, so a refusal that rests on your own state (a
+user whose sign-in is delegated elsewhere) would come too late. Two ways to
+decide first:
+
+```ts
+// 1. Read, then decide: who is this link for? Nothing is written.
+const userId = await auth.resetPassword.inspect(token); // string | null
+if (userId === null) return linkPage('invalid');
+if (await signInIsDelegated(userId)) return refusalPage();
+// the link is still valid here: show the form, `confirm` later
+
+// 2. Decide inside the confirmation, with nothing written when it throws.
+await auth.resetPassword.confirm(token, newPassword, {
+	beforeConfirm: async (user) => {
+		if (await signInIsDelegated(user.id)) throw new DelegatedSignIn(user.id);
+	},
+});
+```
+
+`inspect` answers the user's id, or `null` for a link `confirm` would refuse:
+unknown, spent, lapsed or stale (sent to an e-mail the user no longer has), a
+user gone since, or one of another type. **One answer for all of them**, so
+it cannot be used to tell which e-mails or users exist. It is not throttled:
+the token is a long random secret, and a guess is no more likely here than at
+`confirm`. It writes nothing, counts no attempt and leaves the link valid. At
+the root of several types it answers `{ id, type }`.
+
+`beforeConfirm(user)` runs once the link is known to be usable and **before
+the link is spent, the password set, the e-mail marked verified or any session
+ended**; what it throws is rethrown as it is, and the link is still valid. It
+does not run for a link that is not usable, which is refused as ever
+(`TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED`, `TOKEN_STALE`). The read and
+the spend are two steps: a link spent in between is refused as spent, and a
+hook that found nothing usable at the read but whose link the spend still took
+runs right after the spend, before the password is written (the link is lost,
+nothing else).
+
+Both need a token store that implements the optional `findToken` (the memory,
+MongoDB, Drizzle and Redis stores do); without it they throw `UNSUPPORTED`,
+and `confirm` without `beforeConfirm` is unaffected.
 
 **Writing a password spends every reset link still live.** A `confirm`,
 `changePassword` and `setPassword` each do, so a link sent before the
@@ -523,6 +568,7 @@ policy](passwords.md#resetting-a-password-at-the-root-of-several-types).
 ```ts
 // one anonymous page for every type
 const reset = await auth.resetPassword.confirm(token, newPassword); // reset.type: 'admin' | 'member'
+const owner = await auth.resetPassword.inspect(token); // { id, type } | null, the link untouched
 ```
 
 ```ts

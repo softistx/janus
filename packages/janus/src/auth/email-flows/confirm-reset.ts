@@ -20,7 +20,9 @@ import { emit } from '../events';
 import { refuseStale, unknownOneTime } from '../one-time';
 import { endEach, endWhatThePasswordOpened } from '../password-written';
 import { otherChannelPatch } from '../phone/channels';
+import type { ResetPasswordConfirmOptions } from '../types';
 import { redeemEmailToken } from './email-token';
+import { inspectReset } from './inspect-reset';
 
 /**
  * The type whose password rule is the strictest among those with a password,
@@ -54,7 +56,12 @@ export async function confirmReset(
 	secret: string,
 	password: string,
 	where: string,
+	options?: ResetPasswordConfirmOptions<AnyUser>,
 ): Promise<AnyUser> {
+	const before = options?.beforeConfirm;
+	if (before !== undefined && typeof before !== 'function') {
+		throw new TypeError(`${where}: options.beforeConfirm must be a function`);
+	}
 	// Checked before the token is spent: a password refused for its
 	// length must not cost the visitor their link. At the root the type is
 	// only known after the spend, so the strictest rule stands in for it.
@@ -65,6 +72,17 @@ export async function confirmReset(
 	// below answers it, and no hasher is needed (or wired) for that.
 	const hash =
 		gate === null ? '' : await requireHasher(context, where).hash(password);
+
+	// The policy hook, with nothing written: the token is read, not spent. A
+	// token that is not usable skips it and is refused below as ever.
+	let hookRan = false;
+	if (before !== undefined) {
+		const found = await inspectReset(context, asked, secret, where);
+		if (found !== null) {
+			await before(toUser(context, found.user));
+			hookRan = true;
+		}
+	}
 
 	const { token, user, type } = await redeemEmailToken(
 		context,
@@ -78,6 +96,10 @@ export async function confirmReset(
 		if (type.password === null) throw unknownOneTime(where, 'token');
 		checkPassword(type, password, where);
 	}
+	// Fail closed: the read found nothing usable but the spend did (a stale
+	// read, a lagging replica). The hook still runs, before the write; only
+	// the link is lost.
+	if (before !== undefined && !hookRan) await before(toUser(context, user));
 	let newlyVerified = false;
 	const written = await writeUser(
 		context,

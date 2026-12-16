@@ -109,6 +109,8 @@ pointer per package; the README is the only copy.
 
 Service keys: `apiKeys.createServiceAsSystem({ actor }, input)` is a trap for trusted server code only: it is refused until `apiKeys.service.authorizeSystem` is set, and janus cannot verify the `actor`, so never expose it behind a request. See [janus README#traps](https://github.com/softistx/janus/blob/develop/packages/janus/README.md#traps).
 
+Refusing a password reset on the app's own state (a delegated sign-in): `resetPassword.confirm` spends the link and signs everyone out in one step, so decide first with `resetPassword.inspect(token)` (the user's id or `null`, nothing spent) or `confirm(token, password, { beforeConfirm })` (a throw writes nothing); see `node_modules/@softistx/janus/docs/guide/email-flows.md`, "Looking at a link without spending it".
+
 Logout (`endSession` of janus-oidc) has its own traps: never end sessions by `sub` alone, keep the confirm page's target server-side, protect its POST against CSRF. Read `node_modules/@softistx/janus-oidc/docs/guide/end-session.md` before wiring it. Back-channel logout (`backchannelLogout` of janus-oidc) POSTs a signed logout token to each client's registered `https:` URI: the app supplies the `clientIds` (and the `sid` of the session, which the ID Tokens carry: the janus session id of the approval), the default transport refuses private addresses, and the app reads the per-client results; see `docs/guide/back-channel-logout.md`.
 
 The links name the source repository (public); in the

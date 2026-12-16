@@ -62,6 +62,7 @@ export type {
 	RequestLike,
 	RequiredStringKeys,
 	ResetPasswordApi,
+	ResetPasswordConfirmOptions,
 	RotatedServiceKey,
 	RotateServiceKeyBase,
 	RotateServiceKeyInput,

@@ -29,6 +29,7 @@ export type {
 	IssuedCode,
 	IssuedToken,
 	ResetPasswordApi,
+	ResetPasswordConfirmOptions,
 	SignInCodeApi,
 } from './email-flows';
 export type { FindByEmailApi } from './find-by-email';

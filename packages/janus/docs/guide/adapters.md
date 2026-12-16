@@ -481,7 +481,8 @@ outage case.
 
 ### `TokenStore.findToken` (optional)
 
-What `secondFactor.passkeyOptions(challenge)` asks for: **read a token as it
+What `secondFactor.passkeyOptions(challenge)` and `resetPassword.inspect(token)`
+(and `confirm`'s `beforeConfirm`) ask for: **read a token as it
 is, and write nothing**. No attempt is counted and nothing is spent, so a
 challenge can be looked at without being used.
 

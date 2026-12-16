@@ -4,8 +4,11 @@
  * type.
  */
 
+import type { Id } from '../../ids/id';
 import type { AnyUser, Context } from '../context';
+import type { ResetPasswordConfirmOptions } from '../types';
 import { confirmReset } from './confirm-reset';
+import { inspectReset } from './inspect-reset';
 
 /**
  * `{ resetPassword: { confirm } }`. Built whatever the types, as each type's
@@ -16,13 +19,36 @@ import { confirmReset } from './confirm-reset';
  */
 export function anyTypeResetPassword(context: Context): {
 	readonly resetPassword: {
-		confirm(token: string, password: string): Promise<AnyUser>;
+		confirm(
+			token: string,
+			password: string,
+			options?: ResetPasswordConfirmOptions<AnyUser>,
+		): Promise<AnyUser>;
+		inspect(token: string): Promise<{ id: Id; type: string } | null>;
 	};
 } {
 	return {
 		resetPassword: {
-			confirm: (secret, password) =>
-				confirmReset(context, null, secret, password, 'resetPassword.confirm'),
+			confirm: (secret, password, options) =>
+				confirmReset(
+					context,
+					null,
+					secret,
+					password,
+					'resetPassword.confirm',
+					options,
+				),
+			inspect: async (secret) => {
+				const found = await inspectReset(
+					context,
+					null,
+					String(secret),
+					'resetPassword.inspect',
+				);
+				return found === null
+					? null
+					: { id: found.user.id, type: found.type.name };
+			},
 		},
 	};
 }

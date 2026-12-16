@@ -19,6 +19,7 @@ import { hashSecret } from '../secrets';
 import type { IssuedToken, PreparedRequest, ResetPasswordApi } from '../types';
 import { confirmReset } from './confirm-reset';
 import { issueEmailToken } from './email-token';
+import { inspectReset } from './inspect-reset';
 
 type ResetPassword = ResetPasswordApi<AnyUser>['resetPassword'];
 type IssuedReset = IssuedToken & { readonly user: AnyUser };
@@ -43,14 +44,25 @@ export function resetPasswordFlows(
 			return prepareReset(context, type, String(email), where);
 		},
 
-		async confirm(secret, password) {
+		async confirm(secret, password, options) {
 			return confirmReset(
 				context,
 				type,
 				secret,
 				password,
 				at('resetPassword.confirm'),
+				options,
 			);
+		},
+
+		async inspect(secret) {
+			const found = await inspectReset(
+				context,
+				type,
+				String(secret),
+				at('resetPassword.inspect'),
+			);
+			return found?.user.id ?? null;
 		},
 	};
 }
