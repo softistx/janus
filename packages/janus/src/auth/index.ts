@@ -72,6 +72,7 @@ export {
 	type JanusIssuersOptions,
 } from './issuers';
 export { janus } from './janus';
+export { CODE_ATTEMPTS } from './one-time/codes';
 export {
 	type ParseSealingKeysOptions,
 	parseSealingKeys,

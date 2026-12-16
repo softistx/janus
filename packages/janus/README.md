@@ -788,7 +788,7 @@ await auth.secondFactor.disable(user);                       // the factor and i
 ```
 
 A TOTP second factor — the six-digit codes of any authenticator app — for
-every user type with a password, and every passwordless type with an e-mail. A challenge takes five codes, and an account ten per 15 minutes across all its challenges (`secondFactor: { throttle: { attempts, window } }`, `false` to turn it off; [guide](docs/guide/second-factor.md#attempts)).
+every user type with a password, and every passwordless type with an e-mail. A challenge takes five codes (`CODE_ATTEMPTS`, exported, for an app that puts its own per-challenge limit in front), and an account ten per 15 minutes across all its challenges (`secondFactor: { throttle: { attempts, window } }`, `false` to turn it off; [guide](docs/guide/second-factor.md#attempts)).
 
 The `secondFactor.throttle` window is separate from the one `regenerateRecoveryCodes` counts in (shared with an app-code `stepUp.confirm`): neither spends the other's attempts.
 

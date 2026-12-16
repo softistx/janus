@@ -436,6 +436,13 @@ try {
 }
 ```
 
+The limit is exported as `CODE_ATTEMPTS` (`5`) from `@softistx/janus`, so a
+UI can word "5 attempts" without hard-coding the number:
+
+```ts
+import { CODE_ATTEMPTS } from '@softistx/janus';
+```
+
 Five attempts at a million values is a one-in-200,000 chance per password
 guessed right. A new challenge takes a new sign-in, with the password, and
 `signIn`'s throttle allows ten per login per 15-minute window — so the
