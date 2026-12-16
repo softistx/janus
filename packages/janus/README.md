@@ -2879,8 +2879,8 @@ once — a second `send()`, or one after a failed one, is a `TypeError`:
 `prepare` again.
 
 **`resetPassword.inspect(token)` reads a link without spending it, and
-`confirm(token, password, { beforeConfirm })` can refuse before anything is
-written.** `inspect` answers the user's id (at the root `{ id, type }`), or
+`confirm(token, password, { beforeConfirm })` (`ResetPasswordConfirmOptions`)
+can refuse before anything is written.** `inspect` answers the user's id (at the root `{ id, type }`), or
 `null` for an unknown, spent, lapsed or stale link, alike, so it does not tell
 which users exist. `beforeConfirm(user)` runs before the link is spent, the
 password set or a session ended: what it throws is rethrown, and the link

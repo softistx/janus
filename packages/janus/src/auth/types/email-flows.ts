@@ -85,7 +85,6 @@ export interface SignInCodeApi<U, Answer = SignedIn<U>> {
 	};
 }
 
-/** What a user type with an e-mail and a password answers besides. */
 /** What `resetPassword.confirm` takes besides the token and the password. */
 export interface ResetPasswordConfirmOptions<U> {
 	/**
@@ -96,11 +95,14 @@ export interface ResetPasswordConfirmOptions<U> {
 	 * is and nothing was written, so the token is still valid. It does not
 	 * run for a token that is not usable: that one is refused as `confirm`
 	 * always refused it. The read and the spend are two steps: a token spent
-	 * in between is refused as spent.
+	 * in between is refused as spent, and a hook that did not run before the
+	 * spend (the read found nothing usable, the spend did) runs right after it,
+	 * before the password is written: the link is then lost, nothing else.
 	 */
 	readonly beforeConfirm?: (user: U) => void | Promise<void>;
 }
 
+/** What a user type with an e-mail and a password answers besides. */
 export interface ResetPasswordApi<U> {
 	readonly resetPassword: {
 		/**

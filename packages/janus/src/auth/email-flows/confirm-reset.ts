@@ -75,9 +75,13 @@ export async function confirmReset(
 
 	// The policy hook, with nothing written: the token is read, not spent. A
 	// token that is not usable skips it and is refused below as ever.
+	let hookRan = false;
 	if (before !== undefined) {
 		const found = await inspectReset(context, asked, secret, where);
-		if (found !== null) await before(toUser(context, found.user));
+		if (found !== null) {
+			await before(toUser(context, found.user));
+			hookRan = true;
+		}
 	}
 
 	const { token, user, type } = await redeemEmailToken(
@@ -92,6 +96,10 @@ export async function confirmReset(
 		if (type.password === null) throw unknownOneTime(where, 'token');
 		checkPassword(type, password, where);
 	}
+	// Fail closed: the read found nothing usable but the spend did (a stale
+	// read, a lagging replica). The hook still runs, before the write; only
+	// the link is lost.
+	if (before !== undefined && !hookRan) await before(toUser(context, user));
 	let newlyVerified = false;
 	const written = await writeUser(
 		context,

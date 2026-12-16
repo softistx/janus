@@ -424,7 +424,7 @@ The adapter's store must list the `changeEmail` token kind first:
 readonly resetPassword: {
 	request(email: string): Promise<(IssuedToken & { user: User }) | null>;
 	prepare(email: string): Promise<PreparedRequest<IssuedToken & { user: User }>>; // { send() }, below
-	confirm(token: string, password: string, options?: { beforeConfirm?(user: User): void | Promise<void> }): Promise<User>;
+	confirm(token: string, password: string, options?: ResetPasswordConfirmOptions<User>): Promise<User>; // { beforeConfirm?(user) }
 	inspect(token: string): Promise<string | null>; // the user's id, the token untouched
 };
 ```
@@ -510,7 +510,10 @@ the link is spent, the password set, the e-mail marked verified or any session
 ended**; what it throws is rethrown as it is, and the link is still valid. It
 does not run for a link that is not usable, which is refused as ever
 (`TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED`, `TOKEN_STALE`). The read and
-the spend are two steps: a link spent in between is refused as spent.
+the spend are two steps: a link spent in between is refused as spent, and a
+hook that found nothing usable at the read but whose link the spend still took
+runs right after the spend, before the password is written (the link is lost,
+nothing else).
 
 Both need a token store that implements the optional `findToken` (the memory,
 MongoDB, Drizzle and Redis stores do); without it they throw `UNSUPPORTED`,
