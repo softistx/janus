@@ -85,7 +85,6 @@ export async function resolveAccessToken(
 	// A later, narrower consent shrinks the grant: a token never carries more than it allows.
 	const grant = await ctx.store.findGrant(token.grantId);
 	if (grant === null || grant.revokedAt !== null) return null;
-	if (token.createdAt < grant.createdAt) return null;
 	const scopes = token.scopes.filter((s) => grant.scopes.includes(s));
 	const authorizationDetails = standingDetails(
 		token.authorizationDetails ?? [],

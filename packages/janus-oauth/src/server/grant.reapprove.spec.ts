@@ -133,37 +133,50 @@ describe('a re-approved grant is a new grant', () => {
 		).resolves.toMatchObject({ token_type: 'Bearer' });
 	});
 
-	it('refuses an access token and a refresh token older than their grant', async () => {
-		const { oauth, store, first, grantId } = await opened();
-		const held = await store.findGrant(grantId);
-		const access = await store.findAccessToken(
-			hashOAuthSecret(first.access_token),
+	it('refuses a code older than its grant, and accepts one issued with it', async () => {
+		const { oauth, store, clock, fresh } = await revokedThenApprovedAgain();
+		const grant = await store.findGrant(fresh.grantId);
+		const spent = await store.consumeOAuthCode(
+			hashOAuthSecret(codeOf(fresh.redirectTo)),
+			clock.now(),
 		);
-		const refresh = await store.findRefreshToken(
-			hashOAuthSecret(first.refresh_token),
-		);
-		if (held === null || access === null || refresh === null)
-			throw new Error('expected the grant and its tokens');
-		// Artefacts under the grant's id that predate it: the id was given back.
-		const earlier = new Date(held.createdAt.getTime() - 60_000);
-		await store.insertAccessToken({
-			...access,
-			tokenHash: hashOAuthSecret('older-access'),
-			createdAt: earlier,
-		});
-		await store.insertRefreshToken({
-			...refresh,
-			tokenHash: hashOAuthSecret('older-refresh'),
-			createdAt: earlier,
-		});
+		if (grant === null || spent.status !== 'consumed')
+			throw new Error('expected the grant and its code');
+		const copy = (name: string, createdAt: Date) =>
+			store.insertOAuthCode({
+				...spent.code,
+				codeHash: hashOAuthSecret(name),
+				createdAt,
+				consumedAt: null,
+			});
+		await copy('older-code', new Date(grant.createdAt.getTime() - 1));
+		await copy('same-time-code', grant.createdAt);
 		expect(
-			await oauth.authenticate(bearer(first.access_token), { resource }),
-		).not.toBeNull();
-		expect(
-			await oauth.authenticate(bearer('older-access'), { resource }),
-		).toBeNull();
-		expect(
-			await refused(oauth.exchange(refreshRequest('older-refresh'))),
+			await refused(oauth.exchangeCode(tokenRequest('older-code'))),
 		).toMatchObject({ code: 'invalid_grant' });
+		await expect(
+			oauth.exchangeCode(tokenRequest('same-time-code')),
+		).resolves.toMatchObject({ token_type: 'Bearer' });
+	});
+
+	it('refuses a device approval decided on a standing grant that was revoked and deleted before it settled', async () => {
+		const { oauth, store, user, clock } = await deviceSetup();
+		const first = await oauth.authorizeDevice(deviceParams());
+		const approved = await oauth.approveDevice(user, first.user_code);
+		const second = await oauth.authorizeDevice(deviceParams());
+		// The decision names the standing grant; before it settles, that grant
+		// is revoked and its row deleted (a re-approval or a user wipe).
+		const upsert = store.upsertGrant.bind(store);
+		store.upsertGrant = async (grant) => {
+			await store.revokeGrant(approved.grantId, clock.now());
+			await store.deleteUserGrants(user.id);
+			return upsert(grant);
+		};
+		expect(
+			await refused(oauth.approveDevice(user, second.user_code)),
+		).toMatchObject({ code: 'invalid_request' });
+		store.upsertGrant = upsert;
+		const stored = await store.findGrant(approved.grantId);
+		expect(stored === null || stored.revokedAt !== null).toBe(true);
 	});
 });

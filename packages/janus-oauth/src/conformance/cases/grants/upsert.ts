@@ -141,7 +141,11 @@ export const grantUpsertCases: readonly OAuthStoreCase[] = [
 			);
 			// A token stored under the old id after the first revoke (a raced rotation).
 			await store.insertAccessToken(accessOf(first, 'raced'));
-			await store.revokeGrant(first.id, at(600));
+			equal(
+				await store.revokeGrant(first.id, at(600)),
+				false,
+				'revokeGrant of a replaced grant answers false',
+			);
 			equal(
 				(await store.findAccessToken(hashOf('access-raced')))?.revokedAt !==
 					null,

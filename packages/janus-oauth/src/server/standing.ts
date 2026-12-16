@@ -38,7 +38,7 @@ export async function standingAccess(
 		readonly grantId: string;
 		readonly userId: string;
 		readonly scopes: readonly string[];
-		/** When the record was issued: one older than the grant is refused (defence in depth, a grant id is never reused). Absent for a device authorization, whose request time can predate the first consent. */
+		/** When the record was issued: a code older than its grant is refused (defence in depth). Read for codes only: tokens of several instances can differ by a few milliseconds, and a device authorization's request time can predate the first consent. */
 		readonly createdAt?: Date;
 		readonly authorizationDetails?: readonly OAuthAuthorizationDetail[];
 	},
@@ -50,7 +50,11 @@ export async function standingAccess(
 	if (grant === null || grant.revokedAt !== null) {
 		throw failed('the grant was revoked');
 	}
-	if (record.createdAt !== undefined && record.createdAt < grant.createdAt) {
+	if (
+		what === 'code' &&
+		record.createdAt !== undefined &&
+		record.createdAt < grant.createdAt
+	) {
 		throw failed('the grant was replaced since this record was issued');
 	}
 	const user = await ctx.auth.findUser(record.userId);

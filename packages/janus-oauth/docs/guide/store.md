@@ -74,16 +74,21 @@ rotated. Neither writes. The caller revokes the grant (`code.grantId`,
 
 There is one grant per user, client and resource. `upsertGrant` creates it,
 or — when a standing one exists — keeps its `id` and `createdAt` and sets the
-scopes and `updatedAt`. A revoked grant is never re-opened: the upsert drops it
-and stores a new grant under a new `id` (the proposed one, unless it is the
-revoked id), so no code, token or device authorization issued before the
-revocation stands again. It answers what is stored, which may carry a different
-`id` from the one proposed. The revoked row is deleted, so its history is gone
-and `grants.revoke(user, oldId)` then answers `false`; `revokeGrant(oldId)` still
-closes the tokens stored under that id. An upsert never clears `revokedAt` of a
-row, including under a race: the update matches a standing grant only, and the
-server also refuses a code or token issued before its grant's `createdAt`. The
-conformance cases `grants.upsertReplacesRevoked`, `grants.upsertRevokedNewId` and
+scopes and `updatedAt`. A revoked grant is never re-opened: the upsert deletes it and stores a new
+grant under a new `id`, so nothing issued under the old id is honoured through
+it again. The store never answers the removed row's `id`, and an update never
+clears `revokedAt`: it matches a standing grant only. An `id` offered with no
+row to replace is kept (the device flow records it before the grant exists), so
+the contract is shared: the caller offers an existing grant's `id` only to
+update it, and the server offers a new one in that case (a revoked or deleted
+grant then answers another `id`, and the approval is refused as raced). An
+offered `id` held by a row of another key is never overwritten: the grant takes
+a new one. The server also refuses a code issued before its grant's
+`createdAt`. The upsert answers what is stored, which may carry a different `id`
+from the one proposed. The revoked row is deleted, so its history is gone and
+`grants.revoke(user, oldId)` then answers `false`; `revokeGrant(oldId)` still
+closes the tokens stored under that id. The conformance cases
+`grants.upsertReplacesRevoked`, `grants.upsertRevokedNewId` and
 `grants.revokeClosesTokensOfDeletedGrant` check it.
 
 A user id must never equal a client id: the server tells a `client_credentials` token (subject = client id) from a user's by `userId === clientId` (`subjectTypeOf`).

@@ -130,6 +130,31 @@ describe('a revoked grant id never stands again', () => {
 		).toBeNull();
 	}, 60_000);
 
+	it('keeps an offered id only when no row holds it: a second upsert offering the removed id, right after the first one deleted it', async () => {
+		const db = server.client.db('grantRaceE');
+		await syncMongoOAuth(db);
+		const plain = createMongoOAuth(db);
+		const userId = mintId(T0);
+		const original = await plain.upsertGrant(grantOf(mintId(T0), userId));
+		await plain.revokeGrant(original.id, new Date(T0 + 1000));
+		let second: OAuthGrantRecord | undefined;
+		const racing = createMongoOAuth(
+			seamed(db, 'findOneAndDelete', 'after', async () => {
+				second = await plain.upsertGrant(grantOf(original.id, userId));
+			}),
+		);
+		await racing.upsertGrant(grantOf(original.id, userId));
+		// The store keeps an offered id that no row holds, so the second upsert
+		// may land under it: the contract is the caller's. The server never
+		// offers the id of a grant that may be revoked (`settleApproval` offers
+		// a new id when it updates a standing grant), which is what its device
+		// spec checks. At most one grant stands for the key either way.
+		expect(second).toBeDefined();
+		expect(
+			(await plain.listUserGrants(userId)).filter((g) => g.revokedAt === null),
+		).toHaveLength(1);
+	}, 60_000);
+
 	it('never gives a revoked id back when it is offered again', async () => {
 		const db = server.client.db('grantRaceD');
 		await syncMongoOAuth(db);
