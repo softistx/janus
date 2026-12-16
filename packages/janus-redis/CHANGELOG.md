@@ -1,5 +1,13 @@
 # @nxgt/janus-redis
 
+## 0.11.15
+
+### Patch Changes
+
+- [#1180](https://github.com/softistx/janus/pull/1180) [`5fca848`](https://github.com/softistx/janus/commit/5fca848ff32dddf86d5114b60994505676399d0d) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `SessionStore.reauthenticateSession(id, at, amr?)` now merges instead of overwriting: `authenticatedAt` becomes the later of the stored stamp and `at`, and `amr` is added to the stored methods (a set union that keeps their order). Two confirmations racing on one session, such as a `sessions.reauthenticate` and a step-up confirm, can no longer lower the stamp or drop a method the other proved. `@softistx/janus-mongo` merges in one `findOneAndUpdate` (`$max` on `authenticatedAt`, `$addToSet` with `$each` on `amr`), `@softistx/janus-drizzle` with `greatest()` and an array union in one `UPDATE`, `@softistx/janus-redis` in its Lua script, and the in-memory store the same way. The conformance suite gains `sessions.reauthenticateMerge`, which an adapter of your own must now pass: merge inside the write, never read, merge and write back (see the adapters guide and the troubleshooting entry).
+- Updated dependencies [[`5fca848`](https://github.com/softistx/janus/commit/5fca848ff32dddf86d5114b60994505676399d0d)]:
+  - @softistx/janus@0.94.0
+
 ## 0.11.14
 
 ### Patch Changes
