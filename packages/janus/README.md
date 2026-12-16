@@ -398,6 +398,7 @@ await auth.changeEmail.confirm(token); // the user, moved to the new address and
 await auth.changeEmail.confirm(token, { user: session.user }); // bound to the signed-in user: another's link is TOKEN_UNKNOWN, not spent
 await auth.resetPassword.request(email);           // … | null
 await auth.resetPassword.confirm(token, newPassword); // several types: also at the root, see Confirming a link at the root
+await auth.resetPassword.inspect(token);             // the user's id or null, the link not spent; confirm(…, { beforeConfirm }) can abort
 await auth.signInCode.request(email);              // { code, challenge, email, expiresAt, user } | null
 await auth.signInCode.confirm(challenge, code);    // { status: 'signedIn', user, session, token }
 await auth.phoneCode.request(phone);               // a type with `phone`: { code, challenge, phone, expiresAt, user } | null — sending it is yours
@@ -2876,6 +2877,16 @@ answer its `MAIL_THROTTLED`; run `send()` in the background. **Never await
 `send()` in the visitor's request**: its time is `request`'s. And it runs
 once — a second `send()`, or one after a failed one, is a `TypeError`:
 `prepare` again.
+
+**`resetPassword.inspect(token)` reads a link without spending it, and
+`confirm(token, password, { beforeConfirm })` can refuse before anything is
+written.** `inspect` answers the user's id (at the root `{ id, type }`), or
+`null` for an unknown, spent, lapsed or stale link, alike, so it does not tell
+which users exist. `beforeConfirm(user)` runs before the link is spent, the
+password set or a session ended: what it throws is rethrown, and the link
+stays valid. Both read through the store's optional `findToken`
+(`UNSUPPORTED` without it). See [looking at a link without spending
+it](docs/guide/email-flows.md#looking-at-a-link-without-spending-it--inspect-and-beforeconfirm).
 
 **`resetPassword.confirm` signs the user out everywhere, and opens no session.**
 Whoever had the old password loses their sessions, and a sign-in they left

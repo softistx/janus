@@ -5,6 +5,7 @@
  * Part of what `janus()` hands back; `./index` gathers it.
  */
 
+import type { Id } from '../../ids/id';
 import type { PreparedCode, PreparedRequest } from './prepared';
 import type { SignedIn, SignInOptions, SignInResult } from './sign-in';
 
@@ -85,6 +86,21 @@ export interface SignInCodeApi<U, Answer = SignedIn<U>> {
 }
 
 /** What a user type with an e-mail and a password answers besides. */
+/** What `resetPassword.confirm` takes besides the token and the password. */
+export interface ResetPasswordConfirmOptions<U> {
+	/**
+	 * Runs once the token was read and is usable (not unknown, spent, lapsed
+	 * or stale), **before the token is spent, the password set, the e-mail
+	 * marked verified or any session ended**: throw to refuse (an account
+	 * whose sign-in is delegated elsewhere). What is thrown is rethrown as it
+	 * is and nothing was written, so the token is still valid. It does not
+	 * run for a token that is not usable: that one is refused as `confirm`
+	 * always refused it. The read and the spend are two steps: a token spent
+	 * in between is refused as spent.
+	 */
+	readonly beforeConfirm?: (user: U) => void | Promise<void>;
+}
+
 export interface ResetPasswordApi<U> {
 	readonly resetPassword: {
 		/**
@@ -119,7 +135,30 @@ export interface ResetPasswordApi<U> {
 		 * is `TOKEN_UNKNOWN` here, and it is spent. A page that does not know
 		 * the type — an anonymous reset page — calls the root's
 		 * `janus.resetPassword.confirm` instead.
+		 *
+		 * `options.beforeConfirm` runs with the user once the token is known
+		 * to be usable and **before anything is written**: throw to refuse
+		 * (see `ResetPasswordConfirmOptions`).
 		 */
-		confirm(token: string, password: string): Promise<U>;
+		confirm(
+			token: string,
+			password: string,
+			options?: ResetPasswordConfirmOptions<U>,
+		): Promise<U>;
+		/**
+		 * Looks up who a reset token was issued to **without spending it**:
+		 * the user's id, or `null` when the token cannot be redeemed. An
+		 * unknown, spent, lapsed or stale token (sent to an e-mail the user no
+		 * longer has), a user gone since and a user of another type all answer
+		 * `null`, the same way and with no other signal, so the method cannot
+		 * be used to tell users apart. Writes nothing: no attempt is counted,
+		 * and the token is still valid afterwards.
+		 *
+		 * For an application that must refuse a reset on state of its own
+		 * before the visitor types a password. Needs a token store that
+		 * implements the optional `findToken` (the built-in stores do);
+		 * `UNSUPPORTED` otherwise.
+		 */
+		inspect(token: string): Promise<Id | null>;
 	};
 }

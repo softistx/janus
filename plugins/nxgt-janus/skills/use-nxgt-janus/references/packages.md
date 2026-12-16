@@ -13,6 +13,7 @@ Embeddable, type-safe identities and permissions: bring your own database
 - Read first: `node_modules/@softistx/janus/README.md` (sections API and Traps)
 - Shipped docs:
   - `node_modules/@softistx/janus/docs/README.md`: @softistx/janus — documentation
+  - `node_modules/@softistx/janus/docs/guide/account-merge.md`: Merging two accounts: `copyCredentials`
   - `node_modules/@softistx/janus/docs/guide/adapters.md`: Writing an adapter — the ports and `@softistx/janus/conformance`
   - `node_modules/@softistx/janus/docs/guide/api-keys.md`: API keys
   - `node_modules/@softistx/janus/docs/guide/avatars.md`: Account avatars

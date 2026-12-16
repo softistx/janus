@@ -5,6 +5,9 @@
  * Part of what `janus()` hands back; `./index` gathers it.
  */
 
+import type { Id } from '../../ids/id';
+import type { ResetPasswordConfirmOptions } from './email-flows';
+
 /**
  * What an instance with several user types answers at its root when at least
  * one has a password and an e-mail: the confirmation of a reset link, whatever
@@ -41,6 +44,19 @@ export interface AnyTypeResetPasswordApi<U> {
 		 * `request` and `prepare` stay on each type:
 		 * `janus.admin.resetPassword.request(...)`.
 		 */
-		confirm(token: string, password: string): Promise<U>;
+		confirm(
+			token: string,
+			password: string,
+			options?: ResetPasswordConfirmOptions<U>,
+		): Promise<U>;
+		/**
+		 * `inspect` of a type, for a page that does not know the user's type:
+		 * who the token was issued to, and their type, **without spending
+		 * it**; `null` for a token that cannot be redeemed, whatever the
+		 * reason (unknown, spent, lapsed, stale, user gone, a type with no
+		 * password or no e-mail), so it cannot be used to tell users apart.
+		 * Needs the optional `findToken` of the token store.
+		 */
+		inspect(token: string): Promise<{ id: Id; type: string } | null>;
 	};
 }
