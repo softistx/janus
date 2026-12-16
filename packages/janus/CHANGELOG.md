@@ -1,5 +1,11 @@
 # @nxgt/janus
 
+## 0.95.0
+
+### Minor Changes
+
+- [#1183](https://github.com/softistx/janus/pull/1183) [`29e44f7`](https://github.com/softistx/janus/commit/29e44f71f553cc20abad0dbe3f220f59b444972c) Thanks [@SteveGT96](https://github.com/SteveGT96)! - A second-factor sign-in can be refused by policy before it opens anything. `secondFactor.confirm`, `secondFactor.recover` and `secondFactor.confirmPasskey` take a `guard(user)` option (`SecondFactorSignInOptions`), run once the code (or the passkey assertion) matched and before the challenge is spent, the factor written or any session or device token created. `secondFactorResolvers({ signInGuard })` wires it to `confirmSecondFactor` and `recoverSecondFactor`, and `passkeyResolvers({ signInGuard })` now also guards `confirmSecondFactorPasskey` (and no longer requires `firstFactor: true`), as `(user, ctx) => void | Promise<void>`, the shape of `passkeyResolvers({ signInGuard })`: a throwing guard queues no session cookie and no device-trust cookie. Needs `@softistx/janus` with the `guard` option.
+
 ## 0.94.0
 
 ### Minor Changes
