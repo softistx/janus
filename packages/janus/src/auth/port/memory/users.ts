@@ -1,4 +1,5 @@
 import type { Id } from '../../../ids/id';
+import { foldSearch } from '../../users/search';
 import type { UserRecord, UserStore } from '../types';
 import { copy } from './copy';
 import {
@@ -56,7 +57,7 @@ export function memoryUserStore(): UserStore {
 			return stored === undefined ? null : copy(stored);
 		},
 
-		async listUsers({ type, loginPrefix, namePrefix, after, limit }) {
+		async listUsers({ type, loginPrefix, namePrefix, search, after, limit }) {
 			// A Map keeps insertion order, not id order: a retried insert or an
 			// id minted on another machine can land out of sequence.
 			const ids = [...byId.values()]
@@ -64,7 +65,8 @@ export function memoryUserStore(): UserStore {
 					(user) =>
 						user.type === type &&
 						holdsPrefix(user, loginPrefix) &&
-						namedPrefix(user, namePrefix),
+						namedPrefix(user, namePrefix) &&
+						holdsWords(user, search),
 				)
 				.map((user) => user.id)
 				.filter((id) => after === null || id > after)
@@ -78,13 +80,14 @@ export function memoryUserStore(): UserStore {
 			};
 		},
 
-		async countUsers({ type, loginPrefix, namePrefix }) {
+		async countUsers({ type, loginPrefix, namePrefix, search }) {
 			let count = 0;
 			for (const user of byId.values()) {
 				if (
 					user.type === type &&
 					holdsPrefix(user, loginPrefix) &&
-					namedPrefix(user, namePrefix)
+					namedPrefix(user, namePrefix) &&
+					holdsWords(user, search)
 				) {
 					count += 1;
 				}
@@ -118,4 +121,14 @@ function holdsPrefix(user: UserRecord, prefix: string | undefined): boolean {
 /** Whether the user's name key starts with the prefix; every user does when there is none. */
 function namedPrefix(user: UserRecord, prefix: string | undefined): boolean {
 	return prefix === undefined || user.nameKey?.startsWith(prefix) === true;
+}
+
+/** Whether every word occurs inside a login or the name key, folded alike; every user holds none. */
+function holdsWords(
+	user: UserRecord,
+	words: readonly string[] | undefined,
+): boolean {
+	if (words === undefined) return true;
+	const texts = [...user.logins, user.nameKey ?? ''].map(foldSearch);
+	return words.every((word) => texts.some((text) => text.includes(word)));
 }

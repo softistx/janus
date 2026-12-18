@@ -341,7 +341,8 @@ read it. Where you do show a total, ask for it apart: `auth.count()`, or
 (a case-insensitive, index-backed e-mail prefix; see
 [users](docs/guide/users.md#searching-by-e-mail-prefix)), and `namePrefix` the
 same way for the display name
-([users](docs/guide/users.md#searching-by-display-name)). `nextCursor` is `string | null` with no `undefined`, so `while (cursor)`
+([users](docs/guide/users.md#searching-by-display-name)). `search` finds each typed word anywhere inside the login or the name, in any order
+([users](docs/guide/users.md#searching-inside-words)). `nextCursor` is `string | null` with no `undefined`, so `while (cursor)`
 is the loop. A page may come back short, even empty, with a `nextCursor`: follow it until it is `null`.
 
 `fixedClock` is **shipped, not test-only** — testing session expiry needs it, and

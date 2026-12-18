@@ -296,6 +296,177 @@ export const userListingCases: readonly ConformanceCase[] = [
 		},
 	},
 	{
+		id: 'users.search',
+		group,
+		name: 'lists and counts only the users of the type where every folded word occurs anywhere inside a login or the name key, in any order, accents ignored, combined with a loginPrefix',
+		async run({ stores }) {
+			const stamp = mintId().replaceAll('-', '').toLowerCase();
+			const key = `qz${stamp.slice(-10)}`;
+			const person = (nameKey: string | undefined, overrides = {}) =>
+				userRecord({
+					...(nameKey === undefined ? {} : { nameKey }),
+					...overrides,
+				});
+			const infix = person(`ada ${key}lace`);
+			const reversed = person(`${key}son ada`);
+			const accented = person(`élodie ${key}`);
+			const ligature = person(`cœur ${key}`);
+			const byLogin = person(undefined, {
+				logins: [`${key}.dupont@example.test`],
+			});
+			const both = person(`marie ${key}`, {
+				logins: [`m${key}@example.test`],
+			});
+			for (const record of [
+				infix,
+				reversed,
+				accented,
+				ligature,
+				byLogin,
+				both,
+				// Another type: never listed, never counted.
+				person(`ada ${key}`, { type: 'staff' }),
+				// Only one of the two words.
+				person(`ada ${key.slice(0, 6)}`),
+			]) {
+				await stores.users.insertUser(record);
+			}
+			const find = async (search: readonly string[], extra = {}) =>
+				(
+					await stores.users.listUsers({
+						type: 'user',
+						search,
+						after: null,
+						limit: 20,
+						...extra,
+					})
+				).items
+					.map((item) => item.id)
+					.sort();
+			const ids = (...records: { id: string }[]) =>
+				records.map((record) => record.id).sort();
+
+			equal(
+				await find([`${key.slice(2, 9)}`]),
+				ids(infix, reversed, accented, ligature, byLogin, both),
+				'listUsers: a word should match anywhere inside the name key or a login',
+			);
+			equal(
+				await find(['ada', `${key}`]),
+				ids(infix, reversed),
+				'listUsers: every word should occur, in any order',
+			);
+			equal(
+				await find(['lace', 'ada', key]),
+				ids(infix),
+				'listUsers: the words should not have to follow the order of the name',
+			);
+			equal(
+				await find(['elodie', key]),
+				ids(accented),
+				'listUsers: a folded word should match an accented name',
+			);
+			equal(
+				await find(['coeur', key]),
+				ids(ligature),
+				'listUsers: oe should match the ligature',
+			);
+			equal(
+				await find(['durand']),
+				[],
+				'listUsers: a word that is not here should match nobody',
+			);
+			equal(
+				await find([`${key}.dupont`, 'example']),
+				ids(byLogin),
+				'listUsers: a word should match inside a login',
+			);
+			equal(
+				await find(['marie', `m${key}`]),
+				ids(both),
+				'listUsers: a word may match the name and another the login',
+			);
+			equal(
+				await find([key], { loginPrefix: `m${key}` }),
+				ids(both),
+				'listUsers: a search and a loginPrefix should both hold',
+			);
+			equal(
+				await stores.users.countUsers({
+					type: 'user',
+					search: ['ada', key],
+				}),
+				2,
+				'countUsers: a search should count what listUsers lists',
+			);
+			equal(
+				await stores.users.countUsers({ type: 'staff', search: ['ada', key] }),
+				1,
+				'countUsers: the type is part of the filter',
+			);
+			const first = await stores.users.listUsers({
+				type: 'user',
+				search: [key],
+				after: null,
+				limit: 4,
+			});
+			const second = await stores.users.listUsers({
+				type: 'user',
+				search: [key],
+				after: first.nextCursor,
+				limit: 4,
+			});
+			equal(
+				[...first.items, ...second.items].length,
+				6,
+				'listUsers: a search should page with no gap or repeat',
+			);
+		},
+	},
+	{
+		id: 'users.search.literal',
+		group,
+		name: 'treats a searched word as text: ".", "+", "%", "_", "\\", "*", "(" and "[" match themselves and nothing else',
+		async run({ stores }) {
+			const stamp = mintId().replaceAll('-', '').toLowerCase();
+			const base = `lt${stamp.slice(-10)}`;
+			const symbols = ['.', '+', '%', '_', '\\', '*', '(', '[', '|', '$'];
+			const byName = new Map<string, string>();
+			for (const symbol of symbols) {
+				const record = userRecord({
+					nameKey: `x ${base}${symbol}a y`,
+				});
+				byName.set(symbol, record.id);
+				await stores.users.insertUser(record);
+			}
+			// What a pattern reading the symbols as wildcards would match too.
+			await stores.users.insertUser(userRecord({ nameKey: `x ${base}Xa y` }));
+			await stores.users.insertUser(userRecord({ nameKey: `x ${base}a y` }));
+
+			for (const symbol of symbols) {
+				const answer = await stores.users.listUsers({
+					type: 'user',
+					search: [`${base}${symbol}a`],
+					after: null,
+					limit: 20,
+				});
+				equal(
+					answer.items.map((item) => item.id),
+					[byName.get(symbol)],
+					`listUsers: the word with "${symbol}" should match only its own text`,
+				);
+				equal(
+					await stores.users.countUsers({
+						type: 'user',
+						search: [`${base}${symbol}a`],
+					}),
+					1,
+					`countUsers: the word with "${symbol}" should count only its own text`,
+				);
+			}
+		},
+	},
+	{
 		id: 'users.namePrefix.literal',
 		group,
 		name: 'treats the name prefix as text: ".", "+", "%", "_", "\\" and "*" match themselves and nothing else',

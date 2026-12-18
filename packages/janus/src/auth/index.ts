@@ -160,3 +160,8 @@ export {
 } from './signed-token';
 export { isReturnTo } from './social/return-to';
 export type { StandardSchemaV1 } from './standard-schema';
+export {
+	foldSearch,
+	MAX_SEARCH_WORDS,
+	searchPattern,
+} from './users/search';

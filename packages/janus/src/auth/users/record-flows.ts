@@ -17,6 +17,7 @@ import { findManyRecords } from './find-many';
 import type { Input } from './flow-types';
 import { insert } from './insert';
 import { namePrefixFilter } from './name-prefix';
+import { searchFilter } from './search';
 import { update } from './update';
 
 /**
@@ -77,7 +78,12 @@ export function recordFlows(
 
 			const filter = prefixFilter(page?.emailPrefix, at('list'));
 			const name = namePrefixFilter(page?.namePrefix, at('list'));
-			if (filter.kind === 'none' || name.kind === 'none') {
+			const search = searchFilter(page?.search, at('list'));
+			if (
+				filter.kind === 'none' ||
+				name.kind === 'none' ||
+				search.kind === 'none'
+			) {
 				return { items: [], nextCursor: null };
 			}
 
@@ -85,6 +91,7 @@ export function recordFlows(
 				type: type.name,
 				...(filter.kind === 'prefix' && { loginPrefix: filter.loginPrefix }),
 				...(name.kind === 'prefix' && { namePrefix: name.namePrefix }),
+				...(search.kind === 'words' && { search: search.search }),
 				after,
 				limit: pageLimit(page?.limit, at('list')),
 			});
@@ -97,12 +104,20 @@ export function recordFlows(
 		async count(filter) {
 			const prefix = prefixFilter(filter?.emailPrefix, at('count'));
 			const name = namePrefixFilter(filter?.namePrefix, at('count'));
-			if (prefix.kind === 'none' || name.kind === 'none') return 0;
+			const search = searchFilter(filter?.search, at('count'));
+			if (
+				prefix.kind === 'none' ||
+				name.kind === 'none' ||
+				search.kind === 'none'
+			) {
+				return 0;
+			}
 
 			return store.users.countUsers({
 				type: type.name,
 				...(prefix.kind === 'prefix' && { loginPrefix: prefix.loginPrefix }),
 				...(name.kind === 'prefix' && { namePrefix: name.namePrefix }),
+				...(search.kind === 'words' && { search: search.search }),
 			});
 		},
 

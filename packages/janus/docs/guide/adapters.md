@@ -101,6 +101,16 @@ interface UserStore {
   that ignores `namePrefix` lists everyone, so the conformance cases
   `users.namePrefix`, `users.namePrefix.literal` and `users.nameKeySlot`
   check it.
+- `UserFilter.search` is a list of 1 to 4 words, already folded by the core
+  (lowercase, no accent, ligatures spelled out): keep the users where **every**
+  word occurs anywhere inside one of the `logins` or inside the `nameKey`,
+  together with the other filters. The stored text is not folded, so compare
+  with the stored text folded alike (the memory store applies `foldSearch` to
+  it), or match `searchPattern(word)`, a regular-expression source that also
+  accepts each letter's accented spellings and escapes the word. MongoDB uses
+  an unanchored `$regex` per word on `logins` or `nameKey`, ANDed; PostgreSQL
+  `~` on the `name_key` or on a login. It is a scan, so no index is needed.
+  The conformance cases `users.search` and `users.search.literal` check it.
 - `countUsers` answers how many users `listUsers` would walk with the same
   filter, exactly, `0` for none.
 
