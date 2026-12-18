@@ -1,5 +1,5 @@
 import type { UserPatch, UserRecord, UserStore } from '@softistx/janus';
-import { NotFoundError, StoreConflict } from '@softistx/janus';
+import { NotFoundError, StoreConflict, searchPattern } from '@softistx/janus';
 import { getCollection, type TypedCollection } from '@softistx/mongo';
 import type { Db } from 'mongodb';
 import { partitionedUsers, users } from '../collections';
@@ -48,7 +48,7 @@ export function userStore(db: Db, partition: Partition = null): UserStore {
 				return found === undefined ? null : toUser(decode(partition, found));
 			}),
 
-		listUsers: ({ type, loginPrefix, namePrefix, after, limit }) =>
+		listUsers: ({ type, loginPrefix, namePrefix, search, after, limit }) =>
 			run$('listUsers', async () => {
 				// One more than the page, to know whether another follows.
 				const found = await collection.findMany({
@@ -57,6 +57,7 @@ export function userStore(db: Db, partition: Partition = null): UserStore {
 						...where(partition),
 						...loginsStartingWith(loginPrefix),
 						...nameStartingWith(namePrefix),
+						...containingWords(search),
 						...(after === null
 							? {}
 							: { _id: { $gt: keyOf(partition, after) } }),
@@ -76,13 +77,14 @@ export function userStore(db: Db, partition: Partition = null): UserStore {
 				};
 			}),
 
-		countUsers: ({ type, loginPrefix, namePrefix }) =>
+		countUsers: ({ type, loginPrefix, namePrefix, search }) =>
 			run$('countUsers', () =>
 				collection.count({
 					type,
 					...where(partition),
 					...loginsStartingWith(loginPrefix),
 					...nameStartingWith(namePrefix),
+					...containingWords(search),
 				}),
 			),
 
@@ -198,6 +200,26 @@ function nameStartingWith(prefix: string | undefined): NameFilter {
 	return prefix === undefined
 		? {}
 		: { nameKey: { $regex: `^${escapeRegex(prefix)}` } };
+}
+
+/**
+ * The filter for words found anywhere inside a login or the name key: for each
+ * word, an unanchored `$regex` on the logins or on `nameKey`, the words
+ * ANDed. A scan of the type's users, not an index range. The word is folded
+ * and plain text: {@link searchPattern} makes it match the accented spellings
+ * and escapes what a pattern would read.
+ */
+function containingWords(
+	words: readonly string[] | undefined,
+): Pick<NonNullable<Parameters<Users['count']>[0]>, '$and'> {
+	return words === undefined
+		? {}
+		: {
+				$and: words.map((word) => {
+					const $regex = searchPattern(word);
+					return { $or: [{ logins: { $regex } }, { nameKey: { $regex } }] };
+				}),
+			};
 }
 
 function escapeRegex(text: string): string {

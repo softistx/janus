@@ -186,8 +186,8 @@ In the one-type form these are on `auth` itself; with several types, on
 | `find(id)` | the user, or `null` — for a malformed id, an unknown one, or one of another type | |
 | `findMany(ids)` | the users, in the order of `ids`, each once; an id `find` answers `null` for is left out — see [below](#several-users-at-once--findmany) | |
 | `get(id)` | the user | `NOT_FOUND` |
-| `list({ after?, limit?, emailPrefix?, namePrefix? })` | `CursorPage<User>`, in creation order; with `emailPrefix`, only the users whose e-mail starts with it — see [below](#searching-by-e-mail-prefix); with `namePrefix`, only those whose display name does — see [searching by name](#searching-by-display-name) | `INVALID_CURSOR` |
-| `count({ emailPrefix?, namePrefix? })` | how many users the type has, or how many `list` would walk with the same filters, as a number | |
+| `list({ after?, limit?, emailPrefix?, namePrefix?, search? })` | `CursorPage<User>`, in creation order; with `emailPrefix`, only the users whose e-mail starts with it — see [below](#searching-by-e-mail-prefix); with `namePrefix`, only those whose display name does — see [searching by name](#searching-by-display-name); with `search`, only those where every typed word occurs inside the login or the name — see [searching inside words](#searching-inside-words) | `INVALID_CURSOR` |
+| `count({ emailPrefix?, namePrefix?, search? })` | how many users the type has, or how many `list` would walk with the same filters, as a number | |
 | `update(user, patch, { ifVersion? })` | the user as written; sends `user.emailChanged` when the e-mail changed and `user.phoneChanged` when the phone number did; to move a user to a proved address, use [`changeEmail`](email-flows.md#changeemail) | `USER_INVALID`, `LOGIN_TAKEN`, `EMAIL_CHANGE_NEEDS_PROOF`, `VERSION_CONFLICT`, `NOT_FOUND` |
 | `setActive(user, active, { ifVersion? })` | the user as written | `VERSION_CONFLICT`, `NOT_FOUND` |
 | `avatar.set(user, { id }, { ifVersion? })` | the user as written, with `avatar: { id, updatedAt }`; the id the user already has writes and sends nothing; else sends `user.avatarChanged` with `formerAvatarId`. Janus keeps the id, never the image: store the bytes first, under a fresh id (`crypto.randomUUID()`) — see [the README](../../README.md#avatars--avatar) | `AVATAR_ID_INVALID` (not a non-empty string of at most 512 characters that every store can keep, before anything is read), `VERSION_CONFLICT`, `NOT_FOUND` |
@@ -535,6 +535,37 @@ janus({ displayName: 'fullName', // … the rest of the config });
   their next write that sets fields. Backfill them once:
   [PostgreSQL](https://github.com/softistx/janus/blob/develop/packages/janus-drizzle/docs/guide/migrations.md#to-024-a-name-key-on-users),
   [MongoDB](https://github.com/softistx/janus/blob/develop/packages/janus-mongo/docs/guide/sync.md#backfilling-name-keys).
+
+### Searching inside words
+
+A console's search box, where someone types `artin` for `martin@example.test`,
+a domain, or a surname in the middle of a name, passes `search`. It is
+additive: `emailPrefix` and `namePrefix` stay as they are, and all the filters
+given must hold.
+
+```ts
+await auth.list({ search: 'lace ada', limit: 20 }); // Ada Lovelace: any order
+await auth.list({ search: 'élodie example' }); // the name, and the domain of the login
+const total = await auth.count({ search: 'lace ada' });
+```
+
+- **Words.** The text is folded (NFKD with the accents dropped, lowercase,
+  ligatures spelled out: `Élodie`, `ELODIE` and `elodie` are one word, `cœur`
+  is `coeur`) and split on white space. At most **4 words** count, each cut at
+  64 characters; the rest are ignored.
+- **Anywhere inside.** Each word must occur inside one of the user's logins
+  (an e-mail or a username) or inside the display name, whatever the position.
+  The words are ANDed in any order, and one word may match the login while
+  another matches the name.
+- **Plain text.** `.`, `+`, `%`, `_`, `\`, `*` and `(` match themselves.
+- **A scan.** Unlike the two prefixes, it reads the users of the type; it is
+  for a search box, not for a lookup on every request. The name is the one
+  [display name](#searching-by-display-name) searches, so users written before
+  `nameKey` existed are found by their logins only until they are backfilled.
+- **Same rules as `emailPrefix`**: nothing, `''` or a blank string filters
+  nothing; a word no user can hold lists nothing; a search that is not a
+  string throws a `TypeError`; the cursor is the last id, so pass the same
+  `search` on every page.
 
 ### Across types
 

@@ -1,6 +1,6 @@
 import { type PgDatabase, withTransaction } from '@softistx/drizzle/pg';
 import type { UserPatch, UserRecord, UserStore } from '@softistx/janus';
-import { NotFoundError, StoreConflict } from '@softistx/janus';
+import { NotFoundError, StoreConflict, searchPattern } from '@softistx/janus';
 import { and, asc, count, eq, gt, inArray, sql } from 'drizzle-orm';
 import { run } from '../translate';
 import type { IdentityTables } from './identity-tables';
@@ -41,7 +41,7 @@ export function userStore(db: PgDatabase, tables: IdentityTables): UserStore {
 				return row === undefined ? null : toUser(row.user);
 			}),
 
-		listUsers: ({ type, loginPrefix, namePrefix, after, limit }) =>
+		listUsers: ({ type, loginPrefix, namePrefix, search, after, limit }) =>
 			run$('listUsers', async () => {
 				// One more than the page, to know whether another follows.
 				const found = await db
@@ -53,6 +53,7 @@ export function userStore(db: PgDatabase, tables: IdentityTables): UserStore {
 							after === null ? undefined : gt(tables.users.id, after),
 							holdsLoginStartingWith(tables, type, loginPrefix),
 							nameStartingWith(tables, namePrefix),
+							containingWords(tables, type, search),
 						),
 					)
 					.orderBy(asc(tables.users.id))
@@ -66,7 +67,7 @@ export function userStore(db: PgDatabase, tables: IdentityTables): UserStore {
 				};
 			}),
 
-		countUsers: ({ type, loginPrefix, namePrefix }) =>
+		countUsers: ({ type, loginPrefix, namePrefix, search }) =>
 			run$('countUsers', async () => {
 				const [row] = await db
 					.select({ count: count() })
@@ -76,6 +77,7 @@ export function userStore(db: PgDatabase, tables: IdentityTables): UserStore {
 							eq(tables.users.type, type),
 							holdsLoginStartingWith(tables, type, loginPrefix),
 							nameStartingWith(tables, namePrefix),
+							containingWords(tables, type, search),
 						),
 					);
 				return row?.count ?? 0;
@@ -216,4 +218,25 @@ function nameStartingWith(tables: IdentityTables, prefix: string | undefined) {
 	if (prefix === undefined) return undefined;
 	const pattern = `${prefix.replace(/[!%_]/g, '!$&')}%`;
 	return sql`${tables.users.nameKey} like ${pattern} escape '!'`;
+}
+
+/**
+ * Keeps the users where every word occurs anywhere inside a login or the
+ * `name_key`, or every user when there is none. A scan of the type's rows, not
+ * an index range. `~` is a case-sensitive regular expression, which suits the
+ * lowercase logins and name keys; {@link searchPattern} makes the folded word
+ * match the accented spellings and escapes what a pattern would read.
+ */
+function containingWords(
+	tables: IdentityTables,
+	type: string,
+	words: readonly string[] | undefined,
+) {
+	if (words === undefined) return undefined;
+	return and(
+		...words.map((word) => {
+			const pattern = searchPattern(word);
+			return sql`(${tables.users.nameKey} ~ ${pattern} or exists (select 1 from ${tables.logins} where ${tables.logins.userId} = ${tables.users.id} and ${tables.logins.type} = ${type} and ${tables.logins.login} ~ ${pattern}))`;
+		}),
+	);
 }

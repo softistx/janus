@@ -70,17 +70,29 @@ export interface UserTypeApi<U, In> {
 	 * first 128 characters), and a user with no name never matches. Given with
 	 * `emailPrefix`, both must hold. The cursor binds to neither: it is the
 	 * last id, so pass the same filters with every page.
+	 *
+	 * `search` finds users by a fragment typed **anywhere inside** their login
+	 * or display name: the text is folded (accents, case, ligatures:
+	 * `Élodie`, `elodie` and `ÉLODIE` are one word) and split on white space
+	 * into at most 4 words, the ones after them ignored. Each word must occur
+	 * inside one of the user's logins or inside the name, and the words are
+	 * ANDed, in any order: `list({ search: 'lace ada' })` finds `Ada Lovelace`.
+	 * Plain text, never a pattern. It is a scan, not an index range: a
+	 * console's search box, not a lookup of every request. Given with
+	 * `emailPrefix` or `namePrefix`, all must hold. Nothing, or a text with no
+	 * word, lists every user.
 	 */
 	list(page?: {
 		readonly after?: string | null;
 		readonly limit?: number;
 		readonly emailPrefix?: string;
 		readonly namePrefix?: string;
+		readonly search?: string;
 	}): Promise<CursorPage<U>>;
 
 	/**
 	 * How many users of this type there are, exactly: every user, or those
-	 * the same `emailPrefix` and `namePrefix` as {@link list} keeps. A separate read, never part
+	 * the same `emailPrefix`, `namePrefix` and `search` as {@link list} keeps. A separate read, never part
 	 * of a page: a page carries no total, so an application pays for a count
 	 * only where it shows one.
 	 *
@@ -89,6 +101,7 @@ export interface UserTypeApi<U, In> {
 	count(filter?: {
 		readonly emailPrefix?: string;
 		readonly namePrefix?: string;
+		readonly search?: string;
 	}): Promise<number>;
 
 	/**

@@ -168,6 +168,24 @@ export interface UserFilter {
 	 * in the adapters of this repository.
 	 */
 	readonly namePrefix?: string;
+	/**
+	 * Only users where **every** word occurs **anywhere inside** a login or
+	 * inside the {@link UserRecord.nameKey}, in any order, together with the
+	 * other filters when given.
+	 *
+	 * Already folded by the core with `foldSearch`: lowercase, accents removed,
+	 * ligatures spelled out. What is **stored** is not folded: a store compares
+	 * the word with the stored text folded alike (`é` is `e`, `œ` is `oe`), or
+	 * matches `searchPattern(word)`, a regular expression source made for it.
+	 * Never empty, at most 4 words, each distinct and of at most 64
+	 * characters: the core leaves the key out when there is nothing to search.
+	 * Plain text, not a pattern: an adapter escapes it for its database. A
+	 * user with no `nameKey` is matched by its logins alone.
+	 *
+	 * A scan, not an index range: the one filter a store may answer by reading
+	 * the type's users.
+	 */
+	readonly search?: readonly string[];
 }
 
 /** Which users a page lists, where it starts, and how much of it to read. */
