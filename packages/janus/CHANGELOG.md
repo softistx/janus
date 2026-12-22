@@ -1,5 +1,11 @@
 # @nxgt/janus
 
+## 0.99.0
+
+### Minor Changes
+
+- [#1204](https://github.com/softistx/janus/pull/1204) [`d1098c5`](https://github.com/softistx/janus/commit/d1098c5b860144048da22348c8c6418471589cbe) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `auth.invitations.acceptAs({ code, user })`: a user who is already signed in accepts an invitation sent to their verified address, without a password or a new session. It claims the invitation, records them as `acceptedBy` and calls `invitations.onAccepted`; if that throws, the claim is released. Of concurrent claims, `accept` included, exactly one wins.
+
 ## 0.98.0
 
 ### Minor Changes
