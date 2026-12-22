@@ -16,6 +16,7 @@ import type {
 import type {
 	AcceptedInvitation,
 	Invitation,
+	InvitationAcceptedAs,
 	InvitationPreview,
 	IssuedInvitation,
 } from './invitation';
@@ -228,5 +229,33 @@ export interface InvitationsApi<Type extends string = string> {
 			readonly password?: string;
 			readonly device?: SignInOptions['device'];
 		}): Promise<AcceptedInvitation>;
+
+		/**
+		 * Accepts the invitation a code names **for a user who is already signed
+		 * in**: they join, with no password asked and no session opened or
+		 * changed. `user` is that user or their id — **take it from the request's
+		 * session, never from its body**.
+		 *
+		 * Claims the invitation under its version, records `user` as its
+		 * acceptor, then calls `invitations.onAccepted`: the application's join.
+		 * Of concurrent calls, `accept` included, exactly one wins and the others
+		 * get `INVITATION_INVALID`, as does a code a `resend` replaced meanwhile.
+		 * **If `onAccepted` throws, the claim is released** and its error
+		 * surfaces; only that claim is released, and once it returned the
+		 * invitation stays accepted. `invitations.create` never runs, and nothing
+		 * of the user changes.
+		 *
+		 * `INVITATION_INVALID` (400) for any code that names no pending,
+		 * unlapsed invitation, as `preview` (with its `reason`), and for a
+		 * deactivated user. `INVITATION_REFUSED` (403), with nothing written,
+		 * when the user of the invitation's type who holds the invited address
+		 * is not `user`, when that address is not verified, or when
+		 * `invitations.beforeAccept` answers `false`. Throttle it: the library
+		 * does not.
+		 */
+		acceptAs(input: {
+			readonly code: string;
+			readonly user: UserRef;
+		}): Promise<InvitationAcceptedAs>;
 	};
 }

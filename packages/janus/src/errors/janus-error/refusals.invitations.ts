@@ -30,7 +30,7 @@ export class InvitationInvalidError extends JanusError {
 	override readonly code = 'INVITATION_INVALID' as const;
 }
 
-/** `invitations.beforeAccept` refused the acceptance: nothing was written, the invitation is still pending. */
+/** The acceptance was refused, by `invitations.beforeAccept` or by `acceptAs`'s own checks on the user: nothing was written, the invitation is still pending. */
 export class InvitationRefusedError extends JanusError {
 	override name = 'InvitationRefusedError';
 	override readonly code = 'INVITATION_REFUSED' as const;

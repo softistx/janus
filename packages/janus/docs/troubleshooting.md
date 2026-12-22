@@ -91,6 +91,7 @@ How the messages are shaped:
 - [`importHistory` refuses a record: `invalid`, `unknown-type`, `live-pending`, `pending-held`, `duplicate-key`, `key-taken`](#importhistory-refuses-a-record-invalid-unknown-type-live-pending-pending-held-duplicate-key-key-taken)
 - [`INVITATION_NOT_PENDING` — `invitations.resend: the invitation is accepted`](#invitation_not_pending--invitationsresend-the-invitation-is-accepted)
 - [`INVITATION_REFUSED` — `invitations.accept: the application refused this acceptance`](#invitation_refused--invitationsaccept-the-application-refused-this-acceptance)
+- [`INVITATION_REFUSED` — `invitations.acceptAs: the invitation was sent to another address than this user’s`](#invitation_refused--invitationsacceptas-the-invitation-was-sent-to-another-address-than-this-users)
 - [A retry after a failed `onAccepted` answers `signIn`](#a-retry-after-a-failed-onaccepted-answers-signin)
 - [`JANUS_INVITATION_RELEASE_FAILED` process warning](#janus_invitation_release_failed-process-warning)
 - [`janus: invitations …` wiring messages](#janus-invitations--wiring-messages)
@@ -962,7 +963,7 @@ The same for `expiryNotice` (`listExpiringApiKeys`, `markApiKeyExpiryNotified`),
 
 ### `INVITATION_INVALID` — `invitations.preview: this code names no pending invitation`
 
-`InvitationInvalidError`, 400, with `field: 'code'`. The same message comes from `invitations.accept`, with the prefix `invitations.accept:` (`invitations.accept: this code names no pending invitation`).
+`InvitationInvalidError`, 400, with `field: 'code'`. The same message comes from `invitations.accept` and `invitations.acceptAs`, with their own prefix (`invitations.accept: this code names no pending invitation`).
 
 **When:** `preview` or `accept` was given a code that names no pending, unlapsed invitation. `accept` also answers it for a deactivated user, when the invitation's version moved under it (a write outside Janus: `revoke` and `resend` refuse a claimed invitation), and when creating the user met a login another user holds (`LOGIN_TAKEN`).
 **Why:** the code is unknown or malformed (a link cut by a mail client, a code copied with its trailing characters missing), or the invitation was accepted, revoked, replaced by a newer `issue` (the old link stops working) or has lapsed (`lifetime`, `'7d'` by default). One code covers all of them, but `error.reason` says which: `'unknown'`, `'expired'`, `'accepted'` or `'revoked'` (a code is its holder's own secret, so naming the reason discloses nothing). A deactivated user, a taken login and a lost race stay `'unknown'`, so a response cannot tell which accounts exist. Of two concurrent `accept`s on one code, the loser gets it too. A deactivated user's invitation is refused alike, so the response does not say an account exists; the claim is released.
@@ -1069,6 +1070,14 @@ Not thrown: the report's item says `outcome: 'refused'` with a `reason`, and the
 **Why:** `beforeAccept` runs before the claim, the user, the proof of the e-mail and the password, so nothing was written: the invitation is still pending, no user was made or changed, `onAccepted` did not run.
 **Fix:** answer 403 and tell the person what the application checks (the invited person no longer exists, the address is linked elsewhere…). The same code can be accepted once the condition changes. A hook that throws is not a refusal: its error surfaces as it is.
 
+### `INVITATION_REFUSED` — `invitations.acceptAs: the invitation was sent to another address than this user’s`
+
+`InvitationRefusedError`, 403. The message ends `; the invitation is still pending`. `acceptAs` also says `invitations.acceptAs: this user's e-mail is not verified`, and `invitations.acceptAs: the application refused this acceptance` for `beforeAccept`.
+
+**When:** `invitations.acceptAs` for a signed-in user who is not the one of the invitation's user type holding the invited address (case is ignored), or whose address is not verified.
+**Why:** holding a code is not enough to join on an account: the account must be the invited address, proved. Nothing was written.
+**Fix:** answer 403. Show the invited address (`preview(code).email`) and offer to sign out and sign in with that account, or to verify the address first (`verifyEmail`). The same code works once the condition holds.
+
 ### A retry after a failed `onAccepted` answers `signIn`
 
 **When:** `invitations.accept` threw because `onAccepted` threw (the database was down while adding the member, say). The page showed an error, the invitee submitted again with the same code, and the second `accept` answers `{ status: 'signIn' }` — no session, no password asked.
@@ -1084,7 +1093,7 @@ A retry after the first try failed on `setPassword` itself is different: the use
 
 ### `JANUS_INVITATION_RELEASE_FAILED` process warning
 
-**When:** `invitations.accept` failed after claiming the invitation, and giving the claim back failed too (a store outage).
+**When:** `invitations.accept` or `acceptAs` failed after claiming the invitation, and giving the claim back failed too (a store outage).
 **Why:** the invitation is left `accepted` although nobody was added to the scope (or, if a newer pending invitation for the same address took the place meanwhile, the old one cannot go back to pending). The error you caught is the first failure; the warning names the second.
 **Fix:** look at the store outage behind the warning. Then `issue` the invitation again for the same address: the accepted one is final, and the new invitation has a new code. If a user was created and their e-mail proved, they can also just sign in.
 

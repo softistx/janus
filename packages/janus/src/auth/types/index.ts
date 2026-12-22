@@ -50,6 +50,7 @@ export type {
 	ImportHistoryOptions,
 	ImportHistoryReport,
 	Invitation,
+	InvitationAcceptedAs,
 	InvitationPreview,
 	InvitationsApi,
 	IssuedInvitation,
