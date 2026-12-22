@@ -85,3 +85,12 @@ export type AcceptedInvitation =
 			readonly user: User<string, Record<string, unknown>>;
 			readonly invitation: Invitation;
 	  };
+
+/**
+ * What `acceptAs` answers: the invitation, now accepted, and the user who
+ * accepted it. No session is opened: they already have theirs.
+ */
+export interface InvitationAcceptedAs {
+	readonly invitation: Invitation;
+	readonly user: User<string, Record<string, unknown>>;
+}

@@ -1,6 +1,5 @@
 /** `invitations.accept`: claim, make the invitee a user, tell the application, sign them in. */
 
-import { InvitationRefusedError } from '../../errors/janus-error';
 import type { Clock } from '../../time/clock';
 import type { ResolvedType } from '../config';
 import type { AnyUser, Context } from '../context';
@@ -9,6 +8,7 @@ import type { InvitationRecord, InvitationStore } from '../port/types';
 import { hashSecret } from '../secrets';
 import type { AcceptedInvitation, InvitationsApi } from '../types';
 import type { AnyTypeApi } from '../users/any-type-api';
+import { askBeforeAccept } from './before-accept';
 import {
 	claim,
 	invalidCode,
@@ -101,15 +101,7 @@ async function beforeAccept(
 	const existing = await typed.findByEmail(pending.email);
 	// Nothing tells a deactivated account from a spent code: the hook never sees one.
 	if (existing !== null && !existing.active) throw invalidCode(WHERE);
-	const proceed = await settings.beforeAccept({
-		invitation: toInvitation(pending, settings.types[0]),
-		user: existing === null ? null : { id: existing.id, type: existing.type },
-	});
-	if (!proceed) {
-		throw new InvitationRefusedError(
-			`${WHERE}: the application refused this acceptance; the invitation is still pending`,
-		);
-	}
+	await askBeforeAccept(settings, pending, existing, WHERE);
 }
 
 /** The invitee as a user, the acceptor recorded, then the application's `onAccepted`. */

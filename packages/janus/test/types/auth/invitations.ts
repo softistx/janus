@@ -2,7 +2,8 @@
  * Invitations: a block on a user type that has no e-mail or a login that is not the e-mail, an `accept`
  * that is called on an instance without the block, a `beforeAccept` that answers
  * an object, and the `ref`, `order`, `status`, `role` and `lapsed` of `issue`, `list` and
- * `count`. Cases 139–154 and 164 of the two hundred and forty — see `fixtures.ts`. The shapes that must keep
+ * `count`, and an `acceptAs`
+ * with no user. Cases 139–154, 164 and 241–243 of the two hundred and forty-three — see `fixtures.ts`. The shapes that must keep
  * compiling are at the end.
  */
 
@@ -140,6 +141,26 @@ void invited.invitations.issue({
 	role: 'r',
 });
 
+// ── 241. An `acceptAs` that names no user ───────────────────────────────────
+// @ts-expect-error who accepts? the signed-in user is required
+void invited.invitations.acceptAs({ code: 'x' });
+
+// ── 242. A password given to `acceptAs` ─────────────────────────────────────
+void invited.invitations.acceptAs({
+	code: 'x',
+	user: 'u',
+	// @ts-expect-error nothing of the user changes: there is no password here
+	password: 'p',
+});
+
+// ── 243. A session token read off `acceptAs` ────────────────────────────────
+async function acceptedAsToken() {
+	const joined = await invited.invitations.acceptAs({ code: 'x', user: 'u' });
+	// @ts-expect-error no session is opened: they already have theirs
+	void joined.token;
+}
+void acceptedAsToken;
+
 /** What must keep compiling: no refusal lives below. */
 async function allowedInvitations() {
 	const single = janus({
@@ -166,6 +187,12 @@ async function allowedInvitations() {
 		invitations: { ...block, type: 'patient' },
 	});
 	await several.invitations.accept({ code: 'x', device: null });
+	const joined = await several.invitations.acceptAs({
+		code: 'x',
+		user: { id: 'u' },
+	});
+	void joined.user.id;
+	void joined.invitation.acceptedBy;
 	janus({
 		user: z.object({ email: z.email(), name: z.string() }),
 		password: { login: 'email' },

@@ -1,4 +1,4 @@
-/** The claim on an invitation `accept` makes, and its release. */
+/** The claim on an invitation `accept` and `acceptAs` make, and its release. */
 
 import {
 	InvitationInvalidError,
@@ -45,6 +45,7 @@ export async function claim(
 	clock: Clock,
 	found: InvitationRecord | null,
 	where: string,
+	acceptedBy?: InvitationRecord['acceptedBy'],
 ): Promise<InvitationRecord> {
 	const now = clock.now();
 	const pending = pendingRecord(clock, found, where);
@@ -52,6 +53,7 @@ export async function claim(
 		updatedAt: now,
 		status: 'accepted',
 		acceptedAt: now,
+		...(acceptedBy === undefined ? {} : { acceptedBy }),
 	});
 	if (written.moved || written.record === null) throw invalidCode(where);
 	return written.record;

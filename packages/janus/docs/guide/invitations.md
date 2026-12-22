@@ -408,14 +408,52 @@ are in the scope after they sign in as usual.
 - **Janus does not throttle `accept`** (nor `preview`): rate-limit the route.
 - `accepted.invitation` is the invitation, now `accepted`.
 
+## Accepting as a signed-in user
+
+A proved account is told `signIn` by `accept`. Once the person is signed in —
+or when the page is opened with a session already — `acceptAs` takes the
+invitation for them:
+
+```ts
+const viewer = await auth.authenticate(request); // your session cookie, never the request body
+if (viewer === null) return redirect('/sign-in');
+const { invitation, user } = await auth.invitations.acceptAs({ code, user: viewer.user });
+```
+
+No password is asked, `create` does not run, nothing of the user changes and no
+session is opened. It claims the invitation under its version, records the user
+as `acceptedBy`, then calls `onAccepted`: **your join**. So the same
+`onAccepted` serves a new invitee and an existing one.
+
+The call is refused, with nothing written, when:
+
+| Case | Error |
+| --- | --- |
+| The code names no pending, unlapsed invitation (`reason` as for `preview`), or was replaced by a `resend` meanwhile | `INVITATION_INVALID` |
+| The user is deactivated (told apart from nothing, as in `accept`) | `INVITATION_INVALID` |
+| The invited address is not this user's (case is ignored; a user of another type, or an unknown id, is the same refusal) | `INVITATION_REFUSED` |
+| The user's address is not verified | `INVITATION_REFUSED` |
+| `beforeAccept` answers `false` | `INVITATION_REFUSED` |
+
+- **Of concurrent calls, `accept` included, exactly one wins**; the others are
+  `INVITATION_INVALID`.
+- **If `onAccepted` throws, the claim is released** and its error surfaces:
+  the code works again. Only the claim this call made can be released, never
+  another's, and once `onAccepted` returned the invitation stays accepted. There
+  is no separate release call. A release that fails (a store outage) is a
+  `JANUS_INVITATION_RELEASE_FAILED` warning.
+- **`user` is who joins: take it from the session.** A user id from a request
+  body would let the holder of a code accept for that account.
+- Throttle it, as `accept`.
+
 ## Errors
 
 | Code | Status | When |
 | --- | --- | --- |
-| `INVITATION_INVALID` | 400 | `preview`/`accept` on a code that names no pending, unlapsed invitation (one code, `reason` says why: `unknown`, `expired`, `accepted` or `revoked`), `accept` for a deactivated user, `accept` that lost a race on the invitation's version, or `accept` whose new user's login is taken (`LOGIN_TAKEN` is never shown); `issue` on an input it cannot keep (`field`) |
+| `INVITATION_INVALID` | 400 | `preview`/`accept`/`acceptAs` on a code that names no pending, unlapsed invitation (one code, `reason` says why: `unknown`, `expired`, `accepted` or `revoked`), `accept` for a deactivated user, `accept` that lost a race on the invitation's version, or `accept` whose new user's login is taken (`LOGIN_TAKEN` is never shown); `issue` on an input it cannot keep (`field`) |
 | `INVITATION_LIMIT` | 409 | `issue`, or `resend` of a lapsed invitation, into a scope holding `maxPending` invitations (`maxActive`) |
 | `INVITATION_NOT_PENDING` | 409 | `resend`/`revoke` on an accepted or revoked invitation |
-| `INVITATION_REFUSED` | 403 | `accept` refused by `beforeAccept`; nothing was written and the invitation is still pending |
+| `INVITATION_REFUSED` | 403 | `accept` or `acceptAs` refused by `beforeAccept`, or `acceptAs` for a user who does not hold the invited address or has not verified it; nothing was written and the invitation is still pending |
 | `INVITATION_PENDING` | 409 | A store refused a write that would make a second pending invitation for a scope and address; a concurrent `issue` won the place first; `issue` retries only while the place frees up or the invitation it replaces moved, and of concurrent issues exactly one wins and the others throw `INVITATION_PENDING` |
 | `PASSWORD_REQUIRED` | 400 | `accept` needs a password and got none |
 | `PASSWORD_TOO_SHORT`, `USER_INVALID` | 400 | `accept` makes a user: as `signUp` |

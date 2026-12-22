@@ -16,6 +16,7 @@ export type {
 export type {
 	AcceptedInvitation,
 	Invitation,
+	InvitationAcceptedAs,
 	InvitationPreview,
 	IssuedInvitation,
 } from './invitation';

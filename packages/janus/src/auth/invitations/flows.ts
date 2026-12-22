@@ -1,4 +1,4 @@
-/** The `auth.invitations` surface: issue, resend, revoke, list, preview, accept. */
+/** The `auth.invitations` surface: issue, resend, revoke, list, preview, accept, acceptAs. */
 
 import type { Context } from '../context';
 import type { InvitationStore } from '../port/types';
@@ -6,6 +6,7 @@ import type { InvitationsApi } from '../types';
 import type { AnyTypeApi } from '../users/any-type-api';
 import { typeApi } from '../users/type-api';
 import { acceptInvitation } from './accept';
+import { acceptInvitationAs } from './accept-as';
 import { changePending } from './change-pending';
 import { emitInvitation } from './events';
 import { importHistory } from './history';
@@ -75,6 +76,10 @@ export function invitationsApi(
 
 		async accept(input) {
 			return acceptInvitation(context, settings, invitations, invited, input);
+		},
+
+		async acceptAs(input) {
+			return acceptInvitationAs(context, settings, invitations, invited, input);
 		},
 
 		...readApi(invitations, clock, settings, invited),
