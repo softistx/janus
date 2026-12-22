@@ -1,5 +1,13 @@
 # @softistx/janus-social
 
+## 0.16.9
+
+### Patch Changes
+
+- Updated dependencies [[`d1098c5`](https://github.com/softistx/janus/commit/d1098c5b860144048da22348c8c6418471589cbe)]:
+  - @softistx/janus@0.99.0
+  - @softistx/janus-mongo@0.37.1
+
 ## 0.16.8
 
 ### Patch Changes
