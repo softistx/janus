@@ -69,7 +69,7 @@ bun add -d typescript
 Two peers are required: `@softistx/janus` (the exact range is in
 `peerDependencies`) and `typescript` (6 or 7). `oauth4webapi` is a dependency:
 you do not install it. `@softistx/janus` is a **peer**, so one copy of it defines
-`SocialError`. `@softistx/janus-mongo`, `@softistx/mongo` and `mongodb` are optional peers, needed only by the `clavix-export` command. The package expects `"moduleResolution": "bundler"`.
+`SocialError`. `@softistx/janus-mongo`, `@softistx/mongo` and `mongodb` are optional peers, needed only by the `clavix-export` command (`mongodb` 7 or 8; 8 needs `@softistx/mongo` 0.36.0 or later). The package expects `"moduleResolution": "bundler"`.
 
 ## Export users for Clavix
 

@@ -3,7 +3,8 @@ name: Nightly
 # What a pull request's CI (ci.yml) no longer runs (owner's rule of
 # 2026-11-05, "CI stays light"): the whole workspace's tests on a real
 # PostgreSQL 17 and over every driver, the artifacts check, and the matrices
-# that install versions bun.lock does not hold (newest peers, floors). Every
+# that install versions bun.lock does not hold (newest peers, floors, the oldest
+# mongodb driver). Every
 # night on `develop`, and on demand. A red run here is read, not required.
 #
 # `verify:artifacts` also runs before every publish (release.yml).
@@ -101,7 +102,7 @@ jobs:
   # the servers and of the library peers; this one runs PostgreSQL 17 and the
   # pinned Redis, as the first does.
   #
-  # The three jobs run one after the other (`needs`), never side by side, and
+  # The four jobs run one after the other (`needs`), never side by side, and
   # a red job still lets the next one run (`!cancelled()`, so a cancelled run
   # stops there): on 2026-11-07 the three started together on one self-hosted
   # runner and the Redis servers each one spawns timed out
@@ -171,7 +172,7 @@ jobs:
         run: docker rm -f "${JANUS_PG_CONTAINER:-none}" || true
   # The minimum versions the READMEs promise — PostgreSQL 15, Redis 7.0, and
   # Valkey — measured rather than claimed: the job above runs PostgreSQL 17 and
-  # Redis 7.4.1 only. It runs last (`needs`, one job at a time, #434), so the
+  # Redis 7.4.1 only. It runs third (`needs`, one job at a time, #434), so the
   # night's run lasts the sum of the jobs, and only the suites a floor concerns
   # run here: @softistx/janus-drizzle, and @softistx/janus-kit's one case over a
   # PostgreSQL URL — its other drizzle cases run on PGlite — on PostgreSQL
@@ -305,17 +306,6 @@ jobs:
           cd packages/janus-mongo; bun test src; bun run typecheck;
           cd ../janus-oauth-mongo; bun test src; bun run typecheck;
           cd ../janus-kit; bun test src/mongo src/entries.spec.ts; bun run typecheck'
-      # The `mongodb` driver's floor, `>=7.0.0 <8` (locked 7.6.0), for the three
-      # packages that peer it. `@softistx/mongo` peers it too and resolves it
-      # from its own store entry, which the script points at the floor as well:
-      # two driver copies would fail `instanceof` across them.
-      - name: Run janus-mongo, janus-oauth-mongo and the kit's mongo specs on mongodb 7.0.0
-        run: >-
-          bun scripts/run-on-peer-floor.ts mongodb@7.0.0 janus-mongo janus-oauth-mongo janus-kit --
-          bash -c 'set -e;
-          cd packages/janus-mongo; bun test src; bun run typecheck;
-          cd ../janus-oauth-mongo; bun test src; bun run typecheck;
-          cd ../janus-kit; bun test src/mongo src/entries.spec.ts; bun run typecheck'
       # The kit moves with each: it loads the sibling adapter, which resolves
       # the library from its own directory, and two copies would be two sets
       # of classes. The kit's whole suite runs, on the Redis 7.0 built above
@@ -382,11 +372,59 @@ jobs:
         if: ${{ always() }}
         run: docker rm -f "${JANUS_PG_CONTAINER:-none}" || true
 
+  # The lockfile and `newest-peers` both run driver 8: this one runs the four
+  # packages that peer `mongodb` on the floor of the range, `>=7.0.0 <9`, the
+  # other major. `run-on-peer-floor.ts` cannot: driver 7 needs a `bson` 7 and a
+  # `mongodb-connection-string-url` 7 the lock no longer holds. So a root
+  # override, in a checkout nothing else runs in, moves every copy of the driver
+  # at once, `@softistx/mongo`'s and `mongodb-memory-server-core`'s included.
+  oldest-driver:
+    name: Oldest driver
+    needs: floors
+    if: ${{ !cancelled() }}
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Setup
+        uses: ./.github/actions/setup
+        with:
+          save-cache: 'false'
+      - name: Use mongodb 7.0.0
+        run: |
+          bun -e "const p = await Bun.file('package.json').json(); p.overrides = { ...p.overrides, mongodb: '7.0.0' }; await Bun.write('package.json', JSON.stringify(p, null, 2))"
+          bun install --no-frozen-lockfile
+          for name in janus-mongo janus-oauth-mongo janus-kit janus-social; do
+            (cd "packages/$name" && bun -e "const found = (await Bun.file(Bun.resolveSync('mongodb/package.json', process.cwd())).json()).version; console.log(found); if (found !== '7.0.0') process.exit(1)")
+          done
+      - name: Build packages
+        run: bun run build
+      - name: Restore the mongod binary
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/mongodb
+          key: mongod-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/janus-mongo/test/server.ts', 'packages/janus-kit/test/mongo.ts', 'packages/janus-oauth-mongo/test/server.ts') }}
+      - name: Restore the Redis build
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/redis
+          key: redis-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/janus-redis/test/server.ts', 'packages/janus-kit/test/server.ts', 'packages/janus-webhooks-redis/test/server.ts') }}
+      # Compiled in a step of its own so no test's timeout includes it.
+      - name: Build Redis
+        run: bun -e "const { redisBinary } = await import('./packages/janus-redis/test/server.ts'); console.log(await redisBinary())"
+      - name: Run the mongo specs and typecheck on mongodb 7.0.0
+        run: |
+          (cd packages/janus-mongo && bun test src && bun run typecheck)
+          (cd packages/janus-oauth-mongo && bun test src && bun run typecheck)
+          (cd packages/janus-kit && bun test src/mongo src/entries.spec.ts && bun run typecheck)
+          (cd packages/janus-social && bun test $(grep -rlE mongo src --include='*.spec.ts') && bun run typecheck)
+
   # One issue for a red night, opened or updated the way nxgt-versions.yml does,
   # and closed by the next green run.
   alert:
     name: Alert
-    needs: [full, newest-peers, floors]
+    needs: [full, newest-peers, floors, oldest-driver]
     if: ${{ always() && github.event_name == 'schedule' }}
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 5
