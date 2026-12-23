@@ -1,5 +1,19 @@
 # @nxgt/janus-oauth-mongo
 
+## 0.26.0
+
+### Minor Changes
+
+- [`0ec4175`](https://github.com/softistx/janus/commit/0ec417594f4a9b8b2531472aec58ada2c4517a44) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Accept the MongoDB Node driver 8: the `mongodb` peer is now `>=7.0.0 <9`.
+  Driver 7 keeps working.
+  
+  Driver 8 needs `@softistx/mongo` 0.36.0 or later, the first version that accepts
+  it, and Node 22.24 or later. Two things change for your own code on driver 8:
+  `bson` 7 values are rejected with `BSONVersionError`, so import `ObjectId` and
+  the like from `mongodb`; and `createIndexes` sends every index option to the
+  server, so a misspelt one in your own `defineCollection` indexes, ignored
+  before, is now refused.
+
 ## 0.25.3
 
 ### Patch Changes
