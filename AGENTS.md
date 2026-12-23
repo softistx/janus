@@ -133,6 +133,11 @@ format from `@softistx/mail-i18n` therefore fails the build here until the peer'
 floor rises to an `@softistx/mail` that reads it
 (`packages/janus-mail/docs/guide/building.md`).
 
+**Both `mongodb` majors are measured.** The peer is `>=7.0.0 <9`: the lock and
+`Newest peers` run driver 8, and the nightly
+`Oldest driver` job, which overrides `mongodb` to 7.0.0, is driver 7's run. `@softistx/mongo` below 0.36.0 refuses driver 8, which
+its own peer says, so no floor of ours moved for it.
+
 **A new `@nxgt/*` or `@softistx/*` release is found by a schedule, not by memory.** A range
 admits it the day it is published; the specs meet it only once the lock is
 bumped. `bun run nxgt:outdated` (`scripts/check-nxgt-versions.ts`, spec'd in
@@ -678,8 +683,9 @@ install cache is restored and saved by the setup action, keyed on `bun.lock`
 `nightly.yml` (07:23 UTC on `develop`, plus `workflow_dispatch`) takes what the
 pull request no longer runs: `full` (every package's tests on PostgreSQL 17,
 `janus-drizzle` over node-postgres and postgres.js, and `verify:artifacts`),
-`newest-peers` and `floors`; a red night opens or updates the issue *Nightly
-run failed*. A red nightly run is read, not required. `verify:artifacts`
+`newest-peers`, `floors` and `oldest-driver` (the specs of the four packages
+that peer `mongodb`, on 7.0.0 through a root override); a red night opens or
+updates the issue *Nightly run failed*. A red nightly run is read, not required. `verify:artifacts`
 also runs in `full` and before every publish (`publish.yml`). The check
 name stays `CI` (branch protection on `develop`); `Floors` is no longer a PR
 check.
