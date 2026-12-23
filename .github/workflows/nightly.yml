@@ -180,11 +180,12 @@ jobs:
   # Valkey; and @softistx/janus-kit's drizzle specs, whose Redis is real, on Redis
   # 7.0 as well, since it promises the same floor. Each server floor is the
   # newest patch of its line. And, at the end of the job, the library peers'
-  # floors, `@softistx/mail` 1.5.0 (equal to the lock), `@softistx/mongo` 0.27.0, `@softistx/redis` 0.14.0,
+  # floors, `@softistx/mail` 1.5.0 (equal to the lock), `@softistx/redis` 0.14.0,
   # `@softistx/drizzle` 0.8.0, `@softistx/telemetry` 0.3.0, and @softistx/janus-graphql's
   # graphql 16.9.0, `@envelop/core` 5.0.0, `@graphql-tools/utils` 10.0.0 and
   # graphql-ws 6.0.0 — each the exact lower bound of its peer range, not the
-  # newest patch.
+  # newest patch. `@softistx/mongo`'s floor, 0.30.1, is the `Oldest driver`
+  # job's: it predates the mongodb driver 8 the lock holds.
   #
   # A floor that fails here is not fixed by testing a newer version: the
   # README is then wrong, and that is a decision, not a CI change.
@@ -275,7 +276,7 @@ jobs:
       # job above runs the version bun.lock holds, npm's latest when the lock
       # was last refreshed; the newest end is the `Newest peers` job's. Every
       # floor sits at or below the lock — `@softistx/mail` 1.5.0 (equal to it today:
-      # the step still proves the tarball links and runs), `@softistx/mongo` 0.27.0,
+      # the step still proves the tarball links and runs),
       # `@softistx/redis` 0.14.0, `@softistx/drizzle` 0.8.0 and `@softistx/telemetry`
       # 0.3.0 — and the unscoped `hono` 4.13.4 — so each runs here. `drizzle-orm` and
       # `zod` are locked at their floors, which the job above already covers. The script points
@@ -296,16 +297,6 @@ jobs:
         with:
           path: .cache/mongodb
           key: mongod-floor-ubuntu-24.04-${{ runner.arch }}-${{ hashFiles('packages/janus-mongo/test/server.ts', 'packages/janus-kit/test/mongo.ts', 'packages/janus-oauth-mongo/test/server.ts') }}
-      # Both links move together: the kit loads @softistx/janus-mongo, which
-      # resolves @softistx/mongo from its own directory, and two copies would be
-      # two sets of classes. The kit's Redis is the 7.0 built above.
-      - name: Run janus-mongo, janus-oauth-mongo and the kit's mongo specs on @softistx/mongo 0.27.0
-        run: >-
-          bun scripts/run-on-peer-floor.ts @softistx/mongo@0.27.0 janus-mongo janus-oauth-mongo janus-kit --
-          bash -c 'set -e;
-          cd packages/janus-mongo; bun test src; bun run typecheck;
-          cd ../janus-oauth-mongo; bun test src; bun run typecheck;
-          cd ../janus-kit; bun test src/mongo src/entries.spec.ts; bun run typecheck'
       # The kit moves with each: it loads the sibling adapter, which resolves
       # the library from its own directory, and two copies would be two sets
       # of classes. The kit's whole suite runs, on the Redis 7.0 built above
@@ -378,6 +369,8 @@ jobs:
   # `mongodb-connection-string-url` 7 the lock no longer holds. So a root
   # override, in a checkout nothing else runs in, moves every copy of the driver
   # at once, `@softistx/mongo`'s and `mongodb-memory-server-core`'s included.
+  # `@softistx/mongo`'s peer floor runs here too: below 0.36.0 it refuses the
+  # driver 8 the lock holds.
   oldest-driver:
     name: Oldest driver
     needs: floors
@@ -419,6 +412,19 @@ jobs:
           (cd packages/janus-oauth-mongo && bun test src && bun run typecheck)
           (cd packages/janus-kit && bun test src/mongo src/entries.spec.ts && bun run typecheck)
           (cd packages/janus-social && bun test $(grep -rlE mongo src --include='*.spec.ts') && bun run typecheck)
+      # The floor of the `@softistx/mongo` peer range, `>=0.30.1 <1`, beside
+      # driver 7.0.0, the floor of `mongodb`'s. The links move together: the
+      # kit and janus-social load @softistx/janus-mongo, which resolves
+      # @softistx/mongo from its own directory, and two copies would be two
+      # sets of classes (scripts/run-on-peer-floor.ts).
+      - name: Run the mongo specs and typecheck on @softistx/mongo 0.30.1
+        run: >-
+          bun scripts/run-on-peer-floor.ts @softistx/mongo@0.30.1 janus-mongo janus-oauth-mongo janus-kit janus-social --
+          bash -c 'set -e;
+          cd packages/janus-mongo; bun test src; bun run typecheck;
+          cd ../janus-oauth-mongo; bun test src; bun run typecheck;
+          cd ../janus-kit; bun test src/mongo src/entries.spec.ts; bun run typecheck;
+          cd ../janus-social; bun test $(grep -rlE mongo src --include="*.spec.ts"); bun run typecheck'
 
   # One issue for a red night, opened or updated the way nxgt-versions.yml does,
   # and closed by the next green run.
