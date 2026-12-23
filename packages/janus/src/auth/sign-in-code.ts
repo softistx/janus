@@ -3,11 +3,13 @@ import { isPhoneAddress, type ResolvedType } from './config';
 import { type AnyUser, type Context, findRecord, toUser } from './context';
 import { deviceHint } from './devices';
 import {
+	emailRecipient,
 	type Finish,
 	finishEmailSignIn,
-	keepOnlyLatest,
-	signInHolder,
+	keepLatestSent,
+	withCreated,
 } from './email-sign-in';
+import { finishEmailSignUp, isSignUpToken } from './email-sign-up';
 import { countMailByAddress } from './mail-requests';
 import {
 	burnOneTime,
@@ -49,13 +51,16 @@ import type {
  * `request` is `prepare`, then `send` (`prepared.ts`): counted, the
  * challenge minted — before anybody is looked up, so the visitor gets one
  * whoever holds the address — then looked up and issued under it.
+ *
+ * With `signInCode.signUp`, an address nobody holds is sent a code too, and
+ * its confirmation creates the user (`email-sign-up.ts`).
  */
 export function signInCodeFlows(
 	context: Context,
 	type: ResolvedType,
 	at: At,
 	finish: Finish,
-): SignInCodeApi<AnyUser, SignInResult<AnyUser>>['signInCode'] {
+): SignInCodeApi<AnyUser, SignInResult<AnyUser>, AnyUser | null>['signInCode'] {
 	return {
 		async request(email) {
 			const where = at('signInCode.request');
@@ -89,7 +94,7 @@ async function prepareCode(
 	type: ResolvedType,
 	email: string,
 	where: string,
-): Promise<PreparedCode<AnyUser>> {
+): Promise<PreparedCode<AnyUser | null>> {
 	await countMailByAddress(context, type, 'signInCode', email, where);
 	const challenge = mintSecret();
 	return Object.freeze({
@@ -100,35 +105,37 @@ async function prepareCode(
 	});
 }
 
-/** Issues a code under `challenge` for the holder of `email`, and spends every other they had — unless `signInCode.live` is `'all'`. */
+/**
+ * Issues a code under `challenge` for the holder of `email`, and spends every
+ * other they had — unless `signInCode.live` is `'all'`; for nobody, `null` —
+ * or, with `signUp`, a code whose confirmation creates the user.
+ */
 async function issueSignInCode(
 	context: Context,
 	type: ResolvedType,
 	email: string,
 	challenge: string,
-): Promise<IssuedCode<AnyUser> | null> {
-	// Nobody, and an inactive user, get the same answer: no code.
-	const record = await signInHolder(context, type, email);
-	if (record === null) return null;
+): Promise<IssuedCode<AnyUser | null> | null> {
+	// Nobody, without `signUp`, and an inactive user get the same answer: no code.
+	const recipient = await emailRecipient(context, type, 'signInCode', email);
+	if (recipient === null) return null;
 
-	const address = String(record.fields[type.email]);
+	const { userId, address, record } = recipient;
 	const { secret, code, expiresAt } = await issueCode(context, {
 		kind: 'signInCode',
-		userId: record.id,
+		userId,
 		address,
 		ttlMs: context.config.tokenTtlMs.signInCode,
 		secret: challenge,
 	});
 	// `'latest'`: one live code per user, the ones sent before stop working.
-	if (context.config.signInCodeLive === 'latest') {
-		await keepOnlyLatest(context, record.id, 'signInCode', secret);
-	}
+	await keepLatestSent(context, type, 'signInCode', recipient, secret);
 	return {
 		code,
 		challenge: secret,
 		email: address,
 		expiresAt,
-		user: toUser(context, record),
+		user: record === null ? null : toUser(context, record),
 	};
 }
 
@@ -160,10 +167,15 @@ async function confirmCode(
 	// another type's API compares nothing — though the attempt, counted
 	// before the type is known, is gone, and the last one spends it. So is a
 	// code sent to a phone (`phoneCode`), which shares this kind.
-	const user = isPhoneAddress(token.address)
-		? null
-		: await findRecord(context, token.userId, type.name);
-	if (user === null) {
+	const emailed = !isPhoneAddress(token.address);
+	const user = emailed
+		? await findRecord(context, token.userId, type.name)
+		: null;
+	const signsUp =
+		emailed &&
+		user === null &&
+		isSignUpToken(context, type, 'signInCode', token);
+	if (user === null && !signsUp) {
 		throw await unknownChallenge(context, token, secret, where);
 	}
 
@@ -172,11 +184,15 @@ async function confirmCode(
 		if (token.attempts === CODE_ATTEMPTS) {
 			await burnOneTime(context, secret, 'signInCode');
 		}
-		throw codeInvalid(where, user.id, type.name, attemptsLeft);
+		throw codeInvalid(where, user?.id ?? '', type.name, attemptsLeft);
 	}
 
 	await spendOneTime(context, secret, 'signInCode', where, 'challenge');
-	return finishEmailSignIn(context, type, finish, {
+	if (user === null) {
+		const signUp = { kind: 'signInCode', token, where, device } as const;
+		return finishEmailSignUp(context, type, finish, signUp);
+	}
+	const result = await finishEmailSignIn(context, type, finish, {
 		user,
 		token,
 		where,
@@ -184,4 +200,5 @@ async function confirmCode(
 		device,
 		amr: AMR.oneTimeCode,
 	});
+	return withCreated(type, 'signInCode', result, false);
 }

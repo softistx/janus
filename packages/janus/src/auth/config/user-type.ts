@@ -5,6 +5,7 @@
 
 import type { Duration } from '../../time/duration';
 import type { StandardSchemaV1 } from '../standard-schema';
+import type { EmailSignUpConfig } from './email-sign-up-config';
 import type { PasswordConfig } from './password-config';
 import type { SocialConfig } from './social-config';
 
@@ -105,6 +106,20 @@ export interface UserTypeConfig {
 	 * `TypeError` naming the type without it.
 	 */
 	readonly social?: SocialConfig;
+	/**
+	 * Signing up by an e-mailed code: `{ signUp }`. With several user types it
+	 * is written here, per type, and `live` stays on the instance's
+	 * `signInCode`. See {@link EmailSignUpConfig}.
+	 */
+	readonly signInCode?: EmailSignUpConfig & { readonly live?: never };
+	/**
+	 * Signing up by an e-mailed link: `{ signUp }`, per type as `signInCode`.
+	 * `enabled` and `live` stay on the instance's `magicLink`.
+	 */
+	readonly magicLink?: EmailSignUpConfig & {
+		readonly live?: never;
+		readonly enabled?: never;
+	};
 	/**
 	 * Recorded on every user written, and read by nothing yet. Bump it when the
 	 * schema tightens, and the users validated against the old one can be found.

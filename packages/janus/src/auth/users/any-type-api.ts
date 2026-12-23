@@ -36,8 +36,8 @@ export type AnyTypeApi = UserTypeApi<AnyUser, Input> &
 	PasskeySignInApi<AnyUser> &
 	PasskeyFirstFactorApi<AnyUser> &
 	ProvenSignInApi<AnyUser, SignInResult<AnyUser>> &
-	SignInCodeApi<AnyUser, SignInResult<AnyUser>> &
-	MagicLinkApi<AnyUser, SignInResult<AnyUser>> &
+	SignInCodeApi<AnyUser, SignInResult<AnyUser>, AnyUser | null> &
+	MagicLinkApi<AnyUser, SignInResult<AnyUser>, AnyUser | null> &
 	PhoneCodeApi<AnyUser, SignInResult<AnyUser>, AnyUser | null> &
 	ChangePhoneApi<AnyUser> &
 	StepUpApi<AnyUser, StepUpByEmail<AnyUser> | StepUpByApp<AnyUser>> &

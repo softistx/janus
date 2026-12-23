@@ -14,6 +14,7 @@ import { RESERVED_TYPES, SINGLE_TYPE } from './reserved';
 import { resolveApiKeys } from './resolve-api-keys';
 import { resolveCookie } from './resolve-cookie';
 import { resolveDevices } from './resolve-devices';
+import { refuseMisplacedKeys } from './resolve-email-sign-up';
 import { resolveInvitations } from './resolve-invitations';
 import { resolveLive, resolveSignInCodeLive } from './resolve-live';
 import { resolveMagicLink } from './resolve-magic-link';
@@ -41,7 +42,9 @@ export function resolveConfig(
 		);
 	}
 
-	const types = resolveTypes(entriesOf(config, hasUsers), hasUsers, where);
+	const entries = entriesOf(config, hasUsers);
+	if (hasUsers) refuseMisplacedKeys(config as MultiTypeConfig, where);
+	const types = resolveTypes(entries, hasUsers, where);
 	refuseHashingWithoutHasher(config, types, where);
 
 	return {
@@ -81,10 +84,11 @@ function entriesOf(
 		: [
 				[
 					SINGLE_TYPE,
+					// Its instance keys ride along: a type reads none of them.
 					{
 						...(config as SingleTypeConfig),
 						schema: config.user as UserSchema,
-					},
+					} as unknown as UserTypeConfig,
 				],
 			];
 }

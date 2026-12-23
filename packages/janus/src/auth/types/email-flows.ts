@@ -39,12 +39,18 @@ export interface IssuedCode<U> {
  *
  * `Answer` is {@link SignInResult} when the type may have a second factor:
  * the code proves the e-mail, and an active factor is still asked for.
+ *
+ * With `signInCode.signUp`, `Holder` is `U | null` — an address nobody holds
+ * is sent a code too — and `Answer` says whether the user was `created`.
  */
-export interface SignInCodeApi<U, Answer = SignedIn<U>> {
+export interface SignInCodeApi<U, Answer = SignedIn<U>, Holder = U> {
 	readonly signInCode: {
 		/**
 		 * Issues a code for the user of this type holding this e-mail, or
-		 * answers `null` when there is none, or they are inactive. **Never tell
+		 * answers `null` when there is none, or they are inactive. With
+		 * `signInCode.signUp`, an address nobody holds is issued one too
+		 * (`user: null`) and nothing is written until it is confirmed; `null`
+		 * is then an inactive holder, or what is no address. **Never tell
 		 * the visitor which**: answer the same page either way, and in the same
 		 * time — send the e-mail off the request's path.
 		 *
@@ -56,7 +62,7 @@ export interface SignInCodeApi<U, Answer = SignedIn<U>> {
 		 * (`janus({ mail: { throttle } })`), `MAIL_THROTTLED` with
 		 * `retryAfter`, and no code. Rate-limit it per client too.
 		 */
-		request(email: string): Promise<IssuedCode<U> | null>;
+		request(email: string): Promise<IssuedCode<Holder> | null>;
 		/**
 		 * `request` in two steps, for an application that sends the code off
 		 * the visitor's request: counts the address — `MAIL_THROTTLED` with
@@ -64,13 +70,17 @@ export interface SignInCodeApi<U, Answer = SignedIn<U>> {
 		 * `challenge` to give the visitor now, whoever holds the address.
 		 * `send()` on the answer does the rest, once.
 		 */
-		prepare(email: string): Promise<PreparedCode<U>>;
+		prepare(email: string): Promise<PreparedCode<Holder>>;
 		/**
 		 * Checks the code against its challenge, marks the e-mail verified —
 		 * the code reached the inbox — and signs the user in. **An e-mail
 		 * proved for the first time drops the password, the second factor and the avatar,
 		 * and signs out every session** before the new one opens, as for a
 		 * link. An e-mail already verified changes nothing.
+		 *
+		 * With `signInCode.signUp`, the code of an address nobody held **creates
+		 * the user**, its e-mail proved (`created: true`) — unless the
+		 * application's `signUp` refuses: `TOKEN_UNKNOWN`.
 		 *
 		 * A challenge takes **five attempts**: a code that does not match is
 		 * `CODE_INVALID` with `attemptsLeft`, and the fifth spends it. An

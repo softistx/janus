@@ -10,6 +10,7 @@ import type { UserEventListener } from '../events';
 import type { JanusStores } from '../port/types';
 import type { SealingKey } from '../sealing';
 import type { ApiKeysConfig } from './api-keys-config';
+import type { EmailSignUpConfig } from './email-sign-up-config';
 import type { PasswordHasher } from './hasher';
 import type { InvitationsConfig } from './invitations-config';
 import type { MagicLinkConfig } from './magic-link-config';
@@ -231,10 +232,14 @@ export interface DevicesConfig {
 
 /** An application with one user type: `user` is its schema. */
 export interface SingleTypeConfig
-	extends SharedConfig,
-		Omit<UserTypeConfig, 'schema'> {
+	extends Omit<SharedConfig, 'signInCode' | 'magicLink'>,
+		Omit<UserTypeConfig, 'schema' | 'signInCode' | 'magicLink'> {
 	readonly user: UserSchema;
 	readonly users?: never;
+	/** As {@link MultiTypeConfig}'s, with the one type's `signUp` beside it. */
+	readonly signInCode?: SignInCodeConfig & EmailSignUpConfig;
+	/** As {@link MultiTypeConfig}'s, with the one type's `signUp` beside it. */
+	readonly magicLink?: MagicLinkConfig & EmailSignUpConfig;
 }
 
 /** An application with several user types — patients and staff. */
@@ -247,6 +252,10 @@ export interface MultiTypeConfig extends SharedConfig {
 	readonly displayName?: never;
 	readonly session?: never;
 	readonly schemaVersion?: never;
+	/** `signUp` is set per user type, on `users.<name>.signInCode`. */
+	readonly signInCode?: SignInCodeConfig & { readonly signUp?: never };
+	/** `signUp` is set per user type, on `users.<name>.magicLink`. */
+	readonly magicLink?: MagicLinkConfig & { readonly signUp?: never };
 }
 
 export type JanusConfig = SingleTypeConfig | MultiTypeConfig;

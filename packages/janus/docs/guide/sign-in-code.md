@@ -82,7 +82,9 @@ interface IssuedCode<U> {
 It answers **`null`** when nobody of this type holds that e-mail, when the
 user is inactive, and when the value matches a login that only looks like an
 e-mail — a username `ada@example.com` on a type whose e-mail is another
-field. Nothing is issued, nothing is written.
+field. Nothing is issued, nothing is written. With
+[`signUp`](#signing-up-on-the-first-code), an address nobody holds is issued a
+code too, and `issued.user` is `null`.
 
 **Never tell the visitor which.** Answer the same page, with the same
 headers, whether `request` issued a code or not — "if an account uses that
@@ -485,6 +487,86 @@ A user of a type **with** a password can sign in by code too, whether or not
 they ever set one: `create` a user with no password, and the code is how
 they get in until `setPassword`.
 
+## Signing up on the first code
+
+For one form that both signs in and signs up, opt in: a code is then issued for
+an address nobody holds, and **the first `confirm` creates the user**. No user
+is written by a request, so an address somebody merely typed leaves no account
+behind.
+
+```ts
+const auth = janus({
+	user: z.object({ email: z.email(), name: z.string().optional() }),
+	store: createMemoryStores(),
+	signInCode: { signUp: true },
+});
+
+const issued = await auth.signInCode.request('new@example.com');
+if (issued !== null) {
+	issued.user; // null: nobody holds the address
+	await sendMail(issued.email, 'Your code', `Your code is ${issued.code}.`);
+
+	const signedIn = await auth.signInCode.confirm(issued.challenge, issued.code);
+	signedIn.created; // true: this call created the user
+	signedIn.user.emailVerified; // true: the code reached the inbox
+}
+```
+
+With several user types, `signUp` belongs to a type — `users: { member: {
+schema, signInCode: { signUp: true } } }` — while `live` stays on the instance.
+It is off by default, and [`magicLink.signUp`](magic-link.md#signing-up-on-the-first-link)
+is set apart from it.
+
+- **The schema must accept the address alone**, and the type's login must be its
+  e-mail (or the type has no password). Otherwise it is a compile-time refusal on
+  `signUp`; a login naming another field is also a `TypeError` at wiring, and a
+  schema that refuses or rewrites the address is `USER_INVALID` at `confirm`,
+  which creates nobody.
+- **The request writes no user.** Its token is held under a keyed hash of the
+  type and the address, never the address as an id, and `issued.email` is the
+  address trimmed and lowercased. A value that is not an address is `null`.
+- **The request answers the same** for an address held and one that is free: a
+  code to send either way. `null` is left for an inactive holder. Word the e-mail
+  so that it fits both.
+- **`confirm` creates the user** from `{ [email]: address }`, e-mail proved, in
+  one write, with no password. Two confirmations at once create one user. The
+  event is `user.created` alone.
+- **If somebody took the address meanwhile** — `create`, `signUp`, a social
+  sign-in — `confirm` signs that holder in and answers `created: false`, under
+  the same rules as any code: an inactive user is refused, a [first
+  proof](#the-e-mail-is-verified) drops a password and the sessions of an
+  unproved address, and a [second factor](#a-second-factor-is-still-asked-for) is
+  still asked for.
+- **Attempts, lifetime, the mail throttle and `live`** work as for a holder. A
+  wrong code creates nobody. Once a code of the address is confirmed, its other
+  sign-up codes are spent with the user's (under `'latest'`, a newer `request`
+  spends them first).
+- **`created`** is on every `confirm` answer of a type that signs up, `true`
+  when this call created the user. A new user has no second factor, so `created:
+  true` comes with a session.
+- A code sent before its user was **deleted** stays usable until it lapses, and
+  creates a new user: whoever holds it reads that inbox.
+
+### Refusing a creation
+
+`signUp` also takes a function, asked at `confirm` once the inbox is proved and
+just before the user is written — never for an address somebody holds:
+
+```ts
+signInCode: {
+	signUp: ({ email, userType }) => !email.endsWith('@acme.example'),
+},
+```
+
+**Only `true` creates.** Anything else refuses with `TOKEN_UNKNOWN`, the answer
+of a challenge that does not exist, so the refusal tells no more than that. An
+error the function throws reaches the caller of `confirm` as thrown, when you
+choose to say more. The code is spent either way. `email` is trimmed and
+lowercased.
+
+The request is not asked: an address your function will refuse is still sent a
+code.
+
 ## A code by phone
 
 A type that names a phone field has `phoneCode` beside `signInCode`: the same
@@ -559,6 +641,7 @@ reverse. A type cannot set it apart.
 | Option | Type | Default | Effect |
 | --- | --- | --- | --- |
 | `signInCode.live` (`SignInCodeConfig`) | `'latest' \| 'all'` | `'latest'` | Whether a `request` spends the codes sent before, e-mailed and phone alike: [keeping every code live](#keeping-every-code-live). Anything else is refused at wiring with a `TypeError` — `janus: signInCode.live must be 'latest' or 'all'` |
+| `signInCode.signUp` (per user type) | `boolean \| EmailSignUpCheck` | `false` | Whether an address nobody holds is issued a code, and created when it is confirmed: [signing up on the first code](#signing-up-on-the-first-code) |
 | `tokens.signInCode` | `Duration` | `'10m'` | How long a challenge — and so its code — can be confirmed |
 | `email` | a field name | `'email'` | The field the code is sent to, and looked up by, per type |
 
@@ -684,6 +767,9 @@ interface PreparedCode<U> {
 	send(): Promise<IssuedCode<U> | null>;     // once: a second call is a TypeError
 }
 ```
+
+On a type with `signInCode.signUp`, `request` and `send` answer
+`IssuedCode<U | null>`, and `confirm` answers `Answer & { created: boolean }`.
 
 `Answer` is `SignInResult<U>` on a type with a password or an e-mail in an
 instance given a `secondFactor`, and `SignedIn<U>` everywhere else. `IssuedCode`,

@@ -11,6 +11,7 @@ import type {
 	RESERVED_TYPES,
 	UserSchema,
 } from '../config';
+import type { CheckEmailSignUp } from './email-sign-up-checks';
 import type {
 	InputOf,
 	LoginOf,
@@ -91,9 +92,10 @@ type CheckSignUp<Def, SchemaKey extends string, R> = ([LoginOf<Def>] extends [
 				};
 			});
 
-/** The checks on one user type: its login, its e-mail, its phone, its field names and its social block. */
+/** The checks on one user type: its login, its e-mail, its phone, its field names, its social block and its e-mailed sign-ups. */
 type CheckType<Def, SchemaKey extends string> = CheckSocial<Def, SchemaKey> &
 	CheckPhone<Def, SchemaKey> &
+	CheckEmailSignUp<Def, SchemaKey> &
 	(Def extends {
 		readonly password: { readonly login: infer L };
 	}

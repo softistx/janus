@@ -15,8 +15,11 @@ import type { SignedIn, SignInOptions } from './sign-in';
  *
  * `Answer` is `SignInResult` when the type may have a second factor: the
  * link proves the e-mail, and an active factor is still asked for.
+ *
+ * With `magicLink.signUp`, `Holder` is `U | null` — an address nobody holds
+ * is sent a link too — and `Answer` says whether the user was `created`.
  */
-export interface MagicLinkApi<U, Answer = SignedIn<U>> {
+export interface MagicLinkApi<U, Answer = SignedIn<U>, Holder = U> {
 	readonly magicLink: {
 		/**
 		 * Whether magic-link sign-in is on (`janus({ magicLink: { enabled } })`,
@@ -26,7 +29,10 @@ export interface MagicLinkApi<U, Answer = SignedIn<U>> {
 		readonly enabled: boolean;
 		/**
 		 * Issues a link's token for the user of this type holding this e-mail,
-		 * or answers `null` when there is none, or they are inactive. **Never
+		 * or answers `null` when there is none, or they are inactive. With
+		 * `magicLink.signUp`, an address nobody holds is issued one too
+		 * (`user: null`) and nothing is written until it is confirmed; `null`
+		 * is then an inactive holder, or what is no address. **Never
 		 * tell the visitor which**: answer the same page either way, and in the
 		 * same time — send the e-mail off the request's path.
 		 *
@@ -41,7 +47,7 @@ export interface MagicLinkApi<U, Answer = SignedIn<U>> {
 		 */
 		request(
 			email: string,
-		): Promise<(IssuedToken & { readonly user: U }) | null>;
+		): Promise<(IssuedToken & { readonly user: Holder }) | null>;
 		/**
 		 * `request` in two steps, for an application that sends the link off
 		 * the visitor's request: counts the address — `MAIL_THROTTLED` with
@@ -51,7 +57,7 @@ export interface MagicLinkApi<U, Answer = SignedIn<U>> {
 		 */
 		prepare(
 			email: string,
-		): Promise<PreparedRequest<IssuedToken & { readonly user: U }>>;
+		): Promise<PreparedRequest<IssuedToken & { readonly user: Holder }>>;
 		/**
 		 * Spends the link's token, marks the e-mail verified — the link reached
 		 * the inbox — and signs the user in. **An e-mail proved for the first
@@ -59,6 +65,10 @@ export interface MagicLinkApi<U, Answer = SignedIn<U>> {
 		 * session** before the new one opens: whoever registered the address
 		 * without its inbox keeps nothing, and no factor is asked for. An
 		 * e-mail already verified changes nothing.
+		 *
+		 * With `magicLink.signUp`, the link of an address nobody held **creates
+		 * the user**, its e-mail proved (`created: true`) — unless the
+		 * application's `signUp` refuses: `TOKEN_UNKNOWN`.
 		 *
 		 * **Call it from a `POST`**, never from the `GET` of the link: a mail
 		 * scanner that opens the link would spend it. An unknown, spent or
