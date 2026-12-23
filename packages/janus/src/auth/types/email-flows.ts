@@ -49,7 +49,8 @@ export interface SignInCodeApi<U, Answer = SignedIn<U>> {
 		 * time — send the e-mail off the request's path.
 		 *
 		 * Every call issues a new challenge with five attempts of its own, and
-		 * spends the earlier ones: only the last code sent works, and a new
+		 * spends the earlier ones (none under `signInCode.live: 'all'`): only
+		 * the last code sent works, and a new
 		 * `request` is five guesses more. **Throttled per address**, whether
 		 * anybody holds it or not: past five requests in 10 minutes
 		 * (`janus({ mail: { throttle } })`), `MAIL_THROTTLED` with

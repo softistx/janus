@@ -5,8 +5,9 @@
  *
  * The code shares the e-mailed code's token kind (`signInCode`): its
  * `address` is the number, which is how each confirmation knows its own
- * (`isPhoneAddress`), and spending a user's other `signInCode` tokens keeps
- * one code live per user, whichever channel sent it.
+ * (`isPhoneAddress`), and spending a user's other `signInCode` tokens reaches
+ * the codes of both channels — so `signInCode.live` governs both: one code
+ * live per user under `'latest'`, every one under `'all'`.
  */
 
 import { UserInvalidError } from '../../errors/janus-error';
@@ -79,8 +80,8 @@ export async function preparePhoneCode(
 }
 
 /**
- * Issues a code under `challenge` for the holder of `phone` and spends every
- * other sign-in code they had; for nobody, `null` — or, with `signUp`, a
+ * Issues a code under `challenge` for the holder of `phone` and, unless
+ * `signInCode.live` is `'all'`, spends every other sign-in code they had; for nobody, `null` — or, with `signUp`, a
  * code under {@link signUpHolder}, whose confirmation creates the user. An
  * inactive holder is `null` either way.
  */
@@ -102,8 +103,10 @@ async function issuePhoneCode(
 		ttlMs: context.config.tokenTtlMs.signInCode,
 		secret: challenge,
 	});
-	// One live code per user — the e-mailed one included — or per number.
-	await keepOnlyLatest(context, holder, 'signInCode', secret);
+	// `'latest'`: one live code per user — the e-mailed one included — or per number.
+	if (context.config.signInCodeLive === 'latest') {
+		await keepOnlyLatest(context, holder, 'signInCode', secret);
+	}
 	return {
 		code,
 		challenge: secret,

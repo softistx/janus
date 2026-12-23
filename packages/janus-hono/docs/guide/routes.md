@@ -436,7 +436,8 @@ answers `null`, and the challenge confirms as `TOKEN_UNKNOWN`. `maxAge: 600`
 is the default ten minutes of `tokens.signInCode`. `@softistx/janus` throttles
 each address — five requests per 10 minutes, then `MAIL_THROTTLED` from
 `prepare`, in the visitor's request, which `janusErrors()` answers 429 with
-`Retry-After` (the last code sent still works); rate-limit the route per
+`Retry-After` (the last code sent still works — every live one under
+`signInCode: { live: 'all' }`); rate-limit the route per
 client yourself, since one client can ask for many addresses. `send()` runs
 once: a second call is a `TypeError`, so a retry prepares again. With
 `signInCode.request(email)` instead, the route would wait for the lookup —
@@ -566,7 +567,8 @@ app.post('/sign-in/link', csrf({ origin: ORIGIN }), async (c) => {
   answers `null` for an address nobody holds and for an inactive user. With
   a code, the route needs a decoy challenge. Nothing of a link reaches the
   visitor, so here there is no decoy to forge. Every call sends an e-mail
-  and cancels the link sent before it: `@softistx/janus` throttles each address
+  and, unless `magicLink.live` is `'all'`, cancels the link sent before it:
+  `@softistx/janus` throttles each address
   (`MAIL_THROTTLED`, 429 with `Retry-After`), and per client stays yours.
 - **The page echoes only a token of the token's shape.** Anything else
   written into the HTML is a cross-site scripting hole. Use a button, not a

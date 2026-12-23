@@ -2,7 +2,7 @@
  * Signing in with a code sent to the user's phone — by SMS, or any channel
  * the application picks: `janus` issues and checks the code, the application
  * sends it. The e-mailed code's rules, on a number: six digits, five
- * attempts, ten minutes, one live code per user, counted per number.
+ * attempts, ten minutes, one live code per user by default, counted per number.
  */
 
 import type { At } from '../at';

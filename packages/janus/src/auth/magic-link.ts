@@ -29,8 +29,10 @@ type IssuedLink = IssuedToken & { readonly user: AnyUser };
  *
  * The token is 32 random bytes, so there is nothing to guess and no attempt
  * to count: redeeming it is one conditional write, and of two redemptions
- * at once exactly one signs in. **At most one link is live per user**, as
- * for a sign-in code: `request` spends every other once it issued its own.
+ * at once exactly one signs in. By default (`magicLink.live: 'latest'`) **at
+ * most one link is live per user**, as for a sign-in code: `request` spends
+ * every other once it issued its own. Under `'all'` it spends none, and the
+ * link that signs the user in spends the rest.
  * A token of its own kind, `magicLink`, so a sign-in code's challenge — which
  * the visitor holds — is never a link, nor a link a challenge.
  *
@@ -98,7 +100,7 @@ async function prepareLink(
 	});
 }
 
-/** Issues a link's token for the holder of `email`, and spends every other they had. */
+/** Issues a link's token for the holder of `email`, and spends every other they had — unless `magicLink.live` is `'all'`. */
 async function issueLink(
 	context: Context,
 	type: ResolvedType,
@@ -115,8 +117,10 @@ async function issueLink(
 		address,
 		ttlMs: context.config.tokenTtlMs.magicLink,
 	});
-	// One live link per user: the ones sent before stop working.
-	await keepOnlyLatest(context, record.id, 'magicLink', secret);
+	// `'latest'`: one live link per user, the ones sent before stop working.
+	if (context.config.magicLinkLive === 'latest') {
+		await keepOnlyLatest(context, record.id, 'magicLink', secret);
+	}
 	return {
 		token: secret,
 		email: address,

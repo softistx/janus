@@ -450,7 +450,8 @@ Spends every **unspent** token of one user and one `kind` at `at` — but the
 one whose hash is `except`, when given — and answers how many it spent. The
 core calls it right after issuing a sign-in code, with that code's hash as
 `except`, so only the last code sent works — and so after issuing a sign-in
-link, a step-up or a reset link; and after writing a password, for the user's
+link (neither under `live: 'all'`, where the sign-in that goes through calls it
+with no `except`), a step-up or a reset link; and after writing a password, for the user's
 `resetPassword` links and `secondFactor` challenges:
 
 | The stored token | Written | Counted |
@@ -744,7 +745,7 @@ Written on the port's types, and checked by the suites:
    adapter may open one inside a method. And **a read sees every write that
    completed before it** — never a secondary or a read replica: a sign-in
    re-reads the user to see a password written while it ran, and a new
-   sign-in code spends the ones issued before it. No suite can check this
+   sign-in code spends the ones issued before it (by default). No suite can check this
    one; a `readPreference: 'secondaryPreferred'` breaks it silently.
 6. **Schema management is not on the port.** Expose your own `sync`; the core
    never calls it.

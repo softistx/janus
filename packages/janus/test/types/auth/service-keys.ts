@@ -4,7 +4,7 @@
  * `service.maxGrace` that is no duration (cases 224–227), and the end of a
  * key: a lifetime with an exact expiry on creation or rotation, neither on
  * creation, an expiry that is no Date, and a system call (cases 232–240), of the two hundred and
- * forty-three — see `fixtures.ts`. The shapes that must keep compiling are at
+ * forty-five — see `fixtures.ts`. The shapes that must keep compiling are at
  * the end.
  */
 

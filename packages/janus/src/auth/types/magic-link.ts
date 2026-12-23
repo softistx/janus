@@ -31,7 +31,9 @@ export interface MagicLinkApi<U, Answer = SignedIn<U>> {
 		 * same time — send the e-mail off the request's path.
 		 *
 		 * Put `token` in a link to a page of yours, and **only in the e-mail**.
-		 * The user's earlier links are spent: only the last one sent works.
+		 * The user's earlier links are spent: only the last one sent works —
+		 * unless `magicLink.live` is `'all'`, where each works until one of
+		 * them signs the user in.
 		 * **Throttled per address**, whether anybody holds it or not: past
 		 * five requests in 10 minutes (`janus({ mail: { throttle } })`),
 		 * `MAIL_THROTTLED` with `retryAfter`, and no token. Rate-limit it per

@@ -165,7 +165,8 @@ export interface TokenStore {
 	 * but the one whose hash is `except`, when given — and answers how many
 	 * it spent. What issuing a sign-in code calls, sparing the code it just
 	 * issued, so only the last code sent works — and so for a sign-in link,
-	 * a reset link and a step-up; and what writing a password calls, so no reset link and no
+	 * a reset link and a step-up (a sign-in code or link under `live: 'all'`
+	 * calls it once confirmed, with no `except`); and what writing a password calls, so no reset link and no
 	 * second-factor challenge opened with the old one survives.
 	 *
 	 * - A spent token keeps its `spentAt`: it never changes once set.

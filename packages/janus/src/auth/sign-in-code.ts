@@ -37,10 +37,11 @@ import type {
  * The code is six digits, so it is guessable where a link is not. What
  * bounds that is the same as for a second factor: the store counts every
  * attempt in one write, before the code is compared, and the fifth wrong one
- * spends the challenge. **At most one code is live per user**: `request`
- * spends every other once it issued its own, so concurrent requests cannot
- * each keep one. Yet anybody who knows an e-mail can ask for another — and
- * each request cancels the code before — so `request` is counted per
+ * spends the challenge. By default (`signInCode.live: 'latest'`) **at most
+ * one code is live per user**: `request` spends every other once it issued
+ * its own. Under `'all'` it spends none, each challenge keeps its own five
+ * attempts, and the code that signs the user in spends the rest. Either way
+ * anybody who knows an e-mail can ask for a code, so `request` is counted per
  * address (`mail-requests.ts`), and the application rate-limits it per
  * client. The code's hash is keyed by the challenge, so the
  * tokens alone do not reveal it.
@@ -99,7 +100,7 @@ async function prepareCode(
 	});
 }
 
-/** Issues a code under `challenge` for the holder of `email`, and spends every other they had. */
+/** Issues a code under `challenge` for the holder of `email`, and spends every other they had — unless `signInCode.live` is `'all'`. */
 async function issueSignInCode(
 	context: Context,
 	type: ResolvedType,
@@ -118,8 +119,10 @@ async function issueSignInCode(
 		ttlMs: context.config.tokenTtlMs.signInCode,
 		secret: challenge,
 	});
-	// One live code per user: the ones sent before stop working.
-	await keepOnlyLatest(context, record.id, 'signInCode', secret);
+	// `'latest'`: one live code per user, the ones sent before stop working.
+	if (context.config.signInCodeLive === 'latest') {
+		await keepOnlyLatest(context, record.id, 'signInCode', secret);
+	}
 	return {
 		code,
 		challenge: secret,

@@ -109,6 +109,8 @@ pointer per package; the README is the only copy.
 
 Service keys: `apiKeys.createServiceAsSystem({ actor }, input)` is a trap for trusted server code only: it is refused until `apiKeys.service.authorizeSystem` is set, and janus cannot verify the `actor`, so never expose it behind a request. See [janus README#traps](https://github.com/softistx/janus/blob/develop/packages/janus/README.md#traps).
 
+A sign-in code or link cancelled by a second request (a double click, or a stranger who knows the address) is the default, not a bug: `signInCode: { live: 'all' }` and `magicLink: { live: 'all' }` keep them all until one signs in, and then `mail.throttle` is what bounds how many are live, so never set it to `false` beside them. See `node_modules/@softistx/janus/docs/guide/sign-in-code.md`, "Keeping every code live".
+
 Invitations for somebody already signed in: `invitations.acceptAs({ code, user })`, never a claim written by hand in the app; `user` comes from the session, never the request body, and the join belongs in `invitations.onAccepted`. See `node_modules/@softistx/janus/docs/guide/invitations.md`, "Accepting as a signed-in user".
 
 Refusing a password reset on the app's own state (a delegated sign-in): `resetPassword.confirm` spends the link and signs everyone out in one step, so decide first with `resetPassword.inspect(token)` (the user's id or `null`, nothing spent) or `confirm(token, password, { beforeConfirm })` (a throw writes nothing); see `node_modules/@softistx/janus/docs/guide/email-flows.md`, "Looking at a link without spending it".
