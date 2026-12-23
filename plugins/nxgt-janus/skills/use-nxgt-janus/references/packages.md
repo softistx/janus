@@ -100,7 +100,7 @@ Hono middleware for @softistx/janus: the signed-in user on every request, the se
 @softistx/janus wired in one call, one subpath per database — PostgreSQL through Drizzle, MongoDB — with sessions in Redis, telemetry, a health check and a close
 
 - Entry points: `@softistx/janus-kit/drizzle`, `@softistx/janus-kit/mongo`
-- Peers: `@softistx/drizzle` `>=0.8.0 <1` (optional), `@softistx/mongo` `>=0.27.0 <1` (optional), `@softistx/redis` `>=0.14.0 <1`, `@softistx/janus` `^`, `@softistx/janus-drizzle` `^` (optional), `@softistx/janus-mongo` `^` (optional), `@softistx/janus-telemetry` `^` (optional), `drizzle-orm` `>=1.0.0-rc.4 <2` (optional), `mongodb` `>=7.0.0 <9` (optional), `typescript` `^6.0.3 || ^7.0.0`
+- Peers: `@softistx/drizzle` `>=0.8.0 <1` (optional), `@softistx/mongo` `>=0.30.1 <1` (optional), `@softistx/redis` `>=0.14.0 <1`, `@softistx/janus` `^`, `@softistx/janus-drizzle` `^` (optional), `@softistx/janus-mongo` `^` (optional), `@softistx/janus-telemetry` `^` (optional), `drizzle-orm` `>=1.0.0-rc.4 <2` (optional), `mongodb` `>=7.0.0 <9` (optional), `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@softistx/janus-kit/README.md` (sections API and Traps)
 - Shipped docs:
   - `node_modules/@softistx/janus-kit/docs/README.md`: @softistx/janus-kit — documentation
@@ -130,7 +130,7 @@ The e-mails of @softistx/janus's flows — e-mail verification, password reset, 
 The MongoDB adapter for @softistx/janus: users, sessions, one-time tokens and permission tuples
 
 - Entry points: `@softistx/janus-mongo`
-- Peers: `@softistx/mongo` `>=0.27.0 <1`, `@softistx/janus` `^`, `mongodb` `>=7.0.0 <9`, `typescript` `^6.0.3 || ^7.0.0`, `zod` `>=4.6.5 <5`
+- Peers: `@softistx/mongo` `>=0.30.1 <1`, `@softistx/janus` `^`, `mongodb` `>=7.0.0 <9`, `typescript` `^6.0.3 || ^7.0.0`, `zod` `>=4.6.5 <5`
 - Read first: `node_modules/@softistx/janus-mongo/README.md` (sections API and Traps)
 - Shipped docs:
   - `node_modules/@softistx/janus-mongo/docs/README.md`: @softistx/janus-mongo — documentation
@@ -176,7 +176,7 @@ OAuth 2.1 authorization server add-on for @softistx/janus: the OAuthStore port t
 The MongoDB store for @softistx/janus-oauth: clients, authorization requests, codes, grants and hashed tokens, with single-document atomic spends and TTL indexes
 
 - Entry points: `@softistx/janus-oauth-mongo`
-- Peers: `@softistx/mongo` `>=0.27.0 <1`, `@softistx/janus` `^`, `@softistx/janus-oauth` `^`, `mongodb` `>=7.0.0 <9`, `typescript` `^6.0.3 || ^7.0.0`, `zod` `>=4.6.5 <5`
+- Peers: `@softistx/mongo` `>=0.30.1 <1`, `@softistx/janus` `^`, `@softistx/janus-oauth` `^`, `mongodb` `>=7.0.0 <9`, `typescript` `^6.0.3 || ^7.0.0`, `zod` `>=4.6.5 <5`
 - Read first: `node_modules/@softistx/janus-oauth-mongo/README.md` (sections API and Traps)
 - Shipped docs:
   - `node_modules/@softistx/janus-oauth-mongo/docs/README.md`: @softistx/janus-oauth-mongo — documentation
@@ -235,7 +235,7 @@ The Redis adapter for @softistx/janus on @softistx/redis: sessions and one-time 
 Social sign-in providers for @softistx/janus on oauth4webapi: Google, GitHub, Microsoft and a ready-made OpenID provider preset, and OpenID Connect and OAuth 2.0 providers of your own
 
 - Entry points: `@softistx/janus-social`
-- Peers: `@softistx/janus` `^`, `@softistx/janus-mongo` `^` (optional), `@softistx/mongo` `>=0.27.0 <1` (optional), `mongodb` `>=7.0.0 <9` (optional), `typescript` `^6.0.3 || ^7.0.0`
+- Peers: `@softistx/janus` `^`, `@softistx/janus-mongo` `^` (optional), `@softistx/mongo` `>=0.30.1 <1` (optional), `mongodb` `>=7.0.0 <9` (optional), `typescript` `^6.0.3 || ^7.0.0`
 - Read first: `node_modules/@softistx/janus-social/README.md` (sections API and Traps)
 - Shipped docs:
   - `node_modules/@softistx/janus-social/docs/README.md`: @softistx/janus-social — documentation

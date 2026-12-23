@@ -71,7 +71,7 @@
 	"peerDependencies": {
 		"@softistx/janus": "workspace:^",
 		"@softistx/janus-mongo": "workspace:^",
-		"@softistx/mongo": ">=0.27.0 <1",
+		"@softistx/mongo": ">=0.30.1 <1",
 		"mongodb": ">=7.0.0 <9",
 		"typescript": "^6.0.3 || ^7.0.0"
 	},

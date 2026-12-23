@@ -84,11 +84,11 @@ one:
 Peers of `@softistx/janus-kit/mongo`, optional in the same way:
 - `@softistx/janus-mongo`: `syncMongoAdapter` creates the collections, and the
   kit's stores must query the same definitions;
-- `@softistx/mongo` `>=0.27.0 <1` and `mongodb` 7 or 8
+- `@softistx/mongo` `>=0.30.1 <1` and `mongodb` 7 or 8
   (8 needs `@softistx/mongo` 0.36.0 or later and Node 22.24 or later).
 
-The `@softistx/*` floors are tested, not claimed: in the Floors job, on every CI
-run, the kit's mongo specs and its typecheck run on `@softistx/mongo` 0.27.0, and
+The `@softistx/*` floors are tested, not claimed: every night, the kit's mongo
+specs and its typecheck run on `@softistx/mongo` 0.30.1 with `mongodb` 7.0.0, and
 its whole suite and typecheck on `@softistx/redis` 0.14.0, `@softistx/drizzle` 0.8.0
 and `@softistx/telemetry` 0.3.0.
 

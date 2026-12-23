@@ -20,7 +20,7 @@ bun add -d typescript        # 6 or 7
 
 Every peer is required: `@softistx/janus-oauth`, whose port it implements;
 `@softistx/janus`, whose `StoreFailure` it throws (a peer, so `instanceof` holds
-in your code); `@softistx/mongo` (`>=0.27.0 <1`), `mongodb` (7.x or 8.x) and `zod`
+in your code); `@softistx/mongo` (`>=0.30.1 <1`), `mongodb` (7.x or 8.x) and `zod`
 (4.x), the libraries the application already opened its connection with.
 
 `mongodb` 8 needs `@softistx/mongo` 0.36.0 or later and Node 22.24 or later.

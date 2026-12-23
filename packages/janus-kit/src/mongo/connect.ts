@@ -71,9 +71,9 @@ async function openMongo(
 		...mongo.clientOptions,
 	}).catch((cause: unknown) => {
 		// A refused configuration — this URL already connected with other
-		// options — is not an outage: it passes through as it is. Before
-		// @softistx/mongo 0.30 it is a TypeError, from 0.30 a UriConflictError
-		// with code URI_CONFLICT; the peer range accepts both.
+		// options — is not an outage: it passes through as it is.
+		// @softistx/mongo, from the peer's floor up, throws a UriConflictError
+		// with code URI_CONFLICT; a TypeError passes through too.
 		if (cause instanceof TypeError || isUriConflict(cause)) throw cause;
 		// Nor is a URL the driver cannot read, refused before any server is
 		// contacted — as Bun's `SQL` refuses one for `/drizzle`. Never quoted:

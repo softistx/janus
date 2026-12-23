@@ -64,7 +64,7 @@ the kit wires internally is the one exception, by design: `@softistx/janus-redis
 is a dependency of `janus-kit`, since the application never imports it —
 while the libraries beneath it stay peers. For a
 wrapped nxgt `0.x` library — nxgt-data's packages, and `@softistx/telemetry` from
-nxgt-telemetry — the range is `>=<floor> <1`: `>=0.27.0 <1`, `>=0.14.0 <1`,
+nxgt-telemetry — the range is `>=<floor> <1`: `>=0.30.1 <1`, `>=0.14.0 <1`,
 `>=0.8.0 <1`, and `>=0.3.0 <1` for `@softistx/telemetry` in the integration
 `janus-telemetry`. A caret on a `0.x` version admits a single minor
 (`^0.4.2` stops at `0.5.0`), and every minor upstream would then force a
@@ -77,9 +77,12 @@ refreshed: `@softistx/redis` 0.19.0 (lock refreshed 2026-11-12) and `@softistx/m
 `@softistx/redis/testing` (since 0.8.0): the floors job runs the same specs on
 `@softistx/redis` 0.14.0, which has no such subpath. The newest end of each range is the `Newest
 peers` job's, below. Every floor sits below the lock and is tested in CI by
-the nightly `floors` job, on the floor's tarball from its registry (registry.npmjs.org for every scope, no token), outside the lock
-(`scripts/run-on-peer-floor.ts`), each suite with its typecheck: step *Run
-janus-mongo and the kit's mongo specs on @softistx/mongo 0.27.0*, and the
+the nightly workflow, on the floor's tarball from its registry (registry.npmjs.org for every scope, no token), outside the lock
+(`scripts/run-on-peer-floor.ts`), each suite with its typecheck: for
+`@softistx/mongo`, the `Oldest driver` job's step *Run the mongo specs and
+typecheck on @softistx/mongo 0.30.1* (the four packages that peer it, on driver
+7.0.0, since no version below 0.36.0 accepts the driver 8 the lock holds), and
+for the others the `floors` job's
 `@softistx/redis` 0.14.0, `@softistx/drizzle` 0.8.0 and `@softistx/telemetry` 0.3.0 steps,
 each with the adapters that peer it and the kit's whole suite.
 `@softistx/mail`, from
@@ -136,7 +139,8 @@ floor rises to an `@softistx/mail` that reads it
 **Both `mongodb` majors are measured.** The peer is `>=7.0.0 <9`: the lock and
 `Newest peers` run driver 8, and the nightly
 `Oldest driver` job, which overrides `mongodb` to 7.0.0, is driver 7's run. `@softistx/mongo` below 0.36.0 refuses driver 8, which
-its own peer says, so no floor of ours moved for it.
+its own peer says, so our floor, 0.30.1 (the oldest version
+registry.npmjs.org holds), runs in `Oldest driver` too.
 
 **A new `@nxgt/*` or `@softistx/*` release is found by a schedule, not by memory.** A range
 admits it the day it is published; the specs meet it only once the lock is
@@ -853,11 +857,12 @@ The table that exists so a duplication is a decision rather than an accident.
   not (`graphql`) — an old name with capitals, such as `JSONStream`, is
   refused; so is a malformed one, or a version other than an exact one, before
   anything is fetched. It runs `@softistx/mail` 1.5.0 under
-  `janus-mail`, and `@softistx/mongo` 0.27.0 under `janus-mongo` and the kit's
-  mongo specs, `@softistx/redis` 0.14.0 under `janus-redis`, `janus-webhooks-redis`
+  `janus-mail`, `@softistx/redis` 0.14.0 under `janus-redis`, `janus-webhooks-redis`
   and the kit, `@softistx/drizzle` 0.8.0 under `janus-drizzle` and the kit, and
   `@softistx/telemetry` 0.3.0 under `janus-telemetry` and the kit (added when the
-  lock moved off those floors, 2026-10-11). A lock bump that lifts another
+  lock moved off those floors, 2026-10-11). `@softistx/mongo` 0.30.1 runs the
+  same way in the `Oldest driver` job, under `janus-mongo`, `janus-oauth-mongo`,
+  and the mongo specs of the kit and `janus-social`. A lock bump that lifts another
   peer above its floor adds a step here. Locally, the command the step runs, for instance
   `bun scripts/run-on-peer-floor.ts @softistx/mail@1.5.0 janus-mail --
   bash -c 'cd packages/janus-mail && bun test src scripts && bun run typecheck'`;
