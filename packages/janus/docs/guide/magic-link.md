@@ -452,12 +452,18 @@ if (issued !== null) {
 
 The rules are those of [signing up on the first
 code](sign-in-code.md#signing-up-on-the-first-code): the login must be the
-e-mail and the schema must accept it alone, `signUp` belongs to a user type and
+e-mail and the schema must accept it alone, a new address is checked strictly
+before anything is mailed (`null` otherwise), `signUp` belongs to a user type and
 takes a function to refuse a creation (`TOKEN_UNKNOWN`, the link spent), a
 holder who appeared meanwhile is signed in under the usual rules, two
 confirmations create one user, and every `confirm` answer of the type says
 `created`. It is set apart from `signInCode.signUp`, and
 `magicLink: { enabled: false }` still switches both `request` and `confirm` off.
+
+A link sent before its user was deleted recreates them: to keep somebody out,
+deactivate them or refuse the address in the function. Answer every refused
+confirmation alike, and never send `error.userId` to the visitor: the refusals
+differ between an address that is held and one that is free.
 
 ## Switching it off
 

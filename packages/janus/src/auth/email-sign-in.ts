@@ -8,11 +8,11 @@
  */
 
 import { UserInactiveError } from '../errors/janus-error';
-import { isStorable } from '../stores/storable';
 import { normalizeEmail, type ResolvedType } from './config';
 import { type AnyUser, type Context, holderOfEmail } from './context';
 import { counterKey, keyed } from './counter-key';
 import { type DeviceHint, reportNewDevice } from './devices';
+import { maySignUp } from './email-address';
 import { proveFirstEmail } from './first-proof';
 import { refuseStale } from './one-time';
 import type { TokenKind, TokenRecord, UserRecord } from './port/types';
@@ -84,15 +84,12 @@ export interface EmailRecipient {
 	readonly record: UserRecord | null;
 }
 
-/** An address a sign-up may mail: one `@` between two parts, no space, 254 characters at most. */
-const isSendable = (address: string): boolean =>
-	address.length <= 254 &&
-	/^[^\s@]+@[^\s@]+$/.test(address) &&
-	isStorable(address);
-
 /**
  * Who `email` may be sent `kind` as: its holder; or, when the type signs up by
  * `kind`, nobody yet; or `null` — an inactive holder included, either way.
+ *
+ * An address nobody holds is normalised here, once: that one spelling is
+ * checked, mailed, keyed and, at the confirmation, the new user's.
  */
 export async function emailRecipient(
 	context: Context,
@@ -107,8 +104,8 @@ export async function emailRecipient(
 		return { userId: record.id, address, record };
 	}
 	if (type.emailSignUp[kind] === null) return null;
-	const address = email.trim();
-	if (!isSendable(address)) return null;
+	const address = normalizeEmail(email);
+	if (!(await maySignUp(type, address))) return null;
 	const userId = emailSignUpHolder(context, type, address);
 	return { userId, address, record: null };
 }

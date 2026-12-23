@@ -519,15 +519,23 @@ is set apart from it.
 
 - **The schema must accept the address alone**, and the type's login must be its
   e-mail (or the type has no password). Otherwise it is a compile-time refusal on
-  `signUp`; a login naming another field is also a `TypeError` at wiring, and a
-  schema that refuses or rewrites the address is `USER_INVALID` at `confirm`,
-  which creates nobody.
+  `signUp`, and a login naming another field is also a `TypeError` at wiring.
+- **A new address is checked strictly before anything is mailed.** It is trimmed
+  and lowercased once, and that one spelling is mailed, counted by the mail
+  throttle and given to the new user: it is what `issued.email` answers.
+  `request` answers `null`, with no e-mail and no token, unless it has one `@`,
+  something before it, a domain of non-empty labels and at most 254 characters,
+  holds no whitespace, control or invisible character and none of
+  `<>(),;:"[]\`, is in the Unicode NFKC form, and is accepted and kept as given
+  by the type's schema. A mailer reads some of the refused spellings as another
+  mailbox, which would have escaped that mailbox's limit. Provider aliases
+  (`ada+1@…`) are addresses of their own, each with its own limit: limit the
+  route per client too. An address somebody holds is not checked again.
 - **The request writes no user.** Its token is held under a keyed hash of the
-  type and the address, never the address as an id, and `issued.email` is the
-  address trimmed and lowercased. A value that is not an address is `null`.
+  type and the address, never the address as an id.
 - **The request answers the same** for an address held and one that is free: a
-  code to send either way. `null` is left for an inactive holder. Word the e-mail
-  so that it fits both.
+  code to send either way. `null` is left for an inactive holder and a refused
+  address. Word the e-mail so that it fits both.
 - **`confirm` creates the user** from `{ [email]: address }`, e-mail proved, in
   one write, with no password. Two confirmations at once create one user. The
   event is `user.created` alone.
@@ -537,15 +545,30 @@ is set apart from it.
   proof](#the-e-mail-is-verified) drops a password and the sessions of an
   unproved address, and a [second factor](#a-second-factor-is-still-asked-for) is
   still asked for.
-- **Attempts, lifetime, the mail throttle and `live`** work as for a holder. A
+- **Attempts, lifetime, the mail throttle and `live`** work as for a holder:
+  five guesses per code, so at most 25 per address per 10-minute window with the
+  default throttle. With `mail: { throttle: false }` nothing bounds the total: a
+  limit of your own in its place must count the address trimmed and lowercased,
+  and refuse when it cannot count. A
   wrong code creates nobody. Once a code of the address is confirmed, its other
   sign-up codes are spent with the user's (under `'latest'`, a newer `request`
   spends them first).
 - **`created`** is on every `confirm` answer of a type that signs up, `true`
   when this call created the user. A new user has no second factor, so `created:
   true` comes with a session.
-- A code sent before its user was **deleted** stays usable until it lapses, and
-  creates a new user: whoever holds it reads that inbox.
+- A code or link sent before its user was **deleted** stays usable until it
+  lapses, and creates a new user: whoever holds it reads that inbox. To keep
+  somebody out, deactivate them or refuse the address in the `signUp` function;
+  deleting them does not.
+
+### Answer every refused confirmation alike
+
+What `confirm` refuses with tells what the address is. A wrong code is
+`CODE_INVALID` carrying the holder's `userId`, or an empty one for a new
+address, and a decoy challenge made for a `null` request — an inactive holder or
+a refused address — is `TOKEN_UNKNOWN`. Catch the refusals of the route and answer them all the same
+way, as [above](#requesting-a-code), and never send `error.userId` or
+`error.attemptsLeft` to the visitor.
 
 ### Refusing a creation
 
@@ -559,9 +582,9 @@ signInCode: {
 ```
 
 **Only `true` creates.** Anything else refuses with `TOKEN_UNKNOWN`, the answer
-of a challenge that does not exist, so the refusal tells no more than that. An
-error the function throws reaches the caller of `confirm` as thrown, when you
-choose to say more. The code is spent either way. `email` is trimmed and
+of a challenge that does not exist. An error the function throws reaches the
+caller of `confirm` as thrown, when you choose to say more — it then tells that
+the address is free. The code is spent either way. `email` is trimmed and
 lowercased.
 
 The request is not asked: an address your function will refuse is still sent a

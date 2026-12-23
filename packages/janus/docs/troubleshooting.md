@@ -2275,18 +2275,33 @@ optional`.
 when it was asked for, with the right code.
 **Why:** `signUp` is a function and it answered something other than `true` — a
 `boolean` check that forgot to return is enough — or `signUp` was turned off
-since the code was sent. Nobody is created, and the code or link is spent.
+since the code or link was sent. Nobody is created. A refusal by the function
+spends the code or link, and so does a link once `signUp` is off; a code is then
+only counted an attempt, and its fifth spends it.
 **Fix:** return `true` for the addresses to create. To tell the visitor why,
 throw your own error from the function: it reaches the caller of `confirm`.
 
+### `request` answers `null` for a new address under `signUp`
+
+**When:** `signInCode.request` or `magicLink.request` on a type with `signUp`,
+for an address nobody holds: nothing to send, and no error.
+**Why:** the address is not one `signUp` mails — whitespace inside it, a control
+or invisible character, one of `<>(),;:"[]\`, two `@`, an empty domain label,
+more than 254 characters, a form NFKC would change — or the type's schema refuses
+it, rewrites it, or needs another field.
+**Fix:** pass the bare address (`ada@example.test`, never
+`Ada <ada@example.test>`), and make the schema's other fields optional.
+
 ### A sign-up fails with `USER_INVALID` at `confirm`
 
-**When:** `signInCode.confirm` or `magicLink.confirm` on a type with `signUp`.
-**Why:** the schema needs more than the address, or drops or rewrites it
-(`does not keep the address signing up`). Nobody is created, and the code or
-link is spent.
-**Fix:** make the other fields optional, and keep the e-mail as given — trimmed
-and lowercased, and no other change.
+**When:** `signInCode.confirm` or `magicLink.confirm` on a type with `signUp`,
+with a code or link sent before the schema changed — a deployment — or past a
+check that answers differently the second time.
+**Why:** the schema no longer accepts the address alone, or now drops or
+rewrites it (`does not keep the address signing up`). Nobody is created, and the
+code or link is spent.
+**Fix:** ask for a new one. Keep the other fields optional, and keep the e-mail
+as given — trimmed and lowercased, and no other change.
 
 ### `TS2339: Property 'signInCode' does not exist on type 'TypeApi<…>'.`
 

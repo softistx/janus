@@ -886,7 +886,8 @@ A six-digit code sent to the user's e-mail signs them in, with no password.
 - **`signInCode: { signUp: true }`** (per user type, off by default) also
   issues a code for an address nobody holds (`issued.user` is `null`), writing
   no user; the first `confirm` creates them with the e-mail proved and answers
-  `created: true`. The schema must accept the address alone. A function in
+  `created: true`. The schema must accept the address alone, and a disguised or
+  malformed address gets `null`. A function in
   place of `true` refuses the addresses it does not answer `true` for
   ([guide](docs/guide/sign-in-code.md#signing-up-on-the-first-code)).
 - **`confirm(challenge, code)`** marks the e-mail verified and opens the

@@ -57,12 +57,12 @@ for (const [name, flow] of kinds) {
 			expect(again.user.id).toBe(first.user.id);
 		});
 
-		it('sends to the address as typed, trimmed', async () => {
+		it('sends to the address trimmed and lowercased', async () => {
 			const { auth } = signUpApp();
 
 			const issued = await asked(flow, auth, '  Ada@Example.test ');
 
-			expect(issued.email).toBe('Ada@Example.test');
+			expect(issued.email).toBe(ada);
 		});
 
 		it('sends nothing for what is no e-mail address', async () => {
@@ -264,40 +264,49 @@ describe('sign-up by e-mail, the single-type form', () => {
 		});
 	});
 
-	it('refuses with USER_INVALID a schema that needs more than the e-mail', async () => {
-		const auth = janus({
-			users: {
-				member: {
-					schema: z.object({ email: z.email(), name: z.string() }),
-					// @ts-expect-error — the schema needs a name the e-mail alone cannot give
-					signInCode: { signUp: true },
-				},
-			},
-			store: createMemoryStores(),
-		});
-		const issued = await auth.member.signInCode.request(ada);
+	it('refuses with USER_INVALID a schema that no longer takes the e-mail alone', async () => {
+		// The request checked the address; the schema changed before the confirm.
+		let needsName = false;
+		const auth = single(
+			z.strictObject({ email: z.email() }).refine(() => !needsName),
+		);
+		const issued = await auth.signInCode.request(ada);
 		if (issued === null) throw new Error('expected a code');
+		needsName = true;
 
 		expect(
-			await rejection(
-				auth.member.signInCode.confirm(issued.challenge, issued.code),
-			),
+			await rejection(auth.signInCode.confirm(issued.challenge, issued.code)),
 		).toMatchObject({ code: 'USER_INVALID' });
 	});
 
 	it('refuses with USER_INVALID a schema that makes it another address', async () => {
+		let rewrites = false;
 		const auth = single(
 			z.strictObject({
-				email: z.email().transform((value) => `not-${value}`),
+				email: z
+					.email()
+					.transform((value) => (rewrites ? `not-${value}` : value)),
 			}),
 		);
 		const issued = await auth.magicLink.request(ada);
 		if (issued === null) throw new Error('expected a link');
+		rewrites = true;
 
 		expect(await rejection(auth.magicLink.confirm(issued.token))).toMatchObject(
 			{ code: 'USER_INVALID' },
 		);
 		expect(await auth.findByEmail(`not-${ada}`)).toBeNull();
+	});
+
+	it('sends nothing for a schema that makes it another address', async () => {
+		const auth = single(
+			z.strictObject({
+				email: z.email().transform((value) => `not-${value}`),
+			}),
+		);
+
+		expect(await auth.signInCode.request(ada)).toBeNull();
+		expect(await auth.magicLink.request(ada)).toBeNull();
 	});
 });
 

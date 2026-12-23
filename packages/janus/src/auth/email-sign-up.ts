@@ -12,6 +12,7 @@ import { StoreConflict, UserInvalidError } from '../errors/janus-error';
 import { normalizeEmail, type ResolvedType } from './config';
 import { type AnyUser, type Context, holderOfEmail } from './context';
 import { type DeviceHint, reportNewDevice } from './devices';
+import { keepsAddress } from './email-address';
 import {
 	type EmailKind,
 	emailSignUpHolder,
@@ -137,13 +138,7 @@ function requireAddress(
 	address: string,
 	where: string,
 ): void {
-	const kept = fields[type.email];
-	if (
-		typeof kept === 'string' &&
-		normalizeEmail(kept) === normalizeEmail(address)
-	) {
-		return;
-	}
+	if (keepsAddress(type, fields, address)) return;
 	const path = [type.email];
 	throw new UserInvalidError(
 		`${where}: the fields do not match the ${type.name} schema (1 issue, at ${type.email})`,
