@@ -531,6 +531,12 @@ is set apart from it.
   mailbox, which would have escaped that mailbox's limit. Provider aliases
   (`ada+1@…`) are addresses of their own, each with its own limit: limit the
   route per client too. An address somebody holds is not checked again.
+- **Give the e-mail field a strict, synchronous check** (`z.email()`), one that
+  never throws. The schema runs only for an address nobody holds: a refinement
+  that is slow or throws would tell a free address from a held one ([`prepare`](#requesting-a-code)
+  hides it). And with a plain `z.string()`, a password `signUp` can store a
+  spelling a mailer reads as somebody else's mailbox; that account then holds it,
+  and its codes are mailed there.
 - **The request writes no user.** Its token is held under a keyed hash of the
   type and the address, never the address as an id.
 - **The request answers the same** for an address held and one that is free: a
