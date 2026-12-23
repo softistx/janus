@@ -15,7 +15,7 @@
     },
     "packages/janus": {
       "name": "@softistx/janus",
-      "version": "0.99.0",
+      "version": "0.99.1",
       "devDependencies": {
         "@types/bun": "^1.5.0",
         "typescript-6": "npm:typescript@~6.0.3",
@@ -183,7 +183,7 @@
     },
     "packages/janus-oauth": {
       "name": "@softistx/janus-oauth",
-      "version": "0.36.3",
+      "version": "0.36.4",
       "dependencies": {
         "jose": "^6.3.1",
       },
