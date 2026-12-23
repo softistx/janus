@@ -57,7 +57,7 @@ export const apiKeyBoundCases: readonly ApiKeyCase[] = [
 			await store.insertApiKey(apiKey({ id: c, bound: workspace('w1') }));
 			await store.insertApiKey(apiKey({ id: a, bound: workspace('w1') }));
 			await store.insertApiKey(apiKey({ id: b, bound: workspace('w1') }));
-			await store.revokeApiKey(b, at('2026-03-01T00:00:00.000Z'));
+			await store.revokeApiKey(b, at('2126-03-01T00:00:00.000Z'));
 			// Another id, another type with the same id, and no binding at all.
 			await store.insertApiKey(apiKey({ bound: workspace('w2') }));
 			await store.insertApiKey(
@@ -118,8 +118,8 @@ export const apiKeyBoundCases: readonly ApiKeyCase[] = [
 			for (const key of [...mine, already, elsewhere, unbound, theirs]) {
 				await store.insertApiKey(key);
 			}
-			const earlier = at('2026-05-01T00:00:00.000Z');
-			const now = at('2026-06-01T00:00:00.000Z');
+			const earlier = at('2126-05-01T00:00:00.000Z');
+			const now = at('2126-06-01T00:00:00.000Z');
 			await store.revokeApiKey(already.id, earlier);
 
 			equal(

@@ -21,27 +21,27 @@ export const sessionListCases: readonly ConformanceCase[] = [
 			const standing = sessionRecord({
 				userId,
 				device: 'Safari on iOS',
-				lastUsedAt: at('2026-01-05T00:00:00.000Z'),
+				lastUsedAt: at('2126-01-05T00:00:00.000Z'),
 			});
 			const plain = sessionRecord({ userId });
 			const revoked = sessionRecord({
 				userId,
-				revokedAt: at('2026-01-02T00:00:00.000Z'),
+				revokedAt: at('2126-01-02T00:00:00.000Z'),
 			});
 			const lapsed = sessionRecord({
 				userId,
-				expiresAt: at('2026-01-10T00:00:00.000Z'),
+				expiresAt: at('2126-01-10T00:00:00.000Z'),
 			});
 			const edge = sessionRecord({
 				userId,
-				expiresAt: at('2026-01-15T00:00:00.000Z'),
+				expiresAt: at('2126-01-15T00:00:00.000Z'),
 			});
 			const stranger = sessionRecord();
 			for (const record of [standing, plain, revoked, lapsed, edge, stranger]) {
 				await stores.sessions.insertSession(record);
 			}
 
-			const listed = await list(userId, at('2026-01-15T00:00:00.000Z'));
+			const listed = await list(userId, at('2126-01-15T00:00:00.000Z'));
 
 			equal(
 				[...listed].sort((a, b) => a.id.localeCompare(b.id)),
@@ -49,7 +49,7 @@ export const sessionListCases: readonly ConformanceCase[] = [
 				'listUserSessions: only the standing sessions of the user, records verbatim (an expiresAt equal to now has lapsed)',
 			);
 			equal(
-				await list(mintId(), at('2026-01-15T00:00:00.000Z')),
+				await list(mintId(), at('2126-01-15T00:00:00.000Z')),
 				[],
 				'listUserSessions for a user with none answers [], not a failure',
 			);

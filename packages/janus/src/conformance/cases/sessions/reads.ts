@@ -13,10 +13,10 @@ export const sessionReadCases: readonly ConformanceCase[] = [
 		async run({ stores }) {
 			const standing = sessionRecord();
 			const revoked = sessionRecord({
-				revokedAt: at('2026-01-02T00:00:00.000Z'),
+				revokedAt: at('2126-01-02T00:00:00.000Z'),
 			});
 			const lapsed = sessionRecord({
-				expiresAt: at('2020-01-01T00:00:00.000Z'),
+				expiresAt: at('2120-01-01T00:00:00.000Z'),
 			});
 			for (const record of [standing, revoked, lapsed]) {
 				await stores.sessions.insertSession(record);

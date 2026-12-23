@@ -18,7 +18,7 @@ export const tokenFindCases: readonly ConformanceCase[] = [
 			const record = tokenRecord({ kind: 'secondFactor' });
 			const spent = tokenRecord({
 				kind: 'secondFactor',
-				spentAt: at('2026-01-02T00:00:00.000Z'),
+				spentAt: at('2126-01-02T00:00:00.000Z'),
 				attempts: 3,
 			});
 			for (const each of [record, spent]) {
@@ -49,7 +49,7 @@ export const tokenFindCases: readonly ConformanceCase[] = [
 				await stores.tokens.consumeToken(
 					record.tokenHash,
 					'secondFactor',
-					at('2026-02-01T00:00:00.000Z'),
+					at('2126-02-01T00:00:00.000Z'),
 				),
 				record,
 				'findToken should have written nothing: consumeToken still answers it unspent, attempts 0',

@@ -14,12 +14,12 @@ export const apiKeyTouchCases: readonly ApiKeyCase[] = [
 		async run({ store }) {
 			const key = apiKey();
 			await store.insertApiKey(key);
-			const t1 = at('2026-04-01T12:00:00.000Z');
-			const t2 = at('2026-04-01T12:30:00.000Z');
-			const t3 = at('2026-04-01T13:30:00.000Z');
+			const t1 = at('2126-04-01T12:00:00.000Z');
+			const t2 = at('2126-04-01T12:30:00.000Z');
+			const t3 = at('2126-04-01T13:30:00.000Z');
 
 			equal(
-				await store.touchApiKey(key.id, t1, at('2026-04-01T11:00:00.000Z')),
+				await store.touchApiKey(key.id, t1, at('2126-04-01T11:00:00.000Z')),
 				true,
 				'touchApiKey: a key never used is written',
 			);
@@ -29,7 +29,7 @@ export const apiKeyTouchCases: readonly ApiKeyCase[] = [
 				'touchApiKey: lastUsedAt is the instant given',
 			);
 			equal(
-				await store.touchApiKey(key.id, t2, at('2026-04-01T11:30:00.000Z')),
+				await store.touchApiKey(key.id, t2, at('2126-04-01T11:30:00.000Z')),
 				false,
 				'touchApiKey: a key used at or after staleBefore is left alone',
 			);
@@ -39,12 +39,12 @@ export const apiKeyTouchCases: readonly ApiKeyCase[] = [
 				'touchApiKey: a refused touch changes nothing',
 			);
 			equal(
-				await store.touchApiKey(key.id, t3, at('2026-04-01T12:30:00.000Z')),
+				await store.touchApiKey(key.id, t3, at('2126-04-01T12:30:00.000Z')),
 				true,
 				'touchApiKey: a key last used before staleBefore is written',
 			);
 			equal(
-				await store.touchApiKey(key.id, at('2026-04-01T14:00:00.000Z'), t3),
+				await store.touchApiKey(key.id, at('2126-04-01T14:00:00.000Z'), t3),
 				false,
 				'touchApiKey: a key last used exactly at staleBefore is left alone',
 			);
@@ -67,8 +67,8 @@ export const apiKeyTouchCases: readonly ApiKeyCase[] = [
 		async run({ store }) {
 			const key = apiKey();
 			await store.insertApiKey(key);
-			const at1 = at('2026-04-01T12:00:00.000Z');
-			const stale = at('2026-04-01T11:00:00.000Z');
+			const at1 = at('2126-04-01T12:00:00.000Z');
+			const stale = at('2126-04-01T11:00:00.000Z');
 
 			const results = await Promise.all(
 				Array.from({ length: 10 }, () => store.touchApiKey(key.id, at1, stale)),
@@ -88,13 +88,13 @@ export const apiKeyTouchCases: readonly ApiKeyCase[] = [
 		async run({ store }) {
 			const key = apiKey();
 			await store.insertApiKey(key);
-			await store.revokeApiKey(key.id, at('2026-04-01T00:00:00.000Z'));
+			await store.revokeApiKey(key.id, at('2126-04-01T00:00:00.000Z'));
 
 			equal(
 				await store.touchApiKey(
 					key.id,
-					at('2026-04-02T00:00:00.000Z'),
-					at('2026-04-03T00:00:00.000Z'),
+					at('2126-04-02T00:00:00.000Z'),
+					at('2126-04-03T00:00:00.000Z'),
 				),
 				false,
 				'touchApiKey: a revoked key is false',

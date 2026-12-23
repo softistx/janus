@@ -37,13 +37,13 @@ export const apiKeyUserBoundCases: readonly ApiKeyCase[] = [
 					id: a,
 					userId,
 					bound: workspace('w1'),
-					expiresAt: at('2020-01-01T00:00:00.000Z'),
+					expiresAt: at('2120-01-01T00:00:00.000Z'),
 				}),
 			);
 			await store.insertApiKey(
 				apiKey({ id: b, userId, bound: workspace('w1') }),
 			);
-			await store.revokeApiKey(b, at('2026-03-01T00:00:00.000Z'));
+			await store.revokeApiKey(b, at('2126-03-01T00:00:00.000Z'));
 			// Another object, another type with the same id, no binding, and
 			// another user's key bound to the same object.
 			await store.insertApiKey(apiKey({ userId, bound: workspace('w2') }));

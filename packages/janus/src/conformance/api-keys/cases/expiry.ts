@@ -15,8 +15,8 @@ const expiry = (store: ApiKeyStore) =>
 	> &
 		ApiKeyStore;
 
-const now = at('2026-06-01T00:00:00.000Z');
-const before = at('2026-06-08T00:00:00.000Z');
+const now = at('2126-06-01T00:00:00.000Z');
+const before = at('2126-06-08T00:00:00.000Z');
 
 export const apiKeyExpiryCases: readonly ApiKeyCase[] = [
 	{
@@ -30,23 +30,23 @@ export const apiKeyExpiryCases: readonly ApiKeyCase[] = [
 			const [a, b, c] = ids as [string, string, string];
 			await store.insertApiKey(apiKey({ id: c, expiresAt: before }));
 			await store.insertApiKey(
-				apiKey({ id: a, expiresAt: at('2026-06-01T00:00:00.001Z') }),
+				apiKey({ id: a, expiresAt: at('2126-06-01T00:00:00.001Z') }),
 			);
 			await store.insertApiKey(
-				apiKey({ id: b, expiresAt: at('2026-06-03T00:00:00.000Z') }),
+				apiKey({ id: b, expiresAt: at('2126-06-03T00:00:00.000Z') }),
 			);
 			// Lapsed, too far, revoked, and already notified: none is listed.
 			await store.insertApiKey(apiKey({ expiresAt: now }));
 			await store.insertApiKey(
-				apiKey({ expiresAt: at('2026-06-08T00:00:00.001Z') }),
+				apiKey({ expiresAt: at('2126-06-08T00:00:00.001Z') }),
 			);
-			const revoked = apiKey({ expiresAt: at('2026-06-02T00:00:00.000Z') });
+			const revoked = apiKey({ expiresAt: at('2126-06-02T00:00:00.000Z') });
 			await store.insertApiKey(revoked);
-			await store.revokeApiKey(revoked.id, at('2026-05-01T00:00:00.000Z'));
+			await store.revokeApiKey(revoked.id, at('2126-05-01T00:00:00.000Z'));
 			await store.insertApiKey(
 				apiKey({
-					expiresAt: at('2026-06-02T00:00:00.000Z'),
-					expiryNotifiedAt: at('2026-05-25T00:00:00.000Z'),
+					expiresAt: at('2126-06-02T00:00:00.000Z'),
+					expiryNotifiedAt: at('2126-05-25T00:00:00.000Z'),
 				}),
 			);
 
@@ -91,9 +91,9 @@ export const apiKeyExpiryCases: readonly ApiKeyCase[] = [
 		name: 'markApiKeyExpiryNotified writes once, keeps the first instant, and drops the key from listExpiringApiKeys',
 		async run({ store }) {
 			const s = expiry(store);
-			const key = apiKey({ expiresAt: at('2026-06-03T00:00:00.000Z') });
+			const key = apiKey({ expiresAt: at('2126-06-03T00:00:00.000Z') });
 			await store.insertApiKey(key);
-			const first = at('2026-05-30T00:00:00.000Z');
+			const first = at('2126-05-30T00:00:00.000Z');
 
 			equal(
 				await s.markApiKeyExpiryNotified(key.id, first),

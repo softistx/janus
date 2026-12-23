@@ -17,7 +17,7 @@ export const socialLinkReadCases: readonly ConformanceCase[] = [
 			const links = socialLinksOf(stores);
 			const record = socialLinkRecord({
 				email: null,
-				createdAt: new Date('2026-01-05T10:20:30.456Z'),
+				createdAt: new Date('2126-01-05T10:20:30.456Z'),
 			});
 			equal(
 				await links.insertSocialLink(record),

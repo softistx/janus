@@ -14,7 +14,7 @@ export const sessionRevocationCases: readonly ConformanceCase[] = [
 		async run({ stores }) {
 			const record = sessionRecord();
 			await stores.sessions.insertSession(record);
-			const first = at('2026-02-01T00:00:00.000Z');
+			const first = at('2126-02-01T00:00:00.000Z');
 
 			equal(
 				await stores.sessions.revokeSession(record.id, first),
@@ -24,7 +24,7 @@ export const sessionRevocationCases: readonly ConformanceCase[] = [
 			equal(
 				await stores.sessions.revokeSession(
 					record.id,
-					at('2026-03-01T00:00:00.000Z'),
+					at('2126-03-01T00:00:00.000Z'),
 				),
 				true,
 				'revokeSession on a revoked session still answers true: the session exists',
@@ -52,13 +52,13 @@ export const sessionRevocationCases: readonly ConformanceCase[] = [
 			const other = sessionRecord({ userId });
 			const already = sessionRecord({
 				userId,
-				revokedAt: at('2026-01-02T00:00:00.000Z'),
+				revokedAt: at('2126-01-02T00:00:00.000Z'),
 			});
 			const stranger = sessionRecord();
 			for (const record of [current, other, already, stranger]) {
 				await stores.sessions.insertSession(record);
 			}
-			const now = at('2026-02-01T00:00:00.000Z');
+			const now = at('2126-02-01T00:00:00.000Z');
 
 			equal(
 				await stores.sessions.revokeUserSessions(userId, now, current.id),
@@ -99,24 +99,24 @@ export const sessionRevocationCases: readonly ConformanceCase[] = [
 		name: 'revokes only the sessions created strictly before issuedBefore, and still spares the one excepted',
 		async run({ stores }) {
 			const userId = mintId();
-			const cutoff = at('2026-01-10T00:00:00.000Z');
+			const cutoff = at('2126-01-10T00:00:00.000Z');
 			const older = sessionRecord({
 				userId,
-				createdAt: at('2026-01-09T23:59:59.999Z'),
+				createdAt: at('2126-01-09T23:59:59.999Z'),
 			});
 			const olderSpared = sessionRecord({
 				userId,
-				createdAt: at('2026-01-05T00:00:00.000Z'),
+				createdAt: at('2126-01-05T00:00:00.000Z'),
 			});
 			const atCutoff = sessionRecord({ userId, createdAt: cutoff });
 			const newer = sessionRecord({
 				userId,
-				createdAt: at('2026-01-11T00:00:00.000Z'),
+				createdAt: at('2126-01-11T00:00:00.000Z'),
 			});
 			for (const record of [older, olderSpared, atCutoff, newer]) {
 				await stores.sessions.insertSession(record);
 			}
-			const now = at('2026-02-01T00:00:00.000Z');
+			const now = at('2126-02-01T00:00:00.000Z');
 
 			equal(
 				await stores.sessions.revokeUserSessions(

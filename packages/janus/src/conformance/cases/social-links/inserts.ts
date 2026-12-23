@@ -21,7 +21,7 @@ export const socialLinkInsertCases: readonly ConformanceCase[] = [
 			const again = {
 				...first,
 				email: 'changed@example.test',
-				createdAt: new Date('2027-01-01T00:00:00.000Z'),
+				createdAt: new Date('2127-01-01T00:00:00.000Z'),
 			};
 			equal(
 				await links.insertSocialLink(again),

@@ -31,7 +31,7 @@ export const tokenChangeEmailCases: readonly ConformanceCase[] = [
 			});
 			await stores.tokens.insertToken(change);
 			await stores.tokens.insertToken(verification);
-			const now = at('2026-02-01T00:00:00.000Z');
+			const now = at('2126-02-01T00:00:00.000Z');
 
 			// A verification link proves the address the user holds; redeemed as a
 			// change it would move the user to whatever address its token names.

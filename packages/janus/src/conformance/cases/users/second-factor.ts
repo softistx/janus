@@ -43,7 +43,7 @@ export const secondFactorSlotCase: ConformanceCase = {
 
 		const confirmed: SecondFactorRecord = {
 			...secondFactor,
-			confirmedAt: at('2026-02-01T00:00:00.000Z'),
+			confirmedAt: at('2126-02-01T00:00:00.000Z'),
 			lastStep: 59_000_000,
 			recoveryCodes,
 		};
@@ -62,7 +62,7 @@ export const secondFactorSlotCase: ConformanceCase = {
 
 /** The `updatedAt` of the write under `version`: one day later per version. */
 const writtenAt = (version: number): Date =>
-	new Date(Date.UTC(2026, 1, 2 + version));
+	new Date(Date.UTC(2126, 1, 2 + version));
 
 /** `[]` is a factor with no codes: never `null`, never a missing field. */
 async function noCodesIsNotNoFactor(stores: JanusStores, id: Id) {

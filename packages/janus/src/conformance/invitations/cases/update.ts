@@ -6,7 +6,7 @@ import type { InvitationCase } from '../types';
 
 const group = 'invitations';
 const at = (iso: string) => new Date(iso);
-const t = at('2026-03-01T00:00:00.000Z');
+const t = at('2126-03-01T00:00:00.000Z');
 
 export const invitationUpdateCases: readonly InvitationCase[] = [
 	{
@@ -53,7 +53,7 @@ export const invitationUpdateCases: readonly InvitationCase[] = [
 			const record = invitation({ locale: 'fr' });
 			await store.insertInvitation(record);
 			const codeHash = 'c'.repeat(64);
-			const expiresAt = at('2028-01-01T00:00:00.000Z');
+			const expiresAt = at('2128-01-01T00:00:00.000Z');
 
 			await store.updateInvitation(record.id, 0, {
 				updatedAt: t,

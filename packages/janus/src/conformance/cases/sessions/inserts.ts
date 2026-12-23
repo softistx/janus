@@ -15,7 +15,7 @@ export const sessionInsertCases: readonly ConformanceCase[] = [
 			await stores.sessions.insertSession(record);
 			await stores.sessions.insertSession({
 				...record,
-				expiresAt: new Date('2099-06-01T00:00:00.000Z'),
+				expiresAt: new Date('2199-06-01T00:00:00.000Z'),
 			});
 
 			equal(

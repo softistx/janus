@@ -20,8 +20,12 @@ import type {
 	OAuthStore,
 } from '../store/types';
 
-/** The instant every case counts from. */
-export const T0 = Date.UTC(2026, 10, 3, 12, 0, 0);
+/**
+ * The instant every case counts from. A century ahead on purpose: the records
+ * dated from it expire, and a store with a TTL monitor (MongoDB's) deletes
+ * those whose expiry the real clock has passed, in the middle of a case.
+ */
+export const T0 = Date.UTC(2126, 10, 3, 12, 0, 0);
 /** `T0` plus `ms`. */
 export const at = (ms: number): Date => new Date(T0 + ms);
 /** A lifetime long enough that nothing lapses in a case that is not about expiry. */

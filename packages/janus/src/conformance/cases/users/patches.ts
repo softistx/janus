@@ -25,17 +25,17 @@ export const userPatchCases: readonly ConformanceCase[] = [
 				fields: { email: 'kept@example.test', plan: 'pro' },
 				secondFactor: {
 					...secondFactor,
-					confirmedAt: at('2026-01-03T00:00:00.000Z'),
+					confirmedAt: at('2126-01-03T00:00:00.000Z'),
 					lastStep: 59_000_000,
 					recoveryCodes: recoveryCodes.slice(0, 2),
 				},
-				emailVerifiedAt: at('2026-01-02T00:00:00.000Z'),
+				emailVerifiedAt: at('2126-01-02T00:00:00.000Z'),
 			});
 			await stores.users.insertUser(record);
 
 			const written = await stores.users.updateUser(
 				record.id,
-				{ updatedAt: at('2026-02-01T00:00:00.000Z'), schemaVersion: '2' },
+				{ updatedAt: at('2126-02-01T00:00:00.000Z'), schemaVersion: '2' },
 				0,
 			);
 
@@ -45,7 +45,7 @@ export const userPatchCases: readonly ConformanceCase[] = [
 					...record,
 					schemaVersion: '2',
 					version: 1,
-					updatedAt: at('2026-02-01T00:00:00.000Z'),
+					updatedAt: at('2126-02-01T00:00:00.000Z'),
 				},
 				'updateUser naming only schemaVersion should leave active, fields, logins, password, secondFactor and emailVerifiedAt untouched',
 			);
@@ -61,7 +61,7 @@ export const userPatchCases: readonly ConformanceCase[] = [
 
 			const kept = await stores.users.updateUser(
 				record.id,
-				{ updatedAt: at('2026-02-01T00:00:00.000Z'), schemaVersion: '2' },
+				{ updatedAt: at('2126-02-01T00:00:00.000Z'), schemaVersion: '2' },
 				0,
 			);
 			equal(
@@ -72,7 +72,7 @@ export const userPatchCases: readonly ConformanceCase[] = [
 
 			const replaced = await stores.users.updateUser(
 				record.id,
-				{ updatedAt: at('2026-02-02T00:00:00.000Z'), nameKey: 'grace hopper' },
+				{ updatedAt: at('2126-02-02T00:00:00.000Z'), nameKey: 'grace hopper' },
 				1,
 			);
 			equal(
@@ -88,7 +88,7 @@ export const userPatchCases: readonly ConformanceCase[] = [
 
 			const removed = await stores.users.updateUser(
 				record.id,
-				{ updatedAt: at('2026-02-03T00:00:00.000Z'), nameKey: null },
+				{ updatedAt: at('2126-02-03T00:00:00.000Z'), nameKey: null },
 				2,
 			);
 			equal(
@@ -113,7 +113,7 @@ export const userPatchCases: readonly ConformanceCase[] = [
 
 			const kept = await stores.users.updateUser(
 				record.id,
-				{ updatedAt: at('2026-02-01T00:00:00.000Z') },
+				{ updatedAt: at('2126-02-01T00:00:00.000Z') },
 				0,
 			);
 			equal(
@@ -124,7 +124,7 @@ export const userPatchCases: readonly ConformanceCase[] = [
 
 			const removed = await stores.users.updateUser(
 				record.id,
-				{ updatedAt: at('2026-02-02T00:00:00.000Z'), password: null },
+				{ updatedAt: at('2126-02-02T00:00:00.000Z'), password: null },
 				1,
 			);
 			isNull(
@@ -149,7 +149,7 @@ export const userPatchCases: readonly ConformanceCase[] = [
 
 			await stores.users.updateUser(
 				record.id,
-				{ updatedAt: at('2026-02-01T00:00:00.000Z'), logins: [moved] },
+				{ updatedAt: at('2126-02-01T00:00:00.000Z'), logins: [moved] },
 				0,
 			);
 
@@ -166,7 +166,7 @@ export const userPatchCases: readonly ConformanceCase[] = [
 			const error = await rejects(
 				stores.users.updateUser(
 					other.id,
-					{ updatedAt: at('2026-02-02T00:00:00.000Z'), logins: [moved] },
+					{ updatedAt: at('2126-02-02T00:00:00.000Z'), logins: [moved] },
 					0,
 				),
 				'updateUser onto a login another user holds should reject',

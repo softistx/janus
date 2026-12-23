@@ -39,7 +39,7 @@ export const apiKeyServiceCases: readonly ApiKeyCase[] = [
 				key,
 				'findApiKey: userId and expiresAt are null, details as written',
 			);
-			const lapsing = service({ expiresAt: at('2027-01-01T00:00:00.000Z') });
+			const lapsing = service({ expiresAt: at('2127-01-01T00:00:00.000Z') });
 			await store.insertApiKey(lapsing);
 			equal(
 				await store.findApiKey(lapsing.id),
@@ -88,13 +88,13 @@ export const apiKeyServiceCases: readonly ApiKeyCase[] = [
 			const key = service();
 			await store.insertApiKey(key);
 			await store.insertApiKey(apiKey({ userId: user, bound: owner }));
-			const when = at('2026-06-01T00:00:00.000Z');
+			const when = at('2126-06-01T00:00:00.000Z');
 
 			await store.revokeUserApiKeys(user, when);
 			await bound(store).revokeBoundApiKeys(user, owner, when);
 			await store.deleteUserApiKeys(user);
 			if (store.deleteExpiredApiKeys !== undefined) {
-				await store.deleteExpiredApiKeys(at('2099-01-01T00:00:00.000Z'));
+				await store.deleteExpiredApiKeys(at('2199-01-01T00:00:00.000Z'));
 			}
 			equal(
 				await store.findApiKey(key.id),
@@ -113,8 +113,8 @@ export const apiKeyServiceCases: readonly ApiKeyCase[] = [
 			await store.insertApiKey(key);
 			const s = store as Required<Pick<ApiKeyStore, 'listExpiringApiKeys'>>;
 			const page = await s.listExpiringApiKeys({
-				now: at('2026-06-01T00:00:00.000Z'),
-				before: at('2099-01-01T00:00:00.000Z'),
+				now: at('2126-06-01T00:00:00.000Z'),
+				before: at('2199-01-01T00:00:00.000Z'),
 				first: 10,
 				after: null,
 			});
@@ -130,14 +130,14 @@ export const apiKeyServiceCases: readonly ApiKeyCase[] = [
 			const key = service();
 			await store.insertApiKey(key);
 			equal(
-				await store.revokeApiKey(key.id, at('2026-03-01T00:00:00.000Z')),
+				await store.revokeApiKey(key.id, at('2126-03-01T00:00:00.000Z')),
 				true,
 				'revokeApiKey: true',
 			);
-			await store.revokeApiKey(key.id, at('2026-04-01T00:00:00.000Z'));
+			await store.revokeApiKey(key.id, at('2126-04-01T00:00:00.000Z'));
 			equal(
 				(await store.findApiKey(key.id))?.revokedAt,
-				at('2026-03-01T00:00:00.000Z'),
+				at('2126-03-01T00:00:00.000Z'),
 				'findApiKey: the first revokedAt',
 			);
 		},

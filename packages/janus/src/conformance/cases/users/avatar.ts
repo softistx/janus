@@ -6,12 +6,12 @@ import type { ConformanceCase } from '../../types';
 /** An avatar as the core writes it: an opaque id and the moment it was set. */
 const avatar: AvatarRecord = {
 	id: 'avatars/ada.3f9c1d',
-	updatedAt: at('2026-01-05T10:20:30.456Z'),
+	updatedAt: at('2126-01-05T10:20:30.456Z'),
 };
 
 /** The `updatedAt` of the write under `version`: one day later per version. */
 const writtenAt = (version: number): Date =>
-	new Date(Date.UTC(2026, 1, 2 + version));
+	new Date(Date.UTC(2126, 1, 2 + version));
 
 /**
  * An avatar round-trips whole — its id verbatim, its date to the millisecond —
@@ -44,7 +44,7 @@ export const avatarSlotCase: ConformanceCase = {
 
 		const replacement: AvatarRecord = {
 			id: 'avatars/ada.b7e204',
-			updatedAt: at('2026-02-03T04:05:06.789Z'),
+			updatedAt: at('2126-02-03T04:05:06.789Z'),
 		};
 		const replaced = await stores.users.updateUser(
 			record.id,

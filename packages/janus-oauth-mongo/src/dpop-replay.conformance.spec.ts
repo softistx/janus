@@ -26,7 +26,7 @@ describeDPoPReplayCaches({
 			opened += 1;
 			const db = server.client.db(`oauthDpopCase${opened}`);
 			await syncMongoOAuth(db);
-			const clock = fixedClock(Date.UTC(2026, 0, 1));
+			const clock = fixedClock(Date.UTC(2126, 0, 1));
 			return {
 				cache: createMongoDPoPReplayCache(db, { clock }),
 				now: () => clock.now(),

@@ -34,7 +34,7 @@ export const tokenAttemptCases: readonly ConformanceCase[] = [
 				await stores.tokens.consumeToken(
 					record.tokenHash,
 					'signInCode',
-					at('2026-02-01T00:00:00.000Z'),
+					at('2126-02-01T00:00:00.000Z'),
 				),
 				{ ...record, attempts: 2 },
 				'consumeToken should answer the attempts counted, and spend the token',
@@ -71,7 +71,7 @@ export const tokenAttemptCases: readonly ConformanceCase[] = [
 		async run({ stores }) {
 			const record = tokenRecord({ kind: 'signInCode' });
 			await stores.tokens.insertToken(record);
-			const now = at('2026-02-01T00:00:00.000Z');
+			const now = at('2126-02-01T00:00:00.000Z');
 			const count = () =>
 				stores.tokens.countAttempt(record.tokenHash, 'signInCode');
 
@@ -117,7 +117,7 @@ export const tokenAttemptCases: readonly ConformanceCase[] = [
 			const spent = tokenRecord({
 				kind: 'signInCode',
 				attempts: 3,
-				spentAt: at('2026-01-02T00:00:00.000Z'),
+				spentAt: at('2126-01-02T00:00:00.000Z'),
 			});
 			const other = tokenRecord({ kind: 'resetPassword' });
 			await stores.tokens.insertToken(spent);
@@ -138,7 +138,7 @@ export const tokenAttemptCases: readonly ConformanceCase[] = [
 				await stores.tokens.consumeToken(
 					other.tokenHash,
 					'resetPassword',
-					at('2026-02-01T00:00:00.000Z'),
+					at('2126-02-01T00:00:00.000Z'),
 				),
 				other,
 				'countAttempt of the other kind should not have counted: attempts still 0',
