@@ -340,7 +340,7 @@ mutation { approveOAuthDeviceRequest(userCode: "bcdf-ghjk", scopes: ["read"], au
 mutation { denyOAuthDeviceRequest(userCode: "bcdf-ghjk") }
 ```
 
-Install `beforeUserCodeLookup` in `oauthResolvers()` to throttle the guesses ([Traps](#traps)), and `beforeApprove` to refuse an approval from the request's details (throw `new OAuthError('invalid_authorization_details', ...)`: `BAD_USER_INPUT`, the request stays pending; [guide](docs/guide/graphql.md#refusing-an-approval)). `approveOptions` returns `{ amr, acr, authTime, sid }` for each approval ([guide](docs/guide/graphql.md#recording-how-the-viewer-authenticated)). The flow, the user code, the security rules and the polling answers are in the [device guide](docs/guide/device.md).
+Install `beforeUserCodeLookup` in `oauthResolvers()` to throttle the guesses ([Traps](#traps)), and `beforeApprove` to refuse an approval from the request's details (throw `new OAuthError('invalid_authorization_details', ...)`: `BAD_USER_INPUT`, the request stays pending; [guide](docs/guide/graphql.md#refusing-an-approval)). `approveOptions` returns `{ amr, acr, authTime, sid }` for each approval, `authTime: null` when the time is unknown ([guide](docs/guide/graphql.md#recording-how-the-viewer-authenticated)). The flow, the user code, the security rules and the polling answers are in the [device guide](docs/guide/device.md).
 
 ### Pushed authorization requests (RFC 9126)
 
@@ -759,7 +759,7 @@ example to copy.
 
 ## Traps
 
-**Pass the `Authenticated`, or the ID Tokens carry no `sid`.** `approve` and `approveDevice` default `sid` to the janus `session.id` and `authTime` to `session.authenticatedAt` of the `Authenticated` they are given. A bare `{ id }` user, or a hand-built session without an `id`, gives neither, so the code, the tokens and the ID Tokens carry no `sid` unless you pass `{ sid }` yourself; a client that registered `backchannel_logout_session_required` is then never sent a logout token. An empty or non-string `sid` is a `TypeError` before the request is consumed.
+**Pass the `Authenticated`, or the ID Tokens carry no `sid`.** `approve` and `approveDevice` default `sid` to the janus `session.id` and `authTime` to `session.authenticatedAt` of the `Authenticated` they are given. A bare `{ id }` user, or a hand-built session without an `id`, gives neither (`authTime: null` also records no time when the session's is [not the proof's](docs/guide/openid-hooks.md#an-unknown-authentication-time)), so the code, the tokens and the ID Tokens carry no `sid` unless you pass `{ sid }` yourself; a client that registered `backchannel_logout_session_required` is then never sent a logout token. An empty or non-string `sid` is a `TypeError` before the request is consumed.
 
 **`accessTokens.scopes` spends the code before it answers.** An authorization code or a device approval is consumed before the hook runs, so a refusal (`invalid_scope` on an empty result, a `TypeError` on a widening or a bad answer) costs the client its code. A refused refresh leaves the refresh token valid and not rotated. The refresh token keeps the grant's scopes as the upper bound; only the access token is narrowed.
 

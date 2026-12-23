@@ -20,8 +20,10 @@ export const requestNotFound = () =>
  * `originalError` is not a `GraphQLError`, and would answer
  * `INTERNAL_SERVER_ERROR`.
  *
- * An `invalid_scope` and an `invalid_authorization_details` (a detail the
- * request did not ask for) are `BAD_USER_INPUT` 400. Every other `OAuthError` is
+ * An `invalid_scope`, an `invalid_authorization_details` (a detail the
+ * request did not ask for) and an `unmet_authentication_requirements` (an
+ * unknown `authTime` on a request that sent `max_age`) are `BAD_USER_INPUT`
+ * 400. Every other `OAuthError` is
  * `NOT_FOUND` 404 (`requestNotFound`): a request that is unknown, decided or
  * lapsed answers as one that is not the viewer's. An error that is not an
  * `OAuthError` is returned as it is.
@@ -30,7 +32,8 @@ export function graphqlErrorOf(error: unknown): unknown {
 	if (!(error instanceof OAuthError)) return error;
 	if (
 		error.code === 'invalid_scope' ||
-		error.code === 'invalid_authorization_details'
+		error.code === 'invalid_authorization_details' ||
+		error.code === 'unmet_authentication_requirements'
 	) {
 		return badInput(error.message);
 	}

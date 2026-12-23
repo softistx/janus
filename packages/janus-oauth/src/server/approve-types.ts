@@ -40,9 +40,12 @@ export interface ApproveOptions {
 	/**
 	 * When the user proved who they are, carried to the ID Token's `auth_time`.
 	 * Default: `authenticatedAt` of the session, when `approve` is given the
-	 * `Authenticated` that `consent()` answered; else none.
+	 * `Authenticated` that `consent()` answered; else none. `null` says it is
+	 * unknown: the code and the tokens carry no `auth_time`, and `approve`
+	 * refuses a request that sent `max_age` with `OAuthError`
+	 * `unmet_authentication_requirements`, leaving it pending.
 	 */
-	readonly authTime?: Date;
+	readonly authTime?: Date | null;
 	/** Authentication Methods References (RFC 8176) of that authentication, e.g. `['pwd', 'otp']`. */
 	readonly amr?: readonly string[];
 	/** The Authentication Context Class Reference reached, e.g. a step-up level. */

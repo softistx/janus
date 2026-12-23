@@ -86,7 +86,9 @@ at `/par`). A pushed request keeps them through its redemption.
 decides what proof to demand: re-authenticate when `prompt` has `login` or the
 session is older than `maxAge`, step up to a method that reaches an `acrValues`
 entry, prefill the sign-in with `loginHint`, then pass the result to `approve`
-(`authTime`, `acr`, `amr`). `prompt=none` is not handled: the package never
+(`authTime`, `acr`, `amr`). The one thing it does refuse: approving a request
+that sent `max_age` with `authTime: null`, an
+[unknown authentication time](openid-hooks.md#an-unknown-authentication-time). `prompt=none` is not handled: the package never
 answers `login_required` or `consent_required`.
 
 ```ts
