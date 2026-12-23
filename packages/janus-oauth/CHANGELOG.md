@@ -1,5 +1,17 @@
 # @nxgt/janus-oauth
 
+## 0.36.4
+
+### Patch Changes
+
+- [#1212](https://github.com/softistx/janus/pull/1212) [`959edb6`](https://github.com/softistx/janus/commit/959edb6e07a758dce239e129145da60cf0b5fd45) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The conformance suites date their records a century ahead. A store with a TTL
+  monitor, such as MongoDB's, could delete a record whose expiry the real clock
+  had passed in the middle of a case, so a case failed now and then. The suites'
+  API is unchanged: every time is still passed in explicitly, and the order
+  between the dates is the same.
+- Updated dependencies [[`959edb6`](https://github.com/softistx/janus/commit/959edb6e07a758dce239e129145da60cf0b5fd45)]:
+  - @softistx/janus@0.99.1
+
 ## 0.36.3
 
 ### Patch Changes
