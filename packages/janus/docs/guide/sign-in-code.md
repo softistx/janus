@@ -533,7 +533,7 @@ is set apart from it.
   route per client too. An address somebody holds is not checked again.
 - **Give the e-mail field a strict, synchronous check** (`z.email()`), one that
   never throws. The schema runs only for an address nobody holds: a refinement
-  that is slow or throws would tell a free address from a held one ([`prepare`](#requesting-a-code)
+  that is slow or throws would tell a free address from a held one ([`prepare`](#requesting-a-code-in-two-steps)
   hides it). And with a plain `z.string()`, a password `signUp` can store a
   spelling a mailer reads as somebody else's mailbox; that account then holds it,
   and its codes are mailed there.
