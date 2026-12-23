@@ -73,7 +73,7 @@ type OAuthRequest {
 	"""
 	acrValues: [String!]!
 	"""
-	The `max_age` in seconds the client asked for (the longest time since the viewer last signed in); null when it sent none. Not enforced by the server.
+	The `max_age` in seconds the client asked for (the longest time since the viewer last signed in); null when it sent none. The server does not check the age; it only refuses an approval whose authentication time is unknown.
 	"""
 	maxAge: Int
 	"""
