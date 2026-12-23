@@ -151,9 +151,9 @@ export interface OAuthResolversOptions<
 	 * `approveOAuthDeviceRequest`, after the viewer, the fresh session, the
 	 * selection and `bound` are checked and the pending request is read, and
 	 * before anything is decided. Throw to refuse: a GraphQL error reaches the
-	 * client unchanged, an `OAuthError` of code `invalid_authorization_details`
-	 * or `invalid_scope` is `BAD_USER_INPUT` (400), any other `OAuthError` is
-	 * `NOT_FOUND`. The request stays pending, so the viewer can still deny it.
+	 * client unchanged, an `OAuthError` of code `invalid_authorization_details`,
+	 * `invalid_scope` or `unmet_authentication_requirements` is
+	 * `BAD_USER_INPUT` (400), any other `OAuthError` is `NOT_FOUND`. The request stays pending, so the viewer can still deny it.
 	 * Not called for an unknown request or code. Written as a method so an
 	 * application can type `ctx` as its own context.
 	 */
@@ -163,7 +163,8 @@ export interface OAuthResolversOptions<
 	 * arguments, and answers how the viewer authenticated: `amr`, `acr` and
 	 * `authTime`, passed to `approve` / `approveDevice` (so the code, the
 	 * tokens and the ID token carry them). May be async; `undefined` keeps the
-	 * default (`authTime` from the session). A throw is mapped like
+	 * default (`authTime` from the session), and `authTime: null` says it is
+	 * unknown. A throw is mapped like
 	 * `beforeApprove`'s. Written as a method so an application can type `ctx`
 	 * as its own context.
 	 */

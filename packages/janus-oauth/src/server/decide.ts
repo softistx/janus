@@ -3,7 +3,7 @@
 import { assertFresh } from '@softistx/janus';
 import { mintOAuthSecret } from '../secrets';
 import type { ApproveOptions, OAuthApprover } from './approve-types';
-import { approverFacts } from './approver-facts';
+import { approverFacts, assertAuthTimeNotUnknown } from './approver-facts';
 import { boundLister, checkBound } from './bound';
 import { codeRecordOf } from './code-record';
 import { consentDecision } from './consent-scopes';
@@ -94,6 +94,7 @@ export async function approve(
 	const pending = await ctx.store.findAuthorizationRequest(id);
 	const now = ctx.clock.now();
 	if (pending === null || pending.expiresAt <= now) throw gone();
+	assertAuthTimeNotUnknown(pending, options); // before the request is consumed
 	const { scopes, authorizationDetails } = consentDecision(pending, options);
 	// Only one concurrent caller gets the record: a double-submitted consent decides once.
 	const taken = await ctx.store.consumeAuthorizationRequest(id, now);

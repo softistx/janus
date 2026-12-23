@@ -1,8 +1,9 @@
 /**
  * The OpenID Connect authentication request parameters `/authorize` and
  * `/par` keep on the pending request (OpenID Connect Core §3.1.2.1):
- * `acr_values`, `max_age`, `prompt` and `login_hint`. The server only keeps
- * and exposes them; the application decides what proof to demand.
+ * `acr_values`, `max_age`, `prompt` and `login_hint`. The server keeps and
+ * exposes them; the application decides what proof to demand. Its one refusal:
+ * `approve` with `authTime: null` on a request that sent `max_age`.
  */
 
 import { MAX_PARAM } from './authorize-params';

@@ -129,6 +129,39 @@ describe('approveOptions, authorization code', () => {
 		expect(record).not.toHaveProperty('acr');
 	});
 
+	it('records no authTime when it answers null, never the session one', async () => {
+		const env = await setup(() => ({ authTime: null }));
+		const { token } = await signedIn(env);
+		const { requestId } = await env.oauth.authorize(query());
+		const { body } = await ask(env.yoga, approveCode, token, {
+			id: requestId,
+		});
+		const tokens = await env.oauth.exchange(
+			tokenRequest(codeOf(redirectOf(body))),
+		);
+		const record = await env.store.findAccessToken(
+			hashOAuthSecret(tokens.access_token),
+		);
+		expect(record).not.toBeNull();
+		expect(record).not.toHaveProperty('authTime');
+	});
+
+	it('answers BAD_USER_INPUT to null on a max_age request, which stays pending', async () => {
+		const env = await setup(() => ({ authTime: null }));
+		const { token, user } = await signedIn(env);
+		const { requestId } = await env.oauth.authorize(
+			// biome-ignore lint/style/useNamingConvention: OAuth wire keys
+			query({ max_age: '300' }),
+		);
+		const { status, body } = await ask(env.yoga, approveCode, token, {
+			id: requestId,
+		});
+		expect(status).toBe(400);
+		expect(codes(body)).toEqual(['BAD_USER_INPUT']);
+		expect(await env.store.listUserGrants(user.id)).toHaveLength(0);
+		expect(await env.oauth.request(requestId)).not.toBeNull();
+	});
+
 	it('maps a thrown GraphQL error and leaves the request pending', async () => {
 		const env = await setup(() => {
 			throw denial('FORBIDDEN', 'no');
@@ -170,6 +203,23 @@ describe('approveOptions, device flow', () => {
 		expect(status).toBe(403);
 		expect(codes(body)).toEqual(['FORBIDDEN']);
 		expect(await env.oauth.deviceRequest(asked.user_code)).not.toBeNull();
+	});
+
+	it('records no authTime on the device tokens when it answers null', async () => {
+		const env = await setup(() => ({ authTime: null }));
+		const { token } = await signedIn(env);
+		const asked = await env.oauth.authorizeDevice(deviceParams());
+		await ask(env.yoga, approveDevice, token, {
+			userCode: asked.user_code,
+		});
+		const tokens = await env.oauth.exchangeDeviceCode(
+			pollParams(asked.device_code),
+		);
+		const record = await env.store.findAccessToken(
+			hashOAuthSecret(tokens.access_token),
+		);
+		expect(record).not.toBeNull();
+		expect(record).not.toHaveProperty('authTime');
 	});
 
 	it('sets amr, acr and authTime on the device tokens, once', async () => {

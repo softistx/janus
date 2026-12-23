@@ -236,13 +236,13 @@ oauthResolvers({
 
 - The argument is an `OAuthApproval` and its `request` an `OAuthApprovalRequest`, both exported from `@softistx/janus-oauth/graphql` to type a hook written apart: `import type { OAuthApproval } from '@softistx/janus-oauth/graphql'`.
 - `approval.flow` is `'authorization_code'` or `'device_code'`; `approval.viewer` is the signed-in viewer; `approval.request` is `{ client, resource, scopes, authorizationDetails, expiresAt }` (plus `acrValues`, `maxAge`, `prompt` and `loginHint` in the authorization-code flow), what the consent screen showed; `approval.scopes` and `approval.authorizationDetails` are the viewer's selection, `undefined` when omitted.
-- A thrown GraphQL error reaches the client unchanged. An `OAuthError` of code `invalid_authorization_details` or `invalid_scope` answers `BAD_USER_INPUT` (400), in both flows; any other `OAuthError` answers `NOT_FOUND`.
+- A thrown GraphQL error reaches the client unchanged. An `OAuthError` of code `invalid_authorization_details`, `invalid_scope` or `unmet_authentication_requirements` answers `BAD_USER_INPUT` (400), in both flows; any other `OAuthError` answers `NOT_FOUND`.
 - It does not run for an unknown request or code, a stale session (`STEP_UP_REQUIRED`), a bad selection or a refused `bound`: those answer first. `denyOAuthRequest` and `denyOAuthDeviceRequest` never call it.
 - In the device flow the resolver looks the user code up once after `beforeUserCodeLookup`, so the throttle counts the call once; do not look the code up again to throttle it.
 
 ### Recording how the viewer authenticated
 
-`approveOptions(approval, ctx)` runs once per approval, right after `beforeApprove`, in both flows, with the same arguments (and may be async). It answers `{ amr, acr, authTime, sid }`, which the resolver passes to `approve` / `approveDevice`, so the code, the tokens and the ID token carry them. Returning `undefined` keeps the default (`authTime` from the session). `approval.request` also carries `acrValues`, `maxAge`, `prompt` and `loginHint` in the authorization-code flow (absent in the device flow), to decide what to record:
+`approveOptions(approval, ctx)` runs once per approval, right after `beforeApprove`, in both flows, with the same arguments (and may be async). It answers `{ amr, acr, authTime, sid }`, which the resolver passes to `approve` / `approveDevice`, so the code, the tokens and the ID token carry them. Returning `undefined`, or leaving `authTime` out, keeps the default (`authTime` from the session); `authTime: null` says the time is [unknown](openid-hooks.md#an-unknown-authentication-time), so the tokens carry none, and on a request that sent `max_age` the mutation answers `BAD_USER_INPUT` (400) and leaves the request pending. `approval.request` also carries `acrValues`, `maxAge`, `prompt` and `loginHint` in the authorization-code flow (absent in the device flow), to decide what to record:
 
 ```ts
 oauthResolvers({
@@ -271,7 +271,7 @@ oauthResolvers({
 
 The `acr` strings are yours to choose; map them to what your clients ask for in `acrValues`.
 
-- `amr` must be an array of strings (a `TypeError` otherwise, raised by `approve` after the hook returns, so it is not mapped to a GraphQL error code; see [troubleshooting](../troubleshooting.md#typeerror-approve-amr-must-be-an-array-of-strings)); `acr` a string; `authTime` a `Date`. The type `OAuthApproveOptions` is exported from `@softistx/janus-oauth/graphql`.
+- `amr` must be an array of strings (a `TypeError` otherwise, raised by `approve` after the hook returns, so it is not mapped to a GraphQL error code; see [troubleshooting](../troubleshooting.md#typeerror-approve-amr-must-be-an-array-of-strings)); `acr` a string; `authTime` a `Date` or `null`. The type `OAuthApproveOptions` is exported from `@softistx/janus-oauth/graphql`.
 - A thrown error is mapped like `beforeApprove`'s, and the request stays pending.
 
 ## Another account's grants

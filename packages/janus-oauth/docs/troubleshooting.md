@@ -15,7 +15,7 @@ Each entry is headed by the text you see. Protocol refusals are an
 **Install**
 - [Optional peers are installed as required](#optional-peers-are-installed-as-required)
 
-- Protocol: [no `refresh_token` in the token response](#no-refresh_token-in-the-token-response), [`unauthorized_client` on the code grant](#unauthorized_client-this-client-is-not-registered-for-the-authorization-code-grant), [`unauthorized_client` on the refresh grant](#unauthorized_client-this-client-is-not-registered-for-the-refresh-token-grant), [`resource is required (RFC 8707)`](#invalid_target-resource-is-required-rfc-8707), [`resource is not one this server issues tokens for`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for), [`resource differs from the one the token was issued for`](#invalid_target-resource-differs-from-the-one-the-token-was-issued-for), [`redirect_uri is not one the client registered`](#redirect_uri-is-not-one-the-client-registered), [`scope is required`](#invalid_scope-scope-is-required-ask-for-at-least-one-scope-this-resource-offers), [`scope is longer than 1024 characters`](#scope-is-longer-than-1024-characters--state-is-longer-than-1024-characters), [issuer mismatch](#the-iss-or-the-metadata-issuer-is-not-the-public-origin)
+- Protocol: [no `refresh_token` in the token response](#no-refresh_token-in-the-token-response), [`unauthorized_client` on the code grant](#unauthorized_client-this-client-is-not-registered-for-the-authorization-code-grant), [`unauthorized_client` on the refresh grant](#unauthorized_client-this-client-is-not-registered-for-the-refresh-token-grant), [`resource is required (RFC 8707)`](#invalid_target-resource-is-required-rfc-8707), [`resource is not one this server issues tokens for`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for), [`resource differs from the one the token was issued for`](#invalid_target-resource-differs-from-the-one-the-token-was-issued-for), [`redirect_uri is not one the client registered`](#redirect_uri-is-not-one-the-client-registered), [`scope is required`](#invalid_scope-scope-is-required-ask-for-at-least-one-scope-this-resource-offers), [`scope is longer than 1024 characters`](#scope-is-longer-than-1024-characters--state-is-longer-than-1024-characters), [issuer mismatch](#the-iss-or-the-metadata-issuer-is-not-the-public-origin), [`unmet_authentication_requirements` on `approve`](#unmet_authentication_requirements-the-request-asked-for-max_age-so-it-cannot-be-approved-with-an-unknown-authentication-time-authtime-null)
 - Client metadata documents: [`the client metadata document could not be fetched or is not valid`](#invalid_client-the-client-metadata-document-could-not-be-fetched-or-is-not-valid), [address refusals](#clientmetadataerror-hostname-is-not-a-public-address--is-a-local-name--does-not-resolve), [response refusals](#clientmetadataerror-a-redirect-is-not-followed--answered-status--the-content-type-is-not-applicationjson), [document refusals](#clientmetadataerror-client_id-in-the-document-is-not-the-url-it-was-fetched-from--redirect_uris-), [a changed document is not seen](#a-changed-metadata-document-is-not-picked-up)
 - Client authentication: [`client authentication failed` / `is required`](#invalid_client-client-authentication-failed--is-required), [a public client sent a secret](#invalid_client-this-client-is-public-token_endpoint_auth_method-none), [`client_secret in the body`](#invalid_client-client_secret-in-the-body-is-not-supported), [an unreadable Authorization header](#invalid_client-the-authorization-header-must-be-http-basic), [`client_id differs`](#invalid_request-client_id-differs-from-the-one-in-the-authorization-header), [`createClient: …`](#typeerror-createclient-), [`the caller is not allowed to introspect tokens`](#invalid_client-the-caller-is-not-allowed-to-introspect-tokens)
 - Hooks: [`accessTokens.claims …`](#typeerror-createoauthserver-accesstokensclaims-), [`accessTokens.scopes …`](#typeerror-createoauthserver-accesstokensscopes-), [`no scope is allowed for this token`](#invalid_scope-no-scope-is-allowed-for-this-token), [`the tokenResponse hook …`](#typeerror-the-tokenresponse-hook-returned--a-standard-token-field-it-may-not-set)
@@ -112,6 +112,18 @@ const oauth = createOAuthServer({
 **Why:** the four are kept on the pending request and shown on `AuthorizationView`, so each is checked first. The package does not enforce them: acting on them is your application's job ([authentication hints](guide/authorization.md#authentication-hints)).
 
 **Fix:** send `max_age=300`, `prompt=login consent`, `acr_values=urn:example:mfa`.
+
+### `unmet_authentication_requirements`: `the request asked for max_age, so it cannot be approved with an unknown authentication time (authTime: null)`
+
+**When:** `approve`, on a request that sent `max_age`, with `authTime: null` (from your code or from `approveOptions`; through GraphQL the answer is `BAD_USER_INPUT`, 400). Nothing is consumed and the request stays pending.
+
+**Why:** the client asked for a bound on how old the authentication may be, so the ID Token must say when it happened ([unknown authentication time](guide/openid-hooks.md#an-unknown-authentication-time)).
+
+**Fix:** re-authenticate the user and approve with that time, or answer the client:
+
+```ts
+await oauth.deny(requestId, { error: 'unmet_authentication_requirements' });
+```
 
 ### The `iss` or the metadata `issuer` is not the public origin
 

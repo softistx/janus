@@ -4,7 +4,8 @@
  * `invalid_redirect_uri` and `invalid_client_metadata`, RFC 8628 §3.5 for
  * `authorization_pending`, `slow_down` and `expired_token`, RFC 9126 §4 for
  * `invalid_request_uri`, RFC 9449 §12 for `invalid_dpop_proof` and
- * `use_dpop_nonce`, RFC 9396 §5 for `invalid_authorization_details`.
+ * `use_dpop_nonce`, RFC 9396 §5 for `invalid_authorization_details`,
+ * OpenID Connect Core Error Code `unmet_authentication_requirements` 1.0.
  */
 
 /** The error codes this server answers. */
@@ -27,7 +28,8 @@ export type OAuthErrorCode =
 	| 'invalid_request_uri'
 	| 'invalid_dpop_proof'
 	| 'use_dpop_nonce'
-	| 'invalid_authorization_details';
+	| 'invalid_authorization_details'
+	| 'unmet_authentication_requirements';
 
 export interface OAuthErrorOptions {
 	/**

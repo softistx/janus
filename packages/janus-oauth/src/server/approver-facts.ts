@@ -1,6 +1,7 @@
 /** What an approval records about who decided and how: shared by `approve` and `approveDevice`. */
 
 import type { ApproveOptions, OAuthApprover } from './approve-types';
+import { OAuthError } from './errors';
 
 /** `amr` is data from the caller: an array of strings, or nothing. */
 export function validAmr(
@@ -27,7 +28,7 @@ export interface ApproverFacts {
 	readonly userId: string;
 	readonly amr: readonly string[] | undefined;
 	readonly acr: string | undefined;
-	/** The explicit `authTime`, else the `authenticatedAt` of the session. */
+	/** The explicit `authTime` (`null` means none), else the `authenticatedAt` of the session. */
 	readonly authTime: Date | undefined;
 	/** The explicit `sid`, else the id of the janus session. */
 	readonly sid: string | undefined;
@@ -46,8 +47,23 @@ export function approverFacts(
 		userId: 'via' in who ? who.user.id : who.id,
 		amr,
 		acr: options.acr,
-		authTime: options.authTime ?? session?.authenticatedAt,
+		authTime:
+			options.authTime === undefined
+				? session?.authenticatedAt
+				: (options.authTime ?? undefined),
 		// An empty session id is no id: never a `sid: ''`.
 		sid: explicitSid ?? (session?.id === '' ? undefined : session?.id),
 	};
+}
+
+/** A request that sent `max_age` must be answered with `auth_time` (OpenID Connect Core §3.1.2.1). */
+export function assertAuthTimeNotUnknown(
+	request: { readonly maxAge?: number },
+	options: ApproveOptions,
+): void {
+	if (options.authTime !== null || request.maxAge === undefined) return;
+	throw new OAuthError(
+		'unmet_authentication_requirements',
+		'the request asked for max_age, so it cannot be approved with an unknown authentication time (authTime: null)',
+	);
 }

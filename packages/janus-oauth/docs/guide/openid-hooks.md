@@ -12,12 +12,31 @@ decision to every record the flow writes:
 | Field | Comes from | Carried by |
 | --- | --- | --- |
 | `nonce` | The `nonce` parameter of `/authorize` (at most 1 KiB; repeated is `invalid_request`) | The request, the code, the access and refresh tokens |
-| `authTime` | `approve(who, id, { authTime })`; default: `session.authenticatedAt` when you pass the `Authenticated` that `consent()` answered | The code, the tokens |
+| `authTime` | `approve(who, id, { authTime })`; default: `session.authenticatedAt` when you pass the `Authenticated` that `consent()` answered; `null` when the time is [unknown](#an-unknown-authentication-time) | The code, the tokens |
 | `amr` | `approve(…, { amr: ['pwd', 'otp'] })` (RFC 8176); anything but an array of strings is a `TypeError`, before the request is consumed | The code, the tokens |
 | `acr` | `approve(…, { acr: 'urn:example:mfa' })` | The code, the tokens |
 | `sid` | `approve(…, { sid })`; default: `session.id` when you pass the `Authenticated` that `consent()` answered (a bare user gives none). The OpenID Connect `sid`, what `@softistx/janus-oidc` puts in the ID Token | The code, the tokens (`approveDevice` takes it too) |
 
 `authTime`, `acr` and `amr` also reach the [`accessTokens.claims` hook](jwt.md#custom-claims), so a JWT access token can carry `auth_time`, `acr` and `amr` (opt-in).
+
+### An unknown authentication time
+
+Leaving `authTime` out takes the session's `authenticatedAt`. When that is not
+when the user proved who they are (a session opened from a sign-in elsewhere
+that told you no time, say), pass `null`:
+
+```ts
+await oauth.approve(authenticated, requestId, { authTime: null });
+```
+
+The code and the tokens then carry no `authTime`, so no `auth_time` reaches the
+ID Token, and the `tokenResponse` and `accessTokens.claims` hooks are given
+none, on every refresh too. `approveDevice` takes it the same way. A request
+that sent `max_age` requires `auth_time` (OpenID Connect Core §3.1.2.1), so
+`approve` refuses it with an `OAuthError` of code
+`unmet_authentication_requirements`: nothing is consumed, and you either
+re-authenticate the user and approve with the new time, or `deny` with that
+same code. `freshWithin` still reads the session's `authenticatedAt`.
 
 A refresh keeps what the refresh token carries, so the new tokens state the
 authentication they descend from. Absent means "not given": the keys are not
