@@ -60,8 +60,8 @@ export const passkeyReadCases: readonly ConformanceCase[] = [
 			const passkeys = passkeysOf(stores);
 			const record = passkeyRecord({
 				transports: [],
-				lastUsedAt: new Date('2026-01-05T10:20:30.456Z'),
-				createdAt: new Date('2026-01-04T10:20:30.123Z'),
+				lastUsedAt: new Date('2126-01-05T10:20:30.456Z'),
+				createdAt: new Date('2126-01-04T10:20:30.123Z'),
 			});
 			equal(
 				await passkeys.insertPasskey(record),

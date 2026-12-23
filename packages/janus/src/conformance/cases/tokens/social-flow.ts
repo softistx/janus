@@ -26,7 +26,7 @@ export const tokenSocialFlowCases: readonly ConformanceCase[] = [
 			const verification = tokenRecord({ userId, kind: 'verifyEmail' });
 			await stores.tokens.insertToken(flow);
 			await stores.tokens.insertToken(verification);
-			const now = at('2026-02-01T00:00:00.000Z');
+			const now = at('2126-02-01T00:00:00.000Z');
 
 			isNull(
 				await stores.tokens.consumeToken(

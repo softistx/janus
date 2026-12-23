@@ -22,14 +22,14 @@ export const userVersionCases: readonly ConformanceCase[] = [
 
 			const written = await stores.users.updateUser(
 				record.id,
-				{ updatedAt: at('2026-02-01T00:00:00.000Z'), active: false },
+				{ updatedAt: at('2126-02-01T00:00:00.000Z'), active: false },
 				0,
 			);
 			const expected: UserRecord = {
 				...record,
 				active: false,
 				version: 1,
-				updatedAt: at('2026-02-01T00:00:00.000Z'),
+				updatedAt: at('2126-02-01T00:00:00.000Z'),
 			};
 
 			equal(
@@ -53,7 +53,7 @@ export const userVersionCases: readonly ConformanceCase[] = [
 			await stores.users.insertUser(record);
 			await stores.users.updateUser(
 				record.id,
-				{ updatedAt: at('2026-02-01T00:00:00.000Z'), active: false },
+				{ updatedAt: at('2126-02-01T00:00:00.000Z'), active: false },
 				0,
 			);
 			const before = await stores.users.findUser(record.id);
@@ -62,7 +62,7 @@ export const userVersionCases: readonly ConformanceCase[] = [
 				stores.users.updateUser(
 					record.id,
 					{
-						updatedAt: at('2026-03-01T00:00:00.000Z'),
+						updatedAt: at('2126-03-01T00:00:00.000Z'),
 						active: true,
 						fields: { email: 'overwritten@example.test' },
 					},
@@ -96,7 +96,7 @@ export const userVersionCases: readonly ConformanceCase[] = [
 			const error = await rejects(
 				stores.users.updateUser(
 					mintId(),
-					{ updatedAt: at('2026-02-01T00:00:00.000Z') },
+					{ updatedAt: at('2126-02-01T00:00:00.000Z') },
 					0,
 				),
 				'updateUser on an unknown id should reject',

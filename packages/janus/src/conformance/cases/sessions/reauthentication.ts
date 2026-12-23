@@ -14,11 +14,11 @@ export const sessionReauthenticationCases: readonly ConformanceCase[] = [
 		async run({ stores }) {
 			const standing = sessionRecord();
 			const revoked = sessionRecord({
-				revokedAt: at('2026-01-02T00:00:00.000Z'),
+				revokedAt: at('2126-01-02T00:00:00.000Z'),
 			});
 			await stores.sessions.insertSession(standing);
 			await stores.sessions.insertSession(revoked);
-			const now = at('2026-02-01T00:00:00.000Z');
+			const now = at('2126-02-01T00:00:00.000Z');
 
 			equal(
 				await stores.sessions.reauthenticateSession(standing.id, now),
@@ -57,7 +57,7 @@ export const sessionReauthenticationCases: readonly ConformanceCase[] = [
 				['hwk', 'user'],
 				'insertSession should have written amr, and read it back in order',
 			);
-			const now = at('2026-02-01T00:00:00.000Z');
+			const now = at('2126-02-01T00:00:00.000Z');
 			equal(
 				(await stores.sessions.reauthenticateSession(record.id, now))?.amr,
 				['hwk', 'user'],
@@ -96,8 +96,8 @@ export const sessionReauthenticationCases: readonly ConformanceCase[] = [
 		group,
 		name: 'merges a step-up into the session: authenticatedAt only rises, amr only grows, whatever the order of racing writes',
 		async run({ stores }) {
-			const early = at('2026-02-01T00:00:00.000Z');
-			const late = at('2026-02-01T00:10:00.000Z');
+			const early = at('2126-02-01T00:00:00.000Z');
+			const late = at('2126-02-01T00:10:00.000Z');
 			const record = sessionRecord({
 				authenticatedAt: late,
 				amr: ['pwd', 'otp'],
@@ -148,7 +148,7 @@ export const sessionReauthenticationCases: readonly ConformanceCase[] = [
 		group,
 		name: 'never brings back a session whose revocation races its confirmation',
 		async run({ stores }) {
-			const now = at('2026-02-01T00:00:00.000Z');
+			const now = at('2126-02-01T00:00:00.000Z');
 			for (let round = 0; round < 10; round += 1) {
 				const record = sessionRecord();
 				await stores.sessions.insertSession(record);

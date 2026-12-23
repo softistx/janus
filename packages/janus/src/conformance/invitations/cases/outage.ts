@@ -5,7 +5,7 @@ import { invitation } from '../fixtures';
 import type { InvitationCase, InvitationMethod } from '../types';
 
 const seeded = invitation({ id: '00000000-0000-7000-8000-000000000001' });
-const when = new Date('2026-09-01T00:00:00.000Z');
+const when = new Date('2126-09-01T00:00:00.000Z');
 
 /**
  * For each method, a store that cannot answer must **reject** — never `null`,

@@ -14,11 +14,11 @@ export const sessionExtensionCases: readonly ConformanceCase[] = [
 		async run({ stores }) {
 			const standing = sessionRecord();
 			const revoked = sessionRecord({
-				revokedAt: at('2026-01-02T00:00:00.000Z'),
+				revokedAt: at('2126-01-02T00:00:00.000Z'),
 			});
 			await stores.sessions.insertSession(standing);
 			await stores.sessions.insertSession(revoked);
-			const later = at('2099-06-01T00:00:00.000Z');
+			const later = at('2199-06-01T00:00:00.000Z');
 
 			equal(
 				await stores.sessions.extendSession(standing.id, later),
@@ -45,7 +45,7 @@ export const sessionExtensionCases: readonly ConformanceCase[] = [
 		group,
 		name: 'writes lastUsedAt with the extension when given, and keeps device and lastUsedAt otherwise',
 		async run({ stores }) {
-			const first = at('2026-01-01T00:00:00.000Z');
+			const first = at('2126-01-01T00:00:00.000Z');
 			const record = sessionRecord({
 				device: 'Firefox on Linux',
 				lastUsedAt: first,
@@ -53,8 +53,8 @@ export const sessionExtensionCases: readonly ConformanceCase[] = [
 			const old = sessionRecord();
 			await stores.sessions.insertSession(record);
 			await stores.sessions.insertSession(old);
-			const later = at('2099-06-01T00:00:00.000Z');
-			const used = at('2026-02-01T00:00:00.000Z');
+			const later = at('2199-06-01T00:00:00.000Z');
+			const used = at('2126-02-01T00:00:00.000Z');
 
 			equal(
 				await stores.sessions.findSessionByTokenHash(record.tokenHash),

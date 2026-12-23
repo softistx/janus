@@ -28,7 +28,7 @@ export const userReadCases: readonly ConformanceCase[] = [
 					nested: { deep: { deeper: [1, { two: 2 }] } },
 					tags: ['a', 'b'],
 				},
-				emailVerifiedAt: at('2026-01-02T00:00:00.000Z'),
+				emailVerifiedAt: at('2126-01-02T00:00:00.000Z'),
 			});
 
 			equal(

@@ -16,8 +16,8 @@ export const invitationInsertCases: readonly InvitationCase[] = [
 				locale: 'fr',
 				name: 'Zoë “Z” Ünal',
 				acceptedBy: mintId(),
-				acceptedAt: at('2026-02-01T00:00:00.000Z'),
-				revokedAt: at('2026-02-02T00:00:00.000Z'),
+				acceptedAt: at('2126-02-01T00:00:00.000Z'),
+				revokedAt: at('2126-02-02T00:00:00.000Z'),
 				status: 'revoked',
 			});
 			equal(
@@ -115,9 +115,9 @@ export const invitationInsertCases: readonly InvitationCase[] = [
 			const record = invitation();
 			await store.insertInvitation(record);
 			await store.updateInvitation(record.id, 0, {
-				updatedAt: at('2026-03-01T00:00:00.000Z'),
+				updatedAt: at('2126-03-01T00:00:00.000Z'),
 				status: 'revoked',
-				revokedAt: at('2026-03-01T00:00:00.000Z'),
+				revokedAt: at('2126-03-01T00:00:00.000Z'),
 			});
 
 			equal(
@@ -205,9 +205,9 @@ export const invitationInsertCases: readonly InvitationCase[] = [
 			const old = invitation({ email: 'ada@example.com' });
 			await store.insertInvitation(old);
 			await store.updateInvitation(old.id, 0, {
-				updatedAt: at('2026-03-01T00:00:00.000Z'),
+				updatedAt: at('2126-03-01T00:00:00.000Z'),
 				status: 'revoked',
-				revokedAt: at('2026-03-01T00:00:00.000Z'),
+				revokedAt: at('2126-03-01T00:00:00.000Z'),
 			});
 
 			const fresh = invitation({ email: 'ada@example.com' });

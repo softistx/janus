@@ -15,11 +15,11 @@ export const sessionDeletionCases: readonly ConformanceCase[] = [
 			const userId = mintId();
 			const lapsed = sessionRecord({
 				userId,
-				expiresAt: at('2026-01-02T00:00:00.000Z'),
+				expiresAt: at('2126-01-02T00:00:00.000Z'),
 			});
 			const records = [
 				sessionRecord({ userId }),
-				sessionRecord({ userId, revokedAt: at('2026-01-02T00:00:00.000Z') }),
+				sessionRecord({ userId, revokedAt: at('2126-01-02T00:00:00.000Z') }),
 				lapsed,
 			];
 			const stranger = sessionRecord();
@@ -66,16 +66,16 @@ export const sessionDeletionCases: readonly ConformanceCase[] = [
 			const collect = stores.sessions.deleteExpiredSessions;
 			ok(collect !== undefined, 'deleteExpiredSessions should be present');
 			const lapsed = sessionRecord({
-				expiresAt: at('2026-01-10T00:00:00.000Z'),
+				expiresAt: at('2126-01-10T00:00:00.000Z'),
 			});
 			const living = sessionRecord({
-				expiresAt: at('2026-01-10T00:00:00.001Z'),
+				expiresAt: at('2126-01-10T00:00:00.001Z'),
 			});
 			await stores.sessions.insertSession(lapsed);
 			await stores.sessions.insertSession(living);
 
 			equal(
-				await collect?.call(stores.sessions, at('2026-01-10T00:00:00.000Z')),
+				await collect?.call(stores.sessions, at('2126-01-10T00:00:00.000Z')),
 				1,
 				'deleteExpiredSessions: how many it deleted',
 			);

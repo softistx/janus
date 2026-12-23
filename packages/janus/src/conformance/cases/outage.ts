@@ -68,7 +68,7 @@ const user = userRecord();
 const session = sessionRecord({ userId: user.id });
 const token = tokenRecord({ userId: user.id });
 const link = socialLinkRecord({ userId: user.id });
-const now = at('2026-02-01T00:00:00.000Z');
+const now = at('2126-02-01T00:00:00.000Z');
 
 /** Each case writes the same three records, fresh stores every time. */
 const seed = async ({ stores }: CaseContext) => {
@@ -145,7 +145,7 @@ export const outageCases: readonly ConformanceCase[] = [
 		'sessions',
 		'extendSession',
 		({ stores }) =>
-			stores.sessions.extendSession(session.id, at('2099-06-01T00:00:00.000Z')),
+			stores.sessions.extendSession(session.id, at('2199-06-01T00:00:00.000Z')),
 		seed,
 	),
 	outage(

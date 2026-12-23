@@ -12,7 +12,7 @@ const seeded = apiKey({
 const boundTo = { type: 'workspace', id: 'w1' } as const;
 /** The seed of a `bound` case: only a store with the capability is handed a bound key. */
 const seededBound = { ...seeded, bound: boundTo };
-const when = new Date('2026-09-01T00:00:00.000Z');
+const when = new Date('2126-09-01T00:00:00.000Z');
 
 /**
  * For each method, a store that cannot answer must **reject** — never

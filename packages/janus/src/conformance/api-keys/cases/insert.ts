@@ -12,7 +12,7 @@ export const apiKeyInsertCases: readonly ApiKeyCase[] = [
 		group,
 		name: 'insertApiKey stores a key that findApiKey answers verbatim, and null for an unknown id',
 		async run({ store }) {
-			const key = apiKey({ lastUsedAt: at('2026-02-01T00:00:00.000Z') });
+			const key = apiKey({ lastUsedAt: at('2126-02-01T00:00:00.000Z') });
 			await store.insertApiKey(key);
 
 			equal(
@@ -33,7 +33,7 @@ export const apiKeyInsertCases: readonly ApiKeyCase[] = [
 		async run({ store }) {
 			const key = apiKey();
 			await store.insertApiKey(key);
-			await store.revokeApiKey(key.id, at('2026-03-01T00:00:00.000Z'));
+			await store.revokeApiKey(key.id, at('2126-03-01T00:00:00.000Z'));
 			await store.insertApiKey({
 				...key,
 				name: 'replayed',
@@ -42,7 +42,7 @@ export const apiKeyInsertCases: readonly ApiKeyCase[] = [
 
 			equal(
 				await store.findApiKey(key.id),
-				{ ...key, revokedAt: at('2026-03-01T00:00:00.000Z') },
+				{ ...key, revokedAt: at('2126-03-01T00:00:00.000Z') },
 				'insertApiKey replayed should leave the stored key untouched',
 			);
 		},
@@ -60,7 +60,7 @@ export const apiKeyInsertCases: readonly ApiKeyCase[] = [
 			await store.insertApiKey(apiKey({ id: a, userId }));
 			await store.insertApiKey(apiKey({ id: b, userId }));
 			await store.insertApiKey(apiKey({ userId: mintId() }));
-			await store.revokeApiKey(b, at('2026-03-01T00:00:00.000Z'));
+			await store.revokeApiKey(b, at('2126-03-01T00:00:00.000Z'));
 
 			const first = await store.listUserApiKeys(userId, {
 				first: 2,
@@ -146,8 +146,8 @@ export const apiKeyInsertCases: readonly ApiKeyCase[] = [
 			const userId = mintId();
 			const key = apiKey({
 				userId,
-				createdAt: at('2020-01-01T00:00:00.000Z'),
-				expiresAt: at('2020-02-01T00:00:00.000Z'),
+				createdAt: at('2120-01-01T00:00:00.000Z'),
+				expiresAt: at('2120-02-01T00:00:00.000Z'),
 			});
 			await store.insertApiKey(key);
 

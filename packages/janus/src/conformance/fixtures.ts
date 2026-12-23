@@ -31,14 +31,14 @@ export function userRecord(overrides: Partial<UserRecord> = {}): UserRecord {
 		logins: [email],
 		password: {
 			hash: '$scrypt$ln=17,r=8,p=1$c2FsdA==$a2V5',
-			updatedAt: at('2026-01-01T00:00:00.000Z'),
+			updatedAt: at('2126-01-01T00:00:00.000Z'),
 		},
 		secondFactor: null,
 		avatar: null,
 		emailVerifiedAt: null,
 		version: 0,
-		createdAt: at('2026-01-01T00:00:00.000Z'),
-		updatedAt: at('2026-01-01T00:00:00.000Z'),
+		createdAt: at('2126-01-01T00:00:00.000Z'),
+		updatedAt: at('2126-01-01T00:00:00.000Z'),
 		...overrides,
 	};
 }
@@ -50,10 +50,10 @@ export function sessionRecord(
 		id: mintId(),
 		tokenHash: hexOf(mintId()),
 		userId: mintId(),
-		authenticatedAt: at('2026-01-01T00:00:00.000Z'),
-		expiresAt: at('2099-01-01T00:00:00.000Z'),
+		authenticatedAt: at('2126-01-01T00:00:00.000Z'),
+		expiresAt: at('2199-01-01T00:00:00.000Z'),
 		revokedAt: null,
-		createdAt: at('2026-01-01T00:00:00.000Z'),
+		createdAt: at('2126-01-01T00:00:00.000Z'),
 		...overrides,
 	};
 }
@@ -66,9 +66,9 @@ export function tokenRecord(overrides: Partial<TokenRecord> = {}): TokenRecord {
 		address: fresh(),
 		codeHash: null,
 		attempts: 0,
-		expiresAt: at('2099-01-01T00:00:00.000Z'),
+		expiresAt: at('2199-01-01T00:00:00.000Z'),
 		spentAt: null,
-		createdAt: at('2026-01-01T00:00:00.000Z'),
+		createdAt: at('2126-01-01T00:00:00.000Z'),
 		...overrides,
 	};
 }
@@ -82,7 +82,7 @@ export function socialLinkRecord(
 		accountId: `acct-${mintId()}`,
 		userId: mintId(),
 		email: fresh(),
-		createdAt: at('2026-01-01T00:00:00.000Z'),
+		createdAt: at('2126-01-01T00:00:00.000Z'),
 		...overrides,
 	};
 }
@@ -117,7 +117,7 @@ export function passkeyRecord(
 		backupEligible: true,
 		backedUp: false,
 		name: 'Laptop',
-		createdAt: at('2026-01-01T00:00:00.000Z'),
+		createdAt: at('2126-01-01T00:00:00.000Z'),
 		lastUsedAt: null,
 		...overrides,
 	};

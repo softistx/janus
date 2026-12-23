@@ -4,9 +4,9 @@ import { invitation } from '../fixtures';
 import type { InvitationCase } from '../types';
 
 const group = 'invitations';
-const now = new Date('2026-06-01T00:00:00.000Z');
-const before = new Date('2026-05-01T00:00:00.000Z');
-const after = new Date('2026-07-01T00:00:00.000Z');
+const now = new Date('2126-06-01T00:00:00.000Z');
+const before = new Date('2126-05-01T00:00:00.000Z');
+const after = new Date('2126-07-01T00:00:00.000Z');
 
 /** Five records: live, lapsed, lapsed exactly at `now`, accepted past its expiry, revoked past its expiry. */
 async function seed(

@@ -17,7 +17,7 @@ export const tokenRedemptionCases: readonly ConformanceCase[] = [
 		async run({ stores }) {
 			const record = tokenRecord();
 			await stores.tokens.insertToken(record);
-			const first = at('2026-02-01T00:00:00.000Z');
+			const first = at('2126-02-01T00:00:00.000Z');
 
 			equal(
 				await stores.tokens.consumeToken(
@@ -32,7 +32,7 @@ export const tokenRedemptionCases: readonly ConformanceCase[] = [
 				await stores.tokens.consumeToken(
 					record.tokenHash,
 					'resetPassword',
-					at('2026-02-02T00:00:00.000Z'),
+					at('2126-02-02T00:00:00.000Z'),
 				),
 				{ ...record, spentAt: first },
 				'consumeToken the second time should answer it spent at the first call’s instant, and change nothing',
@@ -46,7 +46,7 @@ export const tokenRedemptionCases: readonly ConformanceCase[] = [
 		async run({ stores }) {
 			const record = tokenRecord();
 			await stores.tokens.insertToken(record);
-			const now = at('2026-02-01T00:00:00.000Z');
+			const now = at('2126-02-01T00:00:00.000Z');
 
 			const answers = await Promise.all(
 				Array.from({ length: 20 }, () =>
@@ -74,14 +74,14 @@ export const tokenRedemptionCases: readonly ConformanceCase[] = [
 				await stores.tokens.consumeToken(
 					record.tokenHash,
 					'resetPassword',
-					at('2026-02-01T00:00:00.000Z'),
+					at('2126-02-01T00:00:00.000Z'),
 				),
 				'consumeToken for a verifyEmail token redeemed as resetPassword',
 			);
 			const own = await stores.tokens.consumeToken(
 				record.tokenHash,
 				'verifyEmail',
-				at('2026-02-02T00:00:00.000Z'),
+				at('2126-02-02T00:00:00.000Z'),
 			);
 			equal(
 				own,
@@ -92,7 +92,7 @@ export const tokenRedemptionCases: readonly ConformanceCase[] = [
 				await stores.tokens.consumeToken(
 					'0'.repeat(64),
 					'resetPassword',
-					at('2026-02-01T00:00:00.000Z'),
+					at('2126-02-01T00:00:00.000Z'),
 				),
 				'consumeToken for an unknown hash',
 			);
@@ -110,7 +110,7 @@ export const tokenRedemptionCases: readonly ConformanceCase[] = [
 				await stores.tokens.consumeToken(
 					record.tokenHash,
 					'verifyEmail',
-					at('2026-02-01T00:00:00.000Z'),
+					at('2126-02-01T00:00:00.000Z'),
 					mintId(),
 				),
 				'consumeToken bound to another user',
@@ -119,7 +119,7 @@ export const tokenRedemptionCases: readonly ConformanceCase[] = [
 				await stores.tokens.consumeToken(
 					record.tokenHash,
 					'verifyEmail',
-					at('2026-02-01T00:00:00.000Z'),
+					at('2126-02-01T00:00:00.000Z'),
 					'' as Id,
 				),
 				'consumeToken bound to an empty id should match no token, not any',
@@ -128,7 +128,7 @@ export const tokenRedemptionCases: readonly ConformanceCase[] = [
 				await stores.tokens.consumeToken(
 					record.tokenHash,
 					'verifyEmail',
-					at('2026-02-02T00:00:00.000Z'),
+					at('2126-02-02T00:00:00.000Z'),
 					record.userId,
 				),
 				record,

@@ -6,7 +6,7 @@ import type { ConformanceCase } from '../../types';
 const group = 'passkeys';
 const needs = 'passkeys';
 
-const usedAt = new Date('2026-03-01T08:09:10.111Z');
+const usedAt = new Date('2126-03-01T08:09:10.111Z');
 
 /** Recording a use is conditional on the counter, so a replayed assertion cannot pass twice. */
 export const passkeyUseCases: readonly ConformanceCase[] = [

@@ -16,13 +16,13 @@ export const tokenDeletionCases: readonly ConformanceCase[] = [
 			const records = [
 				tokenRecord({ userId }),
 				tokenRecord({ userId, kind: 'verifyEmail' }),
-				tokenRecord({ userId, spentAt: at('2026-01-02T00:00:00.000Z') }),
+				tokenRecord({ userId, spentAt: at('2126-01-02T00:00:00.000Z') }),
 			];
 			const stranger = tokenRecord();
 			for (const record of [...records, stranger]) {
 				await stores.tokens.insertToken(record);
 			}
-			const now = at('2026-02-01T00:00:00.000Z');
+			const now = at('2126-02-01T00:00:00.000Z');
 
 			equal(
 				await stores.tokens.deleteUserTokens(userId),
@@ -59,9 +59,9 @@ export const tokenDeletionCases: readonly ConformanceCase[] = [
 		async run({ stores }) {
 			const collect = stores.tokens.deleteExpiredTokens;
 			ok(collect !== undefined, 'deleteExpiredTokens should be present');
-			const lapsedAt = at('2026-01-10T00:00:00.000Z');
-			const laterAt = at('2026-01-10T00:00:00.001Z');
-			const spentAt = at('2026-01-05T00:00:00.000Z');
+			const lapsedAt = at('2126-01-10T00:00:00.000Z');
+			const laterAt = at('2126-01-10T00:00:00.001Z');
+			const spentAt = at('2126-01-05T00:00:00.000Z');
 			const lapsed = tokenRecord({ expiresAt: lapsedAt });
 			const lapsedSpent = tokenRecord({ expiresAt: lapsedAt, spentAt });
 			const living = tokenRecord({ expiresAt: laterAt });

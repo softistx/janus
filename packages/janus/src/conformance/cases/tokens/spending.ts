@@ -18,7 +18,7 @@ export const tokenSpendingCases: readonly ConformanceCase[] = [
 			const userId = mintId();
 			const first = tokenRecord({ userId, kind: 'signInCode' });
 			const second = tokenRecord({ userId, kind: 'signInCode', attempts: 2 });
-			const spentBefore = at('2026-01-02T00:00:00.000Z');
+			const spentBefore = at('2126-01-02T00:00:00.000Z');
 			const spent = tokenRecord({
 				userId,
 				kind: 'signInCode',
@@ -29,7 +29,7 @@ export const tokenSpendingCases: readonly ConformanceCase[] = [
 			for (const record of [first, second, spent, otherKind, otherUser]) {
 				await stores.tokens.insertToken(record);
 			}
-			const now = at('2026-02-01T00:00:00.000Z');
+			const now = at('2126-02-01T00:00:00.000Z');
 
 			equal(
 				await stores.tokens.spendUserTokens(userId, 'signInCode', now),
@@ -92,7 +92,7 @@ export const tokenSpendingCases: readonly ConformanceCase[] = [
 			for (const record of [kept, ...others]) {
 				await stores.tokens.insertToken(record);
 			}
-			const now = at('2026-02-01T00:00:00.000Z');
+			const now = at('2126-02-01T00:00:00.000Z');
 
 			equal(
 				await stores.tokens.spendUserTokens(
@@ -129,7 +129,7 @@ export const tokenSpendingCases: readonly ConformanceCase[] = [
 		group,
 		name: "spends a token once, when spending a user's tokens races a redemption",
 		async run({ stores }) {
-			const now = at('2026-02-01T00:00:00.000Z');
+			const now = at('2126-02-01T00:00:00.000Z');
 			for (let round = 0; round < 10; round += 1) {
 				const record = tokenRecord({ kind: 'signInCode' });
 				await stores.tokens.insertToken(record);

@@ -30,7 +30,7 @@ export const tokenPhoneCases: readonly ConformanceCase[] = [
 				{ ...code, attempts: 1 },
 				'countAttempt of a phone code should answer it as written, one attempt counted',
 			);
-			const now = at('2026-02-01T00:00:00.000Z');
+			const now = at('2126-02-01T00:00:00.000Z');
 			equal(
 				await stores.tokens.spendUserTokens(userId, 'signInCode', now),
 				1,

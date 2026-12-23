@@ -61,7 +61,7 @@ export const apiKeyUpdateCases: readonly ApiKeyCase[] = [
 
 			const key = apiKey();
 			await store.insertApiKey(key);
-			await store.revokeApiKey(key.id, at('2026-05-01T00:00:00.000Z'));
+			await store.revokeApiKey(key.id, at('2126-05-01T00:00:00.000Z'));
 			isNull(await update(key.id, { name: 'x' }), 'updateApiKey: revoked key');
 			equal(
 				(await store.findApiKey(key.id))?.name,
@@ -83,25 +83,25 @@ export const apiKeyUpdateCases: readonly ApiKeyCase[] = [
 			const winner = mintId();
 			const first = await update(key.id, {
 				replacedBy: winner,
-				expiresAt: at('2026-02-01T00:00:00.000Z'),
-				expiryNotifiedAt: at('2026-01-15T00:00:00.000Z'),
+				expiresAt: at('2126-02-01T00:00:00.000Z'),
+				expiryNotifiedAt: at('2126-01-15T00:00:00.000Z'),
 			});
 			equal(first?.replacedBy, winner, 'updateApiKey: replacedBy written');
 			equal(
 				first?.expiresAt,
-				at('2026-02-01T00:00:00.000Z'),
+				at('2126-02-01T00:00:00.000Z'),
 				'updateApiKey: expiresAt written',
 			);
 			equal(
 				first?.expiryNotifiedAt,
-				at('2026-01-15T00:00:00.000Z'),
+				at('2126-01-15T00:00:00.000Z'),
 				'updateApiKey: expiryNotifiedAt written',
 			);
 
 			isNull(
 				await update(key.id, {
 					replacedBy: mintId(),
-					expiresAt: at('2026-03-01T00:00:00.000Z'),
+					expiresAt: at('2126-03-01T00:00:00.000Z'),
 				}),
 				'updateApiKey: a second replacedBy loses',
 			);
@@ -109,7 +109,7 @@ export const apiKeyUpdateCases: readonly ApiKeyCase[] = [
 			equal(stored?.replacedBy, winner, 'updateApiKey: the winner stays');
 			equal(
 				stored?.expiresAt,
-				at('2026-02-01T00:00:00.000Z'),
+				at('2126-02-01T00:00:00.000Z'),
 				'updateApiKey: nothing of the losing patch is written',
 			);
 			// An edit cannot land on a replaced key either.

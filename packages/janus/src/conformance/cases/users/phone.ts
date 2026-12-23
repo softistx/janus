@@ -18,7 +18,7 @@ export const userPhoneCases: readonly ConformanceCase[] = [
 		name: 'keeps phoneVerifiedAt as written, keeps it when a patch does not name it, and removes it when one names it null',
 		needs: 'phoneProof',
 		async run({ stores }) {
-			const proved = at('2026-01-02T00:00:00.000Z');
+			const proved = at('2126-01-02T00:00:00.000Z');
 			const record = userRecord({ phoneVerifiedAt: proved });
 			equal(
 				await stores.users.insertUser(record),
@@ -33,7 +33,7 @@ export const userPhoneCases: readonly ConformanceCase[] = [
 
 			const kept = await stores.users.updateUser(
 				record.id,
-				{ updatedAt: at('2026-02-01T00:00:00.000Z'), schemaVersion: '2' },
+				{ updatedAt: at('2126-02-01T00:00:00.000Z'), schemaVersion: '2' },
 				0,
 			);
 			equal(
@@ -42,7 +42,7 @@ export const userPhoneCases: readonly ConformanceCase[] = [
 				'updateUser not naming phoneVerifiedAt should keep it',
 			);
 
-			const later = at('2026-02-02T00:00:00.000Z');
+			const later = at('2126-02-02T00:00:00.000Z');
 			const replaced = await stores.users.updateUser(
 				record.id,
 				{ updatedAt: later, phoneVerifiedAt: later },
@@ -56,7 +56,7 @@ export const userPhoneCases: readonly ConformanceCase[] = [
 
 			const removed = await stores.users.updateUser(
 				record.id,
-				{ updatedAt: at('2026-02-03T00:00:00.000Z'), phoneVerifiedAt: null },
+				{ updatedAt: at('2126-02-03T00:00:00.000Z'), phoneVerifiedAt: null },
 				2,
 			);
 			equal(

@@ -15,15 +15,15 @@ export const invitationImportedCases: readonly InvitationCase[] = [
 				status: 'accepted',
 				codeHash: `import:${'a1'.repeat(32)}`,
 				acceptedBy: mintId(),
-				acceptedAt: new Date('2026-02-01T00:00:00.000Z'),
-				expiresAt: new Date('2026-01-08T00:00:00.000Z'),
+				acceptedAt: new Date('2126-02-01T00:00:00.000Z'),
+				expiresAt: new Date('2126-01-08T00:00:00.000Z'),
 			});
 			const revoked = invitation({
 				status: 'revoked',
 				codeHash: `import:${'b2'.repeat(32)}`,
-				revokedAt: new Date('2026-02-02T00:00:00.000Z'),
+				revokedAt: new Date('2126-02-02T00:00:00.000Z'),
 				revokedBy: mintId(),
-				expiresAt: new Date('2026-01-08T00:00:00.000Z'),
+				expiresAt: new Date('2126-01-08T00:00:00.000Z'),
 			});
 			for (const record of [accepted, revoked]) {
 				equal(

@@ -14,7 +14,7 @@ export const apiKeyRevokeCases: readonly ApiKeyCase[] = [
 		async run({ store }) {
 			const key = apiKey();
 			await store.insertApiKey(key);
-			const first = at('2026-05-01T00:00:00.000Z');
+			const first = at('2126-05-01T00:00:00.000Z');
 
 			equal(
 				await store.revokeApiKey(key.id, first),
@@ -22,7 +22,7 @@ export const apiKeyRevokeCases: readonly ApiKeyCase[] = [
 				'revokeApiKey: a standing key',
 			);
 			equal(
-				await store.revokeApiKey(key.id, at('2026-06-01T00:00:00.000Z')),
+				await store.revokeApiKey(key.id, at('2126-06-01T00:00:00.000Z')),
 				true,
 				'revokeApiKey: a key already revoked still exists',
 			);
@@ -49,11 +49,11 @@ export const apiKeyRevokeCases: readonly ApiKeyCase[] = [
 			const other = apiKey();
 			for (const key of [already, ...standing, other])
 				await store.insertApiKey(key);
-			const earlier = at('2026-05-01T00:00:00.000Z');
+			const earlier = at('2126-05-01T00:00:00.000Z');
 			await store.revokeApiKey(already.id, earlier);
 
 			equal(
-				await store.revokeUserApiKeys(userId, at('2026-06-01T00:00:00.000Z')),
+				await store.revokeUserApiKeys(userId, at('2126-06-01T00:00:00.000Z')),
 				2,
 				'revokeUserApiKeys: counts the keys it revoked, not the ones already revoked',
 			);
@@ -64,7 +64,7 @@ export const apiKeyRevokeCases: readonly ApiKeyCase[] = [
 			);
 			equal(
 				(await store.findApiKey(standing[0]?.id ?? ''))?.revokedAt,
-				at('2026-06-01T00:00:00.000Z'),
+				at('2126-06-01T00:00:00.000Z'),
 				'revokeUserApiKeys: a standing key is revoked at the instant given',
 			);
 			equal(
@@ -73,7 +73,7 @@ export const apiKeyRevokeCases: readonly ApiKeyCase[] = [
 				'revokeUserApiKeys: another user’s key stands',
 			);
 			equal(
-				await store.revokeUserApiKeys(userId, at('2026-07-01T00:00:00.000Z')),
+				await store.revokeUserApiKeys(userId, at('2126-07-01T00:00:00.000Z')),
 				0,
 				'revokeUserApiKeys replayed answers 0, not a failure',
 			);
@@ -90,7 +90,7 @@ export const apiKeyRevokeCases: readonly ApiKeyCase[] = [
 			for (const key of [...keys, other]) await store.insertApiKey(key);
 			await store.revokeApiKey(
 				keys[0]?.id ?? '',
-				at('2026-05-01T00:00:00.000Z'),
+				at('2126-05-01T00:00:00.000Z'),
 			);
 
 			equal(
@@ -120,10 +120,10 @@ export const apiKeyRevokeCases: readonly ApiKeyCase[] = [
 		name: 'deleteExpiredApiKeys deletes the keys whose expiresAt is at or before the instant, and counts them',
 		async run({ store }) {
 			if (store.deleteExpiredApiKeys === undefined) return;
-			const before = at('2026-08-01T00:00:00.000Z');
+			const before = at('2126-08-01T00:00:00.000Z');
 			const lapsed = apiKey({ expiresAt: before });
-			const older = apiKey({ expiresAt: at('2026-07-01T00:00:00.000Z') });
-			const live = apiKey({ expiresAt: at('2026-08-01T00:00:00.001Z') });
+			const older = apiKey({ expiresAt: at('2126-07-01T00:00:00.000Z') });
+			const live = apiKey({ expiresAt: at('2126-08-01T00:00:00.001Z') });
 			for (const key of [lapsed, older, live]) await store.insertApiKey(key);
 
 			equal(

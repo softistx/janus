@@ -26,7 +26,7 @@ export const tokenInsertCases: readonly ConformanceCase[] = [
 				await stores.tokens.consumeToken(
 					record.tokenHash,
 					'secondFactor',
-					at('2026-02-01T00:00:00.000Z'),
+					at('2126-02-01T00:00:00.000Z'),
 				),
 				{ ...record, attempts: 1 },
 				'consumeToken should spend the challenge and answer it as it was',
@@ -38,9 +38,9 @@ export const tokenInsertCases: readonly ConformanceCase[] = [
 		group,
 		name: 'spends a lapsed token all the same: expiry is compared by the core, after the call',
 		async run({ stores }) {
-			const record = tokenRecord({ expiresAt: at('2020-01-01T00:00:00.000Z') });
+			const record = tokenRecord({ expiresAt: at('2120-01-01T00:00:00.000Z') });
 			await stores.tokens.insertToken(record);
-			const now = at('2026-02-01T00:00:00.000Z');
+			const now = at('2126-02-01T00:00:00.000Z');
 
 			const first = await stores.tokens.consumeToken(
 				record.tokenHash,
@@ -85,7 +85,7 @@ export const tokenInsertCases: readonly ConformanceCase[] = [
 				await stores.tokens.consumeToken(
 					record.tokenHash,
 					'resetPassword',
-					at('2026-02-01T00:00:00.000Z'),
+					at('2126-02-01T00:00:00.000Z'),
 				),
 				record,
 				'insertToken retried with the same hash should write nothing',

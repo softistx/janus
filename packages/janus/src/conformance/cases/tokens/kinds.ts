@@ -34,7 +34,7 @@ export const tokenKindCases: readonly ConformanceCase[] = [
 		group,
 		name: 'stores, counts and spends a token of every kind the port names',
 		async run({ stores }) {
-			const now = at('2026-02-01T00:00:00.000Z');
+			const now = at('2126-02-01T00:00:00.000Z');
 			for (const kind of KINDS) {
 				const record = tokenRecord({ kind, codeHash: 'c'.repeat(64) });
 				await stores.tokens.insertToken(record);
@@ -62,7 +62,7 @@ export const tokenKindCases: readonly ConformanceCase[] = [
 			const signInCode = tokenRecord({ userId, kind: 'signInCode' });
 			await stores.tokens.insertToken(stepUp);
 			await stores.tokens.insertToken(signInCode);
-			const now = at('2026-02-01T00:00:00.000Z');
+			const now = at('2126-02-01T00:00:00.000Z');
 
 			isNull(
 				await stores.tokens.countAttempt(stepUp.tokenHash, 'signInCode'),
@@ -102,7 +102,7 @@ export const tokenKindCases: readonly ConformanceCase[] = [
 			});
 			await stores.tokens.insertToken(link);
 			await stores.tokens.insertToken(code);
-			const now = at('2026-02-01T00:00:00.000Z');
+			const now = at('2126-02-01T00:00:00.000Z');
 
 			// A sign-in code's challenge is held by whoever asked for it: redeemed
 			// as a link, it would sign them in with no code at all.
@@ -131,7 +131,7 @@ export const tokenKindCases: readonly ConformanceCase[] = [
 		group,
 		name: 'keeps the methods a second-factor challenge carries, and answers none when none were given',
 		async run({ stores }) {
-			const now = at('2026-02-01T00:00:00.000Z');
+			const now = at('2126-02-01T00:00:00.000Z');
 			const carrying = tokenRecord({
 				kind: 'secondFactor',
 				amr: ['hwk', 'user'],
