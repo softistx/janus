@@ -1,5 +1,12 @@
 # @softistx/janus-passkeys
 
+## 0.3.51
+
+### Patch Changes
+
+- Updated dependencies [[`c8db68c`](https://github.com/softistx/janus/commit/c8db68ca729915f66b2f717d351156c722da68c4), [`c21041b`](https://github.com/softistx/janus/commit/c21041b5fd4f89cefd81d4e20ead7445d014658f), [`c8db68c`](https://github.com/softistx/janus/commit/c8db68ca729915f66b2f717d351156c722da68c4)]:
+  - @softistx/janus@0.100.0
+
 ## 0.3.50
 
 ### Patch Changes
