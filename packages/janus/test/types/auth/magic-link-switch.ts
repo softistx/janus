@@ -1,7 +1,8 @@
 /**
  * The switch that turns sign-in links off: `magicLink` is an object with a
- * boolean `enabled`, and the refusal it raises has one code. Cases 176–179 of
- * the two hundred and forty-three — see `fixtures.ts`. The shapes that must
+ * boolean `enabled`, and the refusal it raises has one code; and which codes
+ * and links stay live, `'latest'` or `'all'`. Cases 176–179, 244 and 245 of
+ * the two hundred and forty-five — see `fixtures.ts`. The shapes that must
  * keep compiling are at the end of this file.
  */
 
@@ -17,7 +18,7 @@ async function magicLinkSwitch() {
 		user,
 		store,
 		hasher,
-		// @ts-expect-error magicLink is { enabled }, not a boolean
+		// @ts-expect-error magicLink is an object, not a boolean
 		magicLink: false,
 	});
 
@@ -44,12 +45,36 @@ async function magicLinkSwitch() {
 	// @ts-expect-error a disabled switch is never a throttle
 	const code: 'MAIL_THROTTLED' = error.code;
 	void code;
+
+	// ── 244. signInCode.live misspelt ─────────────────────────────────────
+	janus({
+		user,
+		store,
+		hasher,
+		// @ts-expect-error `live` is 'latest' or 'all'
+		signInCode: { live: 'every' },
+	});
+
+	// ── 245. magicLink.live as a boolean ──────────────────────────────────
+	janus({
+		user,
+		store,
+		hasher,
+		// @ts-expect-error `live` says which links stay, it is no switch
+		magicLink: { live: true },
+	});
 }
 
 /** Shapes that must keep compiling. */
 function allowedSwitch(flag: boolean) {
 	janus({ user, store, hasher, magicLink: {} });
 	janus({ user, store, hasher, magicLink: { enabled: true } });
+	janus({ user, store, hasher, magicLink: { live: 'all' } });
+	janus({ user, store, hasher, signInCode: {} });
+	janus({ user, store, hasher, signInCode: { live: 'latest' } });
+	janus({ user, store, hasher, magicLink: { live: 'all' } });
+	janus({ user, store, hasher, signInCode: {} });
+	janus({ user, store, hasher, signInCode: { live: 'latest' } });
 	const auth = janus({ user, store, hasher, magicLink: { enabled: flag } });
 	const enabled: boolean = auth.magicLink.enabled;
 	const code: 'MAGIC_LINK_DISABLED' = new MagicLinkDisabledError('x').code;

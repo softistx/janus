@@ -53,7 +53,7 @@ export interface PreparedPhoneCode<Holder>
  * Signing in with a code sent to the user's phone, no password needed — the
  * application sends it; `janus` issues and checks it. The e-mailed code,
  * `signInCode`, stays on a type that has an e-mail too: one code is live per
- * user, whichever channel sent it.
+ * user, whichever channel sent it — every one under `signInCode.live: 'all'`.
  *
  * `Answer` is what a sign-in other than the password's answers on this type
  * (`SignInResult` where a second factor may be asked for). `Holder` is the

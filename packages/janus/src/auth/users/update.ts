@@ -71,7 +71,8 @@ export async function update(
 		});
 	}
 	if (phoneChanged(type, replaced.fields, written.fields)) {
-		// One live code per user: the e-mailed one goes too, as on a request.
+		// The e-mailed codes go too: they share the kind, and `live: 'all'` or
+		// not, a code is not worth keeping past a change of number.
 		await spendThenEmit(context, 'signInCode', 'user.phoneChanged', written, {
 			formerPhone: phoneOf(type, replaced.fields),
 		});

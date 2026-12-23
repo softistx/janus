@@ -1,9 +1,9 @@
 /**
  * What the two sign-ins by e-mail share — a code typed back
  * (`sign-in-code.ts`) and a link followed (`magic-link.ts`): who may be sent
- * one, keeping only the last one live, and how a redeemed one ends — the
- * e-mail proved, then the same session or second-factor challenge a
- * password opens.
+ * one, which ones stay live (`signInCode.live`, `magicLink.live`), and how a
+ * redeemed one ends — the e-mail proved, then the same session or
+ * second-factor challenge a password opens.
  */
 
 import { UserInactiveError } from '../errors/janus-error';
@@ -50,9 +50,10 @@ export async function signInHolder(
 }
 
 /**
- * Spends every other unspent token of this kind the user holds, sparing the
- * one just issued. Issued first, spent after, so requests that race leave
- * at most one live — maybe none, and the visitor asks again — never one each.
+ * `live: 'latest'`: spends every other unspent token of this kind the user
+ * holds, sparing the one just issued. Issued first, spent after, so requests
+ * that race leave at most one live — maybe none, and the visitor asks again —
+ * never one each. Not called under `'all'`: see {@link spendTheOthers}.
  */
 export async function keepOnlyLatest(
 	context: Context,
@@ -66,6 +67,24 @@ export async function keepOnlyLatest(
 		context.clock.now(),
 		hashSecret(secret),
 	);
+}
+
+/**
+ * `live: 'all'`: a sign-in went through, so the user's other pending tokens of
+ * its kind end with it — called once its own is spent and nothing refuses it,
+ * and before the session opens: an outage here opens none.
+ */
+export async function spendTheOthers(
+	context: Context,
+	userId: string,
+	kind: 'signInCode' | 'magicLink',
+): Promise<void> {
+	const live =
+		kind === 'signInCode'
+			? context.config.signInCodeLive
+			: context.config.magicLinkLive;
+	if (live !== 'all') return;
+	await context.store.tokens.spendUserTokens(userId, kind, context.clock.now());
 }
 
 /**
@@ -108,6 +127,11 @@ export async function finishEmailSignIn(
 		user.emailVerifiedAt !== null
 			? user
 			: await proveFirstEmail(context, type, user, where);
+	await spendTheOthers(
+		context,
+		user.id,
+		noun === 'code' ? 'signInCode' : 'magicLink',
+	);
 	const result = await finish(proved, where, device, amr);
 	await reportNewDevice(context, result);
 	return result;

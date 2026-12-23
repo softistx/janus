@@ -95,15 +95,29 @@ answer. Send the e-mail **after** answering, from a queue, so the time the
 answer takes does not tell either; the store's one write for a link issued,
 and none for `null`, still tells a patient observer.
 
-**At most one link is live per user.** A `request` issues its token, then
+**By default, at most one link is live per user.** A `request` issues its token, then
 spends every other link of the user, so the link in an earlier e-mail
 answers `TOKEN_SPENT` — only the last one works. Requests that arrive at
 once cannot each keep a link: at most one survives, sometimes none, and the
 visitor asks again. A link and a [sign-in code](sign-in-code.md) are
 separate kinds: asking for one leaves the other live.
 
-**`request` is throttled per address**: every call sends an e-mail and
-cancels the link before it, so past five requests for one address in a
+**`magicLink: { live: 'all' }`** keeps every link usable instead, so a second
+request — a double click, or a stranger who knows the address — cancels none.
+The first link followed spends the others, before the session opens. It is set
+apart from `signInCode.live`. The [mail throttle](#requesting-a-link) bounds how
+many are live at once — 15 per address with the defaults (five per 10-minute
+window, links living 15 minutes) — and with `mail: { throttle: false }` nothing
+does. A deactivated user or a changed e-mail still refuses them, without
+spending them: see [keeping every code live](sign-in-code.md#keeping-every-code-live),
+whose rules are the same.
+
+```ts
+const auth = janus({ ...config, magicLink: { live: 'all' } });
+```
+
+**`request` is throttled per address**: every call sends an e-mail and, by
+default, cancels the link before it, so past five requests for one address in a
 10-minute window, `request` throws `MailThrottledError` (`MAIL_THROTTLED`)
 and issues nothing: **a refused request spends and rotates nothing, so the
 link last sent still works** until it expires, even when somebody else's
@@ -443,16 +457,17 @@ again if the switch goes back on within its fifteen minutes.
   login; a link is not a password, and its token cannot be guessed. The
   [mail throttle](#requesting-a-link) counts its requests instead.
 
-What does: its own redemption, a newer `request`, its fifteen minutes, an
-e-mail changed since (`TOKEN_STALE`), the user deactivated
-(`USER_INACTIVE`), and deleting the user, which deletes every token of
-theirs.
+What does: its own redemption, a newer `request` (another link followed, under
+`magicLink.live: 'all'`), its fifteen minutes, an e-mail changed since
+(`TOKEN_STALE`), the user deactivated (`USER_INACTIVE`), and deleting the user,
+which deletes every token of theirs.
 
 ## Options
 
 | Option | Type | Default | Effect |
 | --- | --- | --- | --- |
-| `magicLink.enabled` (`MagicLinkConfig`) | `boolean` | `true` | `false` switches sign-in links off: `request`, `prepare` and `confirm` throw `MAGIC_LINK_DISABLED` before any store access. A value that is not `{ enabled: boolean }` is refused at wiring with a `TypeError` |
+| `magicLink.enabled` (`MagicLinkConfig`) | `boolean` | `true` | `false` switches sign-in links off: `request`, `prepare` and `confirm` throw `MAGIC_LINK_DISABLED` before any store access. A value that is not `{ enabled?: boolean, live? }` is refused at wiring with a `TypeError` |
+| `magicLink.live` (`LiveTokens`) | `'latest' \| 'all'` | `'latest'` | Whether a `request` spends the links sent before. Anything else is refused at wiring with a `TypeError` |
 | `tokens.magicLink` | `Duration` | `'15m'` | How long a link can be confirmed |
 | `email` | a field name | `'email'` | The field the link is sent to, and looked up by, per type |
 

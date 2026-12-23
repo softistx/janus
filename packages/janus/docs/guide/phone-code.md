@@ -36,7 +36,7 @@ if (issued !== null) {
 A sign-in by phone code is two requests: one asks for a code and answers the
 same page whoever asked, the other takes the code and opens the session. It is
 [the e-mailed code](sign-in-code.md) on a phone number: six digits, five
-attempts, ten minutes, one live code per user. The words — **one-time code**,
+attempts, ten minutes, one live code per user by default. The words — **one-time code**,
 **challenge**, **attempt** — are defined in
 [the vocabulary](vocabulary.md#identities).
 
@@ -341,7 +341,7 @@ try {
 }
 ```
 
-**At most one code is live per user, across both channels.** A phone code and
+**By default, at most one code is live per user, across both channels.** A phone code and
 an e-mailed `signInCode` share one kind of token: a `request` on either issues
 its code, then spends every other challenge of the user. The visitor who asked
 for a code by phone and then by e-mail has only the e-mail's working:
@@ -356,9 +356,17 @@ await clinic.patient.signInCode.confirm(byMail.challenge, byMail.code); // signe
 For a number that signs up and has no user yet, the one live code is the
 number's.
 
+**`signInCode: { live: 'all' }` governs this channel too**: a `request` then
+spends nothing, on either channel, and the code confirmed spends the others —
+e-mailed and phone alike, or the number's other sign-up codes. Each number is
+throttled in a count of its own, so a type with both channels can have 10 codes
+live by e-mail and 10 by phone with the defaults. A text message costs money and
+reaches a phone that others may read on its lock screen: weigh that, and see
+[keeping every code live](sign-in-code.md#keeping-every-code-live).
+
 ### `request` is throttled per number
 
-Each `request` sends a message and cancels the code before it, so past five
+Each `request` sends a message and, by default, cancels the code before it, so past five
 requests for one number in a 10-minute window — `janus({ mail: { throttle } })`'s
 numbers — `request` throws `MailThrottledError` (`MAIL_THROTTLED`) and issues
 nothing: the code last sent still works. The number is counted before anything

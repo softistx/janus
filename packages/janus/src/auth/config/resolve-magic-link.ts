@@ -8,7 +8,9 @@ export function resolveMagicLink(
 ): boolean {
 	if (config === undefined) return true;
 	if (typeof config !== 'object' || config === null) {
-		throw new TypeError(`${where}: magicLink must be an object — { enabled }`);
+		throw new TypeError(
+			`${where}: magicLink must be an object — { enabled, live }`,
+		);
 	}
 	const enabled = config.enabled === undefined ? true : config.enabled;
 	if (typeof enabled !== 'boolean') {

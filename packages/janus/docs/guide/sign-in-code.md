@@ -129,7 +129,8 @@ own latency — one write for a code issued, none for `null` — still tells a
 patient observer; that limit is stated rather than denied.
 
 Every `request` issues a **new** code with its own challenge, and spends the
-earlier ones: only the last code sent works — see
+earlier ones: only the last code sent works, unless
+[`signInCode.live` is `'all'`](#keeping-every-code-live) — see
 [attempts](#attempts). How often a code is asked for is limited per address by [the mail
 throttle](email-flows.md#requests-that-send-e-mail-are-throttled); limit the
 route per client yourself too.
@@ -283,9 +284,10 @@ Five attempts at a million values is a one-in-200,000 chance per challenge.
 Codes sent at once past the fifth attempt are all refused, the right one
 included: the store counts, and nothing reads the count before writing it.
 
-**At most one code is live per user.** A `request` issues its code, then
-spends every other challenge of the user, so the code in an earlier e-mail
-answers `TOKEN_SPENT` — only the last one works:
+**By default, at most one code is live per user.** A `request` issues its code,
+then spends every other challenge of the user, so the code in an earlier e-mail
+answers `TOKEN_SPENT` — only the last one works (`signInCode: { live: 'all' }`
+[changes that](#keeping-every-code-live)):
 
 ```ts
 const first = await auth.signInCode.request(email);
@@ -299,8 +301,8 @@ once it issued its own, so at most one survives — sometimes none, and the
 visitor asks again. Guesses therefore never run against two live challenges.
 
 **`request` is throttled per address.** A new challenge takes only a new
-`request`, and each one sends an e-mail and cancels the code before it, so
-past five requests for one address in a 10-minute window `request` throws
+`request`, and each one sends an e-mail and, by default, cancels the code before
+it, so past five requests for one address in a 10-minute window `request` throws
 `MailThrottledError` (`MAIL_THROTTLED`) and issues nothing — no challenge is
 minted, a refused request spends and rotates nothing, and the code last sent
 still works until it expires, even when somebody else's request caused it. The address is counted before
@@ -419,7 +421,7 @@ challenge, the challenge carries no device: give it again to
 | --- | --- | --- |
 | `CODE_INVALID`, with `attemptsLeft` | the code does not match, or is not six digits. Message: `signInCode.confirm: the code does not match, or was already used` | ask again while `attemptsLeft > 0`; at `0` the challenge is spent: request a new code |
 | `TOKEN_UNKNOWN` | no such challenge — a typo, another user type's, one whose user was deleted, or one a store's TTL already dropped. Another type's challenge still loses one of its attempts, and its fifth spends it | request a new code |
-| `TOKEN_SPENT` | the challenge already signed someone in, its attempts ran out, or a newer `request` for the same user spent it — only the last code sent works | request a new code, and use the latest e-mail |
+| `TOKEN_SPENT` | the challenge already signed someone in, its attempts ran out, or a newer `request` for the same user spent it — only the last code sent works (under `signInCode.live: 'all'`, it is another code confirmed that spends it) | request a new code, and use the latest e-mail |
 | `TOKEN_EXPIRED` | `expiresAt` has passed | request a new code |
 | `TOKEN_STALE` | the user changed their e-mail since the code was sent. Message: `signInCode.confirm: the code was sent to an e-mail the user no longer has`. The challenge is spent | request a new code, to the current address |
 | `USER_INACTIVE` | the user was deactivated since the code was sent. The challenge is spent | answer 403 |
@@ -493,14 +495,70 @@ SMS provider — and the number, not the e-mail, is what the code proves.
 const issued = await auth.phoneCode.request('+237 600 000 001'); // IssuedPhoneCode | null
 ```
 
-**One code is live per user across both channels**: a `request` on either
-spends the other's, and a challenge from one is `TOKEN_UNKNOWN` on the other's
-`confirm`. [The phone code guide](phone-code.md) has the rest.
+**By default one code is live per user across both channels**: a `request` on
+either spends the other's (under [`live: 'all'`](#keeping-every-code-live), the
+code confirmed spends them instead). A challenge from one channel is
+`TOKEN_UNKNOWN` on the other's `confirm`. [The phone code guide](phone-code.md)
+has the rest.
+
+## Keeping every code live
+
+With one live code, a second `request` — a double click on "send again", two
+tabs, or a stranger who knows the address — cancels the code the visitor is
+about to type. `live: 'all'` keeps every code usable:
+
+```ts
+const auth = janus({ ...config, signInCode: { live: 'all' } });
+
+const first = await auth.signInCode.request(email);
+const second = await auth.signInCode.request(email); // asked again
+await auth.signInCode.confirm(first.challenge, first.code);   // signed in
+await auth.signInCode.confirm(second.challenge, second.code); // TOKEN_SPENT
+```
+
+(Each `request` answers `null` for an address nobody holds; narrow it as
+above.)
+
+- **The first code confirmed spends the others** of that user, before the
+  session opens — and only codes: a [sign-in link](magic-link.md) is set by
+  `magicLink.live`, on its own. A store that cannot spend them answers
+  `STORE_FAILED` and opens no session.
+- **A code still works only with its own challenge.** Keep the challenge of the
+  last request in the cookie or the form, as before, and a visitor who types the
+  code of an earlier e-mail is refused `CODE_INVALID`, at the cost of one
+  attempt. Accepting any of them means keeping each challenge.
+- **Each challenge keeps its own five attempts.** A guess is compared with one
+  challenge's code only, so it is one chance in a million whatever `live` says,
+  and the number of guesses is five per code issued, as with `'latest'`: at most
+  25 per address per 10-minute window with the default [mail
+  throttle](email-flows.md#requests-that-send-e-mail-are-throttled).
+- **The mail throttle bounds how many are live**: `attempts × (⌈lifetime /
+  window⌉ + 1)` per address, the windows being fixed. With the defaults, 10
+  codes (and 15 links, at 15 minutes); a type with a phone too counts the number
+  apart, so as many again. **With `mail: { throttle: false }` nothing bounds
+  it**, neither the live codes nor the guesses: count requests per address
+  yourself.
+- **A code somebody else asked for stays live** until it lapses or the user
+  signs in with one: a `request` by the user no longer cancels it.
+- **Two different codes confirmed at the same instant can both sign in.** Each
+  is in the hands of whoever reads the address.
+- **What refuses a code still refuses it**: a deactivated user
+  (`USER_INACTIVE`), an e-mail changed since it was sent (`TOKEN_STALE`), a
+  user deleted. Those events refuse the code rather than spend it, so under
+  `'all'` several codes work again if, within their lifetime, the user is
+  reactivated or the address is changed back. Call
+  `store.tokens.spendUserTokens(user.id, 'signInCode', new Date())` to spend
+  them yourself where that matters.
+
+The setting covers [phone codes](phone-code.md) too, which are of the same kind:
+on a type with both, a code confirmed by phone spends the e-mailed ones and the
+reverse. A type cannot set it apart.
 
 ## Options
 
 | Option | Type | Default | Effect |
 | --- | --- | --- | --- |
+| `signInCode.live` (`SignInCodeConfig`) | `'latest' \| 'all'` | `'latest'` | Whether a `request` spends the codes sent before, e-mailed and phone alike: [keeping every code live](#keeping-every-code-live). Anything else is refused at wiring with a `TypeError` — `janus: signInCode.live must be 'latest' or 'all'` |
 | `tokens.signInCode` | `Duration` | `'10m'` | How long a challenge — and so its code — can be confirmed |
 | `email` | a field name | `'email'` | The field the code is sent to, and looked up by, per type |
 

@@ -952,9 +952,9 @@ The e-mailed code, on a phone number: six digits, five attempts, `'10m'`
   `{ [field]: phone }`, phone proved, and the schema must accept the number
   alone. Without it, `null` for nobody; with it, `null` only for an inactive
   holder.
-- **One live code per user, across both channels**: a phone code and an
-  e-mailed one share a kind, so a new request on either spends the other,
-  and a challenge from one is `TOKEN_UNKNOWN` on the other's `confirm`.
+- **One live code per user, across both channels**, unless
+  `signInCode: { live: 'all' }`: a phone code and an e-mailed one share a kind,
+  so a new request on either spends the other, and a challenge from one is `TOKEN_UNKNOWN` on the other's `confirm`.
 - **Throttled per number** with the mail throttle's numbers, in a count of its
   own: `MAIL_THROTTLED` with `retryAfter`.
 - **Users of a phone type carry `phoneVerified`** (`PhoneProof`); changing the
@@ -1006,7 +1006,8 @@ to type.
 - **`request(email)` answers `null`** when nobody of this type holds that
   e-mail, or the user is inactive — never say which. It answers a `token` of
   32 random bytes, base64url, for a link; only its hash is stored. One link
-  is live per user: a new `request` spends the ones before. A link and a
+  is live per user: a new `request` spends the ones before (`magicLink: { live:
+  'all' }` keeps them all, and the one followed spends the rest). A link and a
   code are separate: asking for one leaves the other live.
 - **`confirm(token)`** spends the token in one conditional write — of two
   confirmations at once, one signs in — marks the e-mail verified and opens
@@ -2656,10 +2657,13 @@ real challenge (`CODE_INVALID`, `attemptsLeft`, or `TOKEN_SPENT` once a later
 request spent it): answer its refusals alike
 where addresses must stay secret. The request is throttled **per
 address**, counted before anything is looked up, so an unknown address is
-refused past the limit as a registered one is. At most one code is live per
-user — a new `request` spends the one before — so the throttle bounds how
-often anyone who knows an address can fill its inbox or cancel its owner's
-code; it does not stop it.
+refused past the limit as a registered one is. By default at most one code is
+live per user — a new `request` spends the one before — so the throttle bounds
+how often anyone who knows an address can fill its inbox or cancel its owner's
+code; it does not stop it. `signInCode: { live: 'all' }` cancels none: every
+code works until it lapses or one signs the user in, each with its own five
+attempts, and the throttle then bounds how many are live ([keeping every code
+live](docs/guide/sign-in-code.md#keeping-every-code-live)).
 
 **`signInProven` trusts the id you give it — give it only one your server
 proved.** It checks no credential: an id read off a request body, a query
@@ -3168,7 +3172,8 @@ numbers is not counted: rate-limit the route per client yourself, and answer it
 the same page whether it issued a code or not. Give `request` an
 international number — `+33612345678`, not `0612345678`, which is
 `USER_INVALID` — and note that a phone code and an e-mailed code are **one live
-code per user**: asking for either stops the other working. `phoneVerified` is
+code per user** by default: asking for either stops the other working
+(`signInCode: { live: 'all' }` changes that for both). `phoneVerified` is
 set by `janus` and exists only on a type with `phone`, which may not declare
 it; over Drizzle, `defineJanusTables({ phone: true })` and its migration come
 first. On a type with an e-mail too, the phone field must be optional: an
@@ -3197,7 +3202,7 @@ guide](docs/guide/phone-code.md).
 
 ## Type safety, counted
 
-**Three hundred and ninety-seven plausible mistakes, three hundred and ninety-seven refused at compile time — and
+**Three hundred and ninety-nine plausible mistakes, three hundred and ninety-nine refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
@@ -3205,10 +3210,10 @@ mistake beside the shapes that must keep compiling. Two are single files:
 `test/types/refusals.ts` (sixteen, on the shared vocabulary) and `test/types/issuers.ts` (four, on `createJanusIssuers`: no `resolve`, no `build`, a numeric `version`, an instance read without its `null`). The other four
 are folders with one file per behaviour: `test/types/port/` (fifty, on
 the identity stores' port, from the point of view of the person implementing
-it), `test/types/auth/` (two hundred and forty-three, on `janus()`, from the point of view of
+it), `test/types/auth/` (two hundred and forty-five, on `janus()`, from the point of view of
 the application — thirteen of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, three on the second-factor throttle, four on
-sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, sixteen on confirming a link at the root of several types and binding it to a user, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, twenty-two on API keys, four of them on a system call (a missing actor, a member's principal, a lifetime not listed, no service block) and one on a member-shaped `authorizeSystem` (five on scopes, bound objects and expiry notices, eight on editing and rotating a service key: among them a lifetime given with an exact expiry on creation or rotation, neither on creation, and an expiry that is no Date), thirty-five on invitations — an `acceptAs` with no user, with a password or read for a session token, a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — twenty-three on passkeys, four on the magic-link switch, and ten on codes sent to a phone — a `phone` naming no string field, a required phone beside an e-mail, a schema declaring `phoneVerified`, a sign-up the number alone cannot satisfy, a `signUp` that is no boolean, a `phone` beside `users`, `phoneCode` on a type with no phone, `phoneVerified` read off a user who has none, and a sign-up code's `user` read before its `null` — and four on proving a phone from the account: `changePhone` on a type with no phone, a number that is no string, a user that is no reference, and a confirmation with no request) `test/types/social/` (twenty-four, on `auth.social`: a `satisfiesSecondFactor` that is no boolean, a `social` block with neither providers nor a resolver, an `unverifiedHolder` that is an unknown word or a function answering a boolean, a `resolveProvider` that answers a name or undefined, or is not async, a step-up whose `acrValues` is a string, whose `maxAge` is no number, that asks for nothing or that has a third key, a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
+sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, sixteen on confirming a link at the root of several types and binding it to a user, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, twenty-two on API keys, four of them on a system call (a missing actor, a member's principal, a lifetime not listed, no service block) and one on a member-shaped `authorizeSystem` (five on scopes, bound objects and expiry notices, eight on editing and rotating a service key: among them a lifetime given with an exact expiry on creation or rotation, neither on creation, and an expiry that is no Date), thirty-five on invitations — an `acceptAs` with no user, with a password or read for a session token, a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — twenty-three on passkeys, six on the magic-link switch and on which codes and links stay live, and ten on codes sent to a phone — a `phone` naming no string field, a required phone beside an e-mail, a schema declaring `phoneVerified`, a sign-up the number alone cannot satisfy, a `signUp` that is no boolean, a `phone` beside `users`, `phoneCode` on a type with no phone, `phoneVerified` read off a user who has none, and a sign-up code's `user` read before its `null` — and four on proving a phone from the account: `changePhone` on a type with no phone, a number that is no string, a user that is no reference, and a confirmation with no request) `test/types/social/` (twenty-four, on `auth.social`: a `satisfiesSecondFactor` that is no boolean, a `social` block with neither providers nor a resolver, an `unverifiedHolder` that is an unknown word or a function answering a boolean, a `resolveProvider` that answers a name or undefined, or is not async, a step-up whose `acrValues` is a string, whose `maxAge` is no number, that asks for nothing or that has a third key, a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:
 when it was last measured on `@softistx/mongo`, *seven of twelve plausible

@@ -255,7 +255,9 @@ describe('magicLink', () => {
 		for (const magicLink of [false, true, 'off', 0, null]) {
 			const call = wire({ ...base, magicLink });
 			expect(call).toThrow(TypeError);
-			expect(call).toThrow('janus: magicLink must be an object — { enabled }');
+			expect(call).toThrow(
+				'janus: magicLink must be an object — { enabled, live }',
+			);
 		}
 	});
 

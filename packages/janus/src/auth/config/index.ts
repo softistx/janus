@@ -25,6 +25,7 @@ export type {
 	SignInThrottleConfig,
 	SingleTypeConfig,
 } from './janus-config';
+export type { LiveTokens } from './live-tokens';
 export type { MagicLinkConfig } from './magic-link-config';
 export { foldName, type Normalize, normalizeEmail } from './normalize';
 export type { LegacyRpId, PasskeysConfig } from './passkeys-config';
@@ -42,6 +43,7 @@ export type {
 	ResolvedSocial,
 	ResolvedType,
 } from './resolved-config';
+export type { SignInCodeConfig } from './sign-in-code-config';
 export type {
 	FederatedAmr,
 	SocialConfig,

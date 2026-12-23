@@ -14,6 +14,7 @@ import type { PasswordHasher } from './hasher';
 import type { InvitationsConfig } from './invitations-config';
 import type { MagicLinkConfig } from './magic-link-config';
 import type { PasskeysConfig } from './passkeys-config';
+import type { SignInCodeConfig } from './sign-in-code-config';
 import type { UserSchema, UserTypeConfig } from './user-type';
 
 /** The session cookie. Every default is the strict one. */
@@ -82,6 +83,12 @@ interface SharedConfig {
 	 * still works.
 	 */
 	readonly mail?: MailConfig;
+	/**
+	 * Signing in with a code, e-mailed or sent to a phone. By default only the
+	 * last code sent works; `{ live: 'all' }` keeps every one usable until it
+	 * lapses, or one of them signs the user in.
+	 */
+	readonly signInCode?: SignInCodeConfig;
 	/**
 	 * Signing in with an e-mailed link. **On by default**; `{ enabled: false }`
 	 * switches it off: `magicLink.request`, `prepare` and `confirm` refuse with

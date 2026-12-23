@@ -1669,7 +1669,9 @@ janus({ ..., secondFactor: { issuer: 'Acme', keys, challenge: '10m' } });
 **Why:** a challenge lives ten minutes and takes five codes. It is spent by
 the code that signs the user in, by the fifth wrong code, by a refusal
 that ends it (`TOKEN_STALE`, `USER_INACTIVE`), and by the next `request` for
-the same user: only the last code sent works, so a visitor who asked twice
+the same user: only the last code sent works (under `signInCode: { live: 'all'
+}`, another code confirmed spends it instead, and a `request` does not), so a
+visitor who asked twice
 and typed the first code gets `TOKEN_SPENT` — and when two requests race,
 even the last code can be spent: at most one survives, sometimes none. `TOKEN_UNKNOWN` also covers a
 challenge whose user was deleted, one confirmed through another user type's
@@ -1696,7 +1698,8 @@ already used`, `magicLink.confirm: the token has expired`.
 `confirm`, whether that call signs in or is refused — so a second click, a
 refresh that posts again, or a link [a mail scanner opened](#a-sign-in-link-answers-token_spent-on-the-users-first-click)
 first answers `TOKEN_SPENT`. The next `request` for the same user spends it
-too: only the last link sent works. `TOKEN_UNKNOWN` also covers a link
+too: only the last link sent works (under `magicLink: { live: 'all' }`, it is
+another link followed that spends it). `TOKEN_UNKNOWN` also covers a link
 whose user was deleted, one confirmed through another user type's
 `magicLink` — which spends it — a sign-in code's challenge, and a token cut
 short by the mail client wrapping the URL.
@@ -2216,10 +2219,13 @@ opened the form in two tabs — and typed the code of the first e-mail.
 code is checked against the challenge it was sent with. The cookie or the
 form field now holds the second challenge, so the first code does not
 match it — and costs an attempt.
-**Fix:** tell the visitor that only the last code sent works, and put the
+**Fix:** with `signInCode: { live: 'all' }` the earlier code stays usable, with
+its own challenge only. By default, tell the visitor that only the last code
+sent works, and put the
 time it was sent in the e-mail's subject or text so they can tell the
 e-mails apart. The earlier challenge is spent by the new `request`: the
-first code, even with its own challenge, answers `TOKEN_SPENT`.
+first code, even with its own challenge, answers `TOKEN_SPENT` (under `'all'`
+it does not, until another code is confirmed).
 
 ### `signInCode.request` answers `null` for a user who exists
 
@@ -2350,8 +2356,9 @@ messages:
 by SMS, then by e-mail (or the reverse), and typed the first one: `TOKEN_SPENT`.
 Or the challenge of one channel was given to the other's `confirm`:
 `TOKEN_UNKNOWN`, which costs an attempt.
-**Why:** both codes are of one kind and **one is live per user**: a `request` on
-either spends the other's. Each `confirm` also refuses the other channel's
+**Why:** both codes are of one kind and, by default, **one is live per user**: a
+`request` on either spends the other's (under `signInCode: { live: 'all' }` the
+code confirmed spends the other instead). Each `confirm` also refuses the other channel's
 challenge as unknown.
 **Fix:** keep one cookie per flow, offer one channel at a time, and tell the
 visitor only the last code sent works. Their throttles count apart: a loop on

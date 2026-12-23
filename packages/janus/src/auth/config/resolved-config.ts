@@ -11,6 +11,7 @@ import type {
 import type { Sealer } from '../sealing';
 import type { ApiKeysConfig } from './api-keys-config';
 import type { InvitationsConfig } from './invitations-config';
+import type { LiveTokens } from './live-tokens';
 import type {
 	SocialProfile,
 	SocialProvider,
@@ -88,6 +89,10 @@ export interface ResolvedConfig {
 		readonly attempts: number;
 		readonly windowMs: number;
 	} | null;
+	/** `signInCode.live`, `'latest'` when absent: the codes a request leaves live. */
+	readonly signInCodeLive: LiveTokens;
+	/** `magicLink.live`, `'latest'` when absent. */
+	readonly magicLinkLive: LiveTokens;
 	/** `false` when `magicLink.enabled` is `false`. */
 	readonly magicLinkEnabled: boolean;
 	readonly secondFactor: {

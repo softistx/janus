@@ -19,7 +19,7 @@ import {
 	phoneOf,
 } from '../context';
 import { type DeviceHint, deviceHint, reportNewDevice } from '../devices';
-import type { Finish } from '../email-sign-in';
+import { type Finish, spendTheOthers } from '../email-sign-in';
 import { proveFirstPhone } from '../first-proof';
 import {
 	burnOneTime,
@@ -96,7 +96,9 @@ export async function confirmPhoneCode(
 			user: signedUp.record,
 		});
 	}
-	// Created with the number proved: nothing to drop, nobody to sign out.
+	// Created with the number proved: nothing to drop, nobody to sign out. The
+	// other sign-up codes of the number are under `token.userId`.
+	await spendTheOthers(context, token.userId, 'signInCode');
 	const result = await finish(signedUp.record, where, device, AMR.oneTimeCode);
 	await reportNewDevice(context, result);
 	return result;
@@ -165,6 +167,12 @@ async function finishPhoneSignIn(
 		user.phoneVerifiedAt !== undefined
 			? user
 			: await proveFirstPhone(context, type, user, where);
+	await spendTheOthers(context, user.id, 'signInCode');
+	// A sign-up whose number was taken meanwhile: its other codes are under
+	// the sign-up key, not under the user.
+	if (token.userId !== user.id) {
+		await spendTheOthers(context, token.userId, 'signInCode');
+	}
 	const result = await finish(proved, where, device, AMR.oneTimeCode);
 	await reportNewDevice(context, result);
 	return result;
