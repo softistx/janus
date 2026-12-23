@@ -1,5 +1,14 @@
 # @nxgt/janus-oauth-mongo
 
+## 0.27.0
+
+### Minor Changes
+
+- [#1214](https://github.com/softistx/janus/pull/1214) [`cd3e22d`](https://github.com/softistx/janus/commit/cd3e22d014711cfd7c27f4c52bce1f74dbd71dce) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The `@softistx/mongo` peer floor rises from 0.27.0 to 0.30.1 (peer
+  `>=0.30.1 <1`): 0.30.1 is the oldest version registry.npmjs.org holds, so no
+  older one could be installed or tested. Upgrade `@softistx/mongo` to 0.30.1 or
+  later. No code changes.
+
 ## 0.26.0
 
 ### Minor Changes
