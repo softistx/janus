@@ -3,15 +3,17 @@ import type { At } from './at';
 import type { ResolvedType } from './config';
 import { type AnyUser, type Context, toUser } from './context';
 import { type DeviceHint, deviceHint } from './devices';
-import { redeemEmailToken } from './email-flows/email-token';
+import { ownerOf } from './email-flows/owner-of';
 import {
+	emailRecipient,
 	type Finish,
 	finishEmailSignIn,
-	keepOnlyLatest,
-	signInHolder,
+	keepLatestSent,
+	withCreated,
 } from './email-sign-in';
+import { finishEmailSignUp, isSignUpToken } from './email-sign-up';
 import { countMailByAddress } from './mail-requests';
-import { issueOneTime } from './one-time';
+import { issueOneTime, spendOneTime } from './one-time';
 import { sendOnce } from './prepared';
 import { AMR } from './sessions/amr';
 import type {
@@ -21,7 +23,7 @@ import type {
 	SignInResult,
 } from './types';
 
-type IssuedLink = IssuedToken & { readonly user: AnyUser };
+type IssuedLink = IssuedToken & { readonly user: AnyUser | null };
 
 /**
  * Signing in with a link sent to the user's e-mail: no password, and the
@@ -42,13 +44,16 @@ type IssuedLink = IssuedToken & { readonly user: AnyUser };
  *
  * `request` is `prepare`, then `send`: counted, then looked up and issued
  * (`prepared.ts`).
+ *
+ * With `magicLink.signUp`, an address nobody holds is sent a link too, and
+ * its confirmation creates the user (`email-sign-up.ts`).
  */
 export function magicLinkFlows(
 	context: Context,
 	type: ResolvedType,
 	at: At,
 	finish: Finish,
-): MagicLinkApi<AnyUser, SignInResult<AnyUser>>['magicLink'] {
+): MagicLinkApi<AnyUser, SignInResult<AnyUser>, AnyUser | null>['magicLink'] {
 	const enabled = context.config.magicLinkEnabled;
 	return {
 		enabled,
@@ -100,32 +105,34 @@ async function prepareLink(
 	});
 }
 
-/** Issues a link's token for the holder of `email`, and spends every other they had — unless `magicLink.live` is `'all'`. */
+/**
+ * Issues a link's token for the holder of `email`, and spends every other they
+ * had — unless `magicLink.live` is `'all'`; for nobody, `null` — or, with
+ * `signUp`, a link whose confirmation creates the user.
+ */
 async function issueLink(
 	context: Context,
 	type: ResolvedType,
 	email: string,
 ): Promise<IssuedLink | null> {
-	// Nobody, and an inactive user, get the same answer: no link.
-	const record = await signInHolder(context, type, email);
-	if (record === null) return null;
+	// Nobody, without `signUp`, and an inactive user get the same answer: no link.
+	const recipient = await emailRecipient(context, type, 'magicLink', email);
+	if (recipient === null) return null;
 
-	const address = String(record.fields[type.email]);
+	const { userId, address, record } = recipient;
 	const { secret, expiresAt } = await issueOneTime(context, {
 		kind: 'magicLink',
-		userId: record.id,
+		userId,
 		address,
 		ttlMs: context.config.tokenTtlMs.magicLink,
 	});
 	// `'latest'`: one live link per user, the ones sent before stop working.
-	if (context.config.magicLinkLive === 'latest') {
-		await keepOnlyLatest(context, record.id, 'magicLink', secret);
-	}
+	await keepLatestSent(context, type, 'magicLink', recipient, secret);
 	return {
 		token: secret,
 		email: address,
 		expiresAt,
-		user: toUser(context, record),
+		user: record === null ? null : toUser(context, record),
 	};
 }
 
@@ -140,15 +147,20 @@ async function confirmLink(
 ): Promise<SignInResult<AnyUser>> {
 	// Spent first, whatever follows: a link is redeemed once, and a refused
 	// one — stale, inactive, another type's — cannot be tried again.
-	const { token, user } = await redeemEmailToken(
+	const token = await spendOneTime(
 		context,
-		type,
-		'magicLink',
 		secret,
+		'magicLink',
 		where,
+		'token',
 	);
+	if (isSignUpToken(context, type, 'magicLink', token)) {
+		const signUp = { kind: 'magicLink', token, where, device } as const;
+		return finishEmailSignUp(context, type, finish, signUp);
+	}
+	const { user } = await ownerOf(context, type, token, where);
 
-	return finishEmailSignIn(context, type, finish, {
+	const result = await finishEmailSignIn(context, type, finish, {
 		user,
 		token,
 		where,
@@ -156,4 +168,5 @@ async function confirmLink(
 		device,
 		amr: AMR.oneTimeCode,
 	});
+	return withCreated(type, 'magicLink', result, false);
 }

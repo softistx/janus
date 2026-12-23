@@ -5,19 +5,59 @@ import {
 	type Context,
 	checkPassword,
 	emailOf,
+	findRecord,
 	holderOfEmail,
 	passwordRule,
 	toUser,
 	validateFields,
 } from '../context';
+import type { DeviceHint } from '../devices';
 import { issueEmailToken } from '../email-flows/email-token';
 import { countMailByAddress } from '../mail-requests';
 import { unlessLoginTaken } from '../outage';
+import type { UserRecord } from '../port/types';
 import { sendOnce } from '../prepared';
-import type { PreparedSignUp, SignUpOutcome } from '../types';
+import { openSession } from '../sessions';
+import { AMR } from '../sessions/amr';
+import type { PreparedSignUp, SignedIn, SignUpOutcome } from '../types';
 import { byLogin } from './by-login';
 import type { Input } from './flow-types';
 import { insert } from './insert';
+
+/**
+ * `signUp`'s session, for the user it just inserted. The two are two writes,
+ * and the holder of the address may prove it between them (a code, a link, a
+ * provider): that drops this password and revokes every session, and one
+ * written after it would stay. So the user is read once more, and a password
+ * that is no longer the one inserted ends the session, as `LOGIN_TAKEN`.
+ */
+export async function openSignUpSession(
+	context: Context,
+	type: ResolvedType,
+	user: UserRecord,
+	device: DeviceHint,
+	where: string,
+): Promise<SignedIn<AnyUser>> {
+	const signedUp = await openSession(
+		context,
+		type,
+		user,
+		device,
+		true,
+		AMR.password,
+	);
+	const now = await findRecord(context, user.id, type.name);
+	if (now?.password?.hash === user.password?.hash) return signedUp;
+	await context.store.sessions.revokeSession(
+		signedUp.session.id,
+		context.clock.now(),
+	);
+	throw new StoreConflict(
+		'login',
+		`${where}: the password was dropped or replaced before the session was opened — the account's login was proved by its holder`,
+		{ userType: type.name, operation: where },
+	);
+}
 
 /**
  * `signUp.prepare`: validates the fields and the password against the policy,

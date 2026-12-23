@@ -10,6 +10,11 @@
  */
 
 export type { ApiKeysConfig, ServiceKeysConfig } from './api-keys-config';
+export type {
+	EmailSignUp,
+	EmailSignUpCheck,
+	EmailSignUpConfig,
+} from './email-sign-up-config';
 export type { PasswordHasher } from './hasher';
 export type { InvitationsConfig } from './invitations-config';
 export type {

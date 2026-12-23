@@ -4,6 +4,7 @@ import { parseDuration } from '../../time/duration';
 import { fieldName } from './names';
 import { normalizer } from './normalize';
 import type { PasswordConfig } from './password-config';
+import { resolveEmailSignUp } from './resolve-email-sign-up';
 import { resolveSocial } from './resolve-social';
 import type { ResolvedType } from './resolved-config';
 import type { UserTypeConfig } from './user-type';
@@ -38,6 +39,8 @@ export function resolveType(
 		`${at}: displayName`,
 	);
 
+	const login = { login: password?.login ?? null, email };
+
 	return {
 		name,
 		schema: type.schema,
@@ -45,6 +48,10 @@ export function resolveType(
 		password,
 		email,
 		phone,
+		emailSignUp: {
+			signInCode: resolveEmailSignUp(type.signInCode, 'signInCode', login, at),
+			magicLink: resolveEmailSignUp(type.magicLink, 'magicLink', login, at),
+		},
 		displayName,
 		lifespanMs: parseDuration(
 			type.session?.lifespan ?? '7d',
@@ -58,11 +65,7 @@ export function resolveType(
 			type.session?.absolute === undefined
 				? null
 				: parseDuration(type.session.absolute, `${at}: session.absolute`),
-		social: resolveSocial(
-			type.social,
-			{ login: password?.login ?? null, email },
-			at,
-		),
+		social: resolveSocial(type.social, login, at),
 	};
 }
 

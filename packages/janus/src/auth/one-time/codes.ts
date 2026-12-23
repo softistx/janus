@@ -6,6 +6,7 @@
 
 import { timingSafeEqual } from 'node:crypto';
 import { TokenError } from '../../errors/janus-error';
+import { isId } from '../../ids/id';
 import type { Context } from '../context';
 import type { TokenKind, TokenRecord } from '../port/types';
 import { hashSecret } from '../secrets';
@@ -39,7 +40,10 @@ export async function countCodeAttempt(
 	);
 	refuseUnusable(token, context.clock.now(), where, 'challenge');
 	if (token.attempts > CODE_ATTEMPTS) {
-		throw codeInvalid(where, token.userId, userType, 0);
+		// A sign-up's token is held under a keyed hash of its address, which is
+		// nobody's id and never answered.
+		const userId = isId(token.userId) ? token.userId : '';
+		throw codeInvalid(where, userId, userType, 0);
 	}
 	return { token, attemptsLeft: CODE_ATTEMPTS - token.attempts };
 }

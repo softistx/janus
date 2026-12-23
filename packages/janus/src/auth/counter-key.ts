@@ -9,12 +9,14 @@
  * by the second factor's flows, which do not exist without the keys (a
  * first-factor passkey sign-in does not use this hash for a secret).
  *
- * It also names the holder of a phone sign-up code (`phone/request.ts`,
- * `signUpHolder`): a public function of the type and the number when the
- * key is the fixed one. That is safe because the name is no secret — the
- * code is checked against the challenge only the visitor holds — and
- * `phoneCode.confirm` signs up under it only when no user has that id,
- * which the core never mints.
+ * It also names the holder of a sign-up code or link, before its user exists:
+ * a phone's (`phone/request.ts`, `signUpHolder`) and an e-mail's
+ * (`email-sign-in.ts`, `emailSignUpHolder`): a public function of the type and
+ * the number or address when the key is the fixed one. That is safe because
+ * the name is no secret — a code is checked against the challenge only the
+ * visitor holds, and a link is its own secret — and a confirmation signs up
+ * under it only for a token issued to it, which is never a user id the core
+ * mints.
  */
 
 import type { Context } from './context';

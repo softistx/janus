@@ -85,7 +85,9 @@ interface IssuedToken {
 
 It answers **`null`** when nobody of this type holds that e-mail, when the
 user is inactive, and when the value matches a login that only looks like an
-e-mail. Nothing is issued, nothing is written.
+e-mail. Nothing is issued, nothing is written. With
+[`signUp`](#signing-up-on-the-first-link), an address nobody holds is issued a
+link too, and `issued.user` is `null`.
 
 **Never tell the visitor which.** Answer the same page, with the same
 headers — "if an account uses that address, we sent it a link". Unlike a
@@ -425,6 +427,44 @@ with several user types the message starts with the type:
 account" nor a 401. [Troubleshooting](../troubleshooting.md#sign-in-links)
 has each message with its cause.
 
+## Signing up on the first link
+
+With `magicLink: { signUp: true }`, a link is issued for an address nobody
+holds, and **the first `confirm` creates the user** with the e-mail proved. A
+request writes no user.
+
+```ts
+const auth = janus({
+	user: z.object({ email: z.email(), name: z.string().optional() }),
+	store: createMemoryStores(),
+	magicLink: { signUp: true },
+});
+
+const issued = await auth.magicLink.request('new@example.com');
+if (issued !== null) {
+	issued.user; // null: nobody holds the address
+	await sendMail(issued.email, 'Your link', `https://app.example/sign-in/link?token=${issued.token}`);
+
+	const signedIn = await auth.magicLink.confirm(issued.token);
+	signedIn.created; // true: this call created the user
+}
+```
+
+The rules are those of [signing up on the first
+code](sign-in-code.md#signing-up-on-the-first-code): the login must be the
+e-mail and the schema must accept it alone, a new address is checked strictly
+before anything is mailed (`null` otherwise), `signUp` belongs to a user type and
+takes a function to refuse a creation (`TOKEN_UNKNOWN`, the link spent), a
+holder who appeared meanwhile is signed in under the usual rules, two
+confirmations create one user, and every `confirm` answer of the type says
+`created`. It is set apart from `signInCode.signUp`, and
+`magicLink: { enabled: false }` still switches both `request` and `confirm` off.
+
+A link sent before its user was deleted recreates them: to keep somebody out,
+deactivate them or refuse the address in the function. Answer every refused
+confirmation alike, and never send `error.userId` to the visitor: the refusals
+differ between an address that is held and one that is free.
+
 ## Switching it off
 
 Behind an environment flag, the application passes the flag and reads the
@@ -468,6 +508,7 @@ which deletes every token of theirs.
 | --- | --- | --- | --- |
 | `magicLink.enabled` (`MagicLinkConfig`) | `boolean` | `true` | `false` switches sign-in links off: `request`, `prepare` and `confirm` throw `MAGIC_LINK_DISABLED` before any store access. A value that is not `{ enabled?: boolean, live? }` is refused at wiring with a `TypeError` |
 | `magicLink.live` (`LiveTokens`) | `'latest' \| 'all'` | `'latest'` | Whether a `request` spends the links sent before. Anything else is refused at wiring with a `TypeError` |
+| `magicLink.signUp` (per user type) | `boolean \| EmailSignUpCheck` | `false` | Whether an address nobody holds is issued a link, and created when it is confirmed: [signing up on the first link](#signing-up-on-the-first-link) |
 | `tokens.magicLink` | `Duration` | `'15m'` | How long a link can be confirmed |
 | `email` | a field name | `'email'` | The field the link is sent to, and looked up by, per type |
 
@@ -568,6 +609,9 @@ interface PreparedRequest<Issued> {
 	};
 }
 ```
+
+On a type with `magicLink.signUp`, `request` and `send` answer a `user` of
+`U | null`, and `confirm` answers `Answer & { created: boolean }`.
 
 `Answer` is `SignInResult<U>` on a type with a password or an e-mail in an
 instance given a `secondFactor`, and `SignedIn<U>` everywhere else. `MagicLinkApi`,

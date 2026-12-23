@@ -11,8 +11,6 @@ import {
 } from '../context';
 import { deviceHint } from '../devices';
 import { passwordChanged } from '../password-written';
-import { openSession } from '../sessions';
-import { AMR } from '../sessions/amr';
 import type {
 	PasswordApi,
 	SignInOptions,
@@ -24,7 +22,7 @@ import { changePassword } from './change-password';
 import type { Finish, Input } from './flow-types';
 import { insert } from './insert';
 import { signIn } from './sign-in';
-import { prepareSignUp } from './sign-up';
+import { openSignUpSession, prepareSignUp } from './sign-up';
 
 /**
  * The password flows of one user type: signing up and in, finding a user by
@@ -50,7 +48,7 @@ export function passwordFlows(
 					checkPassword(type, undefined as unknown as string, where);
 				}
 				const record = await insert(context, type, input, where);
-				return openSession(context, type, record, device, true, AMR.password);
+				return openSignUpSession(context, type, record, device, where);
 			},
 			{
 				prepare: (input: Input & { readonly password: string }) =>

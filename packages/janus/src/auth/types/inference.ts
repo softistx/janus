@@ -28,6 +28,8 @@ export type SingleAsType<C extends SingleTypeConfig> = {
 	readonly email: C['email'];
 	readonly phone: C['phone'];
 	readonly social: C['social'];
+	readonly signInCode: C['signInCode'];
+	readonly magicLink: C['magicLink'];
 };
 
 /** Every user type a configuration declares, by name. */
@@ -90,6 +92,21 @@ export type PhoneSignsUp<Def> = Def extends {
 	readonly phone: { readonly signUp: true };
 }
 	? true
+	: false;
+
+/**
+ * Whether an address nobody holds signs up on its first code or link:
+ * `signInCode: { signUp }`, `magicLink: { signUp }` — `true` or a function.
+ */
+export type EmailSignsUp<
+	Def,
+	Key extends 'signInCode' | 'magicLink',
+> = Def extends {
+	readonly [K in Key]: { readonly signUp: infer V };
+}
+	? [V] extends [false | undefined]
+		? false
+		: true
 	: false;
 
 export type UserOfType<Name extends string, Def> = Def extends {

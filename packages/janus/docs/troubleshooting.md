@@ -1237,6 +1237,7 @@ await auth.avatar.set(userId, { id }); // auth.<type>.avatar.set with several ty
 
 **When:** `signUp`, `create` (also when `create(fields, { id })` names an id a user already holds: the details are `userId` and `userType`, with no `login`), or an `update` that changes the login, when another user of **the same type** holds it after normalisation (`Ada@Example.com` and `ada@example.com` collide by default). `findOrCreate` rethrows it only when its re-read of the key still finds nobody — another login of the new user (its e-mail, beside a username) is taken; a race lost on the key itself answers `{ user, created: false }` instead.
 **Why:** the store's unique constraint refused the write. A login is unique per user type: one e-mail may hold a patient user and a staff user.
+**On a `signUp` nobody else made** (`<call>: the password was dropped or replaced before the session was opened`): the holder of the address proved it — by a code or a link — while the account was being written. Their proof dropped the password, so the session just opened is revoked and not answered. Answer it as a taken address.
 **On `changeEmail.confirm`** the address was free when `changeEmail.send` asked — `send` never checks — and somebody took it before the link was used. The link is already spent and nothing was written: the user keeps their e-mail.
 **Fix:** answer 409. On `changeEmail.confirm`, tell the user the address is taken and ask for another with a new `changeEmail.send`. If two concurrent sign-ups with one login both succeed, the unique index is missing — with `@softistx/janus-mongo`, run `syncMongoStores(db)`.
 
@@ -2247,6 +2248,61 @@ surrounding spaces are never the cause.
 **Fix:** `setActive(user, true)`; call the right type's `signInCode`; name
 the field with `email: 'contact'`. Do not tell the visitor which case it
 was — the route answers the same page either way.
+
+### `janus: signInCode.signUp` and `magicLink.signUp` wiring messages
+
+`TypeError`, when `janus()` is called. With several user types the message
+starts with `janus: users.<name>:`.
+
+- **`…signUp must be a boolean or a function`** — anything else was given.
+- **`…signUp needs a type whose login is its e-mail — password.login is "<field>", not "<email>"`** —
+  the user a code creates has only an e-mail, so it could never hold that login.
+  Make the e-mail the login, or create those users yourself.
+- **`janus: signInCode.signUp is set per user type`** (or `magicLink.signUp`) —
+  with `users`, write it on each type that signs up.
+- **`…signInCode.live is set for the whole instance`** (also `magicLink.live` and
+  `magicLink.enabled`) — the reverse: move it out of the type.
+- **`…signInCode must be an object — { signUp }`** (or `magicLink`).
+
+At compile time the same refusals sit on the `signUp` key:
+`signInCode.signUp needs a type with an e-mail: …`,
+`…needs a type whose login is its e-mail: password.login names another field`,
+and `…needs a schema the e-mail alone satisfies: make its other fields
+optional`.
+
+### A sign-up code or link is refused with `TOKEN_UNKNOWN` — `<call>: no such challenge` / `no such token`
+
+**When:** `signInCode.confirm` or `magicLink.confirm`, for an address nobody held
+when it was asked for, with the right code.
+**Why:** `signUp` is a function and it answered something other than `true` — a
+`boolean` check that forgot to return is enough — or `signUp` was turned off
+since the code or link was sent. Nobody is created. A refusal by the function
+spends the code or link, and so does a link once `signUp` is off; a code is then
+only counted an attempt, and its fifth spends it.
+**Fix:** return `true` for the addresses to create. To tell the visitor why,
+throw your own error from the function: it reaches the caller of `confirm`.
+
+### `request` answers `null` for a new address under `signUp`
+
+**When:** `signInCode.request` or `magicLink.request` on a type with `signUp`,
+for an address nobody holds: nothing to send, and no error.
+**Why:** the address is not one `signUp` mails — whitespace inside it, a control
+or invisible character, one of `<>(),;:"[]\`, two `@`, an empty domain label,
+more than 254 characters, a form NFKC would change — or the type's schema refuses
+it, rewrites it, or needs another field.
+**Fix:** pass the bare address (`ada@example.test`, never
+`Ada <ada@example.test>`), and make the schema's other fields optional.
+
+### A sign-up fails with `USER_INVALID` at `confirm`
+
+**When:** `signInCode.confirm` or `magicLink.confirm` on a type with `signUp`,
+with a code or link sent before the schema changed — a deployment — or past a
+check that answers differently the second time.
+**Why:** the schema no longer accepts the address alone, or now drops or
+rewrites it (`does not keep the address signing up`). Nobody is created, and the
+code or link is spent.
+**Fix:** ask for a new one. Keep the other fields optional, and keep the e-mail
+as given — trimmed and lowercased, and no other change.
 
 ### `TS2339: Property 'signInCode' does not exist on type 'TypeApi<…>'.`
 

@@ -6,6 +6,7 @@ import type { FindByEmailApi } from './find-by-email';
 import type { FindOrCreateApi } from './find-or-create';
 import type {
 	EmailOf,
+	EmailSignsUp,
 	FieldsInput,
 	LoginOf,
 	PhoneOf,
@@ -49,6 +50,30 @@ export type SignInAnswer<
 			: SignInResult<UserOfType<Name, Def>>
 		: SignInResult<UserOfType<Name, Def>>
 	: SignedIn<UserOfType<Name, Def>>;
+
+/** Who a code or link was issued to: `null` for an address signing up. */
+type EmailHolder<
+	Name extends string,
+	Def,
+	Key extends 'signInCode' | 'magicLink',
+> =
+	EmailSignsUp<Def, Key> extends true
+		? UserOfType<Name, Def> | null
+		: UserOfType<Name, Def>;
+
+/** What confirming a code or link answers: with `created` where the type signs up by it. */
+type EmailAnswer<
+	Name extends string,
+	Def,
+	TwoFactor extends boolean,
+	Key extends 'signInCode' | 'magicLink',
+> =
+	EmailSignsUp<Def, Key> extends true
+		? SignInAnswer<Name, Def, TwoFactor> & {
+				/** Whether this confirmation created the user. */
+				readonly created: boolean;
+			}
+		: SignInAnswer<Name, Def, TwoFactor>;
 
 /**
  * The whole surface of one user type, with only the flows its configuration
@@ -110,11 +135,13 @@ export type TypeApi<
 				ChangeEmailApi<UserOfType<Name, Def>> &
 				SignInCodeApi<
 					UserOfType<Name, Def>,
-					SignInAnswer<Name, Def, TwoFactor>
+					EmailAnswer<Name, Def, TwoFactor, 'signInCode'>,
+					EmailHolder<Name, Def, 'signInCode'>
 				> &
 				MagicLinkApi<
 					UserOfType<Name, Def>,
-					SignInAnswer<Name, Def, TwoFactor>
+					EmailAnswer<Name, Def, TwoFactor, 'magicLink'>,
+					EmailHolder<Name, Def, 'magicLink'>
 				> &
 				StepUpApi<
 					UserOfType<Name, Def>,

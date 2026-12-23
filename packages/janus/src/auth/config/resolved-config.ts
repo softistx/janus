@@ -10,6 +10,7 @@ import type {
 } from '../passkeys/verifier';
 import type { Sealer } from '../sealing';
 import type { ApiKeysConfig } from './api-keys-config';
+import type { EmailSignUpCheck } from './email-sign-up-config';
 import type { InvitationsConfig } from './invitations-config';
 import type { LiveTokens } from './live-tokens';
 import type {
@@ -50,6 +51,14 @@ export interface ResolvedType {
 		readonly field: string;
 		readonly signUp: boolean;
 	} | null;
+	/**
+	 * Per e-mailed flow, what decides whether an address nobody holds signs up
+	 * at confirmation; `null`: it does not, and is sent nothing.
+	 */
+	readonly emailSignUp: {
+		readonly signInCode: EmailSignUpCheck | null;
+		readonly magicLink: EmailSignUpCheck | null;
+	};
 	/** The field `namePrefix` searches. */
 	readonly displayName: string;
 	readonly lifespanMs: number;
