@@ -1,5 +1,22 @@
 # @nxgt/janus
 
+## 0.100.0
+
+### Minor Changes
+
+- [#1222](https://github.com/softistx/janus/pull/1222) [`c8db68c`](https://github.com/softistx/janus/commit/c8db68ca729915f66b2f717d351156c722da68c4) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Sign up by an e-mailed code or link: `signInCode: { signUp: true }` and `magicLink: { signUp: true }` on a user type issue for an address nobody holds, writing no user; the first `confirm` creates the user with the e-mail proved, in one write, and answers `created: true`. A function in place of `true` refuses a creation (`TOKEN_UNKNOWN`). A new address is trimmed and lowercased once and that one spelling is mailed, throttled and created; one with whitespace, control or invisible characters, `<>(),;:"[]\`, more than one `@`, a form NFKC would change, or refused by the type's schema gets `null` and no e-mail. If somebody took the address meanwhile, the confirmation signs that holder in under the existing first-proof and second-factor rules. Off by default, where `request` answers `null` for nobody as before. A challenge past its attempts no longer answers an internal hash as `userId`.
+
+- [#1221](https://github.com/softistx/janus/pull/1221) [`c21041b`](https://github.com/softistx/janus/commit/c21041b5fd4f89cefd81d4e20ead7445d014658f) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `signInCode: { live: 'all' }` and `magicLink: { live: 'all' }` keep every code or
+  link usable: a `request` cancels none of those sent before, and the one confirmed
+  spends the rest. Two requests at once, or a stranger's, no longer cancel the code
+  a user is about to type. Each code keeps its own challenge and its own five
+  attempts; the mail throttle bounds how many are live. `signInCode.live` covers
+  phone codes too. The default, `'latest'`, is unchanged.
+
+### Patch Changes
+
+- [#1222](https://github.com/softistx/janus/pull/1222) [`c8db68c`](https://github.com/softistx/janus/commit/c8db68ca729915f66b2f717d351156c722da68c4) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `signUp` no longer answers a session when the holder of the address proved it (by a code or a link) between the account being written and its session being opened: the proof drops the password, so that session is revoked and the call rejects with `LOGIN_TAKEN`.
+
 ## 0.99.1
 
 ### Patch Changes
