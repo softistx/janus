@@ -210,6 +210,7 @@ With an e-mail — the field `email` names, password or not — besides:
 | Method | Answers | Rejects with |
 | --- | --- | --- |
 | `findByEmail(email)` | the user, or `null`; the address trimmed and lowercased as the e-mail flows do, whatever the login; a value that is no address is nobody's — **server-side only**, see [below](#finding-a-user-by-e-mail--findbyemail) | `STORE_FAILED` only |
+| `revokeEmailSignIns(email)` | nothing; every unspent sign-in code and magic link of the address is spent, the user's and those sent before anybody held it — see [below](#ending-what-was-e-mailed--revokeemailsignins) | `STORE_FAILED` only |
 | `findOrCreate(key, input)` | `{ user, created }`: the holder of `key`, or the user `input()` describes, created; every type with a login or an e-mail — **server-side only**, see [below](#finding-a-user-or-creating-them--findorcreate) | `USER_INVALID`, `PASSWORD_TOO_SHORT`, `LOGIN_TAKEN`, `STORE_FAILED`, and what `input` throws |
 
 With `secondFactor` configured, a type with a password, or with an e-mail and no password, also answers
@@ -222,7 +223,10 @@ the e-mail: it spends the user's pending change links), `setPassword` and
 challenges) do that after the write, so a `STORE_FAILED` there may come with
 the write already landed — the e-mail moved, or the password changed: a
 retried `changePassword` with the old `current` then answers
-`CREDENTIALS_INVALID`. A `user` argument is a user or its id
+`CREDENTIALS_INVALID`. A move by `update` also spends the user's sign-in
+codes and magic links [before the write](#moving-the-e-mail-ends-what-was-e-mailed):
+a `STORE_FAILED` from that step leaves the e-mail as it was. Read the user to
+see which happened. A `user` argument is a user or its id
 (`UserRef = string | { id: string }`).
 
 ```ts
@@ -261,6 +265,36 @@ factor and the passkeys. Move it with
 keeps them. A patch that keeps the e-mail, or a user with neither, is
 unchanged.
 
+### Moving the e-mail ends what was e-mailed
+
+`update`, and [`changeEmail.confirm`](email-flows.md#changeemail), spend the
+sign-in codes and magic links issued to the user — phone codes included, which
+are `signInCode` tokens — **before** they write the new address, so a move back
+cannot revive one of them: afterwards they are `TOKEN_SPENT`. Adding, replacing
+or removing the e-mail is a move; a change of case only is not, and spends
+nothing.
+
+- **If the spend fails**, the call rejects with `STORE_FAILED` and the e-mail
+  has not changed, though some codes or links may be spent. Call `update` again.
+  `changeEmail.confirm` has spent its change link by then, so the user asks for
+  a new one.
+- **If the write then fails or is refused** (`LOGIN_TAKEN`,
+  `VERSION_CONFLICT`), the pending codes and links are gone all the same, and
+  the user asks for new ones.
+- **A `request` in flight** between the spend and the write can still leave a
+  code or link for the old address. It is `TOKEN_STALE` while the user's
+  address differs, and the next move, one back included, spends it.
+
+**A sign-up code or link is not issued to the user**, so a move leaves it. One
+that [`signUp`](sign-in-code.md#signing-up-on-the-first-code) sent while nobody
+held the address — before the account existed, or while the user was away from
+it — stays stored under the address. It signs in as the user when the address
+is theirs (the new one at once, the old one if they move back), until it
+lapses, a code or link of that address is confirmed, or
+[`revokeEmailSignIns(address)`](#ending-what-was-e-mailed--revokeemailsignins)
+ends it. After a move on a type with `signUp`, call it for both the old and the
+new address, and for the old one again before moving the user back to it.
+
 ### `ifVersion`
 
 Every write but `delete` takes `{ ifVersion }`. A user who changed since you
@@ -273,7 +307,10 @@ read before that sign-in conflicts — see [passwords](passwords.md#rehash-on-si
 Deletes the user **with every session and one-time token they had**, and
 every tuple naming them when `relations` is wired. The user goes first, so an
 outage half-way leaves only sessions and tokens that authenticate nobody. It is
-idempotent: calling it again finishes the job. When it deleted the user, it
+idempotent: calling it again finishes the job. A code or link sent to the
+address **before** the user existed is not theirs and stays, unless a
+confirmation has spent it already: see
+[`revokeEmailSignIns`](#ending-what-was-e-mailed--revokeemailsignins). When it deleted the user, it
 sends a [`user.deleted` event](events.md) — once, after the sessions, tokens and relation tuples are gone, and even when an outage interrupts removing them;
 `create` and `signUp` send `user.created`.
 
@@ -412,6 +449,56 @@ none by design.
   anonymous route; call it on the address your own proof holds.
   `@softistx/janus-telemetry` traces it as `janus.<type>.findByEmail`, with the
   `user.id` it found and never the address.
+
+### Ending what was e-mailed — `revokeEmailSignIns`
+
+```ts
+revokeEmailSignIns(email: string): Promise<void>
+// typed by RevokeEmailSignInsApi, exported from @softistx/janus
+```
+
+Every type with an e-mail has it. It spends every unspent sign-in code and
+magic link of one address, so that none of them signs anybody in: those of the
+user who holds it, and those sent **while nobody held it**, by a type with
+[`signUp`](sign-in-code.md#signing-up-on-the-first-code). The second kind is
+held under the address, so no user id and no `store.tokens` call of yours
+reaches it. Call it when an address must stop signing in:
+
+```ts
+await auth.setActive(user, false);          // first: nothing new is sent to them
+await auth.signOutEverywhere(user);         // their sessions are not this method's
+await auth.revokeEmailSignIns(user.email);
+```
+
+- **The address is read as a request reads it**: trimmed and lowercased.
+- **It answers nothing**, and the same way for a user's address, an inactive
+  user's, nobody's and one your `signUp` function refuses. A value no store can
+  keep, such as one holding a NUL, is nobody's.
+- **It ends what is stored when it runs.** A `request` in flight may write a
+  code or link after it, so stop the address first (`setActive`, or refuse it
+  in your `signUp` function), and call it **again before letting it back**. An
+  account created while the revoke runs, that then asks for a link, is the same
+  case, and the same steps cover it.
+- **While the first `secondFactor` key is being rotated**, a revoke reaches only
+  the sign-up tokens issued under the key this instance uses first: call it
+  again once every instance runs the new key.
+- **A confirmation that already spent its token finishes.** No session and no
+  second-factor challenge is ended: `signOutEverywhere` does the sessions.
+- **After `delete`**, a code or link sent before the user existed, and not
+  spent since, is still stored, and creates the user again on a type with `signUp`. `delete` spends
+  only what was issued to the user, so call this too.
+- **Phone codes of the user are spent with the e-mailed ones**: they are
+  `signInCode` tokens. A code sent to a number nobody holds is untouched.
+- **Nothing else is**: verification, reset, e-mail change and step-up tokens
+  are left as they are.
+- **A move of the e-mail spends only what was issued to the user**: `update`
+  and `changeEmail.confirm` need no call for those codes and links. A sign-up
+  code or link of the old or the new address is not one of them: on a type with
+  `signUp`, call this for both addresses after a move, [as said
+  there](#moving-the-e-mail-ends-what-was-e-mailed).
+- **The holder is looked up by the address you give.** An address the user no
+  longer has reaches only what was sent while nobody held it.
+- **It rejects with `STORE_FAILED` only.** Some may then be left: call again.
 
 ### Finding a user, or creating them — `findOrCreate`
 

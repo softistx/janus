@@ -84,6 +84,29 @@ export function clinic(
 	return { auth, store, clock };
 }
 
+/**
+ * An e-mail written straight in the store, past janus: nothing is spent, so a
+ * code or link sent to the former one is left for its `confirm` to refuse.
+ */
+export async function writeEmail(
+	store: JanusStores,
+	id: string,
+	email: string,
+): Promise<void> {
+	const record = await store.users.findUser(id as never);
+	if (record === null) throw new Error(`writeEmail: no user ${id}`);
+	const former = record.fields['email'];
+	await store.users.updateUser(
+		record.id,
+		{
+			fields: { ...record.fields, email },
+			logins: record.logins.map((login) => (login === former ? email : login)),
+			updatedAt: record.updatedAt,
+		},
+		record.version,
+	);
+}
+
 /** A request carrying a session token, as a bearer. */
 export const bearer = (token: string) =>
 	new Headers({ authorization: `Bearer ${token}` });

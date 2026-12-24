@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { ada, hasher, password, person, setup } from '../../test/auth';
+import {
+	ada,
+	hasher,
+	password,
+	person,
+	setup,
+	writeEmail,
+} from '../../test/auth';
 import { rejection } from '../../test/rejection';
 import { fixedClock } from '../time/clock';
 import { janus } from './janus';
@@ -28,7 +35,7 @@ describe('signInCode.confirm', () => {
 	});
 
 	it('refuses an unknown, a lapsed or a stale challenge, and an inactive user', async () => {
-		const { auth, clock } = setup();
+		const { auth, clock, store } = setup();
 		const { user } = await auth.signUp({ ...ada, password });
 
 		expect(
@@ -45,15 +52,25 @@ describe('signInCode.confirm', () => {
 			),
 		).toMatchObject({ code: 'TOKEN_EXPIRED' });
 
-		const stale = await auth.signInCode.request(ada.email);
+		// A move through janus spends it; one written past janus leaves it, and
+		// `confirm` refuses the address itself.
+		const moved = await auth.signInCode.request(ada.email);
 		await auth.update(user, { email: 'lovelace@example.test' });
+		expect(
+			await rejection(
+				auth.signInCode.confirm(moved?.challenge ?? '', moved?.code ?? ''),
+			),
+		).toMatchObject({ code: 'TOKEN_SPENT' });
+
+		const stale = await auth.signInCode.request('lovelace@example.test');
+		await writeEmail(store, user.id, 'countess@example.test');
 		expect(
 			await rejection(
 				auth.signInCode.confirm(stale?.challenge ?? '', stale?.code ?? ''),
 			),
 		).toMatchObject({ code: 'TOKEN_STALE' });
 
-		const inactive = await auth.signInCode.request('lovelace@example.test');
+		const inactive = await auth.signInCode.request('countess@example.test');
 		await auth.setActive(user, false);
 		expect(
 			await rejection(

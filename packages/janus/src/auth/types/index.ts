@@ -84,6 +84,7 @@ export type {
 	ProvenSignInOptions,
 } from './proven-sign-in';
 export type { AnyTypeResetPasswordApi } from './reset-password';
+export type { RevokeEmailSignInsApi } from './revoke-email-sign-ins';
 export type {
 	RecoveredSignIn,
 	RecoveryCodesIssued,

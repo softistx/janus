@@ -408,6 +408,7 @@ await auth.magicLink.request(email);               // { token, email, expiresAt,
 await auth.magicLink.confirm(token);               // { status: 'signedIn', user, session, token }
 await auth.magicLink.prepare(email);               // counted, nobody looked up: { send() } — and signInCode, resetPassword
 await auth.findByEmail(email);                     // User | null — server-side only, counts nothing; every type with an e-mail
+await auth.revokeEmailSignIns(email);              // spends the address's unspent sign-in codes and magic links, account or not
 await auth.findOrCreate(key, () => input);         // { user, created } — by login (e-mail without a password); input() only when nobody holds the key
 await auth.signInProven(user.id);                  // privileged: after a proof YOUR server verified — { status: 'signedIn', … }
 await auth.stepUp.request(user);                   // { via: 'email', code, challenge, email, expiresAt, user }
@@ -462,8 +463,8 @@ else reaches the store and is asynchronous.
   compile error on `login`, and the message lists the fields you could have
   meant. It is normalised with `'lowercaseTrim'` unless you say otherwise.
 - **`email`** defaults to the field named `email`. A type without one has no
-  `findByEmail`, no `verifyEmail`, no `resetPassword`, no `signInCode` and
-  no `magicLink` and no `changeEmail` — they are absent from its type, not
+  `findByEmail`, no `revokeEmailSignIns`, no `verifyEmail`, no
+  `resetPassword`, no `signInCode`, no `magicLink` and no `changeEmail` — they are absent from its type, not
   failing at run time. Changing the e-mail with `update` sets `emailVerified`
   back to `false` — and refuses with `EMAIL_CHANGE_NEEDS_PROOF` for a user who
   holds a second factor or a passkey; to move a user to an address they have proved, use
@@ -471,7 +472,8 @@ else reaches the store and is asynchronous.
 - **Per type**: `create`, `find` (or `null`), `findMany`, `get` (or
   `NOT_FOUND`), `list`, `update(user, patch)` — merged over the stored fields,
   then validated whole — `setActive`, `delete` and `signInProven` (below);
-  with an e-mail, `findByEmail` (below), password or not; with a password,
+  with an e-mail, `findByEmail` and `revokeEmailSignIns` (below), password or
+  not; with a password,
   `signUp`, `signIn`, `findByLogin`, `setPassword` and `changePassword`.
   Every write but `delete` takes an optional `ifVersion`.
 - **`create(fields, { id })` keeps an id you already have**, for users moved in
@@ -888,13 +890,18 @@ A six-digit code sent to the user's e-mail signs them in, with no password.
   no user; the first `confirm` creates them with the e-mail proved and answers
   `created: true`. The schema must accept the address alone, and a disguised or
   malformed address gets `null`. A function in
-  place of `true` refuses the addresses it does not answer `true` for
+  place of `true` refuses the addresses it does not answer `true` for. A code
+  or link confirmed ends the address's other sign-up tokens stored at that
+  moment, of both kinds
   ([guide](docs/guide/sign-in-code.md#signing-up-on-the-first-code)).
 - **`confirm(challenge, code)`** marks the e-mail verified and opens the
   session. A challenge lives `'10m'` (`tokens.signInCode`) and takes five
   attempts: a wrong code is `CODE_INVALID` with `attemptsLeft`, and the fifth
-  spends it. An e-mail changed since is `TOKEN_STALE`; a user deactivated
-  since is `USER_INACTIVE`.
+  spends it. A move of the e-mail by `update` or `changeEmail.confirm` spends
+  the user's code (`TOKEN_SPENT`), [a sign-up code of an address
+  aside](docs/guide/users.md#moving-the-e-mail-ends-what-was-e-mailed); an
+  address written outside janus is `TOKEN_STALE`.
+  A user deactivated since is `USER_INACTIVE`.
 - **An e-mail proved for the first time drops the password and the second
   factor, signs out every session and revokes every API key** before the new one opens, as
   `resetPassword.confirm` does for the password: whoever registered the
@@ -1096,10 +1103,15 @@ there. Without janus-mail, send it with your own mailer.
   links) or after a newer link; `TOKEN_STALE` comes from a write outside
   janus, or from a `send` racing an `update`, and is checked again on the
   record written. A write racing `confirm` is `VERSION_CONFLICT`, after the
-  token is spent.
+  token is spent. The user's sign-in codes and links are spent before the
+  address is written; if that fails, `confirm` rejects with `STORE_FAILED`,
+  the e-mail has not changed, and the user asks for a new change link.
 - **Events**: `user.emailChanged`, carrying `formerEmail`, then
   `user.emailVerified`. An `update` that moves the e-mail spends the
-  user's pending links, so a move back to the old address revives none.
+  user's pending change links, and their sign-in codes and links, so a move
+  back to the old address revives none of those. A sign-up code or link of an
+  address is not the user's and stays: see [moving the
+  e-mail](docs/guide/users.md#moving-the-e-mail-ends-what-was-e-mailed).
 - **With several user types**, `auth.admin.changeEmail.confirm(token)` answers
   `TOKEN_UNKNOWN` for a token issued to a user of another type — and the token
   is spent. A confirmation page that does not know the type calls the root's
@@ -1317,6 +1329,22 @@ password and reset flows on it.
   asking the store, as `find` answers a malformed id. An outage is
   `STORE_FAILED`, never `null`.
 - **Server-side only**: it tells whether an account exists. See *Traps*.
+
+### Ending what was e-mailed — `revokeEmailSignIns`
+
+```ts
+await auth.setActive(user, false);          // first: nothing new is sent to them
+await auth.signOutEverywhere(user);         // sessions are not this method's
+await auth.revokeEmailSignIns(user.email);
+```
+
+Spends every unspent sign-in code and magic link of one address, on **every
+type with an e-mail**: the user's, and those a type with `signUp` sent before
+anybody held the address, which no user id reaches. It answers nothing, alike
+for a known and an unknown address, and rejects with `STORE_FAILED` only. It
+ends what is stored when it runs, not a request or a confirmation in flight.
+[The users guide](docs/guide/users.md#ending-what-was-e-mailed--revokeemailsignins)
+has what it leaves.
 
 ### Finding a user, or creating them — `findOrCreate`
 
@@ -2991,7 +3019,9 @@ never leave a user that the schema would refuse. Pass `ifVersion` to make the
 write conditional on what you read. A patch that moves the e-mail of a user
 holding a second factor (active or waiting) or a passkey is refused with
 `EMAIL_CHANGE_NEEDS_PROOF` before any write: the new address is unproved, and
-its first proof would drop them. Use `changeEmail`. The passkeys are listed
+its first proof would drop them. Use `changeEmail`. A patch that moves the
+e-mail spends the user's sign-in codes and links before the write
+([guide](docs/guide/users.md#moving-the-e-mail-ends-what-was-e-mailed)). The passkeys are listed
 just before the write, so a passkey registered in that instant can still
 slip through; `passkeys.register` re-reads the user after its insert and
 withdraws when the e-mail is unproved, or is not the address (or the
@@ -3212,7 +3242,7 @@ guide](docs/guide/phone-code.md).
 
 ## Type safety, counted
 
-**Four hundred and nine plausible mistakes, four hundred and nine refused at compile time — and
+**Four hundred and eleven plausible mistakes, four hundred and eleven refused at compile time — and
 two gaps, named.**
 
 The lists are typechecked and never run, with one `@ts-expect-error` per
@@ -3220,10 +3250,10 @@ mistake beside the shapes that must keep compiling. Two are single files:
 `test/types/refusals.ts` (sixteen, on the shared vocabulary) and `test/types/issuers.ts` (four, on `createJanusIssuers`: no `resolve`, no `build`, a numeric `version`, an instance read without its `null`). The other four
 are folders with one file per behaviour: `test/types/port/` (fifty, on
 the identity stores' port, from the point of view of the person implementing
-it), `test/types/auth/` (two hundred and fifty-five, on `janus()`, from the point of view of
+it), `test/types/auth/` (two hundred and fifty-seven, on `janus()`, from the point of view of
 the application — thirteen of them on the second factor, three on sign-in codes,
 five on user events, four on step-ups, six on the sign-in throttle, five on the mail throttle, three on the second-factor throttle, four on
-sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, three on proving an e-mail on the application's proof, six on changing an e-mail, sixteen on confirming a link at the root of several types and binding it to a user, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, twenty-two on API keys, four of them on a system call (a missing actor, a member's principal, a lifetime not listed, no service block) and one on a member-shaped `authorizeSystem` (five on scopes, bound objects and expiry notices, eight on editing and rotating a service key: among them a lifetime given with an exact expiry on creation or rotation, neither on creation, and an expiry that is no Date), thirty-five on invitations — an `acceptAs` with no user, with a password or read for a session token, a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — twenty-three on passkeys, six on the magic-link switch and on which codes and links stay live, and ten on codes sent to a phone — a `phone` naming no string field, a required phone beside an e-mail, a schema declaring `phoneVerified`, a sign-up the number alone cannot satisfy, a `signUp` that is no boolean, a `phone` beside `users`, `phoneCode` on a type with no phone, `phoneVerified` read off a user who has none, and a sign-up code's `user` read before its `null` — four on proving a phone from the account: `changePhone` on a type with no phone, a number that is no string, a user that is no reference, and a confirmation with no request — and ten on signing up by an e-mailed code or link: a `signUp` that is no boolean, a hook that answers a string, `signUp` beside `users`, a schema the e-mail alone cannot satisfy, a login that is not the e-mail, a type with no e-mail, `live` and `enabled` set per type, a sign-up code's `user` read before its `null`, and `created` read on a type that does not sign up) `test/types/social/` (twenty-four, on `auth.social`: a `satisfiesSecondFactor` that is no boolean, a `social` block with neither providers nor a resolver, an `unverifiedHolder` that is an unknown word or a function answering a boolean, a `resolveProvider` that answers a name or undefined, or is not async, a step-up whose `acrValues` is a string, whose `maxAge` is no number, that asks for nothing or that has a third key, a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
+sign-in links, six on devices, seven on reading and writing users (two of them on `findMany`), five on requests in two steps, three on signing in on the application's proof, three on finding a user by e-mail, two on revoking the e-mailed sign-ins of an address, three on proving an e-mail on the application's proof, six on changing an e-mail, sixteen on confirming a link at the root of several types and binding it to a user, twelve on the wiring of `janus()` (reserved type names included), six on signing up and in, four on `findOrCreate`, five on avatars, five on verified sign-up, two on the cut-off of `signOutEverywhere`, twenty-two on API keys, four of them on a system call (a missing actor, a member's principal, a lifetime not listed, no service block) and one on a member-shaped `authorizeSystem` (five on scopes, bound objects and expiry notices, eight on editing and rotating a service key: among them a lifetime given with an exact expiry on creation or rotation, neither on creation, and an expiry that is no Date), thirty-five on invitations — an `acceptAs` with no user, with a password or read for a session token, a `beforeAccept` that answers an object, a user type with no e-mail, a login that is not the e-mail, several types and no `type`, a `type` that is none of them, `accept` without the block, a `get` without its `scope`, a numeric `id`, an `issue` that leaves `invitedBy` out, a `ref`, `order`, `status`, `role` or `lapsed` of the wrong type, a `by` that is no string on `revoke` or `resend`, a list of types with an unknown name, a login that is not the e-mail or no e-mail, an empty list, a name listed twice, and an `issue` whose `type` is not a string, is none of the listed types or is missing with several types, and an `importHistory` record that is accepted without `acceptedAt`, revoked without `revokedAt`, of an unknown status, with no `key`, with a `type` that is not listed or a `createdAt` that is a string, and a `dryRun` that is no boolean — twenty-three on passkeys, six on the magic-link switch and on which codes and links stay live, and ten on codes sent to a phone — a `phone` naming no string field, a required phone beside an e-mail, a schema declaring `phoneVerified`, a sign-up the number alone cannot satisfy, a `signUp` that is no boolean, a `phone` beside `users`, `phoneCode` on a type with no phone, `phoneVerified` read off a user who has none, and a sign-up code's `user` read before its `null` — four on proving a phone from the account: `changePhone` on a type with no phone, a number that is no string, a user that is no reference, and a confirmation with no request — and ten on signing up by an e-mailed code or link: a `signUp` that is no boolean, a hook that answers a string, `signUp` beside `users`, a schema the e-mail alone cannot satisfy, a login that is not the e-mail, a type with no e-mail, `live` and `enabled` set per type, a sign-up code's `user` read before its `null`, and `created` read on a type that does not sign up) `test/types/social/` (twenty-four, on `auth.social`: a `satisfiesSecondFactor` that is no boolean, a `social` block with neither providers nor a resolver, an `unverifiedHolder` that is an unknown word or a function answering a boolean, a `resolveProvider` that answers a name or undefined, or is not async, a step-up whose `acrValues` is a string, whose `maxAge` is no number, that asks for nothing or that has a third key, a misspelled provider, a type without social, social without an e-mail, a `signUp` on the wrong login or answering the wrong fields, a link given a bare user and a result switch missing a status and a `linked` result read for a session token) and `test/types/permissions/` (sixty, on the
 permission model and the questions asked of it). The rule comes from
 `nxgt-data`, and so does the reason to distrust the claim without the files:
 when it was last measured on `@softistx/mongo`, *seven of twelve plausible

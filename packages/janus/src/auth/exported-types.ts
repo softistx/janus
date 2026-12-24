@@ -64,6 +64,7 @@ export type {
 	RequiredStringKeys,
 	ResetPasswordApi,
 	ResetPasswordConfirmOptions,
+	RevokeEmailSignInsApi,
 	RotatedServiceKey,
 	RotateServiceKeyBase,
 	RotateServiceKeyInput,

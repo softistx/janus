@@ -3,7 +3,7 @@
  * that is called on an instance without the block, a `beforeAccept` that answers
  * an object, and the `ref`, `order`, `status`, `role` and `lapsed` of `issue`, `list` and
  * `count`, and an `acceptAs`
- * with no user. Cases 139–154, 164 and 241–243 of the two hundred and fifty-five — see `fixtures.ts`. The shapes that must keep
+ * with no user. Cases 139–154, 164 and 241–243 of the two hundred and fifty-seven — see `fixtures.ts`. The shapes that must keep
  * compiling are at the end.
  */
 

@@ -1669,12 +1669,16 @@ janus({ ..., secondFactor: { issuer: 'Acme', keys, challenge: '10m' } });
 **When:** `signInCode.confirm(challenge, code)`.
 **Why:** a challenge lives ten minutes and takes five codes. It is spent by
 the code that signs the user in, by the fifth wrong code, by a refusal
-that ends it (`TOKEN_STALE`, `USER_INACTIVE`), and by the next `request` for
+that ends it (`TOKEN_STALE`, `USER_INACTIVE`), by a move of the user's e-mail
+(`update` or `changeEmail.confirm`), and by the next `request` for
 the same user: only the last code sent works (under `signInCode: { live: 'all'
 }`, another code confirmed spends it instead, and a `request` does not), so a
 visitor who asked twice
 and typed the first code gets `TOKEN_SPENT` — and when two requests race,
-even the last code can be spent: at most one survives, sometimes none. `TOKEN_UNKNOWN` also covers a
+even the last code can be spent: at most one survives, sometimes none.
+[`revokeEmailSignIns`](guide/users.md#ending-what-was-e-mailed--revokeemailsignins)
+spends every code of the address, and a sign-up code is also spent once a
+code or link of its address has been confirmed. `TOKEN_UNKNOWN` also covers a
 challenge whose user was deleted, one confirmed through another user type's
 `signInCode`, the decoy challenge of a `request` that answered `null`, and
 the two arguments swapped. Another type's `confirm` compares no code, but it
@@ -1700,7 +1704,10 @@ already used`, `magicLink.confirm: the token has expired`.
 refresh that posts again, or a link [a mail scanner opened](#a-sign-in-link-answers-token_spent-on-the-users-first-click)
 first answers `TOKEN_SPENT`. The next `request` for the same user spends it
 too: only the last link sent works (under `magicLink: { live: 'all' }`, it is
-another link followed that spends it). `TOKEN_UNKNOWN` also covers a link
+another link followed that spends it). A move of the user's e-mail, by
+`update` or `changeEmail.confirm`, spends it as well. So does
+[`revokeEmailSignIns`](guide/users.md#ending-what-was-e-mailed--revokeemailsignins),
+and, for a sign-up link, a code or link of its address confirmed first. `TOKEN_UNKNOWN` also covers a link
 whose user was deleted, one confirmed through another user type's
 `magicLink` — which spends it — a sign-in code's challenge, and a token cut
 short by the mail client wrapping the URL.
@@ -1713,7 +1720,7 @@ janus({ ..., tokens: { magicLink: '30m' } });
 
 ### `TOKEN_STALE` — `<call>: the token was sent to an e-mail the user no longer has`
 
-**When:** `verifyEmail.confirm`, `resetPassword.confirm`, `magicLink.confirm` or `changeEmail.confirm`, after the user changed their e-mail — even while the link was being redeemed: the address is checked again on the very record the write replaces. A change link is `TOKEN_SPENT`, not stale, after an `update` that moved the e-mail; it is stale after a write outside janus, or a `send` racing an `update`.
+**When:** `verifyEmail.confirm`, `resetPassword.confirm`, `magicLink.confirm` or `changeEmail.confirm`, when the user's e-mail is not the one the link was sent to — even while the link was being redeemed: the address is checked again on the very record the write replaces. A change link is `TOKEN_SPENT`, not stale, after an `update` that moved the e-mail; it is stale after a write outside janus, or a `send` racing an `update`. A sign-in link is `TOKEN_SPENT` too after `update` or `changeEmail.confirm` moved the e-mail: it is stale only after a write outside janus, or a `request` in flight while the e-mail moved.
 **Why:** confirming it would verify an address nobody holds any more, or reset a password through one. The token is spent, and nothing is written.
 **Fix:** send a new token to the current address: `await auth.verifyEmail.send(user)` — or, for a sign-in link, ask for a new one: `magicLink.request` sends it to the current address — or, for a change link, send a new one: `await auth.changeEmail.send(user, newEmail)`.
 
@@ -2202,8 +2209,10 @@ each of those entries has a paragraph for it.
 
 `TokenError`, carrying the `userId`.
 
-**When:** `signInCode.confirm`, after the user's e-mail was changed — by
-`update`, or a patch naming the e-mail field — since the code was sent.
+**When:** `signInCode.confirm`, when the user's e-mail is not the one the code
+was sent to: it was written outside janus, or a `request` was in flight while
+the e-mail moved. After `update` or `changeEmail.confirm` moved it, the code is
+`TOKEN_SPENT` instead: the move spends it.
 **Why:** the code proves an address, and signing in with it would mark as
 verified an address the user no longer holds. The challenge is spent.
 **Fix:** answer 400, and request a new code: it goes to the current address.

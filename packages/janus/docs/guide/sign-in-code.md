@@ -423,9 +423,9 @@ challenge, the challenge carries no device: give it again to
 | --- | --- | --- |
 | `CODE_INVALID`, with `attemptsLeft` | the code does not match, or is not six digits. Message: `signInCode.confirm: the code does not match, or was already used` | ask again while `attemptsLeft > 0`; at `0` the challenge is spent: request a new code |
 | `TOKEN_UNKNOWN` | no such challenge — a typo, another user type's, one whose user was deleted, or one a store's TTL already dropped. Another type's challenge still loses one of its attempts, and its fifth spends it | request a new code |
-| `TOKEN_SPENT` | the challenge already signed someone in, its attempts ran out, or a newer `request` for the same user spent it — only the last code sent works (under `signInCode.live: 'all'`, it is another code confirmed that spends it) | request a new code, and use the latest e-mail |
+| `TOKEN_SPENT` | the challenge already signed someone in, its attempts ran out, or a newer `request` for the same user spent it — only the last code sent works (under `signInCode.live: 'all'`, it is another code confirmed that spends it) — or a move of the user's e-mail did, or `revokeEmailSignIns`, or, for a sign-up code, a code or link of the address was confirmed first | request a new code, and use the latest e-mail |
 | `TOKEN_EXPIRED` | `expiresAt` has passed | request a new code |
-| `TOKEN_STALE` | the user changed their e-mail since the code was sent. Message: `signInCode.confirm: the code was sent to an e-mail the user no longer has`. The challenge is spent | request a new code, to the current address |
+| `TOKEN_STALE` | the user's e-mail is not the one the code was sent to: written outside janus, or moved while a `request` was in flight. Message: `signInCode.confirm: the code was sent to an e-mail the user no longer has`. The challenge is spent | request a new code, to the current address |
 | `USER_INACTIVE` | the user was deactivated since the code was sent. The challenge is spent | answer 403 |
 | `VERSION_CONFLICT` | rare: another write to the user landed while `confirm` marked the e-mail verified. The challenge is spent | request a new code |
 
@@ -556,16 +556,25 @@ is set apart from it.
   default throttle. With `mail: { throttle: false }` nothing bounds the total: a
   limit of your own in its place must count the address trimmed and lowercased,
   and refuse when it cannot count. A
-  wrong code creates nobody. Once a code of the address is confirmed, its other
-  sign-up codes are spent with the user's (under `'latest'`, a newer `request`
-  spends them first).
+  wrong code creates nobody.
+- **A code or link confirmed ends every sign-up token of its address stored at
+  that moment**, of both kinds, before the session opens: a
+  [link](magic-link.md) sent before the account existed does not outlive the
+  code that created it, nor the reverse. A `request` in flight can write one
+  after, and a `request` alone ends nothing of the other kind. If the store
+  cannot spend them, `confirm` rejects with `STORE_FAILED` and opens no session;
+  the user may be written by then, and a new `request` signs them in. `created:
+  true` is then never reported and earlier tokens may survive, so hang
+  onboarding on the [`user.created` event](events.md), not on `created`.
 - **`created`** is on every `confirm` answer of a type that signs up, `true`
   when this call created the user. A new user has no second factor, so `created:
   true` comes with a session.
-- A code or link sent before its user was **deleted** stays usable until it
-  lapses, and creates a new user: whoever holds it reads that inbox. To keep
-  somebody out, deactivate them or refuse the address in the `signUp` function;
-  deleting them does not.
+- A code or link sent before anybody held the address, and spent by no
+  confirmation since, stays usable until it lapses, and creates the user again
+  after they are **deleted**: whoever holds it reads that inbox. To keep
+  somebody out, deactivate them or refuse the address in the `signUp` function,
+  then call [`revokeEmailSignIns`](users.md#ending-what-was-e-mailed--revokeemailsignins);
+  deleting them alone does neither.
 
 ### Answer every refused confirmation alike
 
@@ -630,10 +639,12 @@ await auth.signInCode.confirm(second.challenge, second.code); // TOKEN_SPENT
 (Each `request` answers `null` for an address nobody holds; narrow it as
 above.)
 
-- **The first code confirmed spends the others** of that user, before the
-  session opens — and only codes: a [sign-in link](magic-link.md) is set by
-  `magicLink.live`, on its own. A store that cannot spend them answers
-  `STORE_FAILED` and opens no session.
+- **The first code confirmed spends the user's other codes**, before the
+  session opens. Of the user's own tokens, only codes: a
+  [sign-in link](magic-link.md) is set by `magicLink.live`, on its own. On a
+  type with `signUp`, it also spends what was sent to the address before the
+  user existed, links included, whatever `live` says. A store that cannot spend
+  them answers `STORE_FAILED` and opens no session.
 - **A code still works only with its own challenge.** Keep the challenge of the
   last request in the cookie or the form, as before, and a visitor who types the
   code of an earlier e-mail is refused `CODE_INVALID`, at the cost of one
@@ -654,12 +665,14 @@ above.)
 - **Two different codes confirmed at the same instant can both sign in.** Each
   is in the hands of whoever reads the address.
 - **What refuses a code still refuses it**: a deactivated user
-  (`USER_INACTIVE`), an e-mail changed since it was sent (`TOKEN_STALE`), a
-  user deleted. Those events refuse the code rather than spend it, so under
-  `'all'` several codes work again if, within their lifetime, the user is
-  reactivated or the address is changed back. Call
-  `store.tokens.spendUserTokens(user.id, 'signInCode', new Date())` to spend
-  them yourself where that matters.
+  (`USER_INACTIVE`), an address written outside janus (`TOKEN_STALE`), a
+  user deleted. A deactivation and such a write refuse the code rather than
+  spend it, so under `'all'` several codes work again if, within their
+  lifetime, the user is reactivated or the address is written back. A move by
+  `update` or `changeEmail.confirm` [spends those issued to the user](users.md#moving-the-e-mail-ends-what-was-e-mailed),
+  not a sign-up code. Call
+  [`revokeEmailSignIns(email)`](users.md#ending-what-was-e-mailed--revokeemailsignins)
+  to spend them where that matters.
 
 The setting covers [phone codes](phone-code.md) too, which are of the same kind:
 on a type with both, a code confirmed by phone spends the e-mailed ones and the

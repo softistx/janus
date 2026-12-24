@@ -307,8 +307,9 @@ janus.signIn.refused   janus.refusal=CODE_INVALID  janus.secondFactor.attemptsLe
 ```
 
 A lapsed, spent or unknown challenge is a `janus.signIn.refused` with its
-`TOKEN_*` code and no `user.id`; `TOKEN_STALE` — the e-mail changed since
-the code was sent — and `USER_INACTIVE` name the user. **Every** refusal of
+`TOKEN_*` code and no `user.id`; `TOKEN_STALE` — the user's address is not the
+one the code was sent to: written outside janus, or moved while a code was being
+requested — and `USER_INACTIVE` name the user. **Every** refusal of
 `signInCode.confirm` carries `janus.signIn.code: true`, not only
 `CODE_INVALID`: the `TOKEN_*` codes, `TOKEN_STALE`, `USER_INACTIVE` and
 `VERSION_CONFLICT` too. A filter on the mark sees every refused e-mailed

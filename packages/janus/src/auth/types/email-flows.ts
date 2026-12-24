@@ -85,8 +85,10 @@ export interface SignInCodeApi<U, Answer = SignedIn<U>, Holder = U> {
 		 * A challenge takes **five attempts**: a code that does not match is
 		 * `CODE_INVALID` with `attemptsLeft`, and the fifth spends it. An
 		 * unknown, spent or lapsed challenge is `TOKEN_UNKNOWN`, `TOKEN_SPENT`
-		 * or `TOKEN_EXPIRED`; an e-mail the user changed since is `TOKEN_STALE`;
-		 * an inactive user is `USER_INACTIVE`.
+		 * or `TOKEN_EXPIRED`; `TOKEN_SPENT` too, for a code sent to the user,
+		 * once `update` or `changeEmail.confirm` moved the e-mail (`TOKEN_STALE` for an address
+		 * written outside janus, or a write that raced the request or the
+		 * confirmation); an inactive user is `USER_INACTIVE`.
 		 */
 		confirm(
 			challenge: string,

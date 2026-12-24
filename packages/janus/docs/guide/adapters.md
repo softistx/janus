@@ -452,7 +452,11 @@ core calls it right after issuing a sign-in code, with that code's hash as
 `except`, so only the last code sent works — and so after issuing a sign-in
 link (neither under `live: 'all'`, where the sign-in that goes through calls it
 with no `except`), a step-up or a reset link; and after writing a password, for the user's
-`resetPassword` links and `secondFactor` challenges:
+`resetPassword` links and `secondFactor` challenges. It also calls it for
+`signInCode` and `magicLink` when a code or link confirmation ends an address's
+sign-up tokens, and in `revokeEmailSignIns`: `userId` may then be the keyed
+hash a sign-up token is held under rather than a
+user's id, so match it as the text it is:
 
 | The stored token | Written | Counted |
 | --- | --- | --- |

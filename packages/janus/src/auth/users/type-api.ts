@@ -15,11 +15,12 @@ import { findByEmailFlows } from './find-by-email';
 import { findOrCreateFlows } from './find-or-create';
 import { passwordFlows } from './password-flows';
 import { recordFlows } from './record-flows';
+import { revokeEmailSignInsFlows } from './revoke-email-sign-ins';
 
 /**
  * Everything one user type answers, gathered from its flows: its records,
  * its password, its sign-in on the application's proof, its second factor,
- * its sign-in code and link, its code by phone, its step-up, its e-mails, the lookup by e-mail and the lookup that creates.
+ * its sign-in code and link, its code by phone, its step-up, its e-mails, the lookup by e-mail, the revocation of its e-mailed sign-ins and the lookup that creates.
  */
 export function typeApi(context: Context, type: ResolvedType): AnyTypeApi {
 	const at: At = (operation) =>
@@ -42,6 +43,7 @@ export function typeApi(context: Context, type: ResolvedType): AnyTypeApi {
 		stepUp: stepUpFlows(context, type, at),
 
 		...findByEmailFlows(context, type),
+		...revokeEmailSignInsFlows(context, type),
 		...findOrCreateFlows(context, type, at),
 		...emailFlows(context, type, at),
 	};

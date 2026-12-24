@@ -3,7 +3,7 @@
  * nor a function, set beside `users`, on a type with no e-mail, another login
  * or a schema the address alone cannot satisfy, the instance's keys set per
  * type, and an issued code or an answer read as if the type did not (or did)
- * sign up. Cases 246–255 of the two hundred and fifty-five — see
+ * sign up. Cases 246–255 of the two hundred and fifty-seven — see
  * `fixtures.ts`. The shapes that must keep compiling are at the end.
  */
 

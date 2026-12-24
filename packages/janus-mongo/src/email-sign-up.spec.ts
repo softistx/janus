@@ -43,6 +43,20 @@ function sent<T>(issued: T | null): T {
 	return issued;
 }
 
+/**
+ * The confirmations that opened a session, of some sent at once. One that ran
+ * late may find its token already spent by the other, and nothing else.
+ */
+async function atOnce<T>(confirmations: Promise<T>[]): Promise<T[]> {
+	const results = await Promise.allSettled(confirmations);
+	for (const result of results)
+		if (result.status === 'rejected')
+			expect(result.reason).toMatchObject({ code: 'TOKEN_SPENT' });
+	return results.flatMap((result) =>
+		result.status === 'fulfilled' ? [result.value] : [],
+	);
+}
+
 /** Whether the confirmation created the user, and whose session it opened. */
 function outcome(answer: {
 	status: string;
@@ -69,14 +83,14 @@ describe('sign-up by e-mail over MongoDB', () => {
 		const code = sent(await auth.signInCode.request(email));
 		const link = sent(await auth.magicLink.request(email));
 
-		const answers = await Promise.all([
+		const answers = await atOnce([
 			auth.signInCode.confirm(code.challenge, code.code),
 			auth.magicLink.confirm(link.token),
 		]);
 
-		const [one, other] = answers.map(outcome);
-		expect([one?.created, other?.created].sort()).toEqual([false, true]);
-		expect(one?.id).toBe(other?.id as string);
+		const outcomes = answers.map(outcome);
+		expect(outcomes.filter((one) => one.created)).toHaveLength(1);
+		expect(new Set(outcomes.map((one) => one.id)).size).toBe(1);
 		expect((await auth.findByEmail(email))?.emailVerified).toBe(true);
 	});
 
@@ -85,15 +99,12 @@ describe('sign-up by e-mail over MongoDB', () => {
 		const request = async () => sent(await auth.signInCode.request(email));
 		const [first, second] = await Promise.all([request(), request()]);
 
-		const answers = await Promise.all([
+		const answers = await atOnce([
 			auth.signInCode.confirm(first.challenge, first.code),
 			auth.signInCode.confirm(second.challenge, second.code),
 		]);
 
-		expect(answers.map((answer) => answer.created).sort()).toEqual([
-			false,
-			true,
-		]);
+		expect(answers.filter((answer) => answer.created)).toHaveLength(1);
 	});
 
 	it('signs in the holder of an address taken meanwhile', async () => {
@@ -108,5 +119,34 @@ describe('sign-up by e-mail over MongoDB', () => {
 		await expect(auth.signIn({ email, password })).rejects.toMatchObject({
 			code: 'CREDENTIALS_INVALID',
 		});
+	});
+
+	it('refuses a link sent before the code that created the account', async () => {
+		const { auth } = await signUpApp('janusSignUpSpent');
+		const link = sent(await auth.magicLink.request(email));
+		const code = sent(await auth.signInCode.request(email));
+
+		await auth.signInCode.confirm(code.challenge, code.code);
+
+		await expect(auth.magicLink.confirm(link.token)).rejects.toMatchObject({
+			code: 'TOKEN_SPENT',
+		});
+	});
+
+	it('revokes what was sent before and after the account existed', async () => {
+		const { auth } = await signUpApp('janusSignUpRevoked');
+		const early = sent(await auth.magicLink.request(email));
+		const { user } = await auth.signUp({ email, password });
+		const late = sent(await auth.signInCode.request(email));
+
+		await auth.revokeEmailSignIns(` ${email.toUpperCase()} `);
+
+		await expect(auth.magicLink.confirm(early.token)).rejects.toMatchObject({
+			code: 'TOKEN_SPENT',
+		});
+		await expect(
+			auth.signInCode.confirm(late.challenge, late.code),
+		).rejects.toMatchObject({ code: 'TOKEN_SPENT' });
+		expect((await auth.find(user.id))?.id).toBe(user.id);
 	});
 });

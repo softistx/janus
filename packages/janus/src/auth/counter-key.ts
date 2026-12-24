@@ -11,7 +11,7 @@
  *
  * It also names the holder of a sign-up code or link, before its user exists:
  * a phone's (`phone/request.ts`, `signUpHolder`) and an e-mail's
- * (`email-sign-in.ts`, `emailSignUpHolder`): a public function of the type and
+ * (`email-sign-up-tokens.ts`, `emailSignUpHolder`): a public function of the type and
  * the number or address when the key is the fixed one. That is safe because
  * the name is no secret — a code is checked against the challenge only the
  * visitor holds, and a link is its own secret — and a confirmation signs up
