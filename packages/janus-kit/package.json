@@ -59,10 +59,10 @@
 		"@softistx/janus-redis": "workspace:^"
 	},
 	"devDependencies": {
-		"@electric-sql/pglite": "0.6.3",
+		"@electric-sql/pglite": "0.6.4",
 		"@softistx/drizzle": "0.8.2",
-		"@softistx/mongo": "^0.36.0",
-		"@softistx/redis": "0.24.2",
+		"@softistx/mongo": "^0.36.3",
+		"@softistx/redis": "0.24.3",
 		"@softistx/telemetry": "0.5.1",
 		"@softistx/janus": "workspace:^",
 		"@softistx/janus-drizzle": "workspace:^",
@@ -73,7 +73,7 @@
 		"drizzle-orm": "1.0.0-rc.4",
 		"mongodb": "^8.0.0",
 		"mongodb-memory-server-core": "11.4.0",
-		"redis-memory-server": "0.18.1",
+		"redis-memory-server": "0.18.2",
 		"zod": "^4.6.7"
 	},
 	"peerDependencies": {
