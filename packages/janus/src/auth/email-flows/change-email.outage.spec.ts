@@ -68,7 +68,10 @@ describe('changeEmail, and an outage', () => {
 			tokens: {
 				...memory.tokens,
 				async spendUserTokens(...args) {
-					if (down) throw new Error('connect ECONNREFUSED');
+					// The links only: what is spent before the write is elsewhere.
+					if (down && args[1] === 'changeEmail') {
+						throw new Error('connect ECONNREFUSED');
+					}
 					return memory.tokens.spendUserTokens(...args);
 				},
 			},

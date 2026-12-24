@@ -178,3 +178,20 @@ describe('phoneCode.confirm', () => {
 		).toMatchObject({ code: 'USER_INACTIVE' });
 	});
 });
+
+describe('phoneCode, after revokeEmailSignIns', () => {
+	it("is spent with the user's sign-in codes, whose kind it shares", async () => {
+		const { auth } = phoneApp();
+		await auth.patient.create(ada);
+		const issued = await auth.patient.phoneCode.request(adaPhone);
+		if (issued === null) throw new Error('expected a code');
+
+		await auth.patient.revokeEmailSignIns(ada.email);
+
+		expect(
+			await rejection(
+				auth.patient.phoneCode.confirm(issued.challenge, issued.code),
+			),
+		).toMatchObject({ code: 'TOKEN_SPENT' });
+	});
+});

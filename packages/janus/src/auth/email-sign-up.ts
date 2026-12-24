@@ -1,7 +1,7 @@
 /**
  * Signing up by an e-mailed code or link (`signInCode.signUp`,
  * `magicLink.signUp`): the request writes no user — its token is held under a
- * keyed hash of the type and the address (`email-sign-in.ts`,
+ * keyed hash of the type and the address (`email-sign-up-tokens.ts`,
  * `emailSignUpHolder`) — and the first confirmation creates one, with the
  * e-mail proved, since the code or link reached its inbox. An address somebody
  * took meanwhile signs that holder in instead, under the rules of any sign-in
@@ -15,12 +15,11 @@ import { type DeviceHint, reportNewDevice } from './devices';
 import { keepsAddress } from './email-address';
 import {
 	type EmailKind,
-	emailSignUpHolder,
 	type Finish,
 	finishEmailSignIn,
-	spendTheOthers,
 	withCreated,
 } from './email-sign-in';
+import { emailSignUpHolder, spendSignUpTokens } from './email-sign-up-tokens';
 import { unknownOneTime } from './one-time';
 import { unlessLoginTaken } from './outage';
 import type { JsonObject, TokenRecord, UserRecord } from './port/types';
@@ -72,9 +71,9 @@ export async function finishEmailSignUp(
 		});
 		return withCreated(type, kind, result, false);
 	}
-	// Created with the e-mail proved: nothing to drop, nobody to sign out. The
-	// other sign-up tokens of the address are under `token.userId`.
-	await spendTheOthers(context, token.userId, kind);
+	// Created with the e-mail proved: nothing to drop, nobody to sign out, and
+	// nothing sent to the address before now may sign it in again.
+	await spendSignUpTokens(context, type, token.address);
 	const result = await finish(record, where, device, AMR.oneTimeCode);
 	await reportNewDevice(context, result);
 	return withCreated(type, kind, result, true);

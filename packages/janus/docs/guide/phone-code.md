@@ -364,6 +364,14 @@ live by e-mail and 10 by phone with the defaults. A text message costs money and
 reaches a phone that others may read on its lock screen: weigh that, and see
 [keeping every code live](sign-in-code.md#keeping-every-code-live).
 
+[`revokeEmailSignIns(email)`](users.md#ending-what-was-e-mailed--revokeemailsignins)
+also spends the phone codes of the user holding that e-mail, which are of the
+same kind. A code sent to a number nobody holds is untouched.
+
+[Moving the user's e-mail](users.md#moving-the-e-mail-ends-what-was-e-mailed)
+spends their phone codes too, a first e-mail on a user who had none included:
+ask for a new code.
+
 ### `request` is throttled per number
 
 Each `request` sends a message and, by default, cancels the code before it, so past five

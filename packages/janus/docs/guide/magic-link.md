@@ -110,8 +110,11 @@ The first link followed spends the others, before the session opens. It is set
 apart from `signInCode.live`. The [mail throttle](#requesting-a-link) bounds how
 many are live at once — 15 per address with the defaults (five per 10-minute
 window, links living 15 minutes) — and with `mail: { throttle: false }` nothing
-does. A deactivated user or a changed e-mail still refuses them, without
-spending them: see [keeping every code live](sign-in-code.md#keeping-every-code-live),
+does. A move of the user's e-mail by `update` or `changeEmail.confirm` spends
+them, [a sign-up link
+aside](users.md#moving-the-e-mail-ends-what-was-e-mailed). A deactivated user,
+or an address written outside janus, still refuses them, without spending
+them: see [keeping every code live](sign-in-code.md#keeping-every-code-live),
 whose rules are the same.
 
 ```ts
@@ -412,9 +415,9 @@ tracked.
 | Rejects with | When | What to do |
 | --- | --- | --- |
 | `TOKEN_UNKNOWN` | no such link — a mangled URL, another user type's, a sign-in code's challenge, one whose user was deleted, or one a store's TTL already dropped. Message: `magicLink.confirm: no such token`. Another type's link is spent by the call | ask for a new link |
-| `TOKEN_SPENT` | the link already signed someone in, a newer `request` for the same user spent it, or an earlier `confirm` of it was refused. Message: `magicLink.confirm: the token was already used` | ask for a new link, and use the latest e-mail |
+| `TOKEN_SPENT` | the link already signed someone in, a newer `request` for the same user spent it, a move of their e-mail did, `revokeEmailSignIns` did, a code or link of the address confirmed first spent it (a sign-up link), or an earlier `confirm` of it was refused. Message: `magicLink.confirm: the token was already used` | ask for a new link, and use the latest e-mail |
 | `TOKEN_EXPIRED` | `expiresAt` has passed. The link is spent | ask for a new link |
-| `TOKEN_STALE` | the user changed their e-mail since the link was sent. Message: `magicLink.confirm: the token was sent to an e-mail the user no longer has`. The link is spent | ask for a new link, to the current address |
+| `TOKEN_STALE` | the user's e-mail is not the one the link was sent to: written outside janus, or moved while a `request` was in flight. Message: `magicLink.confirm: the token was sent to an e-mail the user no longer has`. The link is spent | ask for a new link, to the current address |
 | `USER_INACTIVE` | the user was deactivated since the link was sent. The link is spent | answer 403 |
 | `MAGIC_LINK_DISABLED` | `janus({ magicLink: { enabled: false } })`: refused before the token is read, so it is not spent. Message: `magicLink.confirm: magic-link sign-in is disabled`. `request` and `prepare` refuse alike | answer 404, and hide the button with `auth.magicLink.enabled` |
 | `VERSION_CONFLICT` | rare: another write to the user landed while `confirm` marked the e-mail verified. The link is spent | ask for a new link |
@@ -460,8 +463,15 @@ confirmations create one user, and every `confirm` answer of the type says
 `created`. It is set apart from `signInCode.signUp`, and
 `magicLink: { enabled: false }` still switches both `request` and `confirm` off.
 
-A link sent before its user was deleted recreates them: to keep somebody out,
-deactivate them or refuse the address in the function. Answer every refused
+A link or code confirmed ends every sign-up token of its address stored at
+that moment, of both kinds, before the session opens. A `request` in flight can
+write one after, and a `request` alone ends nothing of the other kind.
+
+A sign-up link, sent before anybody held the address and spent by no
+confirmation since, creates the user again after they are deleted: to keep
+somebody out, deactivate them or refuse the address in the function, then call
+[`revokeEmailSignIns`](users.md#ending-what-was-e-mailed--revokeemailsignins).
+Answer every refused
 confirmation alike, and never send `error.userId` to the visitor: the refusals
 differ between an address that is held and one that is free.
 
@@ -498,9 +508,15 @@ again if the switch goes back on within its fifteen minutes.
   [mail throttle](#requesting-a-link) counts its requests instead.
 
 What does: its own redemption, a newer `request` (another link followed, under
-`magicLink.live: 'all'`), its fifteen minutes, an e-mail changed since
-(`TOKEN_STALE`), the user deactivated (`USER_INACTIVE`), and deleting the user,
-which deletes every token of theirs.
+`magicLink.live: 'all'`), its fifteen minutes, [a move of the
+e-mail](users.md#moving-the-e-mail-ends-what-was-e-mailed) by `update` or
+`changeEmail.confirm` (`TOKEN_SPENT`, for a link issued to the user, not a
+sign-up one; an address written outside janus is `TOKEN_STALE`), the user
+deactivated (`USER_INACTIVE`), deleting the user,
+which deletes every token of theirs, for a sign-up link a code or link of its
+address confirmed first, and
+[`revokeEmailSignIns`](users.md#ending-what-was-e-mailed--revokeemailsignins),
+which also reaches what was sent before the account existed.
 
 ## Options
 

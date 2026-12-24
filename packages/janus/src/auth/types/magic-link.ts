@@ -72,8 +72,10 @@ export interface MagicLinkApi<U, Answer = SignedIn<U>, Holder = U> {
 		 *
 		 * **Call it from a `POST`**, never from the `GET` of the link: a mail
 		 * scanner that opens the link would spend it. An unknown, spent or
-		 * lapsed token is `TOKEN_UNKNOWN`, `TOKEN_SPENT` or `TOKEN_EXPIRED`; an
-		 * e-mail the user changed since is `TOKEN_STALE`; an inactive user is
+		 * lapsed token is `TOKEN_UNKNOWN`, `TOKEN_SPENT` or `TOKEN_EXPIRED`;
+		 * `TOKEN_SPENT` too, for a link sent to the user, once `update` or
+		 * `changeEmail.confirm` moved the e-mail (`TOKEN_STALE` for an address written outside janus, or a write
+		 * that raced the request or the confirmation); an inactive user is
 		 * `USER_INACTIVE`. The first call spends the token, whether it signs
 		 * in or is refused.
 		 */

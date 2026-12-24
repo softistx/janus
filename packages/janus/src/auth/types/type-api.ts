@@ -22,6 +22,7 @@ import type {
 import type { PasswordApi, SignUpPrepareApi } from './password';
 import type { PhoneCodeApi } from './phone-code';
 import type { ProvenSignInApi } from './proven-sign-in';
+import type { RevokeEmailSignInsApi } from './revoke-email-sign-ins';
 import type { SecondFactorApi } from './second-factor';
 import type { SignedIn, SignInResult } from './sign-in';
 import type {
@@ -131,6 +132,7 @@ export type TypeApi<
 	([EmailOf<Def>] extends [never]
 		? unknown
 		: FindByEmailApi<UserOfType<Name, Def>> &
+				RevokeEmailSignInsApi &
 				VerifyEmailApi<UserOfType<Name, Def>> &
 				ChangeEmailApi<UserOfType<Name, Def>> &
 				SignInCodeApi<

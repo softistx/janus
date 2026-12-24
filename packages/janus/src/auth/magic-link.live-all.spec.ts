@@ -50,13 +50,14 @@ describe("magicLink with live: 'all'", () => {
 	it('refuses every pending link of a deactivated user, or of an address they left', async () => {
 		const { signUp, auth, link } = liveApp();
 		const { user } = await signUp();
-		const [left, held] = [await link(), await link()];
+		const left = await link();
 		await auth.patient.update(user, { email: 'lovelace@example.test' });
 		expect(
 			await rejection(auth.patient.magicLink.confirm(left.token)),
-		).toMatchObject({ code: 'TOKEN_STALE' });
+		).toMatchObject({ code: 'TOKEN_SPENT' });
 
 		await auth.patient.update(user, { email: 'ada@example.test' });
+		const held = await link();
 		await auth.patient.setActive(user, false);
 		expect(
 			await rejection(auth.patient.magicLink.confirm(held.token)),

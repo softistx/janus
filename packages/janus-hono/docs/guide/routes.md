@@ -470,7 +470,7 @@ A wrong code leaves the cookie in place, so the visitor types it again.
 | --- | --- |
 | `CODE_INVALID` | 401 `{ code, attemptsLeft }` — the attempts the challenge has left, `0` once the fifth wrong code spent it |
 | `TOKEN_UNKNOWN`, `TOKEN_SPENT`, `TOKEN_EXPIRED` | 400 `{ code }` — offer to send a new code |
-| `TOKEN_STALE` | 400 `{ code }` — the e-mail changed since the code was sent: send a new one |
+| `TOKEN_STALE` | 400 `{ code }` — the user's address is not the one the code was sent to (written outside janus, or moved while a code was being requested): send a new one |
 | `USER_INACTIVE` | 403 `{ code }` |
 
 `confirm` marks the user's e-mail verified: the code reached the inbox.

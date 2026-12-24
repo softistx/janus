@@ -10,9 +10,9 @@
 import { UserInactiveError } from '../errors/janus-error';
 import { normalizeEmail, type ResolvedType } from './config';
 import { type AnyUser, type Context, holderOfEmail } from './context';
-import { counterKey, keyed } from './counter-key';
 import { type DeviceHint, reportNewDevice } from './devices';
 import { maySignUp } from './email-address';
+import { emailSignUpHolder, spendSignUpTokens } from './email-sign-up-tokens';
 import { proveFirstEmail } from './first-proof';
 import { refuseStale } from './one-time';
 import type { TokenKind, TokenRecord, UserRecord } from './port/types';
@@ -54,25 +54,6 @@ export async function signInHolder(
 
 /** The two e-mailed sign-ins, each named as its token's kind. */
 export type EmailKind = 'signInCode' | 'magicLink';
-
-/** What the sign-up key is derived for. Renamed, every sign-up code and link in flight would stop working. */
-const SIGN_UP = 'janus/email/sign-up/v1';
-
-/**
- * Who a sign-up code or link is issued to before its user exists: a keyed hash
- * of the type and the address — the same for every request of either flow, and
- * never a user id, so no other flow finds a user by it.
- */
-export function emailSignUpHolder(
-	context: Context,
-	type: ResolvedType,
-	email: string,
-): string {
-	return keyed(counterKey(context, SIGN_UP), [
-		type.name,
-		normalizeEmail(email),
-	]);
-}
 
 /** What a code or a link is issued to: a holder, or an address that signs up. */
 export interface EmailRecipient {
@@ -187,7 +168,8 @@ export async function spendTheOthers(
 /**
  * Ends a sign-in by e-mail whose token is spent: refuses an e-mail changed
  * since it was sent and an inactive user, proves the e-mail — it reached the
- * inbox — and finishes as a password would, reporting a new device.
+ * inbox — and finishes as a password would, reporting a new device. What was
+ * sent to the address before its user existed is spent on the way.
  *
  * **An e-mail proved for the first time drops the password and the second
  * factor, and revokes every session** before the new one opens
@@ -227,10 +209,7 @@ export async function finishEmailSignIn(
 	const kind = noun === 'code' ? 'signInCode' : 'magicLink';
 	await spendTheOthers(context, user.id, kind);
 	// What was sent before the account existed is under the address, not the user.
-	if (type.emailSignUp[kind] !== null) {
-		const holder = emailSignUpHolder(context, type, token.address);
-		await spendTheOthers(context, holder, kind);
-	}
+	await spendSignUpTokens(context, type, token.address);
 	const result = await finish(proved, where, device, amr);
 	await reportNewDevice(context, result);
 	return result;

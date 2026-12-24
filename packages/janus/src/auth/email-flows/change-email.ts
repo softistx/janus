@@ -17,6 +17,7 @@ import {
 	toUser,
 	writeUser,
 } from '../context';
+import { spendEmailSignIns } from '../email-sign-up-tokens';
 import { emit } from '../events';
 import { countMailByAddress, countMailByUser } from '../mail-requests';
 import type { UserRecord } from '../port/types';
@@ -74,6 +75,11 @@ export function changeEmailFlows(
  * the type whose `confirm` was called, or null for the root's, where the
  * user's own type answers. With `options.user`, only that user's token
  * confirms: another's is `TOKEN_UNKNOWN`, not spent, and nothing is written.
+ *
+ * The user's sign-in codes and links are spent before the address is written,
+ * so a move back cannot revive one. The change token is spent by then, since
+ * spending it is what verifies it: a spend of the others that fails leaves
+ * the e-mail where it was, and the user asks for a new change link.
  */
 export async function confirmChange(
 	context: Context,
@@ -113,9 +119,10 @@ export async function confirmChange(
 			// Verified by the link that reached the new address. `send` refuses
 			// the current address and an `update` spends the link, so the address
 			// always moves here; the test is a guard, not a path.
-			const proved =
-				record.emailVerifiedAt === null ||
-				emailChanged(type, record.fields, patch.fields);
+			const moving = emailChanged(type, record.fields, patch.fields);
+			// Last, once nothing above can refuse: the write comes next.
+			if (moving) await spendEmailSignIns(context, [record.id]);
+			const proved = record.emailVerifiedAt === null || moving;
 			return proved ? { ...patch, emailVerifiedAt: now } : patch;
 		},
 	);

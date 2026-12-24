@@ -107,8 +107,12 @@ export interface UserTypeApi<U, In> {
 	/**
 	 * Changes some fields and keeps the others: the patch is merged over the
 	 * stored fields, then **the whole result is validated**. Changing the e-mail
-	 * sets `emailVerified` back to `false` and spends the user's pending
-	 * `changeEmail` links. A user who holds a second factor or a passkey is refused
+	 * sets `emailVerified` back to `false`, spends the sign-in codes and magic
+	 * links issued to the user (phone codes included) **before** the write, and
+	 * the pending `changeEmail` links after it: `STORE_FAILED` from the first
+	 * leaves the e-mail as it was, from the second it has moved. A sign-up code
+	 * or link of an address is not the user's and stays: see
+	 * `revokeEmailSignIns`. A user who holds a second factor or a passkey is refused
 	 * with `EMAIL_CHANGE_NEEDS_PROOF` when the patch sets a different e-mail;
 	 * use `changeEmail`. To move a user to a new address the new address
 	 * proved, use `changeEmail`.

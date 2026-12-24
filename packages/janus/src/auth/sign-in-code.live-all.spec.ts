@@ -111,7 +111,7 @@ describe("signInCode with live: 'all'", () => {
 
 		expect(
 			await rejection(auth.patient.signInCode.confirm(old.challenge, old.code)),
-		).toMatchObject({ code: 'TOKEN_STALE' });
+		).toMatchObject({ code: 'TOKEN_SPENT' });
 		expect(
 			(await auth.patient.signInCode.confirm(fresh.challenge, fresh.code))
 				.status,

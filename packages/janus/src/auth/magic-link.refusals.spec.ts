@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { ada, hasher, password, person, setup } from '../../test/auth';
+import {
+	ada,
+	hasher,
+	password,
+	person,
+	setup,
+	writeEmail,
+} from '../../test/auth';
 import { rejection } from '../../test/rejection';
 import { StoreFailure } from '../errors/janus-error';
 import { janus } from './janus';
@@ -22,7 +29,7 @@ function failingTokens(method: keyof JanusStores['tokens']): JanusStores {
 
 describe('magicLink.confirm', () => {
 	it('refuses an unknown, a lapsed or a stale token, and an inactive user — each spent', async () => {
-		const { auth, clock } = setup();
+		const { auth, clock, store } = setup();
 		const { user } = await auth.signUp({ ...ada, password });
 
 		expect(await rejection(auth.magicLink.confirm('nope'))).toMatchObject({
@@ -36,8 +43,16 @@ describe('magicLink.confirm', () => {
 			await rejection(auth.magicLink.confirm(lapsed?.token ?? '')),
 		).toMatchObject({ code: 'TOKEN_EXPIRED' });
 
-		const stale = await auth.magicLink.request(ada.email);
+		// A move through janus spends it; one written past janus leaves it, and
+		// `confirm` refuses the address itself.
+		const moved = await auth.magicLink.request(ada.email);
 		await auth.update(user, { email: 'lovelace@example.test' });
+		expect(
+			await rejection(auth.magicLink.confirm(moved?.token ?? '')),
+		).toMatchObject({ code: 'TOKEN_SPENT' });
+
+		const stale = await auth.magicLink.request('lovelace@example.test');
+		await writeEmail(store, user.id, 'countess@example.test');
 		expect(
 			await rejection(auth.magicLink.confirm(stale?.token ?? '')),
 		).toMatchObject({
@@ -46,7 +61,7 @@ describe('magicLink.confirm', () => {
 				'magicLink.confirm: the token was sent to an e-mail the user no longer has',
 		});
 
-		const inactive = await auth.magicLink.request('lovelace@example.test');
+		const inactive = await auth.magicLink.request('countess@example.test');
 		await auth.setActive(user, false);
 		expect(
 			await rejection(auth.magicLink.confirm(inactive?.token ?? '')),

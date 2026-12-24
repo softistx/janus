@@ -7,7 +7,7 @@ import { createMongoStores, syncMongoStores } from './stores';
 /**
  * `live: 'all'` over a real mongod: nothing on the port is new, so this is the
  * one thing to see — codes and links issued at once all stay, and the sign-in
- * that goes through spends the rest in the store.
+ * that goes through spends the rest in the store. So does a move of the e-mail.
  */
 
 let server: TestServer;
@@ -33,8 +33,11 @@ async function liveApp(name: string) {
 		signInCode: { live: 'all' },
 		magicLink: { live: 'all' },
 	});
-	await auth.signUp({ email, password: 'a long enough password' });
-	return auth;
+	const { user } = await auth.signUp({
+		email,
+		password: 'a long enough password',
+	});
+	return { ...auth, user };
 }
 
 function sent<T>(issued: T | null): T {
@@ -66,4 +69,36 @@ describe("live: 'all' over MongoDB", () => {
 			code: 'TOKEN_SPENT',
 		});
 	});
+
+	it.each(['update', 'changeEmail'] as const)(
+		'refuses the link and the code of an address left by %s and moved back to',
+		async (path) => {
+			const auth = await liveApp(`janusLiveMove_${path}`);
+			const link = sent(await auth.magicLink.request(email));
+			const code = sent(await auth.signInCode.request(email));
+			const move = async (to: string) => {
+				if (path === 'update') {
+					await auth.update(auth.user, { email: to });
+					return;
+				}
+				const change = await auth.changeEmail.send(auth.user, to);
+				await auth.changeEmail.confirm(change.token);
+			};
+
+			await move('lovelace@example.test');
+			await move(email);
+
+			const spent = { code: 'TOKEN_SPENT' };
+			await expect(auth.magicLink.confirm(link.token)).rejects.toMatchObject(
+				spent,
+			);
+			await expect(
+				auth.signInCode.confirm(code.challenge, code.code),
+			).rejects.toMatchObject(spent);
+			const fresh = sent(await auth.magicLink.request(email));
+			expect((await auth.magicLink.confirm(fresh.token)).status).toBe(
+				'signedIn',
+			);
+		},
+	);
 });

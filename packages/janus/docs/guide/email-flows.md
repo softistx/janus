@@ -357,7 +357,10 @@ the user, so the mail should say "ignore it if it was not you". If
 the address was taken meanwhile, the store answers `LOGIN_TAKEN` and nothing
 is written — the token is already spent. After an `update` that moves the
 e-mail, the pending links are `TOKEN_SPENT`: `update` spends them, so a move
-back to the old address revives none. `TOKEN_STALE` is a link whose e-mail
+back to the old address revives none. The user's sign-in codes and links are
+[spent before the address is written](users.md#moving-the-e-mail-ends-what-was-e-mailed);
+if that fails, `confirm` rejects with `STORE_FAILED` and nothing moved, but the
+change link is spent: send a new one. `TOKEN_STALE` is a link whose e-mail
 is no longer the one it was asked from although nothing spent it: a write
 outside janus, or a `send` racing an `update`. `confirm` sends `user.emailChanged` (with
 `formerEmail`) and `user.emailVerified`.
@@ -854,9 +857,9 @@ as by `request`.
 | Code | When |
 | --- | --- |
 | `TOKEN_UNKNOWN` | No token holds that secret — or it was issued for the other flow: a verification token is not a reset token |
-| `TOKEN_SPENT` | Already redeemed — every token is single use. A reset link is also spent by a newer `request` for the same user, and by any password written since it was sent; a change link, by a newer send or an update that moves the e-mail |
+| `TOKEN_SPENT` | Already redeemed — every token is single use. A reset link is also spent by a newer `request` for the same user, and by any password written since it was sent; a change link, by a newer send or an update that moves the e-mail; a sign-in link, also by a move of the e-mail |
 | `TOKEN_EXPIRED` | Its lifespan passed. It is spent all the same, so it cannot be retried |
-| `TOKEN_STALE` | Asked for an e-mail the user no longer has: the link was sent to an address they have since left — or, for `changeEmail`, asked while they held an address they have since changed. Send a new link |
+| `TOKEN_STALE` | The user's address is not the one the link was sent to — or, for `changeEmail`, not the one they held when it was asked for. For a sign-in or change link, a move through janus spends it instead (`TOKEN_SPENT`): what is left is an address written outside janus, or a request in flight while the e-mail moved. Send a new link |
 
 Of twenty concurrent redemptions of one token, exactly one succeeds: the store
 spends it in one conditional write. The store holds the token's `sha256`,

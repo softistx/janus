@@ -13,6 +13,7 @@ import type {
 	PhoneCodeApi,
 	ProvenSignInApi,
 	ResetPasswordApi,
+	RevokeEmailSignInsApi,
 	SecondFactorApi,
 	SignInCodeApi,
 	SignInResult,
@@ -45,5 +46,6 @@ export type AnyTypeApi = UserTypeApi<AnyUser, Input> &
 	VerifyEmailApi<AnyUser> &
 	ChangeEmailApi<AnyUser> &
 	FindByEmailApi<AnyUser> &
+	RevokeEmailSignInsApi &
 	FindOrCreateApi<AnyUser, Input> &
 	ResetPasswordApi<AnyUser>;

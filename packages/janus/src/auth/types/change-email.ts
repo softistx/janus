@@ -57,11 +57,17 @@ export interface ChangeEmailApi<U> {
 		 *
 		 * **Call it from a `POST`**, never from the `GET` of the link. An
 		 * unknown, spent or lapsed token is `TOKEN_UNKNOWN`, `TOKEN_SPENT` or
-		 * `TOKEN_EXPIRED`; a user whose e-mail is no longer the one the link
-		 * was asked from is `TOKEN_STALE`; an address another user of the type
+		 * `TOKEN_EXPIRED` — `TOKEN_SPENT` too once `update` moved the e-mail; a
+		 * user whose e-mail is no longer the one the link was asked from, with
+		 * the link unspent (a write outside janus, or a `send` that raced an
+		 * `update`), is `TOKEN_STALE`; an address another user of the type
 		 * holds is `LOGIN_TAKEN` — the token already spent; an inactive user
 		 * is `USER_INACTIVE`. A user written in between is `VERSION_CONFLICT`,
 		 * also after the token is spent.
+		 *
+		 * The sign-in codes and magic links issued to the user are spent before
+		 * the address is written: a `STORE_FAILED` there leaves the change link
+		 * spent and nothing moved.
 		 *
 		 * **With several user types**, a token issued to a user of another type
 		 * is `TOKEN_UNKNOWN` here, and it is spent. A page that does not know
@@ -94,10 +100,14 @@ export interface AnyTypeChangeEmailApi<U> {
 		 * **Call it from a `POST`**, never from the `GET` of the link. An
 		 * unknown, spent or lapsed token is `TOKEN_UNKNOWN`, `TOKEN_SPENT` or
 		 * `TOKEN_EXPIRED`; a user gone since, or of a type with no e-mail, is
-		 * `TOKEN_UNKNOWN`; a user whose e-mail is no longer the one the link
-		 * was asked from is `TOKEN_STALE`; an address another user of the type
-		 * holds is `LOGIN_TAKEN` — the token already spent; an inactive user
-		 * is `USER_INACTIVE`. A user written in between is `VERSION_CONFLICT`.
+		 * `TOKEN_UNKNOWN`; a link `update` spent by moving the e-mail is
+		 * `TOKEN_SPENT`; a user whose e-mail is no longer the one the link was
+		 * asked from, with the link unspent, is `TOKEN_STALE`; an address
+		 * another user of the type holds is `LOGIN_TAKEN` — the token already
+		 * spent; an inactive user is `USER_INACTIVE`. A user written in between
+		 * is `VERSION_CONFLICT`. As on each type's `confirm`, the user's sign-in
+		 * codes and magic links are spent before the address is written, and a
+		 * `STORE_FAILED` there leaves the change link spent and nothing moved.
 		 *
 		 * `options.user` binds the link to that user, whatever the type, as on
 		 * each type's `confirm`: a token issued to another user is
