@@ -50,11 +50,11 @@
 		]
 	},
 	"devDependencies": {
-		"@softistx/redis": "0.24.2",
+		"@softistx/redis": "0.24.3",
 		"@softistx/janus": "workspace:^",
 		"@softistx/janus-webhooks": "workspace:^",
 		"@types/bun": "^1.5.0",
-		"redis-memory-server": "0.18.1",
+		"redis-memory-server": "0.18.2",
 		"zod": "^4.6.7"
 	},
 	"peerDependencies": {
