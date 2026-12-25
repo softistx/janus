@@ -156,6 +156,10 @@ export type {
 	AccessTokenScopesHook,
 } from './server/access-token-scopes';
 export type {
+	OAuthApprovalReceipt,
+	OAuthApprovalState,
+} from './server/approval-receipt';
+export type {
 	OAuthAuthenticateInput,
 	OAuthAuthenticateOptions,
 	OAuthAuthentication,
@@ -237,6 +241,7 @@ export {
 	type OAuthTokenResponseHook,
 	STANDARD_TOKEN_FIELDS,
 } from './server/token-response';
+export type { OAuthApprovalUndoOutcome } from './server/undo-approval';
 export { oauthClientCountSource } from './store/count';
 export { OAUTH_DEVICE_SLOW_DOWN_MS } from './store/device-slow-down';
 export { createMemoryOAuthStore } from './store/memory';
@@ -248,6 +253,9 @@ export {
 export { oauthPageLimit } from './store/page';
 export type {
 	OAuthAccessTokenRecord,
+	OAuthApprovalRef,
+	OAuthApprovalUndo,
+	OAuthApprovalWithdrawal,
 	OAuthAuthorizationRequestRecord,
 	OAuthBound,
 	OAuthClientAuthMethod,
@@ -264,7 +272,9 @@ export type {
 	OAuthDevicePoll,
 	OAuthDevicePollExpectation,
 	OAuthGrantId,
+	OAuthGrantMatch,
 	OAuthGrantRecord,
+	OAuthGrantState,
 	OAuthOpenIdFields,
 	OAuthPage,
 	OAuthPageOptions,

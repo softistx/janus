@@ -110,7 +110,7 @@ The endpoints call these; use them directly from your own routes or tests. Each 
 ```ts
 authorizeDevice(params, credentials?): Promise<OAuthDeviceAuthorization>;
 deviceRequest(userCode: string): Promise<OAuthDeviceRequestView | null>;
-approveDevice(who: OAuthApprover, userCode: string, options?: ApproveOptions): Promise<{ grantId: string }>;
+approveDevice(who: OAuthApprover, userCode: string, options?: ApproveOptions): Promise<{ grantId: string; receipt: OAuthApprovalReceipt }>;
 denyDevice(userCode: string): Promise<void>;
 exchangeDeviceCode(params, credentials?): Promise<OAuthTokenResponse>;
 
@@ -130,7 +130,7 @@ interface OAuthDeviceRequestView {
 | `denyDevice` | Denies it: the next poll is `access_denied`. **It checks no approver**: see [Security](#security) | `invalid_request`, as above |
 | `exchangeDeviceCode` | The `device_code` grant of the token endpoint; `oauth.exchange()` dispatches to it by `grant_type` | The errors of the table above |
 
-A device request must ask for at least one scope (`/device_authorization` without `scope` is `invalid_scope`; send `scopes_supported`). `approveDevice` takes the same `ApproveOptions` as `approve` (`scopes`, `bound`, `authTime`, `amr`, `acr`); `authTime` defaults to the session's, and `null` records [none](openid-hooks.md#an-unknown-authentication-time). A request the user decides twice, or two users at once, is decided once: the second call throws `invalid_request`.
+A device request must ask for at least one scope (`/device_authorization` without `scope` is `invalid_scope`; send `scopes_supported`). `approveDevice` takes the same `ApproveOptions` as `approve` (`scopes`, `bound`, `authTime`, `amr`, `acr`); `authTime` defaults to the session's, and `null` records [none](openid-hooks.md#an-unknown-authentication-time). Its `receipt` [undoes the approval](refresh-and-grants.md#undoing-an-approval), and stays on the server. A request the user decides twice, or two users at once, is decided once: the second call throws `invalid_request`.
 
 > The decision is written first, and the grant only on a win: when a deny, a lapse or another approval wins the race, `approveDevice` throws `invalid_request` and writes no grant and no token. The decision comes first; on a win, a consent that narrows the standing grant revokes it with `revokeGrant(id, now, { spare })`, sparing this approval's own code, and then stores the new consent as a new grant. The loser writes nothing, and the standing grant and its tokens stay. When the stored grant has another id than the one decided on (another consent for the client raced this one), `approveDevice` throws `invalid_request`: ask the device for a new code. Nothing is issued to the device. There is a window between the decision and that revoke: a poll that lands in it mints tokens, and the revoke then revokes them (fail-closed): the device ends with tokens that no longer work.
 

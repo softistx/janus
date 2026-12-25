@@ -25,6 +25,8 @@ export const COMMAND_OF: Record<
 	insertOAuthCode: ['insert'],
 	consumeOAuthCode: ['findAndModify'],
 	upsertGrant: ['findAndModify'],
+	withdrawApproval: ['delete'],
+	restoreGrant: ['update'],
 	findGrant: ['find'],
 	findUserGrant: ['find'],
 	listUserGrants: ['find'],

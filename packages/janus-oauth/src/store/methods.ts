@@ -1,4 +1,8 @@
-import type { OAuthDeviceAuthorizations, OAuthStore } from './types';
+import type {
+	OAuthApprovalUndo,
+	OAuthDeviceAuthorizations,
+	OAuthStore,
+} from './types';
 
 /** The four methods of the optional `device` capability: all or none. */
 export const OAUTH_DEVICE_METHODS = [
@@ -10,6 +14,15 @@ export const OAUTH_DEVICE_METHODS = [
 
 /** A method of the `device` capability, by name. */
 export type OAuthDeviceMethod = (typeof OAUTH_DEVICE_METHODS)[number];
+
+/** The two methods of the optional `undo` capability: both or neither. */
+export const OAUTH_UNDO_METHODS = [
+	'withdrawApproval',
+	'restoreGrant',
+] as const satisfies readonly (keyof OAuthApprovalUndo)[];
+
+/** A method of the `undo` capability, by name. */
+export type OAuthUndoMethod = (typeof OAUTH_UNDO_METHODS)[number];
 
 /**
  * Every method of the required port, as a record the compiler checks: a
@@ -51,6 +64,7 @@ const METHODS = {
 		| 'listBoundGrants'
 		| 'listGrantsBySid'
 		| OAuthDeviceMethod
+		| OAuthUndoMethod
 	>,
 	true
 >;
@@ -58,7 +72,7 @@ const METHODS = {
 /** A required method of the store port, by name. */
 export type OAuthStoreMethod = keyof typeof METHODS;
 
-/** The optional listing methods of the port, and the `bound`, `session` and `device` capabilities', by name. */
+/** The optional listing methods of the port, and the `bound`, `session`, `device` and `undo` capabilities', by name. */
 export type OAuthOptionalStoreMethod =
 	| 'listClients'
 	| 'countClients'
@@ -66,7 +80,8 @@ export type OAuthOptionalStoreMethod =
 	| 'revokeClientGrants'
 	| 'listBoundGrants'
 	| 'listGrantsBySid'
-	| OAuthDeviceMethod;
+	| OAuthDeviceMethod
+	| OAuthUndoMethod;
 
 export const OAUTH_STORE_METHODS = Object.keys(
 	METHODS,
@@ -91,20 +106,24 @@ export function assertOAuthStore(
 	if (missing !== undefined) {
 		throw new TypeError(`${where}: the store has no ${missing}() method`);
 	}
-	assertDeviceCapability(store as Record<string, unknown>, where);
+	const record = store as Record<string, unknown>;
+	assertAllOrNone(record, OAUTH_DEVICE_METHODS, 'device', where);
+	assertAllOrNone(record, OAUTH_UNDO_METHODS, 'undo', where);
 }
 
-/** The `device` capability is all four methods or none: a store with some is a wiring mistake. */
-function assertDeviceCapability(
+/** An optional capability is all of its methods or none: a store with some is a wiring mistake. */
+function assertAllOrNone(
 	store: Record<string, unknown>,
+	methods: readonly string[],
+	capability: string,
 	where: string,
 ): void {
 	const has = (method: string) => typeof store[method] === 'function';
-	if (!OAUTH_DEVICE_METHODS.some(has)) return;
-	const missing = OAUTH_DEVICE_METHODS.find((method) => !has(method));
+	if (!methods.some(has)) return;
+	const missing = methods.find((method) => !has(method));
 	if (missing !== undefined) {
 		throw new TypeError(
-			`${where}: the store has no ${missing}() method; the device capability takes all of ${OAUTH_DEVICE_METHODS.join(', ')} or none`,
+			`${where}: the store has no ${missing}() method; the ${capability} capability takes all of ${methods.join(', ')} or none`,
 		);
 	}
 }

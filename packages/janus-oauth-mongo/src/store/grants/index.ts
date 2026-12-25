@@ -8,6 +8,7 @@ import {
 	revokeGrantsByResource,
 	revokeUserGrants,
 } from './revoke';
+import { undoStore } from './undo';
 import { upsertGrant } from './upsert';
 
 type GrantMethods = Required<
@@ -25,6 +26,8 @@ type GrantMethods = Required<
 		| 'revokeClientGrants'
 		| 'listBoundGrants'
 		| 'listGrantsBySid'
+		| 'withdrawApproval'
+		| 'restoreGrant'
 	>
 >;
 
@@ -39,5 +42,6 @@ export function grantStore(ctx: StoreContext): GrantMethods {
 		revokeGrantsByResource: (selector, at, options) =>
 			revokeGrantsByResource(ctx, selector, at, options?.dryRun === true),
 		deleteUserGrants: (userId) => deleteUserGrants(ctx, userId),
+		...undoStore(ctx),
 	};
 }

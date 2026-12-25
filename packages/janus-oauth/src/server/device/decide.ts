@@ -1,6 +1,10 @@
 /** Deciding a pending device authorization: what the user sees, `approveDevice` and `denyDevice`. */
 
 import { mintId } from '@softistx/janus';
+import {
+	approvalReceiptOf,
+	type OAuthApprovalReceipt,
+} from '../approval-receipt';
 import type { ApproveOptions, OAuthApprover } from '../approve-types';
 import { approverFacts } from '../approver-facts';
 import { assertDeviceDetailsStored } from '../authorization-details/stored';
@@ -88,7 +92,10 @@ export async function approveDevice(
 	who: OAuthApprover,
 	userCode: string,
 	options: ApproveOptions,
-): Promise<{ readonly grantId: string }> {
+): Promise<{
+	readonly grantId: string;
+	readonly receipt: OAuthApprovalReceipt;
+}> {
 	requireDevice(ctx.device);
 	// Before the user code is looked up: an empty list must not tell a live code from a dead one.
 	if (
@@ -161,7 +168,7 @@ export async function approveDevice(
 		authorizationDetails,
 		'approveDevice',
 	);
-	await settleApproval(ctx, {
+	const { grant, previous } = await settleApproval(ctx, {
 		userId,
 		pending,
 		standing,
@@ -189,7 +196,13 @@ export async function approveDevice(
 		userId,
 		data: { decision: 'approved', grantId },
 	});
-	return { grantId };
+	const receipt = approvalReceiptOf({
+		grant,
+		previous,
+		by: { deviceCodeHash: pending.deviceCodeHash },
+		expiresAt: pending.expiresAt,
+	});
+	return { grantId, receipt };
 }
 
 /** The user refuses: the client's next poll is `access_denied`. */

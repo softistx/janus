@@ -119,6 +119,8 @@ const { redirectTo } = await oauth.approve(consent.signedIn, requestId, { scopes
 return redirect(redirectTo); // ?code=…&state=…&iss=…
 ```
 
+The answer also holds a `receipt`, to [undo this approval](refresh-and-grants.md#undoing-an-approval) if your own work after it fails; keep it on the server.
+
 `who` is the `Authenticated` that `consent()` or `auth.authenticate()` answered,
 or a bare `{ id }` user. `scopes` is a subset of what was asked: a user may
 allow fewer, never more, and never none (`invalid_scope` both ways, and the request stays pending: an empty list would revoke the grant the user already gave, so allow one scope or `deny`). A

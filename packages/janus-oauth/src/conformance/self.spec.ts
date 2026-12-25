@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import { createMemoryOAuthStore } from '../store/memory';
-import { OAUTH_DEVICE_METHODS, OAUTH_STORE_METHODS } from '../store/methods';
+import {
+	OAUTH_DEVICE_METHODS,
+	OAUTH_STORE_METHODS,
+	OAUTH_UNDO_METHODS,
+} from '../store/methods';
 import type { OAuthStore } from '../store/types';
 import {
 	allOAuthStoreCases,
@@ -46,6 +50,7 @@ describe('the store suite itself', () => {
 				'listBoundGrants',
 				'listGrantsBySid',
 				...OAUTH_DEVICE_METHODS,
+				...OAUTH_UNDO_METHODS,
 			]
 				.sort()
 				.map((method) => `outage.${method}`)
@@ -192,6 +197,30 @@ describe('the store suite itself', () => {
 				harnessOf(lenient),
 			),
 		).rejects.toThrow('slow_down');
+	});
+
+	it('fails a store whose restoreGrant reads, then writes after an await: two undos of one state both win', async () => {
+		const inner = createMemoryOAuthStore();
+		const racy: OAuthStore = {
+			...inner,
+			restoreGrant: async (left, previous, at) => {
+				const seen = await inner.findGrant(left.id);
+				await new Promise((resolve) => setTimeout(resolve, 1));
+				if (seen === null || seen.revokedAt !== null) return false;
+				await inner.restoreGrant?.(left, previous, at);
+				return true;
+			},
+		};
+		await expect(
+			runOAuthStoreCase(caseOf('grants.undo.concurrent'), harnessOf(racy)),
+		).rejects.toThrow('concurrent calls wrote');
+	});
+
+	it('fails a store with only half of the undo capability', async () => {
+		const { restoreGrant: _, ...half } = createMemoryOAuthStore();
+		await expect(
+			runOAuthStoreCase(caseOf('grants.undo.restore'), harnessOf(half)),
+		).rejects.toThrow('both methods or neither');
 	});
 
 	it('fails a store that answers absent for an outage', async () => {

@@ -31,7 +31,7 @@ describe('reopenGrant: authorization details replace, and narrowing sweeps (RFC 
 		await ready;
 		const user = await auth.create(ada);
 		const ctx = { store } as never;
-		const first = await reopenGrant(
+		const { grant: first } = await reopenGrant(
 			ctx,
 			user.id,
 			taken,
@@ -57,7 +57,7 @@ describe('reopenGrant: authorization details replace, and narrowing sweeps (RFC 
 
 	it('widening (a detail added) keeps the grant and its tokens', async () => {
 		const { ctx, store, user, first, clock } = await held([pay]);
-		const again = await reopenGrant(
+		const { grant: again } = await reopenGrant(
 			ctx,
 			user.id,
 			taken,
@@ -79,7 +79,7 @@ describe('reopenGrant: authorization details replace, and narrowing sweeps (RFC 
 			revoked += 1;
 			return real(...args);
 		}) as typeof store.revokeGrant;
-		const again = await reopenGrant(
+		const { grant: again } = await reopenGrant(
 			ctx,
 			user.id,
 			taken,
@@ -113,7 +113,7 @@ describe('reopenGrant: authorization details replace, and narrowing sweeps (RFC 
 
 	it("a consent with no details removes the grant's, after revoking", async () => {
 		const { ctx, store, user, first, clock } = await held([pay]);
-		const again = await reopenGrant(
+		const { grant: again } = await reopenGrant(
 			ctx,
 			user.id,
 			taken,
@@ -132,7 +132,7 @@ describe('reopenGrant: authorization details replace, and narrowing sweeps (RFC 
 		const { ctx, user, clock } = await held([]);
 		await expect(
 			reopenGrant(ctx, user.id, taken, [], undefined, clock.now(), [pay]),
-		).resolves.toMatchObject({ scopes: [] });
+		).resolves.toMatchObject({ grant: { scopes: [] } });
 	});
 
 	it('throws a TypeError naming the store when it drops the details of a grant', async () => {

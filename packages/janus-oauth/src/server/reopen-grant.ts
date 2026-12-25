@@ -70,6 +70,21 @@ export function openGrant(
 }
 
 /**
+ * The standing grant a consent wrote over in place, `null` when the grant it
+ * opened is another one: what an undo of the approval writes back.
+ */
+function writtenOver(
+	standing: OAuthGrantRecord | null,
+	grant: OAuthGrantRecord,
+): OAuthGrantRecord | null {
+	return standing !== null &&
+		standing.revokedAt === null &&
+		standing.id === grant.id
+		? standing
+		: null;
+}
+
+/**
  * The details the grant holds after a consent: the consented ones, or the
  * standing grant's when the request asked for none (whether the consent
  * omits `authorizationDetails` or passes `[]`), so a scope-only consent does
@@ -139,7 +154,7 @@ export async function reopenGrant(
 		existing,
 		'approve',
 	);
-	return grant;
+	return { grant, previous: writtenOver(existing, grant) };
 }
 
 /** What `settleApproval` needs: the approval just won and the grant it names. */
@@ -170,10 +185,7 @@ interface Approval {
  * grant is re-opened. `invalid_request` when a concurrent first consent
  * created the grant under another id, which the decided approval does not name.
  */
-export async function settleApproval(
-	ctx: ServerContext,
-	approval: Approval,
-): Promise<void> {
+export async function settleApproval(ctx: ServerContext, approval: Approval) {
 	const { userId, pending, standing, scopes, bound, now, grantId } = approval;
 	const details = approval.authorizationDetails;
 	assertAllows(scopes, details, 'settleApproval');
@@ -208,4 +220,5 @@ export async function settleApproval(
 			'another consent for this client raced this one: ask the device for a new code',
 		);
 	}
+	return { grant, previous: writtenOver(standing, grant) };
 }

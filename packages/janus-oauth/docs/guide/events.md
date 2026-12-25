@@ -37,7 +37,8 @@ Events hold **ids, codes and names, never a token, a client secret, a signing ke
 | Type | Emitted by | `clientId` / `userId` | `data` |
 | --- | --- | --- | --- |
 | `oauth.grant.created` | `approve`, `approveDevice` (also over a standing grant) | both | `grantId`, `resource`, `scopes`, `via` (`'authorization_code'` or `'device'`) |
-| `oauth.grant.revoked` | `grants.revoke` (`reason: 'user'`), `grants.revokeAll` (`'user.all'`, one event with `count`, none when nothing was revoked), `grants.revokeAllBound` (`'user.bound'`, one per grant), `grants.revokeForClient` (`'client'`, one event with `count`), the revocation endpoint for a refresh token (`'token'`) | as known | `reason`, and `grantId` or `count` |
+| `oauth.grant.revoked` | `grants.revoke` (`reason: 'user'`), `grants.revokeAll` (`'user.all'`, one event with `count`, none when nothing was revoked), `grants.revokeAllBound` (`'user.bound'`, one per grant), `grants.revokeForClient` (`'client'`, one event with `count`), the revocation endpoint for a refresh token (`'token'`), `grants.undoApproval` (`'approval.undone'`) | as known | `reason`, and `grantId` or `count` |
+| `oauth.grant.restored` | `grants.undoApproval`, when it put the earlier consent back | both | `grantId`, `resource`, `scopes` (those restored), `reason` (`'approval.undone'`) |
 | `oauth.request.denied` | `deny` | client | `resource` |
 | `oauth.refresh.reused` | a spent refresh token shown again (the grant is revoked) | both | `grantId` |
 | `oauth.client.loginFailed` | a client that failed to authenticate with credentials | the client id it presented | `reason`: `'unknown_client'`, `'wrong_secret'` or `'secret_missing'` |

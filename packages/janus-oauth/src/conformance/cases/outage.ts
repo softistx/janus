@@ -164,6 +164,21 @@ export const oauthStoreOutageCases: readonly OAuthStoreCase[] = [
 		s.revokeGrantsByResource({ differs: grant.resource }, at(0)),
 	),
 	outage('deleteUserGrants', (s) => s.deleteUserGrants(grant.userId)),
+	outage(
+		'withdrawApproval',
+		(s) =>
+			s.withdrawApproval?.(
+				{ codeHash: codeOf().codeHash },
+				codeOf().grantId,
+				at(0),
+			) as Promise<unknown>,
+		true,
+	),
+	outage(
+		'restoreGrant',
+		(s) => s.restoreGrant?.(grant, null, at(0)) as Promise<unknown>,
+		true,
+	),
 	outage('insertAccessToken', (s) => s.insertAccessToken(accessOf(grant, 'b'))),
 	outage('findAccessToken', (s) =>
 		s.findAccessToken(accessOf(grant, 'a').tokenHash),

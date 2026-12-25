@@ -273,6 +273,12 @@ Declared here so the review agent does not flag them on every pass.
   (`packages/janus/src/auth/sessions/amr.ts`): they are the proof the
   application itself carries, never a value from a request, and the message
   names the shape, never the value.
+  A fourteenth: `grants.undoApproval` of `@softistx/janus-oauth` throws a
+  `TypeError` at call time for a receipt that is not one, or whose `previous`
+  allows more than its `left`, and over a store without the `undo` capability
+  (`packages/janus-oauth/src/server/approval-receipt.ts`, `undo-approval.ts`).
+  A receipt is kept by the application on the server, never a value from a
+  request, and nothing is written; the message names a member, never its value.
 - A message reports a **shape and never a value**, names the call the consumer
   wrote, and **never contains a URI** — a connection string holds a password.
 - `process.emitWarning` is the only logging channel. A library does not own

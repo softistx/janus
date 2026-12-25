@@ -239,6 +239,8 @@ itself. A metadata client stays 24 hours past `expiresAt`, and a failed refetch 
 
 **Listing by client** (`listClients`, `listClientGrants`, `revokeClientGrants`) is implemented, with a new `clientId` index on grants and tokens: run `syncMongoOAuth(db)` after upgrading.
 
+**Undoing an approval** (`withdrawApproval`, `restoreGrant`, for `@softistx/janus-oauth`'s `oauth.grants.undoApproval`) is implemented: each is one conditional write on the grant, code or device collection, inside the store's partition when it has one. No new field or index, so nothing to sync.
+
 **Counting clients** (`countClients`) is implemented: one `countDocuments`, inside the store's partition when it has one, on a new `source` index of the clients collection (`{ partition, source }` in the partitioned layout). Run `syncMongoOAuth(db)` (or `syncMongoOAuthPartitioned(db)`) after upgrading to create it; until then the count is right but scans the collection.
 
 ```ts

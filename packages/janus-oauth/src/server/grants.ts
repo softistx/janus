@@ -10,10 +10,12 @@ import type {
 	OAuthPage,
 	OAuthPageOptions,
 } from '../store/types';
+import type { OAuthApprovalReceipt } from './approval-receipt';
 import type { OAuthAuthorizationDetail } from './authorization-details';
 import { boundLister, boundOf, isOAuthBound, sameBound } from './bound';
 import { emitOAuthEvent } from './events';
 import type { ServerContext } from './options';
+import { type OAuthApprovalUndoOutcome, undoApproval } from './undo-approval';
 
 /** A user, as far as the grants need: an `@softistx/janus` user fits. */
 export interface OAuthGrantOwner {
@@ -68,6 +70,20 @@ export interface OAuthGrants {
 	 * so a caller cannot probe other users' grant ids.
 	 */
 	revoke(user: OAuthGrantOwner, grantId: string): Promise<boolean>;
+	/**
+	 * Takes back what one approval of the user gave, from the `receipt` that
+	 * `approve` or `approveDevice` answered: the grant it created is revoked,
+	 * a grant it widened holds again its earlier scopes, authorization details
+	 * and bound object. The grant is written only when it still is as that
+	 * approval left it, and revoked rather than restored when the approval's
+	 * code was spent or lapsed. A `TypeError`, before any write, for a
+	 * malformed receipt or a store without the `undo` capability
+	 * (`withdrawApproval`, `restoreGrant`).
+	 */
+	undoApproval(
+		user: OAuthGrantOwner,
+		receipt: OAuthApprovalReceipt,
+	): Promise<OAuthApprovalUndoOutcome>;
 	/** Revokes all the user's standing grants and their tokens; answers how many. */
 	revokeAll(user: OAuthGrantOwner): Promise<number>;
 	/**
@@ -167,6 +183,7 @@ const clientGrantView = (
 
 export function createGrants(ctx: ServerContext): OAuthGrants {
 	return {
+		undoApproval: (user, receipt) => undoApproval(ctx, user, receipt),
 		async list(user, options) {
 			const wanted = options?.bound;
 			if (wanted !== undefined && !isOAuthBound(wanted)) return [];

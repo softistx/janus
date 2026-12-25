@@ -7,6 +7,7 @@ import type {
 	OAuthNewClient,
 } from '../registration/create-client';
 import type { OAuthRegisteredClient } from '../registration/dynamic';
+import type { OAuthApprovalReceipt } from './approval-receipt';
 import type {
 	OAuthAuthenticateInput,
 	OAuthAuthenticateOptions,
@@ -122,7 +123,11 @@ export interface OAuthServer extends OAuthClientLookup {
 		who: OAuthApprover,
 		userCode: string,
 		options?: ApproveOptions,
-	): Promise<{ readonly grantId: string }>;
+	): Promise<{
+		readonly grantId: string;
+		/** What `grants.undoApproval` takes. Keep it on the server. */
+		readonly receipt: OAuthApprovalReceipt;
+	}>;
 	/** The user refuses the device request: the device's next poll is `access_denied`. */
 	denyDevice(userCode: string): Promise<void>;
 	/** The token endpoint's device grant: `authorization_pending`, `slow_down`, `expired_token` and `access_denied` while it waits, then the tokens once. Throws `OAuthError`. */
