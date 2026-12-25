@@ -1,0 +1,50 @@
+/**
+ * Reading again, after a social sign-in wrote its session, the link it rests
+ * on.
+ */
+
+import { SocialError } from '../../errors/janus-error';
+import type { Id } from '../../ids/id';
+import type { AnyUser } from '../context';
+import { takeBack } from '../password-written';
+import type { SignInResult } from '../types';
+import { linkStore } from './attach';
+import type { Ending } from './finish';
+
+/**
+ * Refuses the sign-in, and takes its session or challenge back, unless the
+ * provider account is still linked to `userId`.
+ *
+ * Whoever removes a link deletes it and then, to end what it opened, revokes
+ * the sessions (`./replace-holder`); a sign-in writes its session and then
+ * reads the link here. Each reads after its own write, so whichever order they
+ * interleave in, one of the two sees the other. A read that fails takes the
+ * session back too, and throws.
+ */
+export async function requireStillLinked(
+	ending: Ending,
+	link: {
+		readonly provider: string;
+		readonly accountId: string;
+		readonly userId: Id;
+	},
+	result: SignInResult<AnyUser>,
+): Promise<void> {
+	const { context, where } = ending;
+	const { provider, accountId, userId } = link;
+	let kept = false;
+	try {
+		const now = await linkStore(context).findSocialLink(provider, accountId);
+		kept = now?.userId === userId;
+	} finally {
+		if (!kept) await takeBack(context, result);
+	}
+	if (!kept) {
+		throw new SocialError(
+			'FLOW_MISMATCH',
+			`${where}: the link this sign-in went through was removed while it ran — start it again`,
+			// As every `FLOW_MISMATCH`: no `returnTo`.
+			{ provider, flowSpent: true },
+		);
+	}
+}

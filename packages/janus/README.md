@@ -221,7 +221,7 @@ if (error instanceof JanusError) {
 | `PASSKEY_INVALID` | 400 — a passkey registration's response does not verify (`reason` is for your logs) or its name is refused (`field: 'name'`) |
 | `PASSKEY_TAKEN` | 409 — the credential is already registered |
 | `PASSKEY_LIMIT` | 409 — the user holds `passkeys.maxPerUser` passkeys; `maxActive` carries the cap |
-| `FLOW_EXPIRED`, `FLOW_MISMATCH`, `FLOW_PURPOSE_MISMATCH`, `RETURN_TO_INVALID` | 400 — a social flow that lapsed or was spent; a callback that is not the cookie's flow, or a link flow started before the user's e-mail was proved (also an older instance reading the six-part cookie of a flow started with `stepUp` during a rolling deploy); a flow of the other kind than the `purpose` (`'signIn'` or `'link'`) passed to `social.complete`; a `returnTo` that leaves the site. Start again |
+| `FLOW_EXPIRED`, `FLOW_MISMATCH`, `FLOW_PURPOSE_MISMATCH`, `RETURN_TO_INVALID` | 400 — a social flow that lapsed or was spent; a callback that is not the cookie's flow, a link flow started before the user's e-mail was proved, or a sign-in whose link was removed while it ran (also an older instance reading the six-part cookie of a flow started with `stepUp` during a rolling deploy); a flow of the other kind than the `purpose` (`'signIn'` or `'link'`) passed to `social.complete`; a `returnTo` that leaves the site. Start again |
 | `PROVIDER_ERROR` | 502 — the social provider failed, refused or was unreachable; `reason` (`denied`, `refused`, `unreachable`) is for your logs, never a body |
 | `MAGIC_LINK_DISABLED` | 404 — `magicLink.request`, `prepare` or `confirm` with `magicLink: { enabled: false }`; refused before any store access |
 | `SOCIAL_PROVIDER_UNKNOWN` | 404 — a provider the user type does not configure; `provider` |
@@ -1985,7 +1985,7 @@ await auth.signUp({ email, password }); // the listener has the event before thi
 | `user.avatarChanged` | `avatar.set`, when it wrote a different id — carrying `formerAvatarId`, the id replaced (`null` for a first avatar) |
 | `user.avatarRemoved` | `avatar.remove`, when the user had one — carrying `formerAvatarId` |
 | `user.socialLinked` | `social.complete`, when it linked an account: a link flow, a user matched by a verified e-mail, or the user a social sign-up created — carrying `provider` and `profile` (in the process only). Not for an account already linked to that user |
-| `user.socialUnlinked` | `social.unlink`, when it deleted a link; `social.complete` replacing an unverified holder (`social.unverifiedHolder`), once per link it deleted — carrying `provider` |
+| `user.socialUnlinked` | `social.unlink`, when it deleted a link; `social.complete` replacing an unverified holder (`social.unverifiedHolder`), once per link it deleted; `social.complete` linking, taking back a link written as the e-mail was proved — carrying `provider` |
 | `user.passkeyAdded` | `passkeys.register`, once the passkey is stored — carrying `passkey: { credentialId, name }` |
 | `user.passkeyRemoved` | `passkeys.remove`, when it deleted a passkey; `secondFactor.disable`, once per passkey it removed with the factor — carrying `passkey` |
 | `user.passkeyCloneSuspected` | `secondFactor.confirmPasskey` or `stepUp.confirmPasskey`, when an assertion's counter did not move forward (both counters non-zero) — carrying `passkey`; the call is refused and the passkey stays active |
@@ -3126,10 +3126,11 @@ proof.** Where anyone can create an unverified account for an address (open
 sign-up, a sign-in code that creates the user), the refusal above locks the
 real owner out of a provider sign-in for as long as the account stays
 unverified. With `'replace'`, a sign-in whose provider vouches for the e-mail
-takes the account over: the social accounts linked to it are deleted, then the
-first proof of an e-mail runs (the password, the avatar, the second factor,
-the passkeys, the API keys and every session go; the e-mail is verified), then
-the account is linked and signed in, with `replaced: true` on the answer.
+takes the account over: the first proof of an e-mail runs (the password, the
+avatar, the second factor, the passkeys, the API keys and every session go; the
+e-mail is verified), the social accounts linked to it are deleted, sessions are
+swept again, then the account is linked and signed in, with `replaced: true` on
+the answer.
 **Only for providers whose `emailVerified` you trust for that address**: a
 provider that vouches wrongly hands the unverified account over. A function
 `(holder, profile) => 'refuse' | 'replace'` decides per provider and address

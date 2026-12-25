@@ -128,6 +128,8 @@ export function social(
 		satisfiesSecondFactor?: boolean;
 		/** `social.unverifiedHolder`; left out, the default (`'refuse'`). */
 		unverifiedHolder?: SocialConfig['unverifiedHolder'];
+		/** Wires `devices`, so a sign-in can report a new one. */
+		devices?: boolean;
 	} = {},
 ) {
 	const google = fakeProvider(
@@ -154,6 +156,9 @@ export function social(
 				: { unverifiedHolder: options.unverifiedHolder }),
 		},
 		events: options.events ?? ((event) => void received.push(event)),
+		...(options.devices === true
+			? { devices: { keys: [{ id: 'd1', key: key(7) }] } }
+			: {}),
 		...(options.secondFactor === true
 			? {
 					secondFactor: { issuer: 'Clinic', keys: [{ id: 'k1', key: key(1) }] },

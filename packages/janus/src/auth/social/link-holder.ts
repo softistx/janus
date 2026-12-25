@@ -71,6 +71,7 @@ export async function linkHolder(
 	if (attached.taken) throw accountTaken(ending, provider);
 	return finishSocial(ending, record, {
 		provider,
+		accountId: identity.accountId,
 		created: false,
 		linked: attached.won,
 		replaced: record !== read,
