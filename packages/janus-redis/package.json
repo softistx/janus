@@ -50,7 +50,7 @@
 		]
 	},
 	"devDependencies": {
-		"@softistx/redis": "0.24.3",
+		"@softistx/redis": "0.24.4",
 		"@softistx/janus": "workspace:^",
 		"@types/bun": "^1.5.0",
 		"redis-memory-server": "0.18.2",
