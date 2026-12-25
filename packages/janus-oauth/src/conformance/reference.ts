@@ -3,6 +3,7 @@ import { createMemoryOAuthStore } from '../store/memory';
 import {
 	OAUTH_DEVICE_METHODS,
 	OAUTH_STORE_METHODS,
+	OAUTH_UNDO_METHODS,
 	type OAuthOptionalStoreMethod,
 	type OAuthStoreMethod,
 } from '../store/methods';
@@ -27,6 +28,7 @@ const OPTIONAL_METHODS: readonly OAuthOptionalStoreMethod[] = [
 	'listBoundGrants',
 	'listGrantsBySid',
 	...OAUTH_DEVICE_METHODS,
+	...OAUTH_UNDO_METHODS,
 ];
 
 export function referenceOAuthStoreHarness(): OAuthStoreHarness {

@@ -102,6 +102,8 @@ Pushed authorization requests need the same re-sync: a client's `requirePushedAu
 
 `listClients`, `listClientGrants` and `revokeClientGrants` are implemented (`clientId` index on grants, access and refresh tokens): pages are read by `_id` order with a cursor, and a `clientId` index on grants and on both token collections serves them. Run `syncMongoOAuth(db)` to create those indexes on an existing database.
 
+`withdrawApproval` and `restoreGrant` are implemented too, so `oauth.grants.undoApproval` works: one `deleteOne` of an unconsumed code (or `updateOne` of an unconsumed device authorization), then one `updateOne` of the grant whose filter is the whole state the approval left. They add no field and no index: nothing to sync.
+
 `countClients` is implemented as one `countDocuments` on the clients collection, filtered on the store's partition when it has one and on `source` when one is asked for:
 
 ```ts

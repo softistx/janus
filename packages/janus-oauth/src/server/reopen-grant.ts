@@ -1,13 +1,18 @@
 /** The grant a consent opens: re-opening the user's standing one, after closing what a narrower consent must not leave alive. */
 
 import { mintId } from '@softistx/janus';
-import type { OAuthBound, OAuthGrantRecord, SecretHash } from '../store/types';
+import type { OAuthBound, OAuthGrantRecord } from '../store/types';
 import { isDetailSubset } from './authorization-details/canonical';
 import { assertGrantDetailsStored } from './authorization-details/stored';
 import type { OAuthAuthorizationDetail } from './authorization-details/types';
 import { sameBound } from './bound';
-import { OAuthError } from './errors';
 import type { ServerContext } from './options';
+import {
+	closeAsRead,
+	REPLACE_TRIES,
+	replaceGrant,
+	replaces,
+} from './replace-grant';
 
 /** What a consent is for: the client and the resource of the request. */
 interface Taken {
@@ -26,7 +31,7 @@ export function narrowsGrant(
 	scopes: readonly string[],
 	bound: OAuthBound | undefined,
 	authorizationDetails: readonly OAuthAuthorizationDetail[] = [],
-): existing is OAuthGrantRecord {
+): boolean {
 	return (
 		existing !== null &&
 		(existing.scopes.some((s) => !scopes.includes(s)) ||
@@ -70,23 +75,39 @@ export function openGrant(
 }
 
 /**
+ * The standing grant a consent wrote over in place, `null` when the grant it
+ * opened is another one: what an undo of the approval writes back.
+ */
+export function writtenOver(
+	standing: OAuthGrantRecord | null,
+	grant: OAuthGrantRecord,
+): OAuthGrantRecord | null {
+	return standing !== null &&
+		standing.revokedAt === null &&
+		standing.id === grant.id
+		? standing
+		: null;
+}
+
+/**
  * The details the grant holds after a consent: the consented ones, or the
  * standing grant's when the request asked for none (whether the consent
  * omits `authorizationDetails` or passes `[]`), so a scope-only consent does
- * not strip them.
+ * not strip them. A revoked grant passes none on.
  */
 export function settledDetails(
 	consented: readonly OAuthAuthorizationDetail[],
 	askedNone: boolean,
 	standing: OAuthGrantRecord | null,
 ): readonly OAuthAuthorizationDetail[] {
-	return askedNone && consented.length === 0
-		? (standing?.authorizationDetails ?? [])
-		: consented;
+	if (!askedNone || consented.length > 0) return consented;
+	return standing?.revokedAt === null
+		? (standing.authorizationDetails ?? [])
+		: [];
 }
 
 /** A consent allows at least one scope or detail: nothing would narrow the standing grant to nothing and revoke it. */
-function assertAllows(
+export function assertAllows(
 	scopes: readonly string[],
 	details: readonly OAuthAuthorizationDetail[],
 	where: string,
@@ -100,7 +121,12 @@ function assertAllows(
 
 /**
  * A narrower consent, or one bound to another object, must not leave the
- * earlier tokens alive: sweep them, then re-open the grant.
+ * earlier tokens alive: close the grant, sweep them, then re-open it. A
+ * standing grant is written over, or closed, only as it was read, and read
+ * again when another write came first; after the last try no detail is
+ * inherited, so none that was taken meanwhile is written back. `previous` is
+ * `null` unless the write proves what it replaced, or the store has no `undo`
+ * capability to use it.
  */
 export async function reopenGrant(
 	ctx: ServerContext,
@@ -113,99 +139,60 @@ export async function reopenGrant(
 	askedNone = false,
 ) {
 	assertAllows(scopes, consented, 'reopenGrant');
-	const existing = await ctx.store.findUserGrant(
-		userId,
-		taken.clientId,
-		taken.resource,
-	);
-	const authorizationDetails = settledDetails(consented, askedNone, existing);
-	if (narrowsGrant(existing, scopes, bound, authorizationDetails)) {
-		await ctx.store.revokeGrant(existing.id, now);
-	}
-	const grant = await openGrant(
-		ctx,
-		userId,
-		taken,
-		scopes,
-		bound,
-		now,
-		undefined,
-		authorizationDetails,
-	);
-	await assertGrantDetailsStored(
-		ctx,
-		grant,
-		authorizationDetails,
-		existing,
-		'approve',
-	);
-	return grant;
-}
-
-/** What `settleApproval` needs: the approval just won and the grant it names. */
-interface Approval {
-	readonly userId: string;
-	readonly pending: Taken;
-	/** The user's standing grant when the approval was decided, `null` for a first consent. */
-	readonly standing: OAuthGrantRecord | null;
-	readonly scopes: readonly string[];
-	readonly bound: OAuthBound | undefined;
-	/**
-	 * The authorization details the grant holds once the approval settles:
-	 * the consented ones, or the standing grant's when the request asked for
-	 * none (`settledDetails`). A detail the standing grant
-	 * holds that is missing here narrows it.
-	 */
-	readonly authorizationDetails: readonly OAuthAuthorizationDetail[];
-	readonly now: Date;
-	/** The id the decision named: the standing grant's, or a new one. */
-	readonly grantId: string;
-	/** The approval just won, which a narrowing revoke must not spend. */
-	readonly spare: SecretHash;
-}
-
-/**
- * After a device approval won its decision: a narrower consent closes the
- * earlier tokens and the other held approvals (sparing this one), then the
- * grant is re-opened. `invalid_request` when a concurrent first consent
- * created the grant under another id, which the decided approval does not name.
- */
-export async function settleApproval(
-	ctx: ServerContext,
-	approval: Approval,
-): Promise<void> {
-	const { userId, pending, standing, scopes, bound, now, grantId } = approval;
-	const details = approval.authorizationDetails;
-	assertAllows(scopes, details, 'settleApproval');
-	if (narrowsGrant(standing, scopes, bound, details)) {
-		await ctx.store.revokeGrant(standing.id, now, { spare: approval.spare });
-	}
-	// The standing grant's own id is never offered for insertion: if it was
-	// revoked since the decision, the store answers another id and the
-	// approval is refused as raced, never given a revoked id back.
-	const offered =
-		standing !== null && grantId === standing.id ? mintId() : grantId;
-	const grant = await openGrant(
-		ctx,
-		userId,
-		pending,
-		scopes,
-		bound,
-		now,
-		offered,
-		details,
-	);
-	await assertGrantDetailsStored(
-		ctx,
-		grant,
-		details,
-		standing,
-		'approveDevice',
-	);
-	if (grant.id !== grantId) {
-		throw new OAuthError(
-			'invalid_request',
-			'another consent for this client raced this one: ask the device for a new code',
+	for (let tries = 1; ; tries += 1) {
+		const existing = await ctx.store.findUserGrant(
+			userId,
+			taken.clientId,
+			taken.resource,
 		);
+		const unread = replaces(ctx) && tries > REPLACE_TRIES;
+		const authorizationDetails = settledDetails(
+			consented,
+			askedNone,
+			unread ? null : existing,
+		);
+		const narrows = narrowsGrant(existing, scopes, bound, authorizationDetails);
+		if (replaces(ctx) && existing?.revokedAt === null && !narrows && !unread) {
+			const grant = await replaceGrant(
+				ctx,
+				existing,
+				{ scopes, bound, authorizationDetails },
+				now,
+			);
+			if (grant === null) continue;
+			await assertGrantDetailsStored(
+				ctx,
+				grant,
+				authorizationDetails,
+				existing,
+				'approve',
+			);
+			return { grant, previous: existing };
+		}
+		if (existing !== null && narrows) {
+			if (!unread && !(await closeAsRead(ctx, existing, now))) continue;
+			await ctx.store.revokeGrant(existing.id, now);
+		}
+		const grant = await openGrant(
+			ctx,
+			userId,
+			taken,
+			scopes,
+			bound,
+			now,
+			undefined,
+			authorizationDetails,
+		);
+		await assertGrantDetailsStored(
+			ctx,
+			grant,
+			authorizationDetails,
+			existing,
+			'approve',
+		);
+		return {
+			grant,
+			previous: replaces(ctx) ? null : writtenOver(existing, grant),
+		};
 	}
 }

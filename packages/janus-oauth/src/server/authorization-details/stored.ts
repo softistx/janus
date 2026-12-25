@@ -43,7 +43,7 @@ export async function assertGrantDetailsStored(
 		written.length === 0 ? '' : canonicalAuthorizationDetails(written);
 	if (textOf(stored?.authorizationDetails) !== expected) {
 		throw new TypeError(
-			`${where}: the store (${storeName(ctx)}) did not keep the authorizationDetails of a grant: its upsertGrant and findGrant must set, replace and remove the record's authorizationDetails field`,
+			`${where}: the store (${storeName(ctx)}) did not keep the authorizationDetails of a grant: its upsertGrant, restoreGrant and findGrant must set, replace and remove the record's authorizationDetails field`,
 		);
 	}
 }

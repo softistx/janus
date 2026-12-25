@@ -12,8 +12,13 @@ import type { ServerContext } from './options';
  * - `oauth.grant.revoked` — by `grants.revoke` (`reason: 'user'`),
  *   `grants.revokeAll` (`'user.all'`, one event, `count`), `grants.revokeAllBound`
  *   (`'user.bound'`, one per grant), `grants.revokeForClient` (`'client'`, one
- *   event, `count`) and the revocation endpoint for a refresh token (`'token'`).
+ *   event, `count`), the revocation endpoint for a refresh token (`'token'`),
+ *   `grants.undoApproval` (`'approval.undone'`) and `approveDevice` refused as
+ *   raced after its device was served (`'approval.raced'`).
  *   `data`: `reason`, and `grantId` or `count`;
+ * - `oauth.grant.restored` — by `grants.undoApproval`: the grant holds again
+ *   what it held before the approval. `data`: `grantId`, `resource`,
+ *   `scopes`, `reason` (`'approval.undone'`);
  * - `oauth.request.denied` — by `deny`: the user refused an authorization
  *   request. `data`: `resource`;
  * - `oauth.refresh.reused` — a spent refresh token was shown again: the grant
@@ -35,6 +40,7 @@ import type { ServerContext } from './options';
 export type OAuthEventType =
 	| 'oauth.grant.created'
 	| 'oauth.grant.revoked'
+	| 'oauth.grant.restored'
 	| 'oauth.request.denied'
 	| 'oauth.refresh.reused'
 	| 'oauth.client.loginFailed'

@@ -14,6 +14,7 @@ import type { OAuthAuthorizationDetail } from './authorization-details';
 import { boundLister, boundOf, isOAuthBound, sameBound } from './bound';
 import { emitOAuthEvent } from './events';
 import type { ServerContext } from './options';
+import { createGrantUndo, type OAuthGrantUndo } from './undo-approval';
 
 /** A user, as far as the grants need: an `@softistx/janus` user fits. */
 export interface OAuthGrantOwner {
@@ -55,7 +56,7 @@ export interface OAuthClientGrantView extends OAuthGrantView {
 }
 
 /** The user's side of grants: what they allowed, and taking it back. */
-export interface OAuthGrants {
+export interface OAuthGrants extends OAuthGrantUndo {
 	/** The user's standing grants (not the revoked), oldest first; with `bound`, only those bound to it. */
 	list(
 		user: OAuthGrantOwner,
@@ -167,6 +168,7 @@ const clientGrantView = (
 
 export function createGrants(ctx: ServerContext): OAuthGrants {
 	return {
+		...createGrantUndo(ctx),
 		async list(user, options) {
 			const wanted = options?.bound;
 			if (wanted !== undefined && !isOAuthBound(wanted)) return [];

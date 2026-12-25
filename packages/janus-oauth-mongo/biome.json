@@ -1,1 +1,16 @@
-{ "root": false, "extends": "//" }
+{
+	"root": false,
+	"extends": "//",
+	"overrides": [
+		{
+			"includes": ["src/undo-approval*.server.spec.ts", "test/undo-server.ts"],
+			"linter": {
+				"rules": {
+					"style": {
+						"useNamingConvention": "off"
+					}
+				}
+			}
+		}
+	]
+}

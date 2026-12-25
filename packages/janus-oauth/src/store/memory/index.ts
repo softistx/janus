@@ -8,6 +8,7 @@ import { grantStore } from './grants';
 import { requestStore } from './requests';
 import { rotateStore } from './rotate';
 import { tokenStore } from './tokens';
+import { undoStore } from './undo';
 
 /**
  * The reference store, in memory: what a test uses, and what an adapter
@@ -35,6 +36,7 @@ export function createMemoryOAuthStore(): OAuthStore {
 		...grantStore(state),
 		...tokenStore(state),
 		...rotateStore(state),
+		...undoStore(state),
 		...expiredStore(state),
 	};
 }

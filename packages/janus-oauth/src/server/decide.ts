@@ -2,6 +2,10 @@
 
 import { assertFresh } from '@softistx/janus';
 import { mintOAuthSecret } from '../secrets';
+import {
+	approvalReceiptOf,
+	type OAuthApprovalReceipt,
+} from './approval-receipt';
 import type { ApproveOptions, OAuthApprover } from './approve-types';
 import { approverFacts, assertAuthTimeNotUnknown } from './approver-facts';
 import { boundLister, checkBound } from './bound';
@@ -53,6 +57,8 @@ export interface Redirection {
 
 export interface Approved extends Redirection {
 	readonly grantId: string;
+	/** What `grants.undoApproval` takes. Keep it on the server. */
+	readonly receipt: OAuthApprovalReceipt;
 }
 
 /** With `freshWithin` set, the approver must be the `Authenticated` of a recent sign-in. */
@@ -100,7 +106,7 @@ export async function approve(
 	const taken = await ctx.store.consumeAuthorizationRequest(id, now);
 	if (taken === null) throw gone();
 
-	const grant = await reopenGrant(
+	const { grant, previous } = await reopenGrant(
 		ctx,
 		userId,
 		taken,
@@ -111,21 +117,20 @@ export async function approve(
 		(pending.authorizationDetails ?? []).length === 0,
 	);
 	const code = mintOAuthSecret();
-	await ctx.store.insertOAuthCode(
-		codeRecordOf(ctx, {
-			code,
-			taken,
-			userId,
-			grantId: grant.id,
-			scopes,
-			authorizationDetails,
-			authTime,
-			amr,
-			acr,
-			sid,
-			now,
-		}),
-	);
+	const record = codeRecordOf(ctx, {
+		code,
+		taken,
+		userId,
+		grantId: grant.id,
+		scopes,
+		authorizationDetails,
+		authTime,
+		amr,
+		acr,
+		sid,
+		now,
+	});
+	await ctx.store.insertOAuthCode(record);
 	await emitOAuthEvent(ctx, {
 		type: 'oauth.grant.created',
 		clientId: taken.clientId,
@@ -139,6 +144,12 @@ export async function approve(
 	});
 	return {
 		grantId: grant.id,
+		receipt: approvalReceiptOf({
+			grant,
+			previous,
+			by: { codeHash: record.codeHash },
+			expiresAt: record.expiresAt,
+		}),
 		redirectTo: redirectWith(taken.redirectUri, {
 			code,
 			state: taken.state,

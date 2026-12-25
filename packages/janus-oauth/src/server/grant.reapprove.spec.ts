@@ -159,24 +159,37 @@ describe('a re-approved grant is a new grant', () => {
 		).resolves.toMatchObject({ token_type: 'Bearer' });
 	});
 
-	it('refuses a device approval decided on a standing grant that was revoked and deleted before it settled', async () => {
-		const { oauth, store, user, clock } = await deviceSetup();
-		const first = await oauth.authorizeDevice(deviceParams());
-		const approved = await oauth.approveDevice(user, first.user_code);
-		const second = await oauth.authorizeDevice(deviceParams());
-		// The decision names the standing grant; before it settles, that grant
-		// is revoked and its row deleted (a re-approval or a user wipe).
-		const upsert = store.upsertGrant.bind(store);
-		store.upsertGrant = async (grant) => {
-			await store.revokeGrant(approved.grantId, clock.now());
-			await store.deleteUserGrants(user.id);
-			return upsert(grant);
-		};
-		expect(
-			await refused(oauth.approveDevice(user, second.user_code)),
-		).toMatchObject({ code: 'invalid_request' });
-		store.upsertGrant = upsert;
-		const stored = await store.findGrant(approved.grantId);
-		expect(stored === null || stored.revokedAt !== null).toBe(true);
-	});
+	for (const write of ['upsertGrant', 'restoreGrant'] as const) {
+		it(`refuses a device approval decided on a standing grant revoked and deleted before its ${write}`, async () => {
+			const { oauth, store, user, clock } = await deviceSetup();
+			// `upsertGrant` is what a store without the `undo` capability is asked.
+			if (write === 'upsertGrant') {
+				Object.assign(store, {
+					restoreGrant: undefined,
+					withdrawApproval: undefined,
+				});
+			}
+			const first = await oauth.authorizeDevice(deviceParams());
+			const approved = await oauth.approveDevice(user, first.user_code);
+			const second = await oauth.authorizeDevice(deviceParams());
+			// The decision names the standing grant; before it settles, that grant
+			// is revoked and its row deleted (a re-approval or a user wipe).
+			const real = store[write];
+			const gone = async () => {
+				await store.revokeGrant(approved.grantId, clock.now());
+				await store.deleteUserGrants(user.id);
+			};
+			Object.assign(store, {
+				[write]: async (...args: never[]) => {
+					await gone();
+					return Reflect.apply(real ?? gone, store, args);
+				},
+			});
+			expect(
+				await refused(oauth.approveDevice(user, second.user_code)),
+			).toMatchObject({ code: 'invalid_request' });
+			const stored = await store.findGrant(approved.grantId);
+			expect(stored === null || stored.revokedAt !== null).toBe(true);
+		});
+	}
 });

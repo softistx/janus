@@ -27,6 +27,7 @@ import type {
 	OAuthRotation,
 	OAuthTokenPair,
 } from './tokens';
+import type { OAuthApprovalUndo } from './undo';
 
 /**
  * The store of an OAuth authorization server. The rules, checked by
@@ -52,10 +53,12 @@ import type {
  * 5. **Time is passed in.** A store never reads a clock of its own.
  *
  * The bound-grant capability (`listBoundGrants`) is declared in `./bound`, the session one (`listGrantsBySid`) in `./session`, and
- * the device-authorization one (four methods, all or none) in `./device`.
+ * the device-authorization one (four methods, all or none) in `./device`,
+ * and the undo one (two methods, both or neither) in `./undo`.
  */
 export interface OAuthStore
-	extends OAuthBoundGrants,
+	extends OAuthApprovalUndo,
+		OAuthBoundGrants,
 		OAuthDeviceAuthorizations,
 		OAuthGrantMethods,
 		OAuthSessionGrants {

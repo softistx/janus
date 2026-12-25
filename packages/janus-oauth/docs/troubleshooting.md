@@ -21,7 +21,7 @@ Each entry is headed by the text you see. Protocol refusals are an
 - Hooks: [`accessTokens.claims …`](#typeerror-createoauthserver-accesstokensclaims-), [`accessTokens.scopes …`](#typeerror-createoauthserver-accesstokensscopes-), [`no scope is allowed for this token`](#invalid_scope-no-scope-is-allowed-for-this-token), [`the tokenResponse hook …`](#typeerror-the-tokenresponse-hook-returned--a-standard-token-field-it-may-not-set)
 - Dynamic registration: [`invalid_redirect_uri`](#invalid_redirect_uri), [`invalid_client_metadata`](#invalid_client_metadata), [`post_logout_redirect_uris: …`](#post_logout_redirect_uris-problem)
 - Operation: [`temporarily_unavailable: no current signing key`](#temporarily_unavailable-createoauthserver-no-current-signing-key-run-rotatesigningkeys-before-issuing-jwt-access-tokens)
-- Wiring: [`createOAuthServer: …`](#typeerror-createoauthserver-), [`createOAuthEndpoints: …`](#typeerror-createoauthendpoints-), [`oauth store: …`](#typeerror-oauth-store-pass-an-oauthstore--the-store-has-no-method-method), [`is not a sha256 hex hash`](#typeerror--is-not-a-sha256-hex-hash--a-store-holds-hashes-never-a-code-or-a-token-hashoauthsecret), [`rotateSigningKeys: every must be longer than lead`](#typeerror-rotatesigningkeys-every-must-be-longer-than-lead), [`signing key store: …`](#typeerror-signing-key-store-pass-a-signingkeystore--the-store-has-no-method-method), [`authenticate: …`](#typeerror-authenticate--is-not-one-of-the-resources-given-to-createoauthserver), [`createOAuthIssuers: …`](#typeerror-createoauthissuers-)
+- Wiring: [`undoApproval: the receipt is malformed`](#typeerror-undoapproval-the-receipt-is-malformed-), [`the store has no withdrawApproval() method`](#typeerror-the-store-has-no-withdrawapproval-method), [`createOAuthServer: …`](#typeerror-createoauthserver-), [`createOAuthEndpoints: …`](#typeerror-createoauthendpoints-), [`oauth store: …`](#typeerror-oauth-store-pass-an-oauthstore--the-store-has-no-method-method), [`is not a sha256 hex hash`](#typeerror--is-not-a-sha256-hex-hash--a-store-holds-hashes-never-a-code-or-a-token-hashoauthsecret), [`rotateSigningKeys: every must be longer than lead`](#typeerror-rotatesigningkeys-every-must-be-longer-than-lead), [`signing key store: …`](#typeerror-signing-key-store-pass-a-signingkeystore--the-store-has-no-method-method), [`authenticate: …`](#typeerror-authenticate--is-not-one-of-the-resources-given-to-createoauthserver), [`createOAuthIssuers: …`](#typeerror-createoauthissuers-)
 - Bound grants: [`approve: bound must be …`](#typeerror-approve-bound-must-be--type-id--a-type-of-1-to-64-characters-and-an-id-of-1-to-200), [`the store does not implement listBoundGrants`](#typeerror-approve-the-store-does-not-implement-listboundgrants-so-it-cannot-keep-a-grants-bound-object), [GraphQL `bound` errors](#bad_user_input-and-forbidden-from-approveoauthrequest-with-bound)
 - `bearerCaller`: [`Sessions are not accepted here`](#send-an-api-key-or-an-oauth-access-token-as-authorization-bearer-token-sessions-are-not-accepted-here), [`The token is unknown, expired, revoked or for another resource.`](#the-token-is-unknown-expired-revoked-or-for-another-resource), [`The sign-in store cannot answer.`](#the-sign-in-store-cannot-answer-retry-shortly)
 - Authorization details: [limits](#invalid_authorization_details-authorization_details-is-longer-than-4096-bytes--8192-bytes--is-nested-deeper-than-8-levels--holds-more-than-16-details--writes-a-key-twice-in-one-object--holds-a-number-outside-the-safe-range), [not an array of objects](#invalid_authorization_details-authorization_details-is-not-valid-json--must-be-a-non-empty-json-array--authorization_details0-must-be-a-json-object), [`type` is not one this client may use](#invalid_authorization_details-authorization_details0type-is-not-one-this-client-may-use), [the other refusals and wiring `TypeError`s](#authorization-details-rfc-9396)
@@ -451,6 +451,27 @@ A server with dynamic registration `'off'` answers `invalid_request`: `dynamic c
 ---
 
 ## Wiring
+
+### `TypeError: undoApproval: the receipt is malformed (…)`
+
+**When:** `oauth.grants.undoApproval(user, receipt)`. The parentheses name the member (`receipt`, `by`, `left.updatedAt`, …) or `previous allows more than left`.
+
+**Why:** the receipt is not what `approve` or `approveDevice` answered: cut down, edited, or its dates turned into `Date`s by the code that stored it. It is checked whole before any write, so nothing changed.
+
+**Fix:** store the receipt as it is and pass it back unchanged:
+
+```ts
+await db.pending.insert({ id, receipt: JSON.stringify(receipt) });
+await oauth.grants.undoApproval(user, JSON.parse(row.receipt));
+```
+
+### `TypeError: the store has no withdrawApproval() method`
+
+**When:** `oauth.grants.undoApproval` over a store without the optional `undo` capability (`restoreGrant()` likewise). `assertOAuthStore` refuses a store with one method and not the other.
+
+**Why:** the undo needs two writes the required port does not have. `approve` and `approveDevice` work over such a store, and nothing changed.
+
+**Fix:** implement both ([store guide](guide/store.md#undoing-an-approval-optional-capability)), or use the memory or MongoDB store.
 
 ### `TypeError: createOAuthServer: …`
 
@@ -918,7 +939,7 @@ await oauth.createClient({ name: 'Bank app', redirectUris: [callback], authoriza
 
 **When:** the server wrote a request or a grant with details (or replaced a grant's details) and the store read it back with others.
 **Why:** a store that rebuilds records field by field and forgot `authorizationDetails` would silently widen a transaction-scoped grant. The message names the store's class and no value.
-**Fix:** keep the field on `insertAuthorizationRequest`/`findAuthorizationRequest` and `upsertGrant`/`findGrant` (set, replace and remove); run the [conformance cases](guide/store.md#authorization-details).
+**Fix:** keep the field on `insertAuthorizationRequest`/`findAuthorizationRequest` and `upsertGrant`/`restoreGrant`/`findGrant` (set, replace and remove); run the [conformance cases](guide/store.md#authorization-details).
 
 ### `invalid_authorization_details`: `authorization_details must be a subset of what the code carries` (or `the refresh token carries`)
 

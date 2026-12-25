@@ -228,3 +228,63 @@ interface OAuthBound {
 ```
 
 Revoking a grant takes effect at once: the store revokes the grant's tokens, and `authenticate` reads the token record.
+
+## Undoing an approval
+
+When your own work after `approve` fails (the record that goes with the consent
+is not written, say), take back what that approval gave instead of revoking
+everything the user had already granted.
+
+`approve` and `approveDevice` answer a `receipt` for this:
+
+```ts
+const { redirectTo, receipt } = await oauth.approve(user, requestId, { scopes });
+try {
+  await recordConsent(user.id); // your own write
+} catch (error) {
+  await oauth.grants.undoApproval(user, receipt);
+  throw error;
+}
+return redirect(redirectTo);
+```
+
+The receipt is plain JSON (ISO 8601 dates, hashes only): the grant as the
+approval left it, the standing grant it wrote over (`null` when there was none,
+or when a narrower or differently bound consent replaced it) and the hash of the
+code, or device code, left to spend. Keep it on the server, as it is. Never send
+it to a browser or to the client.
+
+`undoApproval(user, receipt)` first withdraws the code (or turns the approved
+device authorization into `denied`), then writes the grant in one conditional
+write, and answers:
+
+| Outcome | What stands now |
+| --- | --- |
+| `'restored'` | The grant holds what it held before the approval. Tokens issued before it keep working |
+| `'revoked'` | The grant is revoked, with its tokens: the approval created it, or its code was spent already or lapsed (tokens do not record their approval, so revoking is the only way to close them) |
+| `'changed'` | The grant was approved again since, and is left as it is. This approval's own code is withdrawn |
+| `'gone'` | The grant is revoked or deleted already, or the receipt is another user's (nothing is written then) |
+
+- Call it again after a failure: a `StoreFailure` means nothing is known to be
+  done, and the same receipt finishes the work. A repeated call answers what
+  stands.
+- Several approvals of one grant are undone newest first. Undoing an older one
+  while a newer one stands answers `'changed'`.
+- A receipt that is not one (or whose `previous` allows more than `left`) is a
+  `TypeError` before any write, and so is a store without the optional `undo`
+  capability ([store guide](store.md#undoing-an-approval-optional-capability)).
+- Events: `oauth.grant.restored`, or `oauth.grant.revoked` with
+  `reason: 'approval.undone'`, from the call that wrote ([events](events.md)).
+
+One limit: an `approve` that throws partway answers no receipt.
+
+A consent over a standing grant writes it, or closes it to narrow it, only as
+it read it (`restoreGrant`), and reads it again when another write came first
+(`approveDevice` refuses instead: its decision is already made). The `previous`
+of a receipt is then the state it replaced, and a detail that an undo or a
+revocation took meanwhile is not written back. Where the state cannot be told
+(several lost writes in a row) the consent inherits no standing detail, sweeps
+the grant's tokens, and `previous` is `null`, so the undo revokes. A code that was spent
+leaves tokens, so undoing it revokes even when the grant is back at the earlier
+state already. If a revocation commits but its reply is lost, the retry answers
+`'gone'` and no event is emitted.

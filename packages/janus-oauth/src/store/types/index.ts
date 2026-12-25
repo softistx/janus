@@ -39,3 +39,10 @@ export type {
 	OAuthTokenActor,
 	OAuthTokenPair,
 } from './tokens';
+export type {
+	OAuthApprovalRef,
+	OAuthApprovalUndo,
+	OAuthApprovalWithdrawal,
+	OAuthGrantMatch,
+	OAuthGrantState,
+} from './undo';

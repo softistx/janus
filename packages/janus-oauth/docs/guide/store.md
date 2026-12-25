@@ -275,6 +275,28 @@ A client record may carry two optional string arrays for the [client credentials
 
 A client-only token is stored like any access token, under a grant whose `userId` is the client's own id (`userId === clientId`), one per client and resource, with no refresh row. No port method changes: `upsertGrant`, `insertAccessToken` and the revocation methods serve it, so revoking the client or the grant closes the token.
 
+### Undoing an approval (optional capability)
+
+`oauth.grants.undoApproval` needs two methods, **both or neither**
+(`OAuthApprovalUndo`); `assertOAuthStore` refuses one alone.
+
+| Method | Does |
+| --- | --- |
+| `withdrawApproval(by, grantId, at)` | Closes the approval `by` names (`{ codeHash }` or `{ deviceCodeHash }`) of that grant: deletes an unconsumed code, or sets an approved, unconsumed device authorization to `denied`. Answers `'withdrawn'` (also for one already `denied`); `'spent'` for one of that grant it cannot withdraw (consumed, or still `pending`), left as it is; `'absent'` only when it holds no such record. Atomic against `consumeOAuthCode` and `pollDeviceAuthorization` |
+| `restoreGrant(left, previous, at)` | **One conditional write**: when the grant `left.id` belongs to `left.userId`, stands, and holds exactly `left`'s `scopes`, `updatedAt`, `bound` and `authorizationDetails` (an absent one must be absent), writes `previous` in their place, removing what `previous` has not; with `previous: null`, sets `revokedAt` to `at`. Answers whether it wrote |
+
+`approve` and `approveDevice` also call `restoreGrant` when they consent over a
+standing grant: `left` is the grant as they read it. A consent that keeps the
+grant open passes the new state as `previous`, in place of `upsertGrant`; one
+that narrows it passes `previous: null`, then calls `revokeGrant` to sweep its
+tokens, so the mark `restoreGrant` set must already be readable.
+
+Never read the grant and then write it: a consent between the two would be
+overwritten. Scopes compare in order, details as their canonical JSON.
+
+The conformance cases of the `grants` group run when the store has the methods,
+and are skipped without them.
+
 ### Device authorizations (optional capability)
 
 The device grant ([Device authorization](device.md)) stores a pending request until a user decides it. A store implements **all four methods or none** (a run-time check: the methods are optional in the type) of `OAuthDeviceAuthorizations`; `assertOAuthStore` refuses some, and `createOAuthServer({ deviceAuthorization })` throws a `TypeError` over a store with none ([troubleshooting](../troubleshooting.md#typeerror-createoauthserver-deviceauthorization-needs-a-store-with-the-oauthdeviceauthorizations-capability-insertdeviceauthorization-finddeviceauthorization-decidedeviceauthorization-polldeviceauthorization)).
