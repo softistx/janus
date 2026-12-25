@@ -57,7 +57,10 @@ export async function completeLink(
 		const now = await findRecord(context, record.id, type.name);
 		kept = now !== null && !provedSince(now);
 	} finally {
-		if (!kept && attached.won) await detach(context, record, attached.link);
+		// Settled: a detach failing too must not replace the first error.
+		if (!kept && attached.won) {
+			await Promise.allSettled([detach(context, record, attached.link)]);
+		}
 	}
 	if (!kept) throw tooLate();
 	return {

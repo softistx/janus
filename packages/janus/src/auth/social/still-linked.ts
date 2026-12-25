@@ -19,7 +19,9 @@ import type { Ending } from './finish';
  * the sessions (`./replace-holder`); a sign-in writes its session and then
  * reads the link here. Each reads after its own write, so whichever order they
  * interleave in, one of the two sees the other. A read that fails takes the
- * session back too, and throws.
+ * session back too, and throws. A take-back that fails is settled: what is
+ * thrown stays the read's failure, or the refusal, and the session or
+ * challenge left was never handed to anyone.
  */
 export async function requireStillLinked(
 	ending: Ending,
@@ -37,7 +39,8 @@ export async function requireStillLinked(
 		const now = await linkStore(context).findSocialLink(provider, accountId);
 		kept = now?.userId === userId;
 	} finally {
-		if (!kept) await takeBack(context, result);
+		// Settled: a take-back failing too must not replace the first error.
+		if (!kept) await Promise.allSettled([takeBack(context, result)]);
 	}
 	if (!kept) {
 		throw new SocialError(

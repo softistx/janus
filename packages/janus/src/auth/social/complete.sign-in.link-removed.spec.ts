@@ -143,4 +143,33 @@ describe('social.complete: a link removed while the sign-in through it runs', ()
 		const session = await harness.parts.sessions.findSessionByTokenHash(hash);
 		expect(session?.revokedAt).toBeInstanceOf(Date);
 	});
+
+	it("throws the read's failure when the take-back fails too", async () => {
+		const harness = await linked();
+		interrupt(harness.parts.sessions, 'insertSession', 'before', () => {
+			harness.links.findSocialLink = async () => {
+				throw new StoreFailure('links down', { cause: null });
+			};
+			harness.parts.sessions.revokeSession = async () => {
+				throw new StoreFailure('sessions down', { cause: null });
+			};
+		});
+
+		expect(await rejection(harness.signIn())).toMatchObject({
+			code: 'STORE_FAILED',
+			message: 'links down',
+		});
+	});
+
+	it('still refuses with FLOW_MISMATCH when the take-back fails', async () => {
+		const harness = await linked();
+		unlinkingBeforeTheSession(harness);
+		harness.parts.sessions.revokeSession = async () => {
+			throw new StoreFailure('sessions down', { cause: null });
+		};
+
+		expect(await rejection(harness.signIn())).toMatchObject({
+			code: 'FLOW_MISMATCH',
+		});
+	});
 });

@@ -60,6 +60,9 @@ export async function allowsReplacing(
  * sweeps, and throws: the account is proved with no credential, and the next
  * sign-in links it as a verified holder's, answering `replaced: false`. A link
  * whose delete failed stays: it has no `user.socialUnlinked` event.
+ *
+ * The second sweep can also end the owner's own sign-in made in that same
+ * instant: it fails closed, and they sign in again.
  */
 export async function replaceHolder(
 	ending: Ending,
