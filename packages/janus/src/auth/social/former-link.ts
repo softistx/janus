@@ -12,15 +12,17 @@ import { linkStore } from './attach';
 
 /**
  * Whether `link` is a former link of `user`: created strictly before
- * `socialLinksSince`. Both dates come from the instance's clock, and the new
- * holder's own link may share the millisecond of the proof: it is kept.
+ * `socialLinksSince`, or either date invalid. The new holder's own link may
+ * share the millisecond of the proof: it is kept. A link written by a clock
+ * behind the proof's is dated `socialLinksSince` (`./attach`).
  */
 export function isFormerLink(
 	link: Pick<SocialLinkRecord, 'createdAt'>,
 	user: Pick<UserRecord, 'socialLinksSince'>,
 ): boolean {
 	const since = user.socialLinksSince;
-	return since !== undefined && link.createdAt.getTime() < since.getTime();
+	// Negated so that an invalid date (`NaN`) counts as former.
+	return since !== undefined && !(link.createdAt.getTime() >= since.getTime());
 }
 
 /**

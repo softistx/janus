@@ -2970,7 +2970,7 @@ null) …` — or give every sign-in a `device`.
 
 **When:** a sign-in, a step-up or a link flow reaches a link made before a provider replaced the unverified holder of the account (`social.unverifiedHolder: 'replace'`, [`user.socialLinksSince`](guide/social.md#an-unverified-user-holds-the-e-mail)), and whose delete failed then.
 **Why:** that link belonged to whoever held the account before its e-mail was proved, so it is not a way in. It is deleted as the refusal is answered.
-**Fix:** send the visitor to `social.start` again: the link is gone, and the sign-in follows the provider's e-mail as for any unlinked account. If it keeps being refused, the store is failing the delete: fix that. If the link refused is the one just made by the legitimate owner, the clocks of your instances differ by more than the time between the two writes; synchronize them.
+**Fix:** send the visitor to `social.start` again: the link is gone, and the sign-in follows the provider's e-mail as for any unlinked account. If it keeps being refused, the store is failing the delete: fix that. A link written after the proof is never refused, even by an instance whose clock runs behind: it is dated `socialLinksSince` at the earliest.
 
 ### `FLOW_MISMATCH` — `social.complete: the flow cookie is missing or malformed` / `the callback's state is not this flow's` / `the flow cookie's contents were changed` / `this link was started by another user`
 

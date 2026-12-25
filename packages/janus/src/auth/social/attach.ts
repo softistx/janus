@@ -73,12 +73,15 @@ export async function attachLink(
 	if (held !== null) return existing(context, user, held, where);
 
 	const now = context.clock.now();
+	// A link written now is never a former one, even by a clock behind the one
+	// that wrote the proof.
+	const since = user.socialLinksSince;
 	const stored = await store.insertSocialLink({
 		provider,
 		accountId: identity.accountId,
 		userId: user.id,
 		email: identity.email,
-		createdAt: now,
+		createdAt: since !== undefined && since > now ? new Date(since) : now,
 	});
 	// Another call wrote the pair first.
 	if (stored.userId !== user.id || isFormerLink(stored, user)) {

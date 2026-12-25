@@ -205,6 +205,44 @@ describe('socialLinksSince', () => {
 		expect((await signInThrough(harness, adaGoogle)).status).toBe('signedIn');
 	});
 
+	it("keeps the new holder's own link when the clock steps back before it is written", async () => {
+		const { store, parts } = tapped();
+		const harness = await squatted(
+			social({ unverifiedHolder: 'replace', store }),
+		);
+		const hook = interrupt(parts.users, 'updateUser', 'after', () =>
+			harness.clock.advance(-1000),
+		);
+
+		const replaced = await signInThrough(harness, adaGoogle);
+
+		expect(hook.ran).toBe(true);
+		expect(replaced.status).toBe('signedIn');
+		const record = await parts.users.findUser(harness.user.id as never);
+		const own = await parts.socialLinks?.findSocialLink('google', 'google-ada');
+		expect(own?.createdAt).toEqual(record?.socialLinksSince as Date);
+		expect((await signInThrough(harness, adaGoogle)).status).toBe('signedIn');
+	});
+
+	it('keeps a link added by an instance whose clock runs behind', async () => {
+		const harness = await leftBehind();
+		harness.clock.advance(-2000);
+		// A second provider vouches for the same e-mail: linked at sign-in.
+		const own = {
+			...theirs,
+			accountId: 'gh-ada',
+			email: adaGoogle.email,
+			emailVerified: true,
+		};
+
+		await signInThrough(harness, own, 'github');
+
+		expect(await held(harness)).toContain('gh-ada');
+		expect((await signInThrough(harness, own, 'github')).status).toBe(
+			'signedIn',
+		);
+	});
+
 	it('is never part of the public user', async () => {
 		const harness = await leftBehind();
 
