@@ -10,6 +10,7 @@ import {
 	setup,
 	tokenRequest,
 } from '../../test/flow';
+import type { OAuthStore } from '../store/types';
 import type { ApproveOptions } from './approve-types';
 import type { OAuthEvent } from './events';
 
@@ -83,4 +84,36 @@ export async function deviceConsent(
 		return env.oauth.exchangeDeviceCode(pollParams(started.device_code));
 	};
 	return { ...answer, deviceCode: started.device_code, poll };
+}
+
+/**
+ * Runs `hook` once, just before the next write to a grant, whichever store
+ * method makes it.
+ */
+export function beforeWrite(store: OAuthStore, hook: () => unknown): void {
+	const { upsertGrant, restoreGrant, revokeGrant } = store;
+	if (restoreGrant === undefined) {
+		throw new Error('the store has no restoreGrant');
+	}
+	const unpatch = () =>
+		Object.assign(store, { upsertGrant, restoreGrant, revokeGrant });
+	const first = async () => {
+		unpatch();
+		await hook();
+	};
+	const patched: Partial<OAuthStore> = {
+		upsertGrant: async (record) => {
+			await first();
+			return upsertGrant(record);
+		},
+		restoreGrant: async (left, previous, at) => {
+			await first();
+			return restoreGrant(left, previous, at);
+		},
+		revokeGrant: async (id, at, options) => {
+			await first();
+			return revokeGrant(id, at, options);
+		},
+	};
+	Object.assign(store, patched);
 }

@@ -7,7 +7,12 @@ import { assertGrantDetailsStored } from './authorization-details/stored';
 import type { OAuthAuthorizationDetail } from './authorization-details/types';
 import { sameBound } from './bound';
 import type { ServerContext } from './options';
-import { REPLACE_TRIES, replaceGrant, replaces } from './replace-grant';
+import {
+	closeAsRead,
+	REPLACE_TRIES,
+	replaceGrant,
+	replaces,
+} from './replace-grant';
 
 /** What a consent is for: the client and the resource of the request. */
 interface Taken {
@@ -116,10 +121,12 @@ export function assertAllows(
 
 /**
  * A narrower consent, or one bound to another object, must not leave the
- * earlier tokens alive: sweep them, then re-open the grant. A standing grant
- * that stays open is written over only as it was read, and read again when
- * another write came first. `previous` is `null` unless that write proves
- * what it replaced, or the store has no `undo` capability to use it.
+ * earlier tokens alive: close the grant, sweep them, then re-open it. A
+ * standing grant is written over, or closed, only as it was read, and read
+ * again when another write came first; after the last try no detail is
+ * inherited, so none that was taken meanwhile is written back. `previous` is
+ * `null` unless the write proves what it replaced, or the store has no `undo`
+ * capability to use it.
  */
 export async function reopenGrant(
 	ctx: ServerContext,
@@ -138,14 +145,14 @@ export async function reopenGrant(
 			taken.clientId,
 			taken.resource,
 		);
-		const authorizationDetails = settledDetails(consented, askedNone, existing);
+		const unread = replaces(ctx) && tries > REPLACE_TRIES;
+		const authorizationDetails = settledDetails(
+			consented,
+			askedNone,
+			unread ? null : existing,
+		);
 		const narrows = narrowsGrant(existing, scopes, bound, authorizationDetails);
-		if (
-			replaces(ctx) &&
-			existing?.revokedAt === null &&
-			!narrows &&
-			tries <= REPLACE_TRIES
-		) {
+		if (replaces(ctx) && existing?.revokedAt === null && !narrows && !unread) {
 			const grant = await replaceGrant(
 				ctx,
 				existing,
@@ -163,6 +170,7 @@ export async function reopenGrant(
 			return { grant, previous: existing };
 		}
 		if (existing !== null && narrows) {
+			if (!unread && !(await closeAsRead(ctx, existing, now))) continue;
 			await ctx.store.revokeGrant(existing.id, now);
 		}
 		const grant = await openGrant(

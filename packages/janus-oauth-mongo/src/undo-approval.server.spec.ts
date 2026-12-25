@@ -1,26 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
-import {
-	createMemoryStores,
-	fixedClock,
-	janus,
-	scryptHasher,
-} from '@softistx/janus';
-import { createOAuthServer, type OAuthStore } from '@softistx/janus-oauth';
-import { z } from 'zod';
 import { startMongo, type TestServer } from '../test/server';
-import { createMongoOAuth, syncMongoOAuth } from './index';
+import { beforeWrite, detailed, setup } from '../test/undo-server';
 
 /**
  * The server over MongoDB: a consent whose standing grant changed before its
  * write, and what a later undo must not give back.
  */
-const RESOURCE = 'https://api.example.test';
-const REDIRECT = 'https://app.example.test/cb';
-const VERIFIER = 'v'.repeat(64);
-const CHALLENGE = new Bun.CryptoHasher('sha256')
-	.update(VERIFIER)
-	.digest('base64url');
-
 let server: TestServer;
 
 beforeAll(async () => {
@@ -31,130 +16,9 @@ afterAll(async () => {
 	await server.stop();
 }, 30_000);
 
-async function setup(name: string) {
-	const db = server.client.db(name);
-	await syncMongoOAuth(db);
-	const store = createMongoOAuth(db);
-	// Far ahead, so no TTL index removes a record under a spec.
-	const clock = fixedClock(Date.UTC(2126, 0, 1));
-	const auth = janus({
-		user: z.strictObject({ email: z.email() }),
-		password: { login: 'email' },
-		store: createMemoryStores(),
-		hasher: scryptHasher({ cost: 10 }),
-		clock,
-	});
-	const oauth = createOAuthServer({
-		auth,
-		store,
-		issuer: 'https://id.example.test',
-		resources: {
-			[RESOURCE]: {
-				scopes: ['read', 'write'],
-				authorizationDetails: {
-					payment: { schema: z.looseObject({ type: z.literal('payment') }) },
-				},
-			},
-		},
-		deviceAuthorization: { verificationUri: 'https://id.example.test/device' },
-		clock,
-	});
-	await store.upsertClient({
-		id: 'client-1',
-		name: 'Example client',
-		redirectUris: [REDIRECT],
-		source: 'registered',
-		createdAt: clock.now(),
-		expiresAt: null,
-		grantTypes: [
-			'authorization_code',
-			'urn:ietf:params:oauth:grant-type:device_code',
-		],
-		authorizationDetailsTypes: ['payment'],
-	});
-	const user = await auth.create({ email: 'ada@example.test' });
-	const tick = () => clock.advance(6_000);
-
-	async function consent(scope: string, extra: Record<string, string> = {}) {
-		const { requestId } = await oauth.authorize({
-			response_type: 'code',
-			client_id: 'client-1',
-			redirect_uri: REDIRECT,
-			resource: RESOURCE,
-			scope,
-			state: 'xyz',
-			code_challenge: CHALLENGE,
-			code_challenge_method: 'S256',
-			...extra,
-		});
-		const answer = await oauth.approve(user, requestId, {});
-		const code = new URL(answer.redirectTo).searchParams.get('code') ?? '';
-		return { ...answer, code };
-	}
-
-	const exchange = (code: string) =>
-		oauth.exchangeCode({
-			grant_type: 'authorization_code',
-			code,
-			redirect_uri: REDIRECT,
-			client_id: 'client-1',
-			resource: RESOURCE,
-			code_verifier: VERIFIER,
-		});
-
-	async function device(scope: string) {
-		const started = await oauth.authorizeDevice({
-			client_id: 'client-1',
-			resource: RESOURCE,
-			scope,
-		});
-		const approve = () => oauth.approveDevice(user, started.user_code, {});
-		const poll = () => {
-			tick();
-			return oauth.exchangeDeviceCode({
-				grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
-				device_code: started.device_code,
-				client_id: 'client-1',
-			});
-		};
-		return { approve, poll };
-	}
-
-	const active = async (token: string) =>
-		(await oauth.introspect({ token })).active;
-
-	return { store, oauth, user, tick, consent, exchange, device, active };
-}
-
-/** Runs `hook` once, just before the next grant write, whichever store method makes it. */
-function beforeWrite(store: OAuthStore, hook: () => unknown): void {
-	const upsert = store.upsertGrant;
-	const restore = store.restoreGrant;
-	if (restore === undefined) throw new Error('the store has no restoreGrant');
-	const unpatch = () =>
-		Object.assign(store, { upsertGrant: upsert, restoreGrant: restore });
-	const patched: Partial<OAuthStore> = {
-		upsertGrant: async (record) => {
-			unpatch();
-			await hook();
-			return upsert(record);
-		},
-		restoreGrant: async (left, previous, at) => {
-			unpatch();
-			await hook();
-			return restore(left, previous, at);
-		},
-	};
-	Object.assign(store, patched);
-}
-
-const detailed = {
-	authorization_details: JSON.stringify([{ type: 'payment', amount: 10 }]),
-};
-
 describe('a consent whose standing grant changed before its write', () => {
 	it('never gives back the scopes an undo took meanwhile', async () => {
-		const env = await setup('serverStaleScopes');
+		const env = await setup(server, 'serverStaleScopes');
 		await env.consent('read');
 		env.tick();
 		const wider = await env.consent('read write');
@@ -171,7 +35,7 @@ describe('a consent whose standing grant changed before its write', () => {
 	}, 60_000);
 
 	it('never writes back a detail an undo took meanwhile', async () => {
-		const env = await setup('serverStaleDetails');
+		const env = await setup(server, 'serverStaleDetails');
 		await env.consent('read');
 		env.tick();
 		const added = await env.consent('read', detailed);
@@ -186,7 +50,7 @@ describe('a consent whose standing grant changed before its write', () => {
 	}, 60_000);
 
 	it('refuses a device approval, and revokes what its device already got', async () => {
-		const env = await setup('serverStaleDevice');
+		const env = await setup(server, 'serverStaleDevice');
 		await (await env.device('read')).approve();
 		env.tick();
 		const wider = await (await env.device('read write')).approve();
@@ -211,7 +75,7 @@ describe('a consent whose standing grant changed before its write', () => {
 
 describe('an undo whose code was spent', () => {
 	it('keeps no token of a consent raced by the one that read before it', async () => {
-		const env = await setup('serverSpentRace');
+		const env = await setup(server, 'serverSpentRace');
 		await env.consent('read');
 		env.tick();
 		let early: Awaited<ReturnType<typeof env.consent>> | undefined;
@@ -234,7 +98,7 @@ describe('an undo whose code was spent', () => {
 	}, 60_000);
 
 	it('revokes a grant found back at the previous state', async () => {
-		const env = await setup('serverSpentRewound');
+		const env = await setup(server, 'serverSpentRewound');
 		await env.consent('read');
 		env.tick();
 		const wider = await env.consent('read write');

@@ -13,7 +13,7 @@ import {
 	openGrant,
 	writtenOver,
 } from './reopen-grant';
-import { replaceGrant, replaces } from './replace-grant';
+import { closeAsRead, replaceGrant, replaces } from './replace-grant';
 
 /** What `settleApproval` needs: the approval just won and the grant it names. */
 interface Approval {
@@ -48,7 +48,7 @@ const raced = () =>
 /**
  * Closes a decided approval whose grant write lost. A device that already
  * holds tokens from it gets them revoked with the grant: the user is told the
- * approval failed.
+ * approval failed, and of the revocation unless the grant was closed already.
  */
 async function closeRaced(ctx: ServerContext, approval: Approval) {
 	const { userId, pending, grantId, deviceCodeHash, now } = approval;
@@ -58,15 +58,23 @@ async function closeRaced(ctx: ServerContext, approval: Approval) {
 		now,
 	);
 	if (withdrawn !== 'spent') return;
+	// Told unless it is known to have been closed already: a failed read tells.
+	let stood = true;
 	try {
-		await ctx.store.revokeGrant(grantId, ctx.clock.now());
+		try {
+			stood = (await ctx.store.findGrant(grantId))?.revokedAt === null;
+		} finally {
+			await ctx.store.revokeGrant(grantId, ctx.clock.now());
+		}
 	} finally {
-		await emitOAuthEvent(ctx, {
-			type: 'oauth.grant.revoked',
-			clientId: pending.clientId,
-			userId,
-			data: { grantId, reason: 'approval.raced' },
-		});
+		if (stood) {
+			await emitOAuthEvent(ctx, {
+				type: 'oauth.grant.revoked',
+				clientId: pending.clientId,
+				userId,
+				data: { grantId, reason: 'approval.raced' },
+			});
+		}
 	}
 }
 
@@ -75,7 +83,7 @@ async function closeRaced(ctx: ServerContext, approval: Approval) {
  * earlier tokens and the other held approvals (sparing this one), then the
  * grant is re-opened. `invalid_request` when the decided approval does not
  * hold: a concurrent first consent created the grant under another id, which
- * it does not name, or the standing grant it names changed since it was read.
+ * it does not name, or the standing grant changed since it was read.
  */
 export async function settleApproval(ctx: ServerContext, approval: Approval) {
 	const { userId, pending, standing, scopes, bound, now, grantId } = approval;
@@ -107,6 +115,10 @@ export async function settleApproval(ctx: ServerContext, approval: Approval) {
 		return { grant, previous: standing };
 	}
 	if (standing !== null && narrowsGrant(standing, scopes, bound, details)) {
+		if (!(await closeAsRead(ctx, standing, now))) {
+			await closeRaced(ctx, approval);
+			throw raced();
+		}
 		await ctx.store.revokeGrant(standing.id, now, { spare: approval.spare });
 	}
 	// The standing grant's own id is never offered for insertion: if it was

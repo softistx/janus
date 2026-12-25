@@ -3,7 +3,7 @@
 	"extends": "//",
 	"overrides": [
 		{
-			"includes": ["src/undo-approval.server.spec.ts"],
+			"includes": ["src/undo-approval*.server.spec.ts", "test/undo-server.ts"],
 			"linter": {
 				"rules": {
 					"style": {

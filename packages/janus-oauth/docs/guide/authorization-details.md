@@ -200,7 +200,7 @@ await oauth.approve(user, view.requestId, {
 | a detail not asked for, or one changed (another `amount`) | `invalid_authorization_details`: `a detail was not asked for: a user may allow fewer details, never more or other ones`; the request stays pending |
 | not an array | `TypeError` |
 
-A consent whose request asked for no details keeps the standing grant's details and revokes nothing: a user drops standing details only through grant revocation (`oauth.grants.revoke`).
+A consent whose request asked for no details keeps the standing grant's details and revokes nothing: a user drops standing details only through grant revocation (`oauth.grants.revoke`). One exception, with a store that has the [undo capability](store.md#undoing-an-approval-optional-capability): when several writes in a row keep changing the grant under `approve`, it inherits none of them and sweeps the grant's tokens.
 
 A consent needs at least one scope or one detail: allowing neither is
 `invalid_scope` (`allow at least one scope or authorization detail, or deny the

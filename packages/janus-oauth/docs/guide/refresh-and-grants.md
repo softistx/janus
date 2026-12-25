@@ -278,10 +278,13 @@ write, and answers:
 
 One limit: an `approve` that throws partway answers no receipt.
 
-A consent over a standing grant writes it only as it read it (`restoreGrant`),
-and reads it again when another write came first, so the `previous` of its
-receipt is the state it replaced. Where that cannot be told (several lost writes
-in a row) `previous` is `null`, and the undo revokes. A code that was spent
+A consent over a standing grant writes it, or closes it to narrow it, only as
+it read it (`restoreGrant`), and reads it again when another write came first
+(`approveDevice` refuses instead: its decision is already made). The `previous`
+of a receipt is then the state it replaced, and a detail that an undo or a
+revocation took meanwhile is not written back. Where the state cannot be told
+(several lost writes in a row) the consent inherits no standing detail, sweeps
+the grant's tokens, and `previous` is `null`, so the undo revokes. A code that was spent
 leaves tokens, so undoing it revokes even when the grant is back at the earlier
 state already. If a revocation commits but its reply is lost, the retry answers
 `'gone'` and no event is emitted.

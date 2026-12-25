@@ -11,6 +11,7 @@ import { refused } from '../../test/flow';
 import type { OAuthStore } from '../store/types';
 import {
 	active,
+	beforeWrite,
 	consent,
 	deviceConsent,
 	deviceUndoSetup,
@@ -20,28 +21,6 @@ import {
 	type UndoEnv,
 	undoSetup,
 } from './undo-approval.fixtures';
-
-/** Runs `hook` once, just before the next grant write, whichever store method makes it. */
-function beforeWrite(store: OAuthStore, hook: () => unknown): void {
-	const upsert = store.upsertGrant;
-	const restore = store.restoreGrant;
-	if (restore === undefined) throw new Error('the store has no restoreGrant');
-	const unpatch = () =>
-		Object.assign(store, { upsertGrant: upsert, restoreGrant: restore });
-	const patched: Partial<OAuthStore> = {
-		upsertGrant: async (record) => {
-			unpatch();
-			await hook();
-			return upsert(record);
-		},
-		restoreGrant: async (left, previous, at) => {
-			unpatch();
-			await hook();
-			return restore(left, previous, at);
-		},
-	};
-	Object.assign(store, patched);
-}
 
 const scopesOf = async (env: { store: OAuthStore }, grantId: string) =>
 	(await env.store.findGrant(grantId))?.scopes;
