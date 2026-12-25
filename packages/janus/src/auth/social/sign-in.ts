@@ -7,6 +7,7 @@ import type { SocialIdentity } from '../config';
 import { holderOfEmail } from '../context';
 import { accountTaken, linkStore } from './attach';
 import { type Ending, finishSocial } from './finish';
+import { isFormerLink, refuseFormerLink } from './former-link';
 import { linkHolder } from './link-holder';
 import { profileOf } from './profile';
 import { signUpNew } from './sign-up';
@@ -14,7 +15,8 @@ import { signUpNew } from './sign-up';
 /**
  * Signs in whoever holds the identity's account.
  *
- * 1. A linked account signs in its user: of this flow's type, else
+ * 1. A linked account signs in its user — unless the link is older than the
+ *    user's `socialLinksSince` (`./former-link`): of this flow's type, else
  *    `SOCIAL_ACCOUNT_TAKEN`; inactive is `USER_INACTIVE`. A link whose user is
  *    gone is deleted and the account treated as new.
  * 2. Otherwise a user of the type holding the identity's e-mail is linked and
@@ -35,6 +37,9 @@ export async function signInAccount(
 	if (link !== null) {
 		const record = await context.store.users.findUser(link.userId);
 		if (record !== null) {
+			if (isFormerLink(link, record)) {
+				throw await refuseFormerLink(context, record, link, ending.where);
+			}
 			if (record.type !== type.name) throw accountTaken(ending, provider);
 			return finishSocial(ending, record, {
 				provider,

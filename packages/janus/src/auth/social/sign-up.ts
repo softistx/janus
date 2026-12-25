@@ -78,7 +78,13 @@ export async function signUpNew(
 	// verified e-mail and no link, so the next social sign-in links it.
 	let linked = false;
 	try {
-		const attached = await attachLink(context, written, provider, identity);
+		const attached = await attachLink(
+			context,
+			written,
+			provider,
+			identity,
+			ending.where,
+		);
 		if (attached.taken) throw accountTaken(ending, provider);
 		linked = true;
 	} finally {

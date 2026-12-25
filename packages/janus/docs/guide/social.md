@@ -492,10 +492,17 @@ reads the link again ([below](#a-link-removed-during-a-sign-in)).
   then throws, and leaves the account verified with no credential: the next
   sign-in links it as a verified user's and answers `replaced: false`, so
   record the takeover from `user.emailVerified` as well if you audit it.
-- **A link whose delete failed stays**, and a later sign-in through it is
-  accepted like any link. When `complete` threw after `user.emailVerified`,
-  read `social.list(user)` once the store is back and `social.unlink` what
-  predates the takeover: a deleted link had a `user.socialUnlinked` event.
+- **A link whose delete failed is refused.** The proof also writes
+  `user.socialLinksSince`, in the same write. A link older than it is not a
+  way in: a sign-in or a step-up through it is `FLOW_MISMATCH`, spent, and
+  the link is deleted (`user.socialUnlinked`). A link flow that finds one is
+  refused the same way; the visitor starts again. If that delete fails too,
+  the refusal stands and is tried again next time. The link made by the
+  provider that replaced the holder is not older, and works.
+  `social.list` still shows a link that could not be deleted, until a sign-in
+  or `social.unlink` removes it; `social.unlink` does not count it as a way in,
+  and [`copyCredentials`](account-merge.md) skips it. An ordinary first proof
+  (a code, a link, a phone) does not write the field: it deletes no link.
 - A value that is not `'refuse'`, `'replace'` or a function is a `TypeError`
   at wiring.
 

@@ -80,6 +80,14 @@ export interface UserRecord {
 	 */
 	readonly phoneVerifiedAt?: Date;
 	/**
+	 * When a social provider's proof replaced whoever held this account
+	 * (`social.unverifiedHolder: 'replace'`), or absent when that never
+	 * happened. A social link created strictly before it is never trusted: a
+	 * store that drops it lets a link left by a failed delete sign in. Every
+	 * store keeps it verbatim, and reads a record written without it as absent.
+	 */
+	readonly socialLinksSince?: Date;
+	/**
 	 * The user's display name as a search key, **already folded** by the core
 	 * (NFKC, lowercased, trimmed, runs of white space reduced to one space, cut
 	 * to 128 characters), or absent when the user has no name to search. What
@@ -132,6 +140,8 @@ export interface UserPatch {
 	readonly emailVerifiedAt?: Date | null;
 	/** When the phone was proved, or `null` to remove it; absent leaves it as it is. */
 	readonly phoneVerifiedAt?: Date | null;
+	/** See {@link UserRecord.socialLinksSince}; absent leaves it as it is, and nothing removes it. */
+	readonly socialLinksSince?: Date;
 	/** A new search key, or `null` for none; absent leaves it as it is. */
 	readonly nameKey?: string | null;
 }

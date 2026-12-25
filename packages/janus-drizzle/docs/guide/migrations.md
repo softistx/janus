@@ -75,6 +75,7 @@ CREATE TABLE "users" (
 	"avatar_updated_at" timestamp(3) with time zone,
 	"email_verified_at" timestamp(3) with time zone,
 	"name_key" text collate "C",
+	"social_links_since" timestamp(3) with time zone,
 	"version" integer NOT NULL,
 	"created_at" timestamp(3) with time zone NOT NULL,
 	"updated_at" timestamp(3) with time zone NOT NULL,
@@ -737,6 +738,18 @@ needs nothing.
 
 ```sql
 alter table passkeys add column rp_id text, add column user_handle text;
+```
+
+### To 0.33: the date older social links are refused from
+
+`users` gains one nullable column, `social_links_since`, written when
+`social.unverifiedHolder` of `@softistx/janus` replaces an unverified holder.
+It is additive: no row is rewritten. **Apply the migration before you
+deploy**: until it runs, every user read and insert fails with `STORE_FAILED`,
+caused by `column "social_links_since" does not exist`.
+
+```sql
+alter table users add column social_links_since timestamp(3) with time zone;
 ```
 
 ## Collecting lapsed sessions and tokens

@@ -48,6 +48,8 @@ import { isActive } from './second-factor/factor';
  * `options.revokeFirst: false` skips the sweep before the write (a provider's
  * proof, `social.unverifiedHolder`): a `VERSION_CONFLICT` then revokes
  * nothing. `options.onWritten` is called once the write landed.
+ * `options.linksSince: true` (the same caller) sets `socialLinksSince` in that
+ * write: no social link older than it is trusted (`./social/former-link`).
  *
  * `user.emailVerified` is sent, then `user.passwordChanged` when a password
  * was dropped, `user.secondFactorDisabled` when an active factor was and
@@ -63,6 +65,8 @@ export async function proveFirstEmail(
 	options: {
 		readonly revokeFirst?: boolean;
 		readonly onWritten?: () => void;
+		/** A provider replacing the holder: the write sets `socialLinksSince`. */
+		readonly linksSince?: boolean;
 	} = {},
 ): Promise<UserRecord> {
 	return proveFirst(context, type, user, where, 'email', options);
@@ -87,6 +91,7 @@ export async function proveFirstPhone(
 interface FirstProofOptions {
 	readonly revokeFirst?: boolean;
 	readonly onWritten?: () => void;
+	readonly linksSince?: boolean;
 }
 
 /**
@@ -100,6 +105,7 @@ async function writeFirstProof(
 	user: UserRecord,
 	where: string,
 	channel: 'email' | 'phone',
+	linksSince: boolean,
 ): Promise<{ proved: UserRecord; drops: FirstProofDrops }> {
 	let drops: FirstProofDrops = {
 		password: false,
@@ -124,6 +130,7 @@ async function writeFirstProof(
 				...(channel === 'email'
 					? { emailVerifiedAt: now }
 					: { phoneVerifiedAt: now }),
+				...(linksSince ? { socialLinksSince: now } : {}),
 				...(drops.password ? { password: null } : {}),
 				...(record.secondFactor === null ? {} : { secondFactor: null }),
 				...(drops.formerAvatarId === null ? {} : { avatar: null }),
@@ -153,6 +160,7 @@ async function proveFirst(
 		user,
 		where,
 		channel,
+		options.linksSince === true,
 	);
 	options.onWritten?.();
 	try {

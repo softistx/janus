@@ -58,7 +58,7 @@ turn two-step sign-in into one step.
 | `secondFactor` | The TOTP seed, opened with the **source** instance's keys and sealed again under the **target** instance's first key, for the target user's id. The two instances may use different keys. | Replace an active second factor of the target with another seed (`second-factor-differs`). It copies only an **active** factor; one still waiting for its first code is left behind. |
 | recovery codes | Nothing. See below. | |
 | `passkeys` | Each credential with its `credentialId`, `publicKey` and `counter`, and the `rpId` and `userHandle` it was registered with (the source's `rpId` and the handle `base64url(utf8(source user id))` when the record names none). | Take a credential id another user of the target holds (it is left to them and counted in `held`, so squatting an id cannot block a merge), or one whose `rpId` is neither the target's own `rpId` nor one of its `passkeys.legacyRpIds` (it could never sign in: `passkey-rpid-unlisted`). One the target already holds with another public key is left as it is and counted in `conflicts`. |
-| `socialLinks` | Each `(provider, subject)` link. | Link a subject another target user holds (`social-link-held`), or a provider the target does not configure. |
+| `socialLinks` | Each `(provider, subject)` link. A source link older than the source's `socialLinksSince` is not copied (counted `skipped`); a copied link older than the target's takes the target's date. | Link a subject another target user holds (`social-link-held`), or a provider the target does not configure. |
 
 The source keeps all of its credentials: this is a copy, not a move.
 

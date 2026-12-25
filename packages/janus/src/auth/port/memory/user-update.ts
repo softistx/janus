@@ -81,6 +81,9 @@ function applyPatch(stored: UserRecord, patch: UserPatch): UserRecord {
 		...(phoneVerifiedAt === undefined || phoneVerifiedAt === null
 			? {}
 			: { phoneVerifiedAt }),
+		...(patch.socialLinksSince === undefined
+			? {}
+			: { socialLinksSince: patch.socialLinksSince }),
 		schemaVersion: patch.schemaVersion ?? stored.schemaVersion,
 		active: patch.active ?? stored.active,
 		fields: patch.fields ?? stored.fields,

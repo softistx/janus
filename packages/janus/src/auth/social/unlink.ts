@@ -6,6 +6,7 @@ import { type Context, findRecord, refId } from '../context';
 import { emit } from '../events';
 import type { SocialLink, UserRef } from '../types';
 import { linkStore, toSocialLink } from './attach';
+import { isFormerLink } from './former-link';
 
 /**
  * Deletes one of a user's links. `false` for a link that is not theirs or
@@ -36,14 +37,18 @@ export async function unlinkAccount(
 	const held = await store.findSocialLink(provider, accountId);
 	if (held === null || held.userId !== record.id) return false;
 
+	// A former link signs nobody in (`./former-link`): it is not a way.
 	const others = (await store.listUserSocialLinks(record.id)).filter(
-		(other) => other.provider !== provider || other.accountId !== accountId,
+		(other) =>
+			(other.provider !== provider || other.accountId !== accountId) &&
+			!isFormerLink(other, record),
 	);
 	const ways =
 		(record.password === null ? 0 : 1) +
 		others.length +
 		(type.password === null && record.emailVerifiedAt !== null ? 1 : 0);
-	if (ways === 0) {
+	// Removing a former link takes no way to sign in away.
+	if (ways === 0 && !isFormerLink(held, record)) {
 		throw new SocialError(
 			'LAST_SIGN_IN_METHOD',
 			"social.unlink: this is the user's only way to sign in — set a password or link another account first",

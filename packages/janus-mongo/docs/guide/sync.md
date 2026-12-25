@@ -182,6 +182,12 @@ the user with it proved — fails with `STORE_FAILED`, caused by `Document
 failed validation`. A document without the field reads as a number never
 proved.
 
+**0.40 adds `socialLinksSince`**, written when
+`social.unverifiedHolder` replaces an unverified holder. With that option, run
+the sync before deploying: until then the replacement fails with
+`STORE_FAILED`, caused by `Document failed validation`, and nothing is written.
+An application that never replaces a holder writes nothing new.
+
 **A system invitation (`invitedBy: null`) needs the sync too.** The stored
 validator the previous sync wrote types `invitedBy` as a string, so inserting
 an invitation issued with `invitedBy: null` fails with `STORE_FAILED`, caused by

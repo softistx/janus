@@ -217,6 +217,7 @@ How the messages are shaped:
 **Social sign-in**
 - [`FLOW_EXPIRED` — `social.complete: the flow is unknown, used or lapsed — start it again`](#flow_expired--socialcomplete-the-flow-is-unknown-used-or-lapsed--start-it-again)
 - [`FLOW_MISMATCH` — `social.complete: the link this sign-in went through was removed while it ran`](#flow_mismatch--socialcomplete-the-link-this-sign-in-went-through-was-removed-while-it-ran)
+- [`FLOW_MISMATCH` — `social.complete: the link for this social account is older than the first proof of the user's e-mail …`](#flow_mismatch--socialcomplete-the-link-for-this-social-account-is-older-than-the-first-proof-of-the-users-e-mail-and-cannot-be-used--start-it-again)
 - [`FLOW_MISMATCH` — `social.complete: the flow cookie is missing or malformed` / …](#flow_mismatch--socialcomplete-the-flow-cookie-is-missing-or-malformed--the-callbacks-state-is-not-this-flows--the-flow-cookies-contents-were-changed--this-link-was-started-by-another-user)
 - [`FLOW_PURPOSE_MISMATCH` — `social.complete: this is a sign-in flow, and a link flow was expected` / …](#flow_purpose_mismatch--socialcomplete-this-is-a-sign-in-flow-and-a-link-flow-was-expected--this-is-a-link-flow-and-a-sign-in-flow-was-expected)
 - [`RETURN_TO_INVALID` — `social.start: returnTo must be a path of this site …`](#return_to_invalid--socialstart-returnto-must-be-a-path-of-this-site--starting-with-a-single---with-no--no-empty-or--segment-and-no-scheme)
@@ -2962,6 +2963,14 @@ null) …` — or give every sign-in a `device`.
 **When:** the provider account was unlinked (`social.unlink`, or a takeover by `social.unverifiedHolder: 'replace'`) while this sign-in through it was completing.
 **Why:** `complete` reads the link again after writing the session, so a removed link leaves no session behind. The session was revoked, or the second-factor challenge spent.
 **Fix:** send the visitor to `social.start` again; they are now treated as the account's link says.
+
+### `FLOW_MISMATCH` — `social.complete: the link for this social account is older than the first proof of the user's e-mail, and cannot be used — start it again`
+
+`SocialError`, 400, `flowSpent: true`.
+
+**When:** a sign-in, a step-up or a link flow reaches a link made before a provider replaced the unverified holder of the account (`social.unverifiedHolder: 'replace'`, [`user.socialLinksSince`](guide/social.md#an-unverified-user-holds-the-e-mail)), and whose delete failed then.
+**Why:** that link belonged to whoever held the account before its e-mail was proved, so it is not a way in. It is deleted as the refusal is answered.
+**Fix:** send the visitor to `social.start` again: the link is gone, and the sign-in follows the provider's e-mail as for any unlinked account. If it keeps being refused, the store is failing the delete: fix that. If the link refused is the one just made by the legitimate owner, the clocks of your instances differ by more than the time between the two writes; synchronize them.
 
 ### `FLOW_MISMATCH` — `social.complete: the flow cookie is missing or malformed` / `the callback's state is not this flow's` / `the flow cookie's contents were changed` / `this link was started by another user`
 

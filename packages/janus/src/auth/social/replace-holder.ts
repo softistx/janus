@@ -59,7 +59,9 @@ export async function allowsReplacing(
  * runs this again. One after its write still attempts every link and both
  * sweeps, and throws: the account is proved with no credential, and the next
  * sign-in links it as a verified holder's, answering `replaced: false`. A link
- * whose delete failed stays: it has no `user.socialUnlinked` event.
+ * whose delete failed stays, with no `user.socialUnlinked` event, but the
+ * proof wrote `socialLinksSince` and no path trusts an older link
+ * (`./former-link`): it is deleted, or refused again, when next presented.
  *
  * The second sweep can also end the owner's own sign-in made in that same
  * instant: it fails closed, and they sign in again.
@@ -75,6 +77,8 @@ export async function replaceHolder(
 	try {
 		return await proveFirstEmail(context, type, record, where, {
 			revokeFirst: false,
+			// In the same write: a link left by a failed delete is never trusted.
+			linksSince: true,
 			onWritten: () => {
 				written = true;
 			},
