@@ -88,6 +88,7 @@ export async function signUpNew(
 	}
 	return finishSocial(ending, written, {
 		provider,
+		accountId: identity.accountId,
 		created: true,
 		linked: true,
 		replaced: false,

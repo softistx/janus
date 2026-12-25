@@ -38,6 +38,7 @@ export async function signInAccount(
 			if (record.type !== type.name) throw accountTaken(ending, provider);
 			return finishSocial(ending, record, {
 				provider,
+				accountId: identity.accountId,
 				created: false,
 				linked: false,
 				replaced: false,

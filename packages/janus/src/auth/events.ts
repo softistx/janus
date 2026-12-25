@@ -61,7 +61,9 @@ import type { EventExtras } from './events/extras';
  *   the provider's checked `name` and `picture` (in the process only);
  * - `user.socialUnlinked` — by `social.unlink`, when it deleted a link, and
  *   by `social.complete` replacing an unverified holder
- *   (`social.unverifiedHolder`), once per link it deleted. Carries `provider`;
+ *   (`social.unverifiedHolder`), once per link it deleted; and by one linking,
+ *   when it takes back a link written as the e-mail was proved. Carries
+ *   `provider`;
  * - `user.passkeyAdded` — by `passkeys.register`, once the passkey is stored;
  *   not by `registrationOptions`, which stores no credential;
  * - `user.passkeyRemoved` — by `passkeys.remove`, when it deleted a passkey,

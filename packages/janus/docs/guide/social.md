@@ -442,17 +442,22 @@ e-mail**, with the ending a first sign-in code or `verifyEmail.proveFirst`
 gives it, and more:
 
 1. the user is read again; an inactive one is `USER_INACTIVE`, nothing touched;
-2. every social account linked to the user is deleted (`user.socialUnlinked`
-   each): whoever held the account could have linked their own;
-3. the first proof runs: the e-mail is verified, the password, the avatar, the
-   second factor and its recovery codes, the passkeys and the API keys go,
-   every session is revoked, and what the password opened and what a session
-   left waiting are spent (reset links, second-factor challenges, an e-mail
-   change, a link flow, a passkey registration, a step-up), with the events
-   of a first proof;
-4. links are deleted once more (one linked meanwhile), the provider's account
-   is linked (`user.socialLinked`), and the session opens: `linked: true`,
-   `replaced: true`.
+2. the first proof is written, under the version read: the e-mail is verified,
+   and the password, the avatar, the second factor and its recovery codes go.
+   The passkeys and the API keys go too, every session is revoked, and what
+   the password opened and what a session left waiting are spent (reset links,
+   second-factor challenges, an e-mail change, a link flow, a passkey
+   registration, a step-up), with the events of a first proof;
+3. every social account linked to the user is deleted (`user.socialUnlinked`
+   each): whoever held the account could have linked their own. One delete
+   failing does not stop the next;
+4. sessions, keys and waiting tokens are swept **again**, for what a sign-in
+   through one of those links opened meanwhile;
+5. the provider's account is linked (`user.socialLinked`), and the session
+   opens: `linked: true`, `replaced: true`.
+
+A sign-in through one of those links that is still running is refused once it
+reads the link again ([below](#a-link-removed-during-a-sign-in)).
 
 - **Only when the provider vouches.** `emailVerified: false` is
   `EMAIL_NOT_VERIFIED_FOR_LINK` whatever the option says, and the function is
@@ -483,10 +488,14 @@ gives it, and more:
 - **An outage midway is safe to retry.** Until the e-mail is verified, the
   next sign-in runs the same steps again; a write landing between the read
   and the proof is `VERSION_CONFLICT`, and the visitor starts the flow again.
-  An outage after the proof's write still deletes the links, and leaves the
-  account verified with no credential: the next sign-in links it as a
-  verified user's and answers `replaced: false`, so record the takeover from
-  `user.emailVerified` as well if you audit it.
+  An outage after the proof's write still tries every link and both sweeps,
+  then throws, and leaves the account verified with no credential: the next
+  sign-in links it as a verified user's and answers `replaced: false`, so
+  record the takeover from `user.emailVerified` as well if you audit it.
+- **A link whose delete failed stays**, and a later sign-in through it is
+  accepted like any link. When `complete` threw after `user.emailVerified`,
+  read `social.list(user)` once the store is back and `social.unlink` what
+  predates the takeover: a deleted link had a `user.socialUnlinked` event.
 - A value that is not `'refuse'`, `'replace'` or a function is a `TypeError`
   at wiring.
 
@@ -494,6 +503,14 @@ gives it, and more:
 `EMAIL_NOT_VERIFIED_FOR_LINK` and `SIGN_UP_DISABLED` — as `findByEmail` does.
 Neither is told to a stranger by any other flow, so answer them to the visitor
 only as far as that is acceptable to you.
+
+### A link removed during a sign-in
+
+A social sign-in writes its session (or its second-factor challenge), then
+reads the link once more. A link unlinked, or deleted by a takeover, in the
+meantime refuses the sign-in with `FLOW_MISMATCH`: the session is revoked or
+the challenge spent, and no `user.newDeviceSignedIn` is sent. A read that
+fails does the same and throws `STORE_FAILED`. The visitor starts again.
 
 ### A callback route
 

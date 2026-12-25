@@ -7,6 +7,8 @@ import type { SocialIdentity } from '../config';
 import type { Context } from '../context';
 import { emit } from '../events';
 import { proveFirstEmail } from '../first-proof';
+import { endWhatTheSquatterOpened } from '../first-proof.sweep';
+import { endEach } from '../password-written';
 import type { UserRecord } from '../port/types';
 import { linkStore } from './attach';
 import type { Ending } from './finish';
@@ -34,7 +36,7 @@ export async function allowsReplacing(
 /**
  * Makes the provider's proof the first proof of `record`'s e-mail, and
  * answers the proved record: nothing whoever made the account could hold
- * outlives it.
+ * outlives it, and no link or session from before it is left.
  *
  * `proveFirstEmail` goes first, under the version read: the password, the
  * avatar, the second factor, the passkeys, the API keys and every session,
@@ -48,10 +50,19 @@ export async function allowsReplacing(
  * flow already at the provider when the proof lands is refused by
  * `completeLink`, which compares the proof with the flow's start.
  *
+ * Once the links are dropped, the sessions and the rest are swept **again**: a
+ * sign-in through one of those links may have opened a session between the
+ * first sweep and its removal. One that opens later reads the link after
+ * writing its session, finds none, and takes it back (`./still-linked`).
+ *
  * An outage before the proof leaves the e-mail unproved, so the next sign-in
- * runs this again. One after its write leaves the account proved with no
- * credential: the next sign-in links it as a verified holder's, and answers
- * `replaced: false`.
+ * runs this again. One after its write still attempts every link and both
+ * sweeps, and throws: the account is proved with no credential, and the next
+ * sign-in links it as a verified holder's, answering `replaced: false`. A link
+ * whose delete failed stays: it has no `user.socialUnlinked` event.
+ *
+ * The second sweep can also end the owner's own sign-in made in that same
+ * instant: it fails closed, and they sign in again.
  */
 export async function replaceHolder(
 	ending: Ending,
@@ -70,19 +81,31 @@ export async function replaceHolder(
 		});
 	} finally {
 		// Once the proof is written, whatever follows (an outage included)
-		// still drops the links; before it, a conflict wrote nothing.
-		if (written) await dropLinks(context, record);
+		// still drops the links and sweeps again; before it, a conflict wrote
+		// nothing.
+		if (written) {
+			await endEach([
+				() => dropLinks(context, record),
+				() => endWhatTheSquatterOpened(context, record),
+			]);
+		}
 	}
 }
 
-/** Deletes each of the user's links, with `user.socialUnlinked` for each one this call deleted. */
+/**
+ * Deletes each of the user's links, one failure never stopping the next, with
+ * `user.socialUnlinked` for each one this call deleted.
+ */
 async function dropLinks(context: Context, user: UserRecord): Promise<void> {
 	const store = linkStore(context);
-	for (const link of await store.listUserSocialLinks(user.id)) {
-		if (await store.deleteSocialLink(user.id, link.provider, link.accountId)) {
-			await emit(context, 'user.socialUnlinked', user, context.clock.now(), {
-				provider: link.provider,
-			});
-		}
-	}
+	const links = await store.listUserSocialLinks(user.id);
+	await endEach(
+		links.map(({ provider, accountId }) => async () => {
+			if (await store.deleteSocialLink(user.id, provider, accountId)) {
+				await emit(context, 'user.socialUnlinked', user, context.clock.now(), {
+					provider,
+				});
+			}
+		}),
+	);
 }

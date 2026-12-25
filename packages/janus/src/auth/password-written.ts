@@ -96,6 +96,18 @@ export async function heldByPassword(
 			(await passwordMatches(context, now, password, where)));
 	if (kept) return true;
 
+	await takeBack(context, result);
+	return false;
+}
+
+/**
+ * Takes back what a sign-in just answered, once it is refused after the fact:
+ * its session is revoked, or its second-factor challenge spent.
+ */
+export async function takeBack(
+	context: Context,
+	result: SignInResult<AnyUser>,
+): Promise<void> {
 	if (result.status === 'signedIn') {
 		await context.store.sessions.revokeSession(
 			result.session.id,
@@ -104,7 +116,6 @@ export async function heldByPassword(
 	} else {
 		await burnOneTime(context, result.challenge, 'secondFactor');
 	}
-	return false;
 }
 
 /**

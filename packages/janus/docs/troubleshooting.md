@@ -216,6 +216,7 @@ How the messages are shaped:
 
 **Social sign-in**
 - [`FLOW_EXPIRED` — `social.complete: the flow is unknown, used or lapsed — start it again`](#flow_expired--socialcomplete-the-flow-is-unknown-used-or-lapsed--start-it-again)
+- [`FLOW_MISMATCH` — `social.complete: the link this sign-in went through was removed while it ran`](#flow_mismatch--socialcomplete-the-link-this-sign-in-went-through-was-removed-while-it-ran)
 - [`FLOW_MISMATCH` — `social.complete: the flow cookie is missing or malformed` / …](#flow_mismatch--socialcomplete-the-flow-cookie-is-missing-or-malformed--the-callbacks-state-is-not-this-flows--the-flow-cookies-contents-were-changed--this-link-was-started-by-another-user)
 - [`FLOW_PURPOSE_MISMATCH` — `social.complete: this is a sign-in flow, and a link flow was expected` / …](#flow_purpose_mismatch--socialcomplete-this-is-a-sign-in-flow-and-a-link-flow-was-expected--this-is-a-link-flow-and-a-sign-in-flow-was-expected)
 - [`RETURN_TO_INVALID` — `social.start: returnTo must be a path of this site …`](#return_to_invalid--socialstart-returnto-must-be-a-path-of-this-site--starting-with-a-single---with-no--no-empty-or--segment-and-no-scheme)
@@ -2953,6 +2954,14 @@ null) …` — or give every sign-in a `device`.
 **When:** the provider's callback reaches `social.complete` a second time (the visitor reloads or presses back), after more than `tokens.socialFlow` (ten minutes), or with a cookie value nobody issued.
 **Why:** a flow is single-use. Once its `state` matched, every outcome — a success, `PROVIDER_ERROR`, `SIGN_UP_DISABLED` — spends it, and a lapsed one is spent too.
 **Fix:** answer 400 and send the visitor to `social.start` again; clear the cookie with `auth.social.cookie.clear()`. Raise `tokens: { socialFlow: '15m' }` only if visitors take longer at the provider.
+
+### `FLOW_MISMATCH` — `social.complete: the link this sign-in went through was removed while it ran`
+
+`SocialError`, 400, `flowSpent: true`.
+
+**When:** the provider account was unlinked (`social.unlink`, or a takeover by `social.unverifiedHolder: 'replace'`) while this sign-in through it was completing.
+**Why:** `complete` reads the link again after writing the session, so a removed link leaves no session behind. The session was revoked, or the second-factor challenge spent.
+**Fix:** send the visitor to `social.start` again; they are now treated as the account's link says.
 
 ### `FLOW_MISMATCH` — `social.complete: the flow cookie is missing or malformed` / `the callback's state is not this flow's` / `the flow cookie's contents were changed` / `this link was started by another user`
 

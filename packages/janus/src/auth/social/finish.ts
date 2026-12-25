@@ -11,6 +11,7 @@ import type {
 	SocialProfileClaims,
 	SocialStepUpProof,
 } from '../types';
+import { requireStillLinked } from './still-linked';
 
 /** What the sign-in paths hand `finishSocial`: the type's finish, and the call's details. */
 export interface Ending {
@@ -49,14 +50,17 @@ export function afterFlow(ending: Pick<Ending, 'returnTo'>, provider?: string) {
  * Refuses an inactive user, then finishes: a session, or a second-factor
  * challenge when their factor is active — the provider's proof is a first
  * factor, as a password is, unless the provider opted in to
- * `satisfiesSecondFactor` and the sign-in goes through an existing link. A
- * new device is reported once the session opened.
+ * `satisfiesSecondFactor` and the sign-in goes through an existing link. The
+ * link is then read again (`./still-linked`), and a new device is reported
+ * only for a sign-in that passed.
  */
 export async function finishSocial(
 	ending: Ending,
 	record: UserRecord,
 	outcome: {
 		readonly provider: string;
+		/** The provider account the sign-in's link is for. */
+		readonly accountId: string;
 		readonly created: boolean;
 		readonly linked: boolean;
 		/** Whether an unverified holder of the e-mail was taken over. */
@@ -69,7 +73,7 @@ export async function finishSocial(
 ) {
 	const { context, type, finish, device, returnTo, stepUp, amr, where } =
 		ending;
-	const { existing, ...reported } = outcome;
+	const { existing, accountId, ...reported } = outcome;
 	const satisfied = ending.satisfied && existing === true;
 	if (!record.active) {
 		throw new UserInactiveError(`${where}: the user is inactive`, {
@@ -84,6 +88,11 @@ export async function finishSocial(
 		device,
 		amr,
 		{ satisfied },
+	);
+	await requireStillLinked(
+		ending,
+		{ provider: reported.provider, accountId, userId: record.id },
+		result,
 	);
 	await reportNewDevice(context, result);
 	return result.status === 'signedIn'
