@@ -3,6 +3,7 @@ import type { Pkg } from './publish';
 import { missingEntryPoints } from './publish-entry-points';
 import { isPublished, NPMJS, publishTo } from './publish-registries';
 import { publishWithRetry } from './publish-retry';
+import { isAlreadyOnNpmjs } from './publish-transient';
 
 /** What one package's publish step came to. */
 export type PackageOutcome = {
@@ -38,7 +39,9 @@ const defaultDeps: PublishDeps = {
  * Publishes one package to registry.npmjs.org unless the version is already
  * there (idempotent: a re-run after a partial failure skips what landed). A
  * registry that cannot be asked fails the package. A transient npmjs failure
- * is retried (see `publish-retry.ts`).
+ * is retried (see `publish-retry.ts`). npmjs refusing to publish over this
+ * very version, published or staged, is a skip and not a failure: the read
+ * above can lag behind what npmjs holds.
  *
  * A version that needs publishing is first checked against the disk: every
  * file its `package.json` points to must exist, else the package fails with
@@ -78,6 +81,10 @@ export async function publishPackage(
 			log: error,
 		},
 	);
+	if (!ok && !landed && isAlreadyOnNpmjs(output, pkg.version)) {
+		log(`  skip      ${id} (already on ${NPMJS.label})`);
+		return { failed: false, published: false, tag: undefined };
+	}
 	if (!ok && !landed) {
 		error(`  FAILED    ${id} on ${NPMJS.label}`);
 		error(

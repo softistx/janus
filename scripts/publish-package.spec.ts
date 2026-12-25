@@ -76,6 +76,38 @@ describe('publishPackage', () => {
 		expect(errors.join('\n')).toContain('denied');
 	});
 
+	test.each([
+		'error: 409 Conflict: Cannot publish over previously staged version "1.0.0".',
+		'error: 403 Forbidden: You cannot publish over the previously published versions: 1.0.0.',
+	])(
+		'npmjs already holds this version: skipped, not failed (%s)',
+		async (output) => {
+			const { deps, errors } = setup(false);
+			deps.publishTo = async () => ({ ok: false, output });
+			expect(await publishPackage(pkg, deps)).toEqual({
+				failed: false,
+				published: false,
+				tag: undefined,
+			});
+			expect(errors).toEqual([]);
+		},
+	);
+
+	test.each([
+		'Cannot publish over previously staged version "11.0.0".',
+		'You cannot publish over the previously published versions: 1.0.0-next.1.',
+		'You cannot publish over the previously published versions: 1.0.01.',
+		'403 Forbidden: you do not have permission to publish 1.0.0',
+	])(
+		'a refusal that is not about this version still fails (%s)',
+		async (output) => {
+			const { deps, errors } = setup(false);
+			deps.publishTo = async () => ({ ok: false, output });
+			expect((await publishPackage(pkg, deps)).failed).toBe(true);
+			expect(errors.join('\n')).toContain(output);
+		},
+	);
+
 	test('a registry that cannot be asked fails the package and publishes nothing', async () => {
 		const { deps, published, errors } = setup(false);
 		deps.isPublished = async () => {

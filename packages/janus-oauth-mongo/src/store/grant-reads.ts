@@ -5,7 +5,7 @@ import {
 	type OAuthStore,
 	oauthPageLimit,
 } from '@softistx/janus-oauth';
-import { toGrant } from '../records';
+import { toGrant, toGrantSummary, toUserGrant } from '../records';
 import { run } from '../translate';
 import type { StoreContext } from './context';
 import { decode, keyOf, where } from './scope';
@@ -56,10 +56,12 @@ export function grantReads(ctx: StoreContext): GrantReads {
 	const { grants, access, refresh } = ctx.collections;
 	const { partition } = ctx;
 	return {
-		findGrant: (id) =>
+		findGrant: (id, options) =>
 			run('findGrant', async () => {
 				const found = await grants.findOne({ _id: keyOf(partition, id) });
-				return found === null ? null : toGrant(decode(partition, found));
+				if (found === null) return null;
+				const read = options?.markUnreadable ? toGrantSummary : toGrant;
+				return read(decode(partition, found));
 			}),
 		findUserGrant: (userId, clientId, resource) =>
 			run('findUserGrant', async () => {
@@ -69,15 +71,16 @@ export function grantReads(ctx: StoreContext): GrantReads {
 					clientId,
 					resource,
 				});
-				return found === null ? null : toGrant(decode(partition, found));
+				return found === null ? null : toUserGrant(decode(partition, found));
 			}),
-		listUserGrants: (userId) =>
+		listUserGrants: (userId, options) =>
 			run('listUserGrants', async () => {
 				const found = await grants
 					.find({ ...where(partition), userId })
 					.sort({ _id: 1 })
 					.toArray();
-				return found.map((document) => toGrant(decode(partition, document)));
+				const read = options?.markUnreadable ? toGrantSummary : toGrant;
+				return found.map((document) => read(decode(partition, document)));
 			}),
 		listClientGrants: (clientId, options) =>
 			run('listClientGrants', () => pageOf(ctx, { clientId }, options)),

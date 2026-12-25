@@ -87,3 +87,28 @@ describe('revokeConnectedApp', () => {
 		).toEqual(['UNAUTHENTICATED']);
 	});
 });
+
+describe('connectedApps over a grant the store cannot read', () => {
+	const marked = '{ connectedApps { authorizationDetails detailsUnreadable } }';
+
+	it('says so, and only for that grant', async () => {
+		const env = await graphqlSetup();
+		const ada = await signedIn(env);
+		await allowed(env, ada.user);
+
+		expect(
+			(await ask(env.yoga, marked, ada.token)).body.data?.['connectedApps'],
+		).toEqual([{ authorizationDetails: null, detailsUnreadable: false }]);
+
+		const { listUserGrants } = env.store;
+		env.store.listUserGrants = async (userId, options) =>
+			(await listUserGrants.call(env.store, userId, options)).map((grant) => ({
+				...grant,
+				detailsUnreadable: true,
+			}));
+
+		expect(
+			(await ask(env.yoga, marked, ada.token)).body.data?.['connectedApps'],
+		).toEqual([{ authorizationDetails: null, detailsUnreadable: true }]);
+	});
+});

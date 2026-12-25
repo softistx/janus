@@ -62,7 +62,10 @@ async function closeRaced(ctx: ServerContext, approval: Approval) {
 	let stood = true;
 	try {
 		try {
-			stood = (await ctx.store.findGrant(grantId))?.revokedAt === null;
+			const found = await ctx.store.findGrant(grantId, {
+				markUnreadable: true,
+			});
+			stood = found?.revokedAt === null;
 		} finally {
 			await ctx.store.revokeGrant(grantId, ctx.clock.now());
 		}

@@ -158,6 +158,15 @@ await oauth.grants.revoke(user, grants[0].id); // true
 await oauth.grants.revokeAll(user); // how many it revoked
 ```
 
+A grant whose stored authorization details cannot be read (a record damaged or
+written by something else than the store) is still listed, with
+`authorizationDetails: []` and `detailsUnreadable: true`. Its empty list does
+not mean it holds none: treat it as holding more than any grant you compare it
+with, and offer to revoke it. The field is absent on every healthy grant.
+Revoking works as for any grant and sends the same `oauth.grant.revoked` event.
+Refresh, token checks that read the details and a new consent over it keep
+failing until it is revoked.
+
 The admin side, for a console that lists every client and revokes by client
 (needs a store with the optional listing methods, see the
 [store guide](store.md)):

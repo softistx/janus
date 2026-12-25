@@ -82,7 +82,7 @@ The full text is `oauthStore.<method>: a duplicate key on <index keys>, which th
 
 **Why:** the stored `authorizationDetails` is one canonical JSON string the store wrote itself. A hand-edited document, or a writer other than the store, left something that is not a JSON list of objects. The store refuses to answer it as absent, which would turn a transaction-scoped grant into a broader one. The message never includes the value.
 
-**Fix:** repair the field to a JSON list of objects, or remove it from that document (`$unset: { authorizationDetails: '' }`), and let the user consent again.
+**Fix:** for a grant, revoke it (`oauth.grants.revoke`, `revokeAll` or `revokeForClient` still work, and `oauth.grants.list` marks it `detailsUnreadable: true`), then let the user consent again. Otherwise repair the field to a JSON list of objects, or remove it from that document (`$unset: { authorizationDetails: '' }`). `grants.listForClient` and `grants.listBound` throw for a page that holds such a grant.
 
 ### `createMongoOAuth: pass the Db your app opened with @softistx/mongo (got undefined)`
 

@@ -94,6 +94,17 @@ closes the tokens stored under that id. The conformance cases
 
 A user id must never equal a client id: the server tells a `client_credentials` token (subject = client id) from a user's by `userId === clientId` (`subjectTypeOf`).
 
+`findGrant` and `listUserGrants` take an optional second argument,
+`{ markUnreadable: true }` (`OAuthGrantReadOptions`). The server passes it
+where it ends access or lists it. A store that can hold authorization details
+it cannot read answers that grant without them and with
+`detailsUnreadable: true` (`OAuthGrantSummary`) rather than fail, so it can
+still be listed and revoked; without the option it must fail, so that such a
+grant is never used as one with no details. Such a store also answers a
+**revoked** grant from `findUserGrant` without the details, so the user can
+consent again. A store that ignores the argument keeps working, and one that
+cannot hold such a record (the memory store) has nothing to do.
+
 `revokeGrant` marks the grant revoked and makes that visible to `findGrant`
 **before** it sweeps the grant's tokens; never mark and sweep in one
 transaction or one unordered batch, and reads see the latest acknowledged
