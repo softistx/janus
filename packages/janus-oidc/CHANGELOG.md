@@ -1,5 +1,12 @@
 # @softistx/janus-oidc
 
+## 0.10.18
+
+### Patch Changes
+
+- Updated dependencies [[`3d443e3`](https://github.com/softistx/janus/commit/3d443e3045712f016561941467350647a0cd03a8)]:
+  - @softistx/janus-oauth@0.38.0
+
 ## 0.10.17
 
 ### Patch Changes
