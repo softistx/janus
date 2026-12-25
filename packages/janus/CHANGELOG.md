@@ -1,5 +1,17 @@
 # @nxgt/janus
 
+## 0.101.1
+
+### Patch Changes
+
+- [#1231](https://github.com/softistx/janus/pull/1231) [`39a02c6`](https://github.com/softistx/janus/commit/39a02c6b8a6394bd3e8935501d38915763857e86) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Social sign-in hardening around removed links. With
+  `social.unverifiedHolder: 'replace'`, sessions are swept again once the former
+  links are deleted, and one failing delete no longer stops the others. A social
+  sign-in now reads its link again after writing its session: a link removed
+  meanwhile refuses it with `FLOW_MISMATCH`, the session revoked or the
+  second-factor challenge spent. A link flow overtaken by a proof of the e-mail
+  takes its link back.
+
 ## 0.101.0
 
 ### Minor Changes
