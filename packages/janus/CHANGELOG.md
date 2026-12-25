@@ -1,5 +1,23 @@
 # @nxgt/janus
 
+## 0.102.0
+
+### Minor Changes
+
+- [#1234](https://github.com/softistx/janus/pull/1234) [`7826cf6`](https://github.com/softistx/janus/commit/7826cf6131936746538ae9ee5356f84627a420b6) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Social sign-in hardening. When `social.unverifiedHolder: 'replace'` takes over an
+  unverified account, the first proof also writes `user.socialLinksSince`, and a
+  social link older than it is refused from then on (`FLOW_MISMATCH`) and deleted,
+  should its deletion have failed during the takeover. `social.unlink` does not
+  count such a link as a way in, and `copyCredentials` does not copy it. Users
+  without the field are unchanged.
+  
+  **Custom store adapters:** keep `UserRecord.socialLinksSince` — persist it on
+  insert and on the patch that carries it, read it back, and leave it absent when
+  unset. The conformance case `users.socialLinksSinceSlot` fails a store that
+  drops it.
+  
+  **Before deploying:** `@softistx/janus-mongo`, run `syncMongoStores`.
+
 ## 0.101.1
 
 ### Patch Changes

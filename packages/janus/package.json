@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/janus",
-	"version": "0.101.1",
+	"version": "0.102.0",
 	"description": "Embeddable, type-safe identities and permissions: bring your own database",
 	"license": "MIT",
 	"type": "module",

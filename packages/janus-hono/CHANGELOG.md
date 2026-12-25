@@ -1,5 +1,12 @@
 # @nxgt/janus-hono
 
+## 0.11.64
+
+### Patch Changes
+
+- Updated dependencies [[`7826cf6`](https://github.com/softistx/janus/commit/7826cf6131936746538ae9ee5356f84627a420b6)]:
+  - @softistx/janus@0.102.0
+
 ## 0.11.63
 
 ### Patch Changes

@@ -1,5 +1,22 @@
 # @nxgt/janus-drizzle
 
+## 0.33.0
+
+### Minor Changes
+
+- [#1234](https://github.com/softistx/janus/pull/1234) [`7826cf6`](https://github.com/softistx/janus/commit/7826cf6131936746538ae9ee5356f84627a420b6) Thanks [@SteveGT96](https://github.com/SteveGT96)! - **Apply the migration before you deploy: without it every user read, so every sign-in, fails** (`STORE_FAILED`, `column "social_links_since" does not exist`).
+  
+  ```sql
+  alter table users add column social_links_since timestamp(3) with time zone;
+  ```
+  
+  The column keeps `UserRecord.socialLinksSince`, written when `social.unverifiedHolder: 'replace'` takes over an unverified account (`@softistx/janus`).
+
+### Patch Changes
+
+- Updated dependencies [[`7826cf6`](https://github.com/softistx/janus/commit/7826cf6131936746538ae9ee5356f84627a420b6)]:
+  - @softistx/janus@0.102.0
+
 ## 0.32.3
 
 ### Patch Changes
