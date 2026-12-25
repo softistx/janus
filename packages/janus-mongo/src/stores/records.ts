@@ -44,6 +44,9 @@ export function toUserDocument(record: UserRecord): UserDocument {
 		...(record.phoneVerifiedAt === undefined
 			? {}
 			: { phoneVerifiedAt: record.phoneVerifiedAt }),
+		...(record.socialLinksSince === undefined
+			? {}
+			: { socialLinksSince: record.socialLinksSince }),
 		version: record.version,
 		createdAt: record.createdAt,
 		updatedAt: record.updatedAt,
@@ -70,6 +73,7 @@ export function toUserSet(patch: UserPatch): Record<string, unknown> {
 		// `null` is stored, and read back as absent.
 		'nameKey',
 		'phoneVerifiedAt',
+		'socialLinksSince',
 	] as const) {
 		if (patch[field] !== undefined) set[field] = patch[field];
 	}
@@ -109,6 +113,9 @@ export function toUser(document: UserDocument): UserRecord {
 		...(document.phoneVerifiedAt == null
 			? {}
 			: { phoneVerifiedAt: document.phoneVerifiedAt }),
+		...(document.socialLinksSince == null
+			? {}
+			: { socialLinksSince: document.socialLinksSince }),
 		version: document.version,
 		createdAt: document.createdAt,
 		updatedAt: document.updatedAt,

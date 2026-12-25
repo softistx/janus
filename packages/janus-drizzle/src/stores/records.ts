@@ -36,6 +36,7 @@ export function toUserRow(record: UserRecord, phone: boolean): UserInsert {
 		emailVerifiedAt: record.emailVerifiedAt,
 		nameKey: record.nameKey ?? null,
 		version: record.version,
+		socialLinksSince: record.socialLinksSince ?? null,
 		createdAt: record.createdAt,
 		updatedAt: record.updatedAt,
 	};
@@ -63,6 +64,8 @@ export function toUserSet(
 	if (patch.emailVerifiedAt !== undefined)
 		set.emailVerifiedAt = patch.emailVerifiedAt;
 	if (patch.nameKey !== undefined) set.nameKey = patch.nameKey;
+	if (patch.socialLinksSince !== undefined)
+		set.socialLinksSince = patch.socialLinksSince;
 	if (phone && patch.phoneVerifiedAt !== undefined)
 		set.phoneVerifiedAt = patch.phoneVerifiedAt;
 	if (patch.password !== undefined) {
@@ -131,6 +134,9 @@ export function toUser(row: UserRow & PhoneColumns): UserRecord {
 				: { id: row.avatarId, updatedAt: row.avatarUpdatedAt },
 		emailVerifiedAt: row.emailVerifiedAt,
 		...(row.nameKey === null ? {} : { nameKey: row.nameKey }),
+		...(row.socialLinksSince === null
+			? {}
+			: { socialLinksSince: row.socialLinksSince }),
 		// Absent from a table without the column, and `null` for nobody proved.
 		...(row.phoneVerifiedAt == null
 			? {}

@@ -18,6 +18,7 @@ import type {
 import { seal, tryUnseal } from '../sealing';
 import { isActive } from '../second-factor/factor';
 import { findProvider } from '../social/find-provider';
+import { isFormerLink } from '../social/former-link';
 import { proved } from './holds';
 import type { Parsed } from './options';
 import { CopyCredentialsRefusal } from './refusal';
@@ -348,6 +349,11 @@ async function planLinks(
 	const write: SocialLinkRecord[] = [];
 	let skipped = 0;
 	for (const link of held) {
+		// A former link of the source's user signs nobody in: it stays behind.
+		if (isFormerLink(link, source)) {
+			skipped += 1;
+			continue;
+		}
 		const provider = await findProvider(
 			type.social,
 			link.provider,
@@ -370,7 +376,16 @@ async function planLinks(
 			skipped += 1;
 			continue;
 		}
-		write.push({ ...link, userId: target.id });
+		// Written for the target now: its own `socialLinksSince` must not take
+		// the copy for a former link.
+		const since = target.socialLinksSince;
+		write.push({
+			...link,
+			userId: target.id,
+			...(since !== undefined && isFormerLink(link, target)
+				? { createdAt: since }
+				: {}),
+		});
 	}
 	return { count: { copied: write.length, skipped }, write };
 }

@@ -39,6 +39,8 @@ const userColumns = () => ({
 	avatarId: text('avatar_id'),
 	avatarUpdatedAt: at('avatar_updated_at'),
 	emailVerifiedAt: at('email_verified_at'),
+	/** No social link older than it is trusted; `null` for most users. */
+	socialLinksSince: at('social_links_since'),
 	/**
 	 * The display name as a search key, already folded by the core;
 	 * `null` for a user with no name to search, and for a row written

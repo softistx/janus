@@ -49,7 +49,7 @@ export async function completeLink(
 			{ provider, flowSpent: true },
 		);
 	if (provedSince(record)) throw tooLate();
-	const attached = await attachLink(context, record, provider, identity);
+	const attached = await attachLink(context, record, provider, identity, where);
 	if (attached.taken) throw accountTaken(ending, provider);
 	// Fail closed: a read that fails takes the link back too, and throws.
 	let kept = false;

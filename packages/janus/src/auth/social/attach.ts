@@ -4,9 +4,14 @@ import { SocialError } from '../../errors/janus-error';
 import type { SocialIdentity } from '../config';
 import type { Context } from '../context';
 import { emit } from '../events';
-import type { SocialLinkRecord, SocialLinkStore } from '../port/types';
+import type {
+	SocialLinkRecord,
+	SocialLinkStore,
+	UserRecord,
+} from '../port/types';
 import type { SocialLink } from '../types';
 import { afterFlow, type Ending } from './finish';
+import { isFormerLink, refuseFormerLink } from './former-link';
 import { profileOf } from './profile';
 
 /** The wired link store: `janus()` refused to start without it. */
@@ -37,34 +42,51 @@ export type Attached =
 	  }
 	| { readonly taken: true };
 
+/** A pair already stored: theirs as it is, or somebody else's. */
+async function existing(
+	context: Context,
+	user: UserRecord,
+	link: SocialLinkRecord,
+	where: string,
+): Promise<Attached> {
+	if (link.userId !== user.id) return { taken: true };
+	if (isFormerLink(link, user)) {
+		throw await refuseFormerLink(context, user, link, where);
+	}
+	return { taken: false, link, won: false };
+}
+
 /**
  * Links `identity` to `user` unless the pair belongs to somebody else
  * (`taken`). A pair already theirs is answered as it is, with no write and no
- * event. A new link sends `user.socialLinked`, once the write landed.
+ * event, unless it is a former link (`./former-link`): refused. A new link sends `user.socialLinked`, once the write landed.
  */
 export async function attachLink(
 	context: Context,
-	user: { readonly id: string; readonly type: string },
+	user: UserRecord,
 	provider: string,
 	identity: SocialIdentity,
+	where: string,
 ): Promise<Attached> {
 	const store = linkStore(context);
 	const held = await store.findSocialLink(provider, identity.accountId);
-	if (held !== null) {
-		return held.userId === user.id
-			? { taken: false, link: held, won: false }
-			: { taken: true };
-	}
+	if (held !== null) return existing(context, user, held, where);
 
 	const now = context.clock.now();
+	// A link written now is never a former one, even by a clock behind the one
+	// that wrote the proof.
+	const since = user.socialLinksSince;
 	const stored = await store.insertSocialLink({
 		provider,
 		accountId: identity.accountId,
 		userId: user.id,
 		email: identity.email,
-		createdAt: now,
+		createdAt: since !== undefined && since > now ? new Date(since) : now,
 	});
-	if (stored.userId !== user.id) return { taken: true };
+	// Another call wrote the pair first.
+	if (stored.userId !== user.id || isFormerLink(stored, user)) {
+		return existing(context, user, stored, where);
+	}
 	await emit(context, 'user.socialLinked', user, now, {
 		provider,
 		profile: profileOf(identity),

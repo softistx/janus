@@ -174,6 +174,23 @@ and are skipped with their reason without it; `users.phoneLogin` and
 `@softistx/janus-mongo` set it; `@softistx/janus-drizzle` sets it over
 `defineJanusTables({ phone: true })`, whose `users` has the column.
 
+#### `UserRecord.socialLinksSince`
+
+**Every users store keeps it.** It is when a social provider's proof
+[replaced an unverified holder](social.md#an-unverified-user-holds-the-e-mail),
+and a social link older than it is refused.
+
+- Store it as written, to the millisecond: add the column or property (and, for
+  a store with a validator or a schema, declare it there) before upgrading.
+- `insertUser` keeps it, `updateUser` sets it from the patch in the same write
+  as the rest of the patch, and a patch without it leaves it. Nothing removes
+  it.
+- **Absent when the record has none**, never `null`.
+
+There is no capability to declare: a store that drops the field would accept
+those links again, so the suite's `users.socialLinksSinceSlot` case runs on
+every store and fails it.
+
 #### A user's password and second factor
 
 Both are one field of `UserRecord`, `null` when the user has none, and a

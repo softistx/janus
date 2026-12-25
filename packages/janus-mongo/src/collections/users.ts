@@ -49,6 +49,14 @@ export const users = defineCollection({
 		 * phone is first proved.
 		 */
 		phoneVerifiedAt: at.nullable().optional(),
+		/**
+		 * The first proof a social provider made in place of an unverified
+		 * holder: no older social link is trusted. Absent on every other user —
+		 * no migration is needed to read; `syncMongoStores` brings the validator
+		 * up to date before such a replacement writes it, which fails
+		 * `STORE_FAILED` until then.
+		 */
+		socialLinksSince: at.nullable().optional(),
 		version: z.int().nonnegative(),
 		createdAt: at,
 		updatedAt: at,
