@@ -5,6 +5,7 @@ import { grantDetailsCases } from './details';
 import { grantRevokeCases } from './revoke';
 import { grantRevokeByResourceCases } from './revoke-by-resource';
 import { grantSessionCases } from './session';
+import { grantUndoRefusedCases } from './undo-refused';
 import { grantUndoRestoreCases } from './undo-restore';
 import { grantUndoWithdrawCases } from './undo-withdraw';
 import { grantUpsertCases } from './upsert';
@@ -19,4 +20,5 @@ export const grantCases: readonly OAuthStoreCase[] = [
 	...grantAccessOnlyCases,
 	...grantUndoWithdrawCases,
 	...grantUndoRestoreCases,
+	...grantUndoRefusedCases,
 ];

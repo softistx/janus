@@ -1,5 +1,6 @@
 /** `grants.undoApproval`: takes back what one approval gave, when nothing changed the grant since. */
 
+import type { OAuthApprovalWithdrawal } from '../store/types';
 import {
 	type OAuthApprovalReceipt,
 	type ParsedApproval,
@@ -21,6 +22,24 @@ import type { ServerContext } from './options';
 export type OAuthApprovalUndoOutcome =
 	'restored' | 'revoked' | 'changed' | 'gone';
 
+/** The member of `OAuthGrants` that takes an approval back. */
+export interface OAuthGrantUndo {
+	/**
+	 * Takes back what one approval of the user gave, from the `receipt` that
+	 * `approve` or `approveDevice` answered: the grant it created is revoked,
+	 * a grant it widened holds again its earlier scopes, authorization details
+	 * and bound object. The grant is written only when it still is as that
+	 * approval left it, and revoked rather than restored when the approval's
+	 * code was spent or lapsed. A `TypeError`, before any write, for a
+	 * malformed receipt or a store without the `undo` capability
+	 * (`withdrawApproval`, `restoreGrant`).
+	 */
+	undoApproval(
+		user: { readonly id: string },
+		receipt: OAuthApprovalReceipt,
+	): Promise<OAuthApprovalUndoOutcome>;
+}
+
 const REASON = 'approval.undone';
 
 /** The store's `undo` capability, or a `TypeError` naming the method it lacks. */
@@ -38,10 +57,35 @@ function capability(ctx: ServerContext) {
 	};
 }
 
-/** The write lost: says what stands instead. */
+/** Closes the tokens of a grant the undo revokes, and tells of it. */
+async function closeUndone(
+	ctx: ServerContext,
+	{ grantId, clientId, userId }: ParsedApproval,
+	now: Date,
+): Promise<'revoked'> {
+	try {
+		await ctx.store.revokeGrant(grantId, now);
+	} finally {
+		// The grant is revoked whatever the sweep did; a listener never throws here.
+		await emitOAuthEvent(ctx, {
+			type: 'oauth.grant.revoked',
+			clientId,
+			userId,
+			data: { grantId, reason: REASON },
+		});
+	}
+	return 'revoked';
+}
+
+/**
+ * The write lost: says what stands instead. A code that was spent leaves live
+ * tokens, so a grant back at the state before it is revoked, never answered
+ * `restored`.
+ */
 async function standingOutcome(
 	ctx: ServerContext,
 	approval: ParsedApproval,
+	withdrawn: OAuthApprovalWithdrawal,
 	now: Date,
 ): Promise<OAuthApprovalUndoOutcome> {
 	const grant = await ctx.store.findGrant(approval.grantId);
@@ -51,12 +95,13 @@ async function standingOutcome(
 		await ctx.store.revokeGrant(approval.grantId, now);
 		return 'gone';
 	}
-	return approval.previous !== null && holdsState(grant, approval.previous)
-		? 'restored'
-		: 'changed';
+	if (approval.previous === null || !holdsState(grant, approval.previous)) {
+		return 'changed';
+	}
+	return withdrawn === 'spent' ? closeUndone(ctx, approval, now) : 'restored';
 }
 
-export async function undoApproval(
+async function undoApproval(
 	ctx: ServerContext,
 	user: { readonly id: string },
 	receipt: OAuthApprovalReceipt,
@@ -76,22 +121,9 @@ export async function undoApproval(
 	const target = spent ? null : previous;
 	const left = { ...approval.left, id: grantId, userId };
 	if (!(await store.restore(left, target, now))) {
-		return standingOutcome(ctx, approval, now);
+		return standingOutcome(ctx, approval, withdrawn, now);
 	}
-	if (target === null) {
-		try {
-			await ctx.store.revokeGrant(grantId, now);
-		} finally {
-			// The grant is revoked whatever the sweep did; a listener never throws here.
-			await emitOAuthEvent(ctx, {
-				type: 'oauth.grant.revoked',
-				clientId,
-				userId,
-				data: { grantId, reason: REASON },
-			});
-		}
-		return 'revoked';
-	}
+	if (target === null) return closeUndone(ctx, approval, now);
 	await emitOAuthEvent(ctx, {
 		type: 'oauth.grant.restored',
 		clientId,
@@ -105,3 +137,7 @@ export async function undoApproval(
 	});
 	return 'restored';
 }
+
+export const createGrantUndo = (ctx: ServerContext): OAuthGrantUndo => ({
+	undoApproval: (user, receipt) => undoApproval(ctx, user, receipt),
+});

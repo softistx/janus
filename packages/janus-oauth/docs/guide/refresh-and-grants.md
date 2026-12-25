@@ -276,8 +276,12 @@ write, and answers:
 - Events: `oauth.grant.restored`, or `oauth.grant.revoked` with
   `reason: 'approval.undone'`, from the call that wrote ([events](events.md)).
 
-Two limits. An `approve` that throws partway answers no receipt. And the
-`previous` of a receipt is what the server read just before its write: an undo
-of an earlier approval that lands between the two is not seen, so undo the
-approvals of one grant one at a time, not concurrently with a new consent of
-the same user.
+One limit: an `approve` that throws partway answers no receipt.
+
+A consent over a standing grant writes it only as it read it (`restoreGrant`),
+and reads it again when another write came first, so the `previous` of its
+receipt is the state it replaced. Where that cannot be told (several lost writes
+in a row) `previous` is `null`, and the undo revokes. A code that was spent
+leaves tokens, so undoing it revokes even when the grant is back at the earlier
+state already. If a revocation commits but its reply is lost, the retry answers
+`'gone'` and no event is emitted.

@@ -31,8 +31,8 @@ function withdrawDevice(
 ): OAuthApprovalWithdrawal {
 	const held = state.devices.get(deviceCodeHash);
 	if (held === undefined || held.grantId !== grantId) return 'absent';
-	if (held.consumedAt !== null) return 'spent';
-	if (held.status === 'pending') return 'absent';
+	// Never `absent` for a record found: the server reads that as withdrawn already.
+	if (held.consumedAt !== null || held.status === 'pending') return 'spent';
 	state.devices.set(deviceCodeHash, { ...held, status: 'denied' });
 	return 'withdrawn';
 }

@@ -28,11 +28,11 @@ async function withdrawCode(
 		consumedAt: null,
 	});
 	if (deletedCount === 1) return 'withdrawn' as const;
-	const found = await codes.findOne(held);
-	return found !== null && found.consumedAt !== null ? 'spent' : 'absent';
+	// Never `absent` for a record found: the server reads that as withdrawn already.
+	return (await codes.findOne(held)) === null ? 'absent' : 'spent';
 }
 
-/** An approval not yet handed over is denied; a pending one names no grant, so it never matches. */
+/** An approval not yet handed over is denied; anything else found for the grant answers `spent`. */
 async function withdrawDevice(
 	{ collections: { devices }, partition }: StoreContext,
 	deviceCodeHash: string,
@@ -44,8 +44,7 @@ async function withdrawDevice(
 		{ $set: { status: 'denied' } },
 	);
 	if (matchedCount === 1) return 'withdrawn' as const;
-	const found = await devices.findOne(held);
-	return found !== null && found.consumedAt !== null ? 'spent' : 'absent';
+	return (await devices.findOne(held)) === null ? 'absent' : 'spent';
 }
 
 /** The filter that matches a grant holding exactly `state`: a member it has not must be absent. */

@@ -75,6 +75,10 @@ describe('a receipt that is refused before any write', () => {
 			'two references',
 			{ by: { codeHash: 'a'.repeat(64), deviceCodeHash: 'b'.repeat(64) } },
 		],
+		['an uppercase hash', { by: { codeHash: 'A'.repeat(64) } }],
+		['a short hash', { by: { codeHash: 'a'.repeat(63) } }],
+		['a date in another ISO 8601 form', { expiresAt: '2026-11-03T00:00:00Z' }],
+		['a scope given twice', { left: { ...state, scopes: ['read', 'read'] } }],
 		['no left state', { left: null }],
 		['scopes that are no list', { left: { ...state, scopes: 'read' } }],
 		['a missing previous', { previous: undefined }],
@@ -105,6 +109,8 @@ describe('a receipt that is refused before any write', () => {
 				env.oauth.grants.undoApproval(env.user, forged),
 			);
 			expect(error).toBeInstanceOf(TypeError);
+			// The server's own refusal, before any store call.
+			expect(String(error)).toMatch(/undoApproval:|authorization detail/);
 			expect((await env.store.findGrant(grantId))?.revokedAt).toBeNull();
 			await exchange(env, code);
 		});

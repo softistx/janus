@@ -939,7 +939,7 @@ await oauth.createClient({ name: 'Bank app', redirectUris: [callback], authoriza
 
 **When:** the server wrote a request or a grant with details (or replaced a grant's details) and the store read it back with others.
 **Why:** a store that rebuilds records field by field and forgot `authorizationDetails` would silently widen a transaction-scoped grant. The message names the store's class and no value.
-**Fix:** keep the field on `insertAuthorizationRequest`/`findAuthorizationRequest` and `upsertGrant`/`findGrant` (set, replace and remove); run the [conformance cases](guide/store.md#authorization-details).
+**Fix:** keep the field on `insertAuthorizationRequest`/`findAuthorizationRequest` and `upsertGrant`/`restoreGrant`/`findGrant` (set, replace and remove); run the [conformance cases](guide/store.md#authorization-details).
 
 ### `invalid_authorization_details`: `authorization_details must be a subset of what the code carries` (or `the refresh token carries`)
 

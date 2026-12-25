@@ -15,7 +15,8 @@ import { assertApproverFresh } from '../decide';
 import { OAuthError } from '../errors';
 import { emitOAuthEvent } from '../events';
 import type { ServerContext } from '../options';
-import { narrowsGrant, settleApproval, settledDetails } from '../reopen-grant';
+import { narrowsGrant, settledDetails } from '../reopen-grant';
+import { settleApproval } from '../settle-approval';
 import { requireDevice } from './options';
 import { hashUserCode } from './user-code';
 
@@ -178,6 +179,7 @@ export async function approveDevice(
 		now,
 		grantId,
 		spare: userCodeHash,
+		deviceCodeHash: pending.deviceCodeHash,
 	});
 	await emitOAuthEvent(ctx, {
 		type: 'oauth.grant.created',

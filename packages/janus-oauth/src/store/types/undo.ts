@@ -39,8 +39,9 @@ export interface OAuthApprovalUndo {
 	 * `by` names, when it is one of the grant `grantId`: an unconsumed code is
 	 * deleted, an approved and unconsumed device authorization becomes
 	 * `denied` (`withdrawn`; one already `denied` answers `withdrawn` too). A
-	 * consumed one answers `spent` and is left as it is. No such record, one of
-	 * another grant, or a device authorization still `pending`: `absent`.
+	 * consumed one, or a device authorization still `pending`, answers `spent` and
+	 * is left as it is. `absent` only when there is no such record of that
+	 * grant: a record found and not withdrawn is never `absent`.
 	 * **Atomic** against `consumeOAuthCode` and `pollDeviceAuthorization`: an
 	 * approval is never both `withdrawn` and consumed.
 	 */
@@ -58,7 +59,8 @@ export interface OAuthApprovalUndo {
 	 * when `previous` is `null`, sets `revokedAt` to `at` (the tokens are
 	 * `revokeGrant`'s to close). `true` when it wrote, else `false`, and
 	 * nothing changed. Details compare as their canonical JSON, the list in
-	 * order.
+	 * order. A consent over a standing grant writes its new state through this
+	 * too, as `previous`.
 	 */
 	restoreGrant?(
 		left: OAuthGrantMatch,

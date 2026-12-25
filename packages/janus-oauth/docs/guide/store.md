@@ -282,8 +282,12 @@ A client-only token is stored like any access token, under a grant whose `userId
 
 | Method | Does |
 | --- | --- |
-| `withdrawApproval(by, grantId, at)` | Closes the approval `by` names (`{ codeHash }` or `{ deviceCodeHash }`) of that grant: deletes an unconsumed code, or sets an approved, unconsumed device authorization to `denied`. Answers `'withdrawn'` (also for one already `denied`), `'spent'` for a consumed one, left as it is, or `'absent'`. Atomic against `consumeOAuthCode` and `pollDeviceAuthorization` |
+| `withdrawApproval(by, grantId, at)` | Closes the approval `by` names (`{ codeHash }` or `{ deviceCodeHash }`) of that grant: deletes an unconsumed code, or sets an approved, unconsumed device authorization to `denied`. Answers `'withdrawn'` (also for one already `denied`); `'spent'` for one of that grant it cannot withdraw (consumed, or still `pending`), left as it is; `'absent'` only when it holds no such record. Atomic against `consumeOAuthCode` and `pollDeviceAuthorization` |
 | `restoreGrant(left, previous, at)` | **One conditional write**: when the grant `left.id` belongs to `left.userId`, stands, and holds exactly `left`'s `scopes`, `updatedAt`, `bound` and `authorizationDetails` (an absent one must be absent), writes `previous` in their place, removing what `previous` has not; with `previous: null`, sets `revokedAt` to `at`. Answers whether it wrote |
+
+`approve` and `approveDevice` also call `restoreGrant` when they consent over a
+standing grant without narrowing it: `left` is the grant as they read it and
+`previous` the new state, in place of `upsertGrant`.
 
 Never read the grant and then write it: a consent between the two would be
 overwritten. Scopes compare in order, details as their canonical JSON.

@@ -10,10 +10,8 @@ import {
 	T0,
 } from '../../fixtures';
 import type { OAuthStoreCase } from '../../types';
+import { group, POLL } from './undo-match';
 import { undoStoreOf } from './undo-store';
-
-const group = 'grants';
-const POLL = { clientId: 'client-1', resource: null };
 
 export const grantUndoWithdrawCases: readonly OAuthStoreCase[] = [
 	{
@@ -180,6 +178,29 @@ export const grantUndoWithdrawCases: readonly OAuthStoreCase[] = [
 					.status,
 				'denied',
 				'a poll after it',
+			);
+		},
+	},
+	{
+		id: 'grants.undo.withdrawUnwithdrawable',
+		group,
+		name: 'withdrawApproval never answers absent for a record of the grant it did not withdraw',
+		needs: 'device',
+		async run({ store }) {
+			const undo = undoStoreOf(store);
+			if (undo === null) return;
+			const grantId = mintId(T0);
+			const record = deviceOf({ grantId });
+			await deviceStoreOf(store).insertDeviceAuthorization(record);
+
+			equal(
+				await undo.withdrawApproval(
+					{ deviceCodeHash: record.deviceCodeHash },
+					grantId,
+					at(0),
+				),
+				'spent',
+				'withdrawApproval of a pending authorization that names the grant',
 			);
 		},
 	},
