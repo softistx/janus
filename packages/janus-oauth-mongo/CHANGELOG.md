@@ -1,5 +1,13 @@
 # @nxgt/janus-oauth-mongo
 
+## 0.28.1
+
+### Patch Changes
+
+- [#1240](https://github.com/softistx/janus/pull/1240) [`aaa4fdc`](https://github.com/softistx/janus/commit/aaa4fdc6318e4990626a32043ed2b22e3405e7b5) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Hardening: a grant whose stored authorization details cannot be read can now be revoked and listed, for a user, a client or a bound object (`detailsUnreadable: true`), and once revoked it no longer stops a new consent. What uses its access still fails.
+- Updated dependencies [[`aaa4fdc`](https://github.com/softistx/janus/commit/aaa4fdc6318e4990626a32043ed2b22e3405e7b5)]:
+  - @softistx/janus-oauth@0.39.0
+
 ## 0.28.0
 
 ### Minor Changes
