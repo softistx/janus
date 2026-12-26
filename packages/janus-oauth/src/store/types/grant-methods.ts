@@ -20,7 +20,13 @@ export interface OAuthGrantMethods {
 	 * as the scopes are, and removed when `grant` has none** (as `bound` is). Atomic: concurrent calls leave one grant.
 	 */
 	upsertGrant(grant: OAuthGrantRecord): Promise<OAuthGrantRecord>;
-	/** The grant with this id, standing or revoked, or `null`. `options.markUnreadable`: see `OAuthGrantReadOptions`. */
+	/**
+	 * The grant with this id, standing or revoked, or `null`.
+	 * `options.markUnreadable`: see `OAuthGrantReadOptions`. A **revoked** grant
+	 * whose authorization details cannot be read is answered marked
+	 * (`detailsUnreadable: true`) whatever the option, rather than fail: nothing
+	 * is used from it.
+	 */
 	findGrant(
 		id: OAuthGrantId,
 		options?: OAuthGrantReadOptions,
