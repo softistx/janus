@@ -158,6 +158,10 @@ type OAuthConnectedApp {
 	"""
 	authorizationDetails: String
 	"""
+	True when the stored authorization details cannot be read: authorizationDetails is then null although the grant may hold some. Treat it as holding more than any grant it is compared with, and offer to revoke it. False on every healthy grant.
+	"""
+	detailsUnreadable: Boolean!
+	"""
 	When the viewer first allowed it, as an ISO-8601 string.
 	"""
 	createdAt: String!

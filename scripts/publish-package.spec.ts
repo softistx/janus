@@ -76,6 +76,80 @@ describe('publishPackage', () => {
 		expect(errors.join('\n')).toContain('denied');
 	});
 
+	/** The publish is refused with `output`; npmjs shows the version on read `from`. */
+	function refusedWith(output: string, from = Number.POSITIVE_INFINITY) {
+		const { deps, errors } = setup(false);
+		let reads = 0;
+		const waits: number[] = [];
+		deps.publishTo = async () => ({ ok: false, output });
+		deps.isPublished = async () => ++reads >= from;
+		deps.sleep = async (ms) => {
+			waits.push(ms);
+		};
+		const waited = () => waits.reduce((sum, ms) => sum + ms, 0);
+		return { deps, errors, waits, waited };
+	}
+	const skipped = { failed: false, published: false, tag: undefined };
+	const staged =
+		'error: 409 Conflict: Cannot publish over previously staged version "1.0.0".';
+
+	test('npmjs already published this version: skipped at once, not failed', async () => {
+		const { deps, errors, waits } = refusedWith(
+			'error: 403 Forbidden: You cannot publish over the previously published versions: 1.0.0.',
+		);
+		expect(await publishPackage(pkg, deps)).toEqual(skipped);
+		expect(waits).toEqual([]);
+		expect(errors).toEqual([]);
+	});
+
+	test('a staged version that becomes visible is skipped, not failed', async () => {
+		// Read 1 is the one before the publish.
+		const { deps, errors, waits } = refusedWith(staged, 4);
+		expect(await publishPackage(pkg, deps)).toEqual(skipped);
+		expect(waits).toEqual([15_000, 15_000, 15_000]);
+		expect(errors).toEqual([]);
+	});
+
+	test('a staged version still not visible after 5 minutes fails the package', async () => {
+		const { deps, errors, waited } = refusedWith(staged);
+		expect(await publishPackage(pkg, deps)).toEqual({
+			failed: true,
+			published: false,
+			tag: undefined,
+		});
+		expect(waited()).toBe(300_000);
+		expect(errors.join('\n')).toContain(
+			'FAILED    @softistx/x@1.0.0: npmjs holds it as staged, not visible after 5 minutes',
+		);
+		expect(errors.join('\n')).toContain(staged);
+	});
+
+	test('a read that fails while waiting for a staged version is tried again', async () => {
+		const { deps } = refusedWith(staged);
+		let reads = 0;
+		deps.isPublished = async () => {
+			reads++;
+			if (reads === 2) throw new Error('npmjs did not answer');
+			return reads >= 3;
+		};
+		expect(await publishPackage(pkg, deps)).toEqual(skipped);
+	});
+
+	test.each([
+		'Cannot publish over previously staged version "11.0.0".',
+		'You cannot publish over the previously published versions: 1.0.0-next.1.',
+		'You cannot publish over the previously published versions: 1.0.01.',
+		'403 Forbidden: you do not have permission to publish 1.0.0',
+	])(
+		'a refusal that is not about this version still fails (%s)',
+		async (output) => {
+			const { deps, errors } = setup(false);
+			deps.publishTo = async () => ({ ok: false, output });
+			expect((await publishPackage(pkg, deps)).failed).toBe(true);
+			expect(errors.join('\n')).toContain(output);
+		},
+	);
+
 	test('a registry that cannot be asked fails the package and publishes nothing', async () => {
 		const { deps, published, errors } = setup(false);
 		deps.isPublished = async () => {

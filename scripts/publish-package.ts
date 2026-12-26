@@ -3,6 +3,7 @@ import type { Pkg } from './publish';
 import { missingEntryPoints } from './publish-entry-points';
 import { isPublished, NPMJS, publishTo } from './publish-registries';
 import { publishWithRetry } from './publish-retry';
+import { heldByNpmjs } from './publish-transient';
 
 /** What one package's publish step came to. */
 export type PackageOutcome = {
@@ -34,11 +35,32 @@ const defaultDeps: PublishDeps = {
 	error: console.error,
 };
 
+/** How long a staged version is waited for: 20 reads 15 s apart, 5 minutes. */
+const STAGED_POLL_MS = 15_000;
+const STAGED_POLLS = 20;
+
+/** Waits for npmjs to show `pkg`; `false` when the bound is reached first. */
+async function becomesVisible(pkg: Pkg, deps: PublishDeps): Promise<boolean> {
+	for (let poll = 0; poll < STAGED_POLLS; poll++) {
+		await deps.sleep(STAGED_POLL_MS);
+		try {
+			if (await deps.isPublished(pkg.name, pkg.version, fetch)) return true;
+		} catch (cause) {
+			deps.error(`  warning   ${(cause as Error).message}`);
+		}
+	}
+	return false;
+}
+
 /**
  * Publishes one package to registry.npmjs.org unless the version is already
  * there (idempotent: a re-run after a partial failure skips what landed). A
  * registry that cannot be asked fails the package. A transient npmjs failure
- * is retried (see `publish-retry.ts`).
+ * is retried (see `publish-retry.ts`). npmjs refusing to publish over this
+ * very version as previously published is a skip and not a failure: the read
+ * above can lag behind what npmjs holds. A version it refuses as staged is a
+ * skip only once npmjs shows it (waited for, 5 minutes at most), else a
+ * failure.
  *
  * A version that needs publishing is first checked against the disk: every
  * file its `package.json` points to must exist, else the package fails with
@@ -79,7 +101,19 @@ export async function publishPackage(
 		},
 	);
 	if (!ok && !landed) {
-		error(`  FAILED    ${id} on ${NPMJS.label}`);
+		const held = heldByNpmjs(output, pkg.version);
+		if (
+			held === 'published' ||
+			(held === 'staged' && (await becomesVisible(pkg, deps)))
+		) {
+			log(`  skip      ${id} (already on ${NPMJS.label})`);
+			return { failed: false, published: false, tag: undefined };
+		}
+		error(
+			held === 'staged'
+				? `  FAILED    ${id}: ${NPMJS.label} holds it as staged, not visible after 5 minutes`
+				: `  FAILED    ${id} on ${NPMJS.label}`,
+		);
 		error(
 			output
 				.trim()

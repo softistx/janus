@@ -21,7 +21,9 @@ export type {
 } from './device';
 export type {
 	OAuthBound,
+	OAuthGrantReadOptions,
 	OAuthGrantRecord,
+	OAuthGrantSummary,
 	OAuthPage,
 	OAuthPageOptions,
 	OAuthResourceRevocation,

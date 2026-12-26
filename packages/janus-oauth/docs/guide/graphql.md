@@ -121,13 +121,17 @@ and `denyOAuthRequest`, and is left pending.
 ## Connected applications
 
 ```graphql
-query { connectedApps { id client { id name host } resource scopes { label } authorizationDetails createdAt updatedAt } }
+query { connectedApps { id client { id name host } resource scopes { label } authorizationDetails detailsUnreadable createdAt updatedAt } }
 mutation Revoke($id: ID!) { revokeConnectedApp(id: $id) }
 ```
 
 `connectedApps` lists the viewer's standing grants, oldest first.
 `updatedAt` is when the allowed scopes were last set by a consent.
-`authorizationDetails` is what the viewer allowed under RFC 9396, as a JSON array string (`null` for none; see [authorization details](authorization-details.md#graphql)). Revoking
+`authorizationDetails` is what the viewer allowed under RFC 9396, as a JSON array string (`null` for none; see [authorization details](authorization-details.md#graphql)).
+`detailsUnreadable` is `true` when the stored details cannot be read:
+`authorizationDetails` is then `null` although the grant may hold some, so
+treat it as holding more than any grant you compare it with, and offer to
+revoke it. Revoking
 takes back the grant and every token it opened; a grant that is not the
 viewer's is `NOT_FOUND`, like an unknown one.
 

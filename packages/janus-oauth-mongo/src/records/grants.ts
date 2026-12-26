@@ -1,8 +1,15 @@
 import type { Id } from '@softistx/janus';
-import type { OAuthGrantRecord } from '@softistx/janus-oauth';
+import type {
+	OAuthGrantRecord,
+	OAuthGrantSummary,
+} from '@softistx/janus-oauth';
 import type { DocumentOf } from '@softistx/mongo';
 import type { oauthGrants } from '../collections';
-import { detailsFromDocument, detailsToDocument } from '../details-field';
+import {
+	detailsFromDocument,
+	detailsToDocument,
+	readDetails,
+} from '../details-field';
 import { date, dateOrNull } from '../record-fields';
 
 export type GrantDocument = DocumentOf<typeof oauthGrants>;
@@ -22,7 +29,8 @@ export const toGrantDocument = (r: OAuthGrantRecord): GrantDocument => ({
 	...detailsToDocument(r),
 });
 
-export const toGrant = (d: GrantDocument): OAuthGrantRecord => ({
+/** Everything of a grant but its authorization details. */
+const withoutDetails = (d: GrantDocument): OAuthGrantRecord => ({
 	id: d._id,
 	userId: d.userId as Id,
 	clientId: d.clientId,
@@ -34,5 +42,22 @@ export const toGrant = (d: GrantDocument): OAuthGrantRecord => ({
 	...(d.bound === undefined
 		? {}
 		: { bound: { type: d.bound.type, id: d.bound.id } }),
+});
+
+export const toGrant = (d: GrantDocument): OAuthGrantRecord => ({
+	...withoutDetails(d),
 	...detailsFromDocument(d),
 });
+
+/** A grant whose unreadable details are marked rather than refused: to end its access, or list it. */
+export const toGrantSummary = (d: GrantDocument): OAuthGrantSummary => ({
+	...withoutDetails(d),
+	...(readDetails(d) ?? { detailsUnreadable: true }),
+});
+
+/**
+ * A grant read on its own. A revoked one passes no detail on, so details that
+ * cannot be read stop neither a new consent nor an `invalid_grant`.
+ */
+export const toReadGrant = (d: GrantDocument): OAuthGrantRecord =>
+	d.revokedAt === null ? toGrant(d) : toGrantSummary(d);

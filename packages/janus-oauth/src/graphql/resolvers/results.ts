@@ -41,6 +41,8 @@ export interface OAuthConnectedAppView {
 	readonly resource: string;
 	readonly scopes: readonly OAuthScopeView[];
 	readonly authorizationDetails: string | null;
+	/** `true` when the stored authorization details cannot be read. */
+	readonly detailsUnreadable: boolean;
 	/** ISO-8601. */
 	readonly createdAt: string;
 	/** ISO-8601. */

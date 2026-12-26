@@ -22,6 +22,7 @@ import { standingAccess } from './standing';
 import { openIdOf } from './token-builders';
 import { tokenResponse } from './token-response';
 import { buildTokens, type MintedPair } from './tokens';
+import { usableGrant } from './usable-grant';
 
 /** The grant type, the refresh token and the optional `resource` and `scope` of the request. */
 function refreshParams(params: OAuthParams): {
@@ -87,6 +88,24 @@ async function heldRefreshToken(
 	return current;
 }
 
+/** RFC 9700 §4.14: a spent refresh token shown again may be stolen, so the whole grant goes. */
+async function revokeReused(
+	ctx: ServerContext,
+	previous: Pick<OAuthRefreshTokenRecord, 'grantId' | 'clientId' | 'userId'>,
+	now: Date,
+): Promise<never> {
+	await ctx.store.revokeGrant(previous.grantId, now);
+	await emitOAuthEvent(ctx, {
+		type: 'oauth.refresh.reused',
+		clientId: previous.clientId,
+		userId: previous.userId,
+		data: { grantId: previous.grantId },
+	});
+	throw fail('invalid_grant')(
+		'the refresh token was already used; the grant is revoked',
+	);
+}
+
 /** Swaps the spent refresh token for its successor, then reads back what the store kept. */
 async function rotateRefreshToken(
 	ctx: ServerContext,
@@ -104,24 +123,15 @@ async function rotateRefreshToken(
 		tokens.pair,
 		now,
 	);
+	// Spent by a concurrent request since it was read above.
 	if (rotation.status === 'reused') {
-		// RFC 9700 §4.14: a spent refresh token shown again may be stolen, so the whole grant goes.
-		await ctx.store.revokeGrant(rotation.previous.grantId, now);
-		await emitOAuthEvent(ctx, {
-			type: 'oauth.refresh.reused',
-			clientId: rotation.previous.clientId,
-			userId: rotation.previous.userId,
-			data: { grantId: rotation.previous.grantId },
-		});
-		throw grantFailed(
-			'the refresh token was already used; the grant is revoked',
-		);
+		return revokeReused(ctx, rotation.previous, now);
 	}
 	if (rotation.status === 'absent') {
 		throw grantFailed('the refresh token is unknown, lapsed or revoked');
 	}
 	// A revoke may have run between the grant check and the rotation, missing the pair just stored.
-	const after = await ctx.store.findGrant(grantId);
+	const after = usableGrant(await ctx.store.findGrant(grantId), 'findGrant');
 	if (after === null || after.revokedAt !== null) {
 		await ctx.store.revokeGrant(grantId, now);
 		throw grantFailed('the grant was revoked');
@@ -152,6 +162,10 @@ export async function exchangeRefreshToken(
 		resource,
 		jkt,
 	});
+	// Before any read of the grant: ending access waits on nothing it holds.
+	if (current.rotatedAt !== null && current.revokedAt === null) {
+		return revokeReused(ctx, current, now);
+	}
 	// Read-only so far: a malformed or undeclared detail spends nothing.
 	const asked = await askedAuthorizationDetails(ctx, params, {
 		client,

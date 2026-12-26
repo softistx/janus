@@ -7,6 +7,7 @@ import type {
 	OAuthClientCountOptions,
 	OAuthClientRecord,
 	OAuthGrantRecord,
+	OAuthGrantSummary,
 	OAuthPage,
 	OAuthPageOptions,
 } from '../store/types';
@@ -40,6 +41,13 @@ export interface OAuthGrantView {
 	 * grant that holds none. A copy: changing it leaves the grant as it was.
 	 */
 	readonly authorizationDetails: readonly OAuthAuthorizationDetail[];
+	/**
+	 * Set by `list`, `listForClient` and `listBound` on a grant whose stored
+	 * authorization details cannot be read: `authorizationDetails` is then `[]`
+	 * although the grant may hold some. Treat it as holding more than any grant
+	 * you compare it with, and offer to revoke it. Absent on every healthy grant.
+	 */
+	readonly detailsUnreadable?: true;
 }
 
 /** What `grants.list` keeps. */
@@ -148,9 +156,18 @@ async function namesOf(
 const detailsOf = (grant: OAuthGrantRecord): OAuthAuthorizationDetail[] =>
 	structuredClone([...(grant.authorizationDetails ?? [])]);
 
+/** Ending access, and listing it, must not fail on details that cannot be read. */
+const MARK = { markUnreadable: true } as const;
+
+/** The mark of an unreadable grant, only when it has it. */
+const unreadableOf = (grant: OAuthGrantSummary) =>
+	grant.detailsUnreadable === true
+		? ({ detailsUnreadable: true } as const)
+		: {};
+
 /** A grant as an admin or object owner sees it. */
 const clientGrantView = (
-	grant: OAuthGrantRecord,
+	grant: OAuthGrantSummary,
 	clientName: string | null,
 ): OAuthClientGrantView => ({
 	id: grant.id,
@@ -163,6 +180,7 @@ const clientGrantView = (
 	updatedAt: grant.updatedAt,
 	bound: boundOf(grant),
 	authorizationDetails: detailsOf(grant),
+	...unreadableOf(grant),
 	revokedAt: grant.revokedAt,
 });
 
@@ -172,7 +190,7 @@ export function createGrants(ctx: ServerContext): OAuthGrants {
 		async list(user, options) {
 			const wanted = options?.bound;
 			if (wanted !== undefined && !isOAuthBound(wanted)) return [];
-			const grants = await ctx.store.listUserGrants(user.id);
+			const grants = await ctx.store.listUserGrants(user.id, MARK);
 			const standing = grants.filter(
 				(grant) =>
 					grant.revokedAt === null &&
@@ -189,10 +207,11 @@ export function createGrants(ctx: ServerContext): OAuthGrants {
 				updatedAt: grant.updatedAt,
 				bound: boundOf(grant),
 				authorizationDetails: detailsOf(grant),
+				...unreadableOf(grant),
 			}));
 		},
 		async revoke(user, grantId) {
-			const grant = await ctx.store.findGrant(grantId);
+			const grant = await ctx.store.findGrant(grantId, MARK);
 			if (grant === null || grant.userId !== user.id) return false;
 			await ctx.store.revokeGrant(grantId, ctx.clock.now());
 			await emitOAuthEvent(ctx, {
@@ -218,7 +237,7 @@ export function createGrants(ctx: ServerContext): OAuthGrants {
 			if (!isOAuthBound(bound)) return 0;
 			const now = ctx.clock.now();
 			let revoked = 0;
-			for (const grant of await ctx.store.listUserGrants(user.id)) {
+			for (const grant of await ctx.store.listUserGrants(user.id, MARK)) {
 				if (grant.revokedAt !== null || !sameBound(grant.bound, bound)) {
 					continue;
 				}

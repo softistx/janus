@@ -4,6 +4,7 @@ import type { OAuthGrantRecord, SecretHash } from '../../store/types';
 import { storeName } from '../dpop/bound-store';
 import type { ServerContext } from '../options';
 import type { MintedTokens } from '../tokens';
+import { usableGrant } from '../usable-grant';
 import { canonicalAuthorizationDetails } from './canonical';
 import type { OAuthAuthorizationDetail } from './types';
 
@@ -38,7 +39,7 @@ export async function assertGrantDetailsStored(
 	) {
 		return;
 	}
-	const stored = await ctx.store.findGrant(grant.id);
+	const stored = usableGrant(await ctx.store.findGrant(grant.id), 'findGrant');
 	const expected =
 		written.length === 0 ? '' : canonicalAuthorizationDetails(written);
 	if (textOf(stored?.authorizationDetails) !== expected) {

@@ -44,3 +44,21 @@ export function isTransientPublishError(output: string): boolean {
 	if (PERMANENT.test(output) || ALREADY_THERE.test(output)) return false;
 	return TRANSIENT_STATUS.test(output) || TRANSIENT_WORDS.test(output);
 }
+
+/**
+ * How a refused publish says npmjs already holds this exact `version`:
+ * `published`, or `staged` (taken, and not proven public yet). `undefined` for
+ * any other refusal, one naming another version or none included.
+ */
+export function heldByNpmjs(
+	output: string,
+	version: string,
+): 'published' | 'staged' | undefined {
+	const exact = version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	const found = new RegExp(
+		`cannot publish over (?:the )?previously (staged version|published versions?):?\\s*["']?${exact}(?![\\w+-]|\\.\\w)`,
+		'i',
+	).exec(output)?.[1];
+	if (found === undefined) return undefined;
+	return found.toLowerCase().startsWith('staged') ? 'staged' : 'published';
+}

@@ -17,7 +17,7 @@ import type { OAuthClientCountOptions, OAuthClientRecord } from './clients';
 import type { OAuthCodeConsumption, OAuthCodeRecord } from './codes';
 import type { OAuthDeviceAuthorizations } from './device';
 import type { OAuthGrantMethods } from './grant-methods';
-import type { OAuthGrantRecord, OAuthPage, OAuthPageOptions } from './grants';
+import type { OAuthGrantSummary, OAuthPage, OAuthPageOptions } from './grants';
 import type { OAuthClientId, SecretHash } from './ids';
 import type { OAuthAuthorizationRequestRecord } from './requests';
 import type { OAuthSessionGrants } from './session';
@@ -168,12 +168,14 @@ export interface OAuthStore
 	/**
 	 * **Optional capability.** One page of the grants of one client, standing
 	 * or revoked, whatever the user, in id order (creation order). An empty
-	 * page for a client without.
+	 * page for a client without. A store that can hold unreadable
+	 * authorization details marks such a grant (`OAuthGrantSummary`) rather
+	 * than fail the page.
 	 */
 	listClientGrants?(
 		clientId: OAuthClientId,
 		options?: OAuthPageOptions,
-	): Promise<OAuthPage<OAuthGrantRecord>>;
+	): Promise<OAuthPage<OAuthGrantSummary>>;
 	/**
 	 * **Optional capability.** Revokes, at `at`, every standing grant of a
 	 * client **and every standing access and refresh token it opened**, with

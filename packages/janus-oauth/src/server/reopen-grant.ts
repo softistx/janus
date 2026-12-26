@@ -13,6 +13,7 @@ import {
 	replaceGrant,
 	replaces,
 } from './replace-grant';
+import { usableGrant } from './usable-grant';
 
 /** What a consent is for: the client and the resource of the request. */
 interface Taken {
@@ -140,11 +141,12 @@ export async function reopenGrant(
 ) {
 	assertAllows(scopes, consented, 'reopenGrant');
 	for (let tries = 1; ; tries += 1) {
-		const existing = await ctx.store.findUserGrant(
+		const found = await ctx.store.findUserGrant(
 			userId,
 			taken.clientId,
 			taken.resource,
 		);
+		const existing = usableGrant(found, 'findUserGrant');
 		const unread = replaces(ctx) && tries > REPLACE_TRIES;
 		const authorizationDetails = settledDetails(
 			consented,

@@ -71,6 +71,7 @@ export function resolverKit<Ctx extends OAuthGraphQLContext>(
 		updatedAt: grant.updatedAt.toISOString(),
 		bound: grant.bound,
 		authorizationDetails: detailsJson(grant.authorizationDetails),
+		detailsUnreadable: grant.detailsUnreadable === true,
 	});
 	const adminOf = async (ctx: Ctx, userId: string): Promise<void> => {
 		const viewer = await viewerOf(ctx);

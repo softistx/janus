@@ -15,7 +15,8 @@ import type { ServerContext } from './options';
  *
  * - `restored` — the grant holds what it held before the approval;
  * - `revoked` — the grant is revoked, with its tokens: the approval created
- *   it, or its code was spent already or lapsed;
+ *   it, its code was spent already or lapsed, or its stored authorization
+ *   details cannot be read, so nothing is restored from or compared with them;
  * - `changed` — the grant was approved again since: it is left as it is;
  * - `gone` — the grant is revoked, deleted, or not the user's.
  */
@@ -80,7 +81,9 @@ async function closeUndone(
 /**
  * The write lost: says what stands instead. A code that was spent leaves live
  * tokens, so a grant back at the state before it is revoked, never answered
- * `restored`.
+ * `restored`. A grant whose details cannot be read is revoked and answered
+ * `revoked`, even for a stale receipt: whether a later approval changed it
+ * cannot be told.
  */
 async function standingOutcome(
 	ctx: ServerContext,
@@ -88,13 +91,17 @@ async function standingOutcome(
 	withdrawn: OAuthApprovalWithdrawal,
 	now: Date,
 ): Promise<OAuthApprovalUndoOutcome> {
-	const grant = await ctx.store.findGrant(approval.grantId);
+	const grant = await ctx.store.findGrant(approval.grantId, {
+		markUnreadable: true,
+	});
 	if (grant !== null && grant.userId !== approval.userId) return 'gone';
 	if (grant === null || grant.revokedAt !== null) {
 		// An earlier attempt may have stopped before closing the tokens.
 		await ctx.store.revokeGrant(approval.grantId, now);
 		return 'gone';
 	}
+	// What it holds cannot be compared with anything: only revoking is safe.
+	if (grant.detailsUnreadable === true) return closeUndone(ctx, approval, now);
 	if (approval.previous === null || !holdsState(grant, approval.previous)) {
 		return 'changed';
 	}

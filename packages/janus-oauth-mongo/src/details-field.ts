@@ -19,11 +19,10 @@ export const detailsToDocument = (r: {
 
 /**
  * The record member of a document's details, parsed again (a fresh copy, so a
- * caller cannot reach the store). A value that is not a JSON list of objects
- * is a `TypeError` naming the store, never the value: a store must not
- * answer details it cannot read as a broader grant.
+ * caller cannot reach the store), or `null` when the stored value is not a
+ * JSON list of objects.
  */
-export const detailsFromDocument = (d: {
+export const readDetails = (d: {
 	readonly authorizationDetails?: string | undefined;
 }) => {
 	if (d.authorizationDetails === undefined) return {};
@@ -31,7 +30,7 @@ export const detailsFromDocument = (d: {
 	try {
 		parsed = JSON.parse(d.authorizationDetails);
 	} catch {
-		throw corrupt();
+		return null;
 	}
 	if (
 		!Array.isArray(parsed) ||
@@ -39,12 +38,24 @@ export const detailsFromDocument = (d: {
 			(one) => typeof one === 'object' && one !== null && !Array.isArray(one),
 		)
 	) {
-		throw corrupt();
+		return null;
 	}
 	return { authorizationDetails: parsed as OAuthAuthorizationDetail[] };
 };
 
-const corrupt = () =>
-	new TypeError(
-		'the Mongo OAuth store holds authorization details that are not a JSON list of objects',
-	);
+/**
+ * `readDetails`, refusing what it cannot read with a `TypeError` naming the
+ * store, never the value: a store must not answer details it cannot read as a
+ * broader grant.
+ */
+export const detailsFromDocument = (d: {
+	readonly authorizationDetails?: string | undefined;
+}) => {
+	const read = readDetails(d);
+	if (read === null) {
+		throw new TypeError(
+			'the Mongo OAuth store holds authorization details that are not a JSON list of objects',
+		);
+	}
+	return read;
+};

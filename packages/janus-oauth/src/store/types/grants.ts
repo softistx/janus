@@ -40,6 +40,31 @@ export interface OAuthGrantRecord {
 	readonly authorizationDetails?: readonly OAuthAuthorizationDetail[];
 }
 
+/**
+ * A grant as `findGrant` and `listUserGrants` answer it when asked to mark
+ * what they cannot read (`markUnreadable`), and as `listClientGrants` and
+ * `listBoundGrants` always do.
+ */
+export type OAuthGrantSummary = OAuthGrantRecord & {
+	/**
+	 * The stored authorization details cannot be read: `authorizationDetails`
+	 * is absent, and must not be taken as "none". Never set on a healthy grant.
+	 */
+	readonly detailsUnreadable?: true;
+};
+
+/** How `findGrant` and `listUserGrants` answer a record that is partly unreadable. */
+export interface OAuthGrantReadOptions {
+	/**
+	 * Answer a grant whose stored authorization details cannot be read,
+	 * without them and with `detailsUnreadable: true`, rather than fail. The
+	 * server asks only where it ends access or lists it, never where it uses
+	 * or widens what the grant holds. A store may ignore it and fail, and one
+	 * that cannot hold such a record has nothing to do.
+	 */
+	readonly markUnreadable?: boolean;
+}
+
 /** Where a paged listing starts and how many records it answers. */
 export interface OAuthPageOptions {
 	/** The `nextCursor` of the previous page; absent for the first page. Opaque: do not build one. */

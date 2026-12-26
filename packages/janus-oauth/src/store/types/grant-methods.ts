@@ -1,6 +1,8 @@
 import type { Id } from '@softistx/janus';
 import type {
+	OAuthGrantReadOptions,
 	OAuthGrantRecord,
+	OAuthGrantSummary,
 	OAuthResourceRevocation,
 	OAuthResourceSelector,
 } from './grants';
@@ -18,16 +20,33 @@ export interface OAuthGrantMethods {
 	 * as the scopes are, and removed when `grant` has none** (as `bound` is). Atomic: concurrent calls leave one grant.
 	 */
 	upsertGrant(grant: OAuthGrantRecord): Promise<OAuthGrantRecord>;
-	/** The grant with this id, standing or revoked, or `null`. */
-	findGrant(id: OAuthGrantId): Promise<OAuthGrantRecord | null>;
-	/** The grant of this user, client and resource, or `null`. */
+	/**
+	 * The grant with this id, standing or revoked, or `null`.
+	 * `options.markUnreadable`: see `OAuthGrantReadOptions`. A **revoked** grant
+	 * whose authorization details cannot be read is answered marked
+	 * (`detailsUnreadable: true`) whatever the option, rather than fail: nothing
+	 * is used from it.
+	 */
+	findGrant(
+		id: OAuthGrantId,
+		options?: OAuthGrantReadOptions,
+	): Promise<OAuthGrantSummary | null>;
+	/**
+	 * The grant of this user, client and resource, or `null`. A store that can
+	 * hold unreadable authorization details answers a **revoked** grant
+	 * without them rather than fail, so the user can consent again: a revoked
+	 * grant passes none on.
+	 */
 	findUserGrant(
 		userId: Id,
 		clientId: OAuthClientId,
 		resource: string,
 	): Promise<OAuthGrantRecord | null>;
-	/** One user's grants, standing or revoked, in id order, which is creation order. `[]` for a user without. */
-	listUserGrants(userId: Id): Promise<readonly OAuthGrantRecord[]>;
+	/** One user's grants, standing or revoked, in id order, which is creation order. `[]` for a user without. `options.markUnreadable`: see `OAuthGrantReadOptions`. */
+	listUserGrants(
+		userId: Id,
+		options?: OAuthGrantReadOptions,
+	): Promise<readonly OAuthGrantSummary[]>;
 	/**
 	 * Revokes one grant **and every access and refresh token it opened**, at
 	 * `at`. `true` when the grant exists, revoked by this call or already; a

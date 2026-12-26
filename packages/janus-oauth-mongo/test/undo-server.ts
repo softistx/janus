@@ -6,7 +6,11 @@ import {
 	janus,
 	scryptHasher,
 } from '@softistx/janus';
-import { createOAuthServer, type OAuthStore } from '@softistx/janus-oauth';
+import {
+	createOAuthServer,
+	type OAuthEvent,
+	type OAuthStore,
+} from '@softistx/janus-oauth';
 import { z } from 'zod';
 import { createMongoOAuth, syncMongoOAuth } from '../src/index';
 import type { TestServer } from './server';
@@ -19,6 +23,7 @@ const CHALLENGE = new Bun.CryptoHasher('sha256')
 	.digest('base64url');
 
 export async function setup(server: TestServer, name: string) {
+	const events: OAuthEvent[] = [];
 	const db = server.client.db(name);
 	await syncMongoOAuth(db);
 	const store = createMongoOAuth(db);
@@ -44,6 +49,9 @@ export async function setup(server: TestServer, name: string) {
 			},
 		},
 		deviceAuthorization: { verificationUri: 'https://id.example.test/device' },
+		events: (event) => {
+			events.push(event);
+		},
 		clock,
 	});
 	await store.upsertClient({
@@ -62,7 +70,11 @@ export async function setup(server: TestServer, name: string) {
 	const user = await auth.create({ email: 'ada@example.test' });
 	const tick = () => clock.advance(6_000);
 
-	async function consent(scope: string, extra: Record<string, string> = {}) {
+	async function consent(
+		scope: string,
+		extra: Record<string, string> = {},
+		options: Parameters<typeof oauth.approve>[2] = {},
+	) {
 		const { requestId } = await oauth.authorize({
 			response_type: 'code',
 			client_id: 'client-1',
@@ -74,7 +86,7 @@ export async function setup(server: TestServer, name: string) {
 			code_challenge_method: 'S256',
 			...extra,
 		});
-		const answer = await oauth.approve(user, requestId, {});
+		const answer = await oauth.approve(user, requestId, options);
 		const code = new URL(answer.redirectTo).searchParams.get('code') ?? '';
 		return { ...answer, code };
 	}
@@ -87,6 +99,13 @@ export async function setup(server: TestServer, name: string) {
 			client_id: 'client-1',
 			resource: RESOURCE,
 			code_verifier: VERIFIER,
+		});
+
+	const refresh = (token: string) =>
+		oauth.exchangeRefreshToken({
+			grant_type: 'refresh_token',
+			refresh_token: token,
+			client_id: 'client-1',
 		});
 
 	async function device(scope: string, extra: Record<string, string> = {}) {
@@ -111,7 +130,19 @@ export async function setup(server: TestServer, name: string) {
 	const active = async (token: string) =>
 		(await oauth.introspect({ token })).active;
 
-	return { store, oauth, user, tick, consent, exchange, device, active };
+	return {
+		store,
+		db,
+		events,
+		oauth,
+		user,
+		tick,
+		consent,
+		exchange,
+		refresh,
+		device,
+		active,
+	};
 }
 
 /** Runs `hook` once, just before the next write to a grant, whichever store method makes it. */
