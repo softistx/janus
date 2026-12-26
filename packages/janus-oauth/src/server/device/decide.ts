@@ -17,6 +17,7 @@ import { emitOAuthEvent } from '../events';
 import type { ServerContext } from '../options';
 import { narrowsGrant, settledDetails } from '../reopen-grant';
 import { settleApproval } from '../settle-approval';
+import { usableGrant } from '../usable-grant';
 import { requireDevice } from './options';
 import { hashUserCode } from './user-code';
 
@@ -128,11 +129,12 @@ export async function approveDevice(
 	// The standing grant keeps its id, so the approval can name it before the
 	// grant is touched: the decision is the only write that can lose a race,
 	// and a loser writes nothing.
-	const standing = await ctx.store.findUserGrant(
+	const found = await ctx.store.findUserGrant(
 		userId,
 		pending.clientId,
 		pending.resource,
 	);
+	const standing = usableGrant(found, 'findUserGrant');
 	// A revoked grant is never re-opened, and a narrowing approval closes the
 	// standing one: either way the approval names a new grant.
 	const held = settledDetails(

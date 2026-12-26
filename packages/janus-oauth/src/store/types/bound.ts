@@ -1,6 +1,6 @@
 import type {
 	OAuthBound,
-	OAuthGrantRecord,
+	OAuthGrantSummary,
 	OAuthPage,
 	OAuthPageOptions,
 } from './grants';
@@ -16,10 +16,12 @@ export interface OAuthBoundGrants {
 	 *
 	 * One page of the grants bound to `bound` (same `type` and `id`), standing
 	 * or revoked, whatever the user or client, in id order (creation order).
-	 * An empty page for an object without.
+	 * An empty page for an object without. A store that can hold unreadable
+	 * authorization details marks such a grant (`OAuthGrantSummary`) rather
+	 * than fail the page.
 	 */
 	listBoundGrants?(
 		bound: OAuthBound,
 		options?: OAuthPageOptions,
-	): Promise<OAuthPage<OAuthGrantRecord>>;
+	): Promise<OAuthPage<OAuthGrantSummary>>;
 }

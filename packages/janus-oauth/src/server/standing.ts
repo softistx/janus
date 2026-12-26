@@ -5,6 +5,7 @@ import { detailsWithin } from './authorization-details/narrow';
 import type { OAuthAuthorizationDetail } from './authorization-details/types';
 import { OAuthError } from './errors';
 import type { ServerContext } from './options';
+import { usableGrant } from './usable-grant';
 
 /** What a record may still open: the scopes and the authorization details the standing grant still allows. */
 export interface StandingAccess {
@@ -46,7 +47,10 @@ export async function standingAccess(
 ): Promise<StandingAccess> {
 	const failed = (description: string) =>
 		new OAuthError('invalid_grant', description);
-	const grant = await ctx.store.findGrant(record.grantId);
+	const grant = usableGrant(
+		await ctx.store.findGrant(record.grantId),
+		'findGrant',
+	);
 	if (grant === null || grant.revokedAt !== null) {
 		throw failed('the grant was revoked');
 	}

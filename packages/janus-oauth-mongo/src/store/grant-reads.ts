@@ -1,11 +1,11 @@
 import {
-	type OAuthGrantRecord,
+	type OAuthGrantSummary,
 	type OAuthPage,
 	type OAuthPageOptions,
 	type OAuthStore,
 	oauthPageLimit,
 } from '@softistx/janus-oauth';
-import { toGrant, toGrantSummary, toUserGrant } from '../records';
+import { toGrant, toGrantSummary, toReadGrant } from '../records';
 import { run } from '../translate';
 import type { StoreContext } from './context';
 import { decode, keyOf, where } from './scope';
@@ -22,12 +22,12 @@ type GrantReads = Required<
 	>
 >;
 
-/** One page of the grants matching `filter`, in `_id` order. */
+/** One page of the grants matching `filter`, in `_id` order; one whose details cannot be read is marked. */
 async function pageOf(
 	{ collections, partition }: StoreContext,
 	filter: Record<string, string>,
 	options: OAuthPageOptions | undefined,
-): Promise<OAuthPage<OAuthGrantRecord>> {
+): Promise<OAuthPage<OAuthGrantSummary>> {
 	const limit = oauthPageLimit(options);
 	const cursor = options?.cursor;
 	const found = await collections.grants
@@ -43,7 +43,7 @@ async function pageOf(
 		.toArray();
 	const page = found
 		.slice(0, limit)
-		.map((document) => toGrant(decode(partition, document)));
+		.map((document) => toGrantSummary(decode(partition, document)));
 	const last = page.at(-1);
 	return {
 		items: page,
@@ -60,7 +60,7 @@ export function grantReads(ctx: StoreContext): GrantReads {
 			run('findGrant', async () => {
 				const found = await grants.findOne({ _id: keyOf(partition, id) });
 				if (found === null) return null;
-				const read = options?.markUnreadable ? toGrantSummary : toGrant;
+				const read = options?.markUnreadable ? toGrantSummary : toReadGrant;
 				return read(decode(partition, found));
 			}),
 		findUserGrant: (userId, clientId, resource) =>
@@ -71,7 +71,7 @@ export function grantReads(ctx: StoreContext): GrantReads {
 					clientId,
 					resource,
 				});
-				return found === null ? null : toUserGrant(decode(partition, found));
+				return found === null ? null : toReadGrant(decode(partition, found));
 			}),
 		listUserGrants: (userId, options) =>
 			run('listUserGrants', async () => {

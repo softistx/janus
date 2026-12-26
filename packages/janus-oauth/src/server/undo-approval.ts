@@ -81,7 +81,9 @@ async function closeUndone(
 /**
  * The write lost: says what stands instead. A code that was spent leaves live
  * tokens, so a grant back at the state before it is revoked, never answered
- * `restored`.
+ * `restored`. A grant whose details cannot be read is revoked and answered
+ * `revoked`, even for a stale receipt: whether a later approval changed it
+ * cannot be told.
  */
 async function standingOutcome(
 	ctx: ServerContext,

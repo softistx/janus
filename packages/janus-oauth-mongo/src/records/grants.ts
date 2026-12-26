@@ -55,6 +55,9 @@ export const toGrantSummary = (d: GrantDocument): OAuthGrantSummary => ({
 	...(readDetails(d) ?? { detailsUnreadable: true }),
 });
 
-/** A revoked grant passes no detail on, so one that cannot be read does not stop a new consent. */
-export const toUserGrant = (d: GrantDocument): OAuthGrantRecord =>
+/**
+ * A grant read on its own. A revoked one passes no detail on, so details that
+ * cannot be read stop neither a new consent nor an `invalid_grant`.
+ */
+export const toReadGrant = (d: GrantDocument): OAuthGrantRecord =>
 	d.revokedAt === null ? toGrant(d) : toGrantSummary(d);

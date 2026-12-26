@@ -104,7 +104,8 @@ A spent refresh token presented again is a stolen token or a client that lost
 its answer; the server cannot tell which, so it **revokes the whole grant** and
 every token of it (RFC 9700 §4.14) and answers `invalid_grant`. The user is
 asked again by the next authorization. The legitimate client's newest token
-goes with the grant.
+goes with the grant. This holds whatever the grant holds: a replay revokes a
+grant whose stored details cannot be read too.
 
 A request that names the wrong client, resource or scope is refused before the
 token is touched: it spends nothing. A revoked grant and a deactivated or
@@ -165,7 +166,8 @@ not mean it holds none: treat it as holding more than any grant you compare it
 with, and offer to revoke it. The field is absent on every healthy grant.
 Revoking works as for any grant and sends the same `oauth.grant.revoked` event.
 Refresh, token checks that read the details and a new consent over it keep
-failing until it is revoked.
+failing until it is revoked. `listForClient` and `listBound` mark such a grant
+the same way.
 
 The admin side, for a console that lists every client and revokes by client
 (needs a store with the optional listing methods, see the
@@ -279,6 +281,9 @@ write, and answers:
   stands.
 - Several approvals of one grant are undone newest first. Undoing an older one
   while a newer one stands answers `'changed'`.
+- A grant whose stored authorization details cannot be read is revoked and
+  answers `'revoked'`, even for a stale receipt that a later approval has
+  overtaken: whether it changed cannot be told.
 - A receipt that is not one (or whose `previous` allows more than `left`) is a
   `TypeError` before any write, and so is a store without the optional `undo`
   capability ([store guide](store.md#undoing-an-approval-optional-capability)).

@@ -646,8 +646,9 @@ concurrency group dedupes it with any tag-triggered run. Every package's
 `scripts/publish.ts` publishes each unpublished version in dependency order,
 asking npmjs and skipping a version it already holds (`scripts/publish-registries.ts`,
 spec'd beside it), so a re-run resumes. A publish npmjs refuses because it
-already holds that exact version, published or staged, is a skip too, not a
-failure. A transient npmjs failure ("Failed to save
+already published that exact version is a skip too, not a failure. One it
+refuses as staged is a skip only once npmjs shows the version (waited for, 5
+minutes at most), and fails the run otherwise. A transient npmjs failure ("Failed to save
 packument", a 5xx or 429, a dropped connection) is retried, 3 attempts in all with
 waits of 10 s and 30 s, the registry asked again before each retry and once after
 the last (`scripts/publish-retry.ts`, mirrored from nxgt-data #461); a 401, 403,

@@ -42,10 +42,10 @@ export interface OAuthGrantView {
 	 */
 	readonly authorizationDetails: readonly OAuthAuthorizationDetail[];
 	/**
-	 * Set by `grants.list` only, on a grant whose stored authorization details
-	 * cannot be read: `authorizationDetails` is then `[]` although the grant
-	 * may hold some. Treat it as holding more than any grant you compare it
-	 * with, and offer to revoke it. Absent on every healthy grant.
+	 * Set by `list`, `listForClient` and `listBound` on a grant whose stored
+	 * authorization details cannot be read: `authorizationDetails` is then `[]`
+	 * although the grant may hold some. Treat it as holding more than any grant
+	 * you compare it with, and offer to revoke it. Absent on every healthy grant.
 	 */
 	readonly detailsUnreadable?: true;
 }
@@ -167,7 +167,7 @@ const unreadableOf = (grant: OAuthGrantSummary) =>
 
 /** A grant as an admin or object owner sees it. */
 const clientGrantView = (
-	grant: OAuthGrantRecord,
+	grant: OAuthGrantSummary,
 	clientName: string | null,
 ): OAuthClientGrantView => ({
 	id: grant.id,
@@ -180,6 +180,7 @@ const clientGrantView = (
 	updatedAt: grant.updatedAt,
 	bound: boundOf(grant),
 	authorizationDetails: detailsOf(grant),
+	...unreadableOf(grant),
 	revokedAt: grant.revokedAt,
 });
 

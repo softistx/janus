@@ -12,6 +12,7 @@ import { clientGrantTypes } from './client-grants';
 import { subjectTypeOf } from './client-subject';
 import type { ServerContext } from './options';
 import { standingDetails } from './standing';
+import { usableGrant } from './usable-grant';
 
 export interface ResolvedAccessToken {
 	readonly token: OAuthAccessTokenRecord;
@@ -83,7 +84,10 @@ export async function resolveAccessToken(
 		return null;
 	}
 	// A later, narrower consent shrinks the grant: a token never carries more than it allows.
-	const grant = await ctx.store.findGrant(token.grantId);
+	const grant = usableGrant(
+		await ctx.store.findGrant(token.grantId),
+		'findGrant',
+	);
 	if (grant === null || grant.revokedAt !== null) return null;
 	const scopes = token.scopes.filter((s) => grant.scopes.includes(s));
 	const authorizationDetails = standingDetails(

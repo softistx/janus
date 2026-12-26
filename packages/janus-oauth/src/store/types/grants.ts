@@ -42,7 +42,8 @@ export interface OAuthGrantRecord {
 
 /**
  * A grant as `findGrant` and `listUserGrants` answer it when asked to mark
- * what they cannot read (`markUnreadable`).
+ * what they cannot read (`markUnreadable`), and as `listClientGrants` and
+ * `listBoundGrants` always do.
  */
 export type OAuthGrantSummary = OAuthGrantRecord & {
 	/**

@@ -16,6 +16,7 @@ import { OAuthError } from './errors';
 import type { OAuthTokenResponse } from './exchange';
 import type { ServerContext } from './options';
 import type { MintedTokens } from './tokens';
+import { usableGrant } from './usable-grant';
 
 /** The fields of RFC 6749 §5.1 (and `authorization_details`, RFC 9396 §7) the server owns: the hook cannot set them. */
 export const STANDARD_TOKEN_FIELDS = [
@@ -141,10 +142,11 @@ export async function tokenResponse(
 	};
 	if (ctx.tokenResponse === null) return standard;
 
-	const [client, grant] = await Promise.all([
+	const [client, found] = await Promise.all([
 		resolveClient(ctx, input.clientId),
 		ctx.store.findGrant(input.grantId),
 	]);
+	const grant = usableGrant(found, 'findGrant');
 	if (client === null || grant === null) {
 		throw new OAuthError('invalid_grant', 'the client or the grant is gone');
 	}

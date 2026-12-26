@@ -99,11 +99,15 @@ A user id must never equal a client id: the server tells a `client_credentials` 
 where it ends access or lists it. A store that can hold authorization details
 it cannot read answers that grant without them and with
 `detailsUnreadable: true` (`OAuthGrantSummary`) rather than fail, so it can
-still be listed and revoked; without the option it must fail, so that such a
-grant is never used as one with no details. Such a store also answers a
-**revoked** grant from `findUserGrant` without the details, so the user can
-consent again. A store that ignores the argument keeps working, and one that
-cannot hold such a record (the memory store) has nothing to do.
+still be listed and revoked; without the option it must fail for a standing
+grant, so that such a grant is never used as one with no details (the server
+also refuses to use a standing grant answered with the mark). A **revoked**
+grant passes no detail on, so such a store answers it marked from
+`findUserGrant` and `findGrant` with or without the option: the user can consent
+again, and its old tokens are `invalid_grant`. `listClientGrants` and
+`listBoundGrants` take no option and mark such a grant rather than fail the
+page. A store that ignores the argument keeps working, and one that cannot hold
+such a record (the memory store) has nothing to do.
 
 `revokeGrant` marks the grant revoked and makes that visible to `findGrant`
 **before** it sweeps the grant's tokens; never mark and sweep in one

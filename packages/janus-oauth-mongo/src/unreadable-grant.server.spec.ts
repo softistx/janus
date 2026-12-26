@@ -175,6 +175,83 @@ describe('listing a grant whose details cannot be read', () => {
 	}, 60_000);
 });
 
+describe('administering a grant whose details cannot be read', () => {
+	it('lists it, marked, for its client and its bound object', async () => {
+		const { env, grantId } = await damaged('unreadableAdmin', { bound: BOUND });
+		const healthy = {
+			id: 'zz-healthy',
+			userId: 'someone-else',
+			clientId: 'client-1',
+			resource: 'https://api.example.test',
+			scopes: ['read'],
+			authorizationDetails: [{ type: 'payment', amount: 1 }],
+			bound: BOUND,
+			createdAt: new Date(0),
+			updatedAt: new Date(0),
+			revokedAt: null,
+		};
+		await env.store.upsertGrant(healthy);
+
+		for (const page of [
+			await env.oauth.grants.listForClient('client-1'),
+			await env.oauth.grants.listBound(BOUND),
+		]) {
+			const broken = page.items.find((grant) => grant.id === grantId);
+			expect(broken?.authorizationDetails).toEqual([]);
+			expect(broken?.detailsUnreadable).toBe(true);
+			const fine = page.items.find((grant) => grant.id === healthy.id);
+			expect(fine?.authorizationDetails).toEqual(healthy.authorizationDetails);
+			expect(fine).not.toHaveProperty('detailsUnreadable');
+		}
+	}, 60_000);
+});
+
+/** A grant whose refresh token was rotated once, then its details damaged. */
+async function rotated(name: string) {
+	const env = await setup(server, name);
+	await allowRefresh(env);
+	const consent = await env.consent('read', detailed);
+	const spent = (await env.exchange(consent.code)).refresh_token ?? '';
+	const successor = (await env.refresh(spent)).refresh_token ?? '';
+	await damage(env, consent.grantId);
+	return { env, spent, successor, grantId: consent.grantId };
+}
+
+const reuses = (env: Env) =>
+	env.events
+		.filter((event) => event.type === 'oauth.refresh.reused')
+		.map(({ data }) => data);
+
+const rejection = (promise: Promise<unknown>) =>
+	promise.catch((error: unknown) => error);
+
+describe('a refresh token of a grant whose details cannot be read', () => {
+	it('revokes the grant when a rotated one is replayed, once', async () => {
+		const { env, spent, grantId } = await rotated('unreadableReuse');
+
+		expect(await rejection(env.refresh(spent))).toMatchObject({
+			code: 'invalid_grant',
+		});
+
+		await expectClosed(env, grantId);
+		expect(reuses(env)).toEqual([{ grantId }]);
+		expect(await rejection(env.refresh(spent))).toMatchObject({
+			code: 'invalid_grant',
+		});
+		expect(reuses(env)).toHaveLength(1);
+	}, 60_000);
+
+	it('is answered invalid_grant once the grant is revoked', async () => {
+		const { env, successor, grantId } = await rotated('unreadableGone');
+		await env.oauth.grants.revoke(env.user, grantId);
+
+		expect(await rejection(env.refresh(successor))).toMatchObject({
+			code: 'invalid_grant',
+		});
+		expect(reuses(env)).toEqual([]);
+	}, 60_000);
+});
+
 describe('using a grant whose details cannot be read', () => {
 	it('refuses a refresh', async () => {
 		const { env, tokens, grantId } = await damaged('unreadableRefresh');

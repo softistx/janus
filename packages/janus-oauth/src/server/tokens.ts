@@ -21,6 +21,7 @@ import {
 	openIdOf,
 	type TokenBasis,
 } from './token-builders';
+import { usableGrant } from './usable-grant';
 
 export interface MintedTokens {
 	readonly accessToken: string;
@@ -146,7 +147,7 @@ export async function storeTokens(
 	}
 	await assertBoundStored(ctx, tokens.pair);
 	await assertTokenDetailsStored(ctx, tokens.pair);
-	const after = await ctx.store.findGrant(grantId);
+	const after = usableGrant(await ctx.store.findGrant(grantId), 'findGrant');
 	if (after === null || after.revokedAt !== null) {
 		await ctx.store.revokeGrant(grantId, now);
 		throw new OAuthError('invalid_grant', 'the grant was revoked');
