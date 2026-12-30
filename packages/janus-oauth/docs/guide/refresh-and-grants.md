@@ -98,11 +98,13 @@ for (const name of ['oauthClients', 'oauthPartitionedClients'])
 
 Every refresh **rotates**: the old refresh token is spent and the answer holds
 a new access token and a new refresh token. Rotation is atomic in the store, so
-two concurrent requests with one token produce one new pair.
+two concurrent requests with one token rotate it once
+([unless a grace is set](#a-grace-for-concurrent-refreshes)).
 
 A spent refresh token presented again is a stolen token or a client that lost
 its answer; the server cannot tell which, so it **revokes the whole grant** and
-every token of it (RFC 9700 §4.14) and answers `invalid_grant`. The user is
+every token of it (RFC 9700 §4.14) and answers `invalid_grant` (but see
+[the grace](#a-grace-for-concurrent-refreshes), off by default). The user is
 asked again by the next authorization. The legitimate client's newest token
 goes with the grant. This holds whatever the grant holds: a replay revokes a
 grant whose stored details cannot be read too.
@@ -111,16 +113,84 @@ A request that names the wrong client, resource or scope is refused before the
 token is touched: it spends nothing. A revoked grant and a deactivated or
 deleted user are `invalid_grant`.
 
+### A grace for concurrent refreshes
+
+A client that refreshes twice at once with one token (two tabs, two processes
+sharing one session, two instances of one back end serving side by side during a
+rolling deploy) loses its grant: the second request is a reuse.
+`lifetimes.refreshReuseGrace` tolerates it for a short time after the token was
+spent. It is off unless you set it:
+
+```ts
+const oauth = createOAuthServer({
+	// ...
+	lifetimes: { refreshReuseGrace: '5s' },
+});
+```
+
+**The cost: a stolen token used inside the window is not detected.** Whoever
+holds a copy of the token and uses it inside the window gets a chain of their
+own, which can last until `refreshTokenMax`. Neither side then presents a spent
+token again, so later reuse detection no longer exposes that copy. Revoking the
+grant ends every chain.
+
+So set the smallest window that covers the client's real races, a few seconds
+(`'60s'` is the most the server accepts), and watch the tolerated
+[events](events.md). First check whether the client can instead send one refresh
+at a time.
+
+**At most 20 uses of one spent token are tolerated.** The next one inside the
+window is a plain reuse: the grant and every chain are revoked, and the event
+carries no `tolerated`. The limit is fixed, not an option. The store counts the
+uses ([`claimRefreshReuse`](store.md#tolerating-a-spent-refresh-token-optional-capability));
+`createMemoryOAuthStore()` and `@softistx/janus-oauth-mongo` implement it (with
+Mongo, [sync the collections](https://github.com/softistx/janus/blob/develop/packages/janus-oauth-mongo/docs/guide/wiring.md)
+before turning the grace on). Over a store without the method,
+`createOAuthServer` throws a `TypeError` when the grace is set.
+
+The count is per spent token, not per grant: each new chain's own tokens, once
+rotated, get 20 of their own. That gives a holder no more access than one chain
+does (the same scopes, the same absolute cap, one grant to revoke), but it costs
+storage, so rate-limit the token endpoint.
+
+- **What it answers.** A new access token and a new refresh token in the same
+  grant, with the spent token's scopes, refresh token DPoP binding (if it has
+  one), session, OpenID fields and absolute cap. The access token is bound to
+  the key of the request's own proof. The pair the rotation gave stays valid
+  too.
+- **One DPoP key per instance.** A confidential client's refresh token is not
+  bound to a key, so two instances of one back end serving side by side during a
+  rolling deploy are both served even when each signs with its own key: each
+  gets an access token bound to the key of its own proof, and the new refresh
+  tokens stay unbound. Each still needs the client secret and, where DPoP is
+  required, a proof. A public client's refresh token is bound: another key is
+  refused, inside the window too.
+- **The window** counts from the moment the presented token was rotated, the
+  edge included. A tolerated use does not move it, and it can be used more than
+  once inside it, up to 20 times. Across processes, a clock a little behind the one that
+  rotated still counts as inside, by at most the window.
+- **Everything else still refuses**: client authentication, another client's
+  token, the resource, the DPoP proof and key, scopes and authorization
+  details, a revoked grant, an ended session, a deactivated or deleted user.
+  Such a request issues nothing, revokes nothing and reports no reuse.
+- **After it**, or for a spent token that has itself expired, a reuse revokes
+  the grant as without the option, the tolerated pairs included. So does an
+  older token of the chain whose own window has passed.
+- **It is still reported**: `oauth.refresh.reused` with `tolerated: true`, one
+  per tolerated request ([events](events.md)).
+
 ### Lifetimes
 
 | | Default | Means |
 | --- | --- | --- |
 | `lifetimes.refreshToken` | `'30d'` | Sliding: each rotation sets the new token's expiry 30 days ahead |
 | `lifetimes.refreshTokenMax` | `'90d'` | The cap: counted from the first token of the chain (the code exchange), no rotation goes past it |
+| `lifetimes.refreshReuseGrace` | off | How long after a rotation the spent token may be shown again without revoking the grant, at most 20 times ([the cost](#a-grace-for-concurrent-refreshes)); at most `'60s'`. Needs a store with `claimRefreshReuse` |
 
 A client that stays away longer than the sliding window, or keeps going for
 the whole cap, has to ask the user again. `refreshTokenMax` below
-`refreshToken` is a `TypeError` at wiring time.
+`refreshToken`, a `refreshReuseGrace` above 60 s, or one set over a store without
+`claimRefreshReuse`, is a `TypeError` at wiring time.
 
 ## Revocation (RFC 7009)
 

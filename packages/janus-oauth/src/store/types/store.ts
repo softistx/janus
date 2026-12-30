@@ -19,6 +19,7 @@ import type { OAuthDeviceAuthorizations } from './device';
 import type { OAuthGrantMethods } from './grant-methods';
 import type { OAuthGrantSummary, OAuthPage, OAuthPageOptions } from './grants';
 import type { OAuthClientId, SecretHash } from './ids';
+import type { OAuthRefreshReuse } from './refresh-reuse';
 import type { OAuthAuthorizationRequestRecord } from './requests';
 import type { OAuthSessionGrants } from './session';
 import type { OAuthSessionRevocation } from './session-revocation';
@@ -57,7 +58,8 @@ import type { OAuthApprovalUndo } from './undo';
  * the device-authorization one (four methods, all or none) in `./device`,
  * the undo one (two methods, both or neither) in `./undo`, and the one that
  * ends a session (`sessionRevocation`, two methods, both or neither) in
- * `./session-revocation`.
+ * `./session-revocation`, and the count of a spent refresh token's tolerated
+ * uses (`claimRefreshReuse`) in `./refresh-reuse`.
  */
 export interface OAuthStore
 	extends OAuthApprovalUndo,
@@ -65,7 +67,8 @@ export interface OAuthStore
 		OAuthDeviceAuthorizations,
 		OAuthGrantMethods,
 		OAuthSessionGrants,
-		OAuthSessionRevocation {
+		OAuthSessionRevocation,
+		OAuthRefreshReuse {
 	// ─── Clients ───────────────────────────────────────────────────────────
 
 	/** Stores a client, replacing the one with this id. */

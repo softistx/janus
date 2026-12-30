@@ -142,7 +142,7 @@ function closeClientTokens(state: MemoryContext, clientId: string, at: Date) {
 }
 
 export function grantStore(state: MemoryContext): GrantMethods {
-	const { grants, access, refresh, codes, devices } = state;
+	const { grants, access, refresh, reuses, codes, devices } = state;
 
 	return {
 		upsertGrant: async (grant) => upsertGrant(state, grant),
@@ -228,7 +228,9 @@ export function grantStore(state: MemoryContext): GrantMethods {
 				if (token.userId === userId) access.delete(hash);
 			}
 			for (const [hash, token] of refresh) {
-				if (token.userId === userId) refresh.delete(hash);
+				if (token.userId !== userId) continue;
+				refresh.delete(hash);
+				reuses.delete(hash);
 			}
 			for (const [hash, code] of codes) {
 				if (code.userId === userId) codes.delete(hash);

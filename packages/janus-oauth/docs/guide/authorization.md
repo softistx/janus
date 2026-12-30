@@ -27,7 +27,7 @@ const oauth = createOAuthServer({
 | `registration` | How other clients become known: metadata documents and dynamic registration, both off by default. See [Client registration](registration.md) |
 | `issuer` | Sent as `iss` on every redirect (RFC 9207). `https:` without query or fragment; `http:` for localhost |
 | `resources` | The protected APIs by URL, each with the scopes a token for it may carry (at least one: `scopes: []` is a `TypeError` at wiring) |
-| `lifetimes` | `code` 60 s, `request` 10 min, `pushedRequest` 60 s (with `pushedAuthorizationRequests`; never longer than `request`), `accessToken` 1 h, `refreshToken` 30 d sliding, `refreshTokenMax` 90 d. Durations as in `@softistx/janus` |
+| `lifetimes` | `code` 60 s, `request` 10 min, `pushedRequest` 60 s (with `pushedAuthorizationRequests`; never longer than `request`), `accessToken` 1 h, `refreshToken` 30 d sliding, `refreshTokenMax` 90 d, `refreshReuseGrace` off (at most 60 s, [the cost](refresh-and-grants.md#a-grace-for-concurrent-refreshes)). Durations as in `@softistx/janus` |
 | `freshWithin` | `approve` refuses (`StepUpRequiredError` from `@softistx/janus`, code `STEP_UP_REQUIRED`) a session that proved who it is longer ago than this |
 | `pushedAuthorizationRequests` | Turns on `/par` (RFC 9126): `{}` or `{ required: true }`; `lifetimes.pushedRequest` (`'60s'`) is its lifetime. See [Pushed authorization requests](par.md) |
 | `clock` | Pass the one given to `janus()` when it is not the system's |

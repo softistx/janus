@@ -58,6 +58,12 @@ export async function runOAuthStoreCase(
 		if (needs.includes('device') && !hasDeviceMethods(opened.store)) {
 			return { skipped: SKIP_REASONS.device };
 		}
+		if (
+			needs.includes('refreshReuse') &&
+			opened.store.claimRefreshReuse === undefined
+		) {
+			return { skipped: SKIP_REASONS.refreshReuse };
+		}
 		await storeCase.run({
 			store: opened.store,
 			faults: opened.faults ?? null,

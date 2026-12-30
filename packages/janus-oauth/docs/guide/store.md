@@ -356,6 +356,38 @@ overwritten. Scopes compare in order, details as their canonical JSON.
 The conformance cases of the `grants` group run when the store has the methods,
 and are skipped without them.
 
+### Tolerating a spent refresh token (optional capability)
+
+[`lifetimes.refreshReuseGrace`](refresh-and-grants.md#a-grace-for-concurrent-refreshes)
+needs one method more (`OAuthRefreshReuse`). A store without it keeps working
+while the grace is off; with the grace set, `createOAuthServer` throws a
+`TypeError` ([troubleshooting](../troubleshooting.md#typeerror-createoauthserver-)).
+
+```ts
+claimRefreshReuse?(tokenHash: SecretHash, limit: number): Promise<boolean>;
+```
+
+It counts one tolerated use of a spent refresh token and answers `true`. It
+answers `false`, counting nothing, when `limit` uses are already counted, or the
+token is absent, not rotated or revoked. **One conditional update on the token's
+record, never a read then a write**: of concurrent calls, exactly as many as
+`limit` leaves answer `true`. In SQL:
+
+```sql
+UPDATE refresh_tokens SET tolerated_uses = COALESCE(tolerated_uses, 0) + 1
+WHERE token_hash = ? AND rotated_at IS NOT NULL AND revoked_at IS NULL
+  AND COALESCE(tolerated_uses, 0) < ?  -- true when one row changed
+```
+
+- A record stored before the counter existed counts as 0: nothing to migrate
+  beyond adding the column or field.
+- The count is not part of the record `findRefreshToken` answers. It goes with
+  the record when it is deleted.
+- An outage throws, as everywhere in the port.
+
+The conformance cases are `tokens.claimReuse*` and
+`outage.claimRefreshReuse`, skipped without the method.
+
 ### Device authorizations (optional capability)
 
 The device grant ([Device authorization](device.md)) stores a pending request until a user decides it. A store implements **all four methods or none** (a run-time check: the methods are optional in the type) of `OAuthDeviceAuthorizations`; `assertOAuthStore` refuses some, and `createOAuthServer({ deviceAuthorization })` throws a `TypeError` over a store with none ([troubleshooting](../troubleshooting.md#typeerror-createoauthserver-deviceauthorization-needs-a-store-with-the-oauthdeviceauthorizations-capability-insertdeviceauthorization-finddeviceauthorization-decidedeviceauthorization-polldeviceauthorization)).

@@ -137,6 +137,7 @@ export interface ServerContext {
 	readonly accessTokenMs: number;
 	readonly refreshMs: number;
 	readonly refreshMaxMs: number;
+	readonly refreshReuseGraceMs: number;
 	readonly freshWithin: Duration | undefined;
 	readonly dynamicRegistration: OAuthDynamicRegistration;
 	/** `null` when metadata documents are off. */
@@ -216,7 +217,7 @@ export function resolveOptions(options: OAuthServerOptions): ServerContext {
 		throw new TypeError('createOAuthServer: tokenResponse must be a function');
 	}
 	const lifetimes = options.lifetimes ?? {};
-	const times = resolveLifetimes(lifetimes);
+	const times = resolveLifetimes(lifetimes, options.store);
 	const signingKeys = resolveSigningKeys(options.accessTokens);
 	const dynamicRegistration = options.registration?.dynamic ?? 'off';
 	assertDynamicRegistration(dynamicRegistration);
