@@ -148,6 +148,11 @@ Mongo, [sync the collections](https://github.com/softistx/janus/blob/develop/pac
 before turning the grace on). Over a store without the method,
 `createOAuthServer` throws a `TypeError` when the grace is set.
 
+The count is per spent token, not per grant: each new chain's own tokens, once
+rotated, get 20 of their own. That gives a holder no more access than one chain
+does (the same scopes, the same absolute cap, one grant to revoke), but it costs
+storage, so rate-limit the token endpoint.
+
 - **What it answers.** A new access token and a new refresh token in the same
   grant, with the spent token's scopes, refresh token DPoP binding (if it has
   one), session, OpenID fields and absolute cap. The access token is bound to
