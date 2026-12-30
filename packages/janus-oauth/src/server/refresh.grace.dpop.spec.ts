@@ -154,6 +154,38 @@ describe('refreshReuseGrace: a confidential client with one DPoP key per instanc
 		await expectBothServed(env, one, two);
 	});
 
+	it('serves one stored token at once, then again, and past the window revokes every pair', async () => {
+		const env = await twoInstances();
+		bothReadFirst(env);
+		const [one, two] = await Promise.all([
+			env.refresh(env.spent, env.first),
+			env.refresh(env.spent, env.second),
+		]);
+		env.clock.advance(1_000);
+		const three = await env.refresh(env.spent, env.second);
+		await expectPairOf(env, three, env.second, env.first);
+		env.clock.advance(GRACE);
+
+		expect(await refused(env.refresh(env.spent, env.first))).toMatchObject({
+			code: 'invalid_grant',
+		});
+
+		expect(await env.standing()).toBe(false);
+		for (const [pair, key] of [
+			[one, env.first],
+			[two, env.second],
+			[three, env.second],
+		] as const) {
+			const request = resourceRequest('DPoP', pair.access_token, [
+				await proofFor(key, pair.access_token),
+			]);
+			expect(await env.oauth.authenticate(request, { resource })).toBeNull();
+			expect(await refused(env.refresh(pair.refresh_token, key))).toMatchObject(
+				{ code: 'invalid_grant' },
+			);
+		}
+	});
+
 	for (const { name, code, proof } of refusals) {
 		const attempt = (env: Env) =>
 			env.refresh(
