@@ -24,7 +24,7 @@ describe('webhooks() with an event of any type', () => {
 			fetch,
 		});
 
-		listener(order);
+		void listener(order);
 		await listener.close();
 
 		const init = sent[0]?.init ?? {};
@@ -61,7 +61,7 @@ describe('webhooks() with an event of any type', () => {
 			fetch,
 		});
 
-		listener(order);
+		void listener(order);
 		await listener.close();
 
 		expect(sent).toHaveLength(1);
@@ -124,7 +124,7 @@ describe('webhooks({ onAttempt })', () => {
 			},
 		});
 
-		listener(order);
+		void listener(order);
 		await until(() => attempts.length === 2);
 		await listener.close();
 
@@ -158,7 +158,7 @@ describe('webhooks({ onAttempt })', () => {
 			onGivingUp: gaveUp.onGivingUp as never,
 		});
 
-		listener(order);
+		void listener(order);
 		await listener.close();
 
 		expect(attempts).toHaveLength(1);
@@ -184,7 +184,7 @@ describe('webhooks({ onAttempt })', () => {
 			},
 		});
 
-		listener(order);
+		void listener(order);
 		await listener.close();
 		await new Promise((resolve) => setTimeout(resolve, 5));
 		process.off('warning', onWarning);

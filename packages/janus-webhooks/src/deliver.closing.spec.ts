@@ -22,11 +22,11 @@ describe('webhooks', () => {
 			onGivingUp,
 		});
 
-		listener(event);
+		void listener(event);
 		await until(() => sent.length === 1 && given.length === 0);
 		await new Promise((resolve) => setTimeout(resolve, 5));
 		await listener.close();
-		listener({ ...event, type: 'user.deleted' });
+		void listener({ ...event, type: 'user.deleted' });
 		await until(() => given.length === 2);
 
 		expect(sent).toHaveLength(1);
@@ -70,7 +70,7 @@ describe('close(), racing a request in flight', () => {
 			onGivingUp,
 		});
 
-		listener(event);
+		void listener(event);
 		let done = false;
 		const closing = listener.close().then(() => {
 			done = true;
@@ -107,7 +107,7 @@ describe('close(), racing a request in flight', () => {
 				onGivingUp,
 			});
 
-			listener(event);
+			void listener(event);
 			// setImmediate is not faked: each turn runs the microtasks the stub
 			// fetch and the memory queue resolve on, until the retry is waiting.
 			// Its delay is exactly 20 because the fake clock freezes Date.now()
@@ -146,7 +146,7 @@ describe('close(), racing a request in flight', () => {
 			},
 		});
 
-		listener(event);
+		void listener(event);
 		await new Promise((resolve) => setTimeout(resolve, 5));
 		await listener.close();
 

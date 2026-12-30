@@ -54,8 +54,10 @@ Install the core and one package per need. Every package below peers
 | Spans and audit events | `@softistx/janus-telemetry` |
 
 The peers each package adds, with their versions, are in `references/packages.md`
-and in each README's Install section. The core needs `typescript` 6 or 7 and
-`"moduleResolution": "bundler"`.
+and in each README's Install section. The core needs `typescript` 6 or 7. The
+types resolve under `"moduleResolution": "bundler"` and `"nodenext"`; with
+`@softistx/mail` or `@softistx/telemetry`, whose own declarations do not yet
+resolve under `nodenext`, use `bundler`.
 
 The packages are public on npmjs: an app installs them with no token and no
 scope mapping in its `bunfig.toml`. The install section of `janus-kit`'s README

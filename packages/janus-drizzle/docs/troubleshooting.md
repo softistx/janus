@@ -74,10 +74,12 @@ With `skipLibCheck: true`, the same cause shows up instead as
 
 **When:** you type-check with `"moduleResolution": "node16"` or `"nodenext"`.
 
-**Why:** the declarations import without extensions, the way Bun and every
-bundler resolve them. `nodenext` is not supported, as with `@softistx/janus`.
+**Why:** an older release of this package or of `@softistx/janus`, whose
+declarations import without extensions. Current releases carry the `.js` those
+resolutions need.
 
-**Fix:** use the bundler resolution.
+**Fix:** upgrade both. To stay on the older releases, use the bundler
+resolution.
 
 ```json
 { "compilerOptions": { "module": "preserve", "moduleResolution": "bundler" } }

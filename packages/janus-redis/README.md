@@ -43,7 +43,7 @@ code.
 It needs **Redis 7.0 or later**, or Valkey, and is tested on Redis 7.0, 7.4
 and Valkey 7.2: `PEXPIREAT … GT` and `SET … PXAT` are Redis 7.0's.
 
-Like `@softistx/janus`, it expects `"moduleResolution": "bundler"`.
+Its types resolve under `"moduleResolution": "bundler"` and `"nodenext"`.
 
 `@softistx/redis` itself requires `zod` 4 as a peer. Add it too if your
 application does not already use it: `bun add zod`.

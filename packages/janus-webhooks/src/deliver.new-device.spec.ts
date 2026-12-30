@@ -24,7 +24,7 @@ describe('webhooks, on a sign-in from a new device', () => {
 			fetch,
 		});
 
-		listener(newDevice);
+		void listener(newDevice);
 		await listener.close();
 
 		const read = verifyWebhook({
@@ -42,7 +42,7 @@ describe('webhooks, on a sign-in from a new device', () => {
 			fetch,
 		});
 
-		listener(newDevice);
+		void listener(newDevice);
 		await listener.close();
 
 		expect(JSON.parse(String(sent[0]?.init.body))).toEqual({

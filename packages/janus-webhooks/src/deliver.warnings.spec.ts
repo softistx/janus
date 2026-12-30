@@ -22,7 +22,7 @@ describe('giving up, unheard', () => {
 			fetch,
 		});
 
-		listener(event);
+		void listener(event);
 		await listener.close();
 		await until(() => warnings.length === 1);
 
@@ -49,7 +49,7 @@ describe('giving up, unheard', () => {
 			},
 		});
 
-		listener(event);
+		void listener(event);
 		await listener.close();
 		await until(() => warnings.length === 1);
 

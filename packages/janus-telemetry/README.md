@@ -43,7 +43,7 @@ bun add -d typescript
 `peerDependencies`), `@softistx/telemetry` (`>=0.3.0 <1`, any 0.x from 0.3.0) and
 `typescript` (6 or 7). `@softistx/janus` and `@softistx/telemetry` are **peers**: one copy of `@softistx/janus`, so
 `instanceof JanusError` holds, and one of `@softistx/telemetry`, so there is one
-current span. Like `@softistx/janus`, it expects `"moduleResolution": "bundler"`.
+current span. Its types resolve under `"moduleResolution": "bundler"` and `"nodenext"`. `@softistx/telemetry`'s own declarations do not resolve under `nodenext` yet, so use `bundler` with it.
 
 The `@softistx/telemetry` floor is tested, not claimed: the package's specs and
 its typecheck run on `@softistx/telemetry` 0.3.0 as well, in the Floors job, on

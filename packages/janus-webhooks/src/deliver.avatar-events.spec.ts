@@ -38,7 +38,7 @@ describe('webhooks, on an avatar change', () => {
 				fetch,
 			});
 
-			listener(given);
+			void listener(given);
 			await listener.close();
 
 			const body = String(sent[0]?.init.body);
@@ -90,7 +90,7 @@ describe('webhooks, on an avatar change', () => {
 		});
 		await listener.close();
 
-		listener(changed); // closed, with no queue: given up at once
+		void listener(changed); // closed, with no queue: given up at once
 		await until(() => given.length > 0);
 
 		expect(given[0]?.[0].event).not.toHaveProperty('formerAvatarId');

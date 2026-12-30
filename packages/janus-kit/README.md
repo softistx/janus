@@ -97,7 +97,7 @@ and `@softistx/telemetry` 0.3.0.
 
 It runs on **Bun** only: the kit opens PostgreSQL over Bun's `SQL` and Redis
 over Bun's `RedisClient`. It needs PostgreSQL 15 or later, or MongoDB as a
-replica set, and Redis 7.0 or later. Like `@softistx/janus`, it expects `"moduleResolution": "bundler"`.
+replica set, and Redis 7.0 or later. Its types resolve under `"moduleResolution": "bundler"` and `"nodenext"`.
 
 ## Subpaths
 

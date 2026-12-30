@@ -43,8 +43,7 @@ Every peer is required: `@softistx/janus`, `@softistx/mongo` (`>=0.30.1 <1`), `m
 (7 or 8), `zod` (4.6.5 or later, which `@softistx/mongo` defines collections with) and `typescript`
 (6 or 7). `@softistx/janus` is a **peer**, never a dependency: this package defines no
 error class and throws the peer's own, so `instanceof StoreFailure` holds in
-your code. Like it, this package expects `"moduleResolution": "bundler"`: the
-declarations import without extensions, so `nodenext` is not supported.
+your code. Its types resolve under `"moduleResolution": "bundler"` and `"nodenext"`.
 
 The `@softistx/mongo` floor is tested, not claimed: the package's specs and its
 typecheck run on `@softistx/mongo` 0.30.1 with `mongodb` 7.0.0 as well, every

@@ -38,7 +38,7 @@ run.
 
 It needs **Redis 7.0 or later**, or Valkey — see
 [what Redis must be configured with](docs/guide/wiring.md#what-redis-must-be-configured-with).
-Like `@softistx/janus`, it expects `"moduleResolution": "bundler"`.
+Its types resolve under `"moduleResolution": "bundler"` and `"nodenext"`.
 
 ## Usage
 
