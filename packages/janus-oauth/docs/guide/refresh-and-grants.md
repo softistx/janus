@@ -116,7 +116,8 @@ deleted user are `invalid_grant`.
 ### A grace for concurrent refreshes
 
 A client that refreshes twice at once with one token (two tabs, two processes
-sharing one session) loses its grant: the second request is a reuse.
+sharing one session, two instances of one back end serving side by side during a
+rolling deploy) loses its grant: the second request is a reuse.
 `lifetimes.refreshReuseGrace` tolerates it for a short time after the token was
 spent. It is off unless you set it:
 
@@ -134,8 +135,17 @@ server accepts. First check whether the client can instead send one refresh at
 a time.
 
 - **What it answers.** A new access token and a new refresh token in the same
-  grant, with the spent token's scopes, DPoP key, session, OpenID fields and
-  absolute cap. The pair the rotation gave stays valid too.
+  grant, with the spent token's scopes, refresh token DPoP binding (if it has
+  one), session, OpenID fields and absolute cap. The access token is bound to
+  the key of the request's own proof. The pair the rotation gave stays valid
+  too.
+- **One DPoP key per instance.** A confidential client's refresh token is not
+  bound to a key, so two instances of one back end serving side by side during a
+  rolling deploy are both served even when each signs with its own key: each
+  gets an access token bound to the key of its own proof, and the new refresh
+  tokens stay unbound. Each still needs the client secret and, where DPoP is
+  required, a proof. A public client's refresh token is bound: another key is
+  refused, inside the window too.
 - **The window** counts from the moment the presented token was rotated, the
   edge included. A tolerated use does not move it, and it can be used more than
   once inside it. Across processes, a clock a little behind the one that

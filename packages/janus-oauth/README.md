@@ -893,8 +893,9 @@ the name again. Any port is allowed unless you set `allowPorts` (`[443]`), and
 `allowHosts` narrows the hosts.
 
 **A spent refresh token shown again revokes the grant.** A client that retries
-a refresh it did not see the answer of, or refreshes twice at once, loses its
-access, by design: reuse is how a stolen token is told.
+a refresh it did not see the answer of, or refreshes twice at once (two
+instances of one back end serving side by side during a rolling deploy, say),
+loses its access, by design: reuse is how a stolen token is told.
 `lifetimes.refreshReuseGrace` (off by default, at most `'60s'`) tolerates the
 reuse for that long after the rotation, and then a token stolen and used inside
 the window is not detected: keep it to a few seconds

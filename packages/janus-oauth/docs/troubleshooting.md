@@ -993,7 +993,7 @@ A `/token` request made after the call usually gets the uniform `invalid_grant` 
 
 **When:** `/token` with `grant_type=refresh_token` (400), with a refresh token that was already rotated. The HTTP answer is the uniform "the authorization grant is invalid, expired or revoked"; `onError` sees this message.
 **Why:** a spent refresh token is a stolen one or a client that lost its answer, so the whole grant is revoked (RFC 9700 §4.14) and `oauth.refresh.reused` is reported. A client that refreshes twice at once with one token does this to itself.
-**Fix:** sign the user in again, and make the client store each new refresh token and send one refresh at a time (one in-flight refresh per session, shared by its tabs and processes). If it cannot, set `lifetimes.refreshReuseGrace` to a few seconds, knowing that a stolen token used inside that window is not detected ([guide](guide/refresh-and-grants.md#a-grace-for-concurrent-refreshes)).
+**Fix:** sign the user in again, and make the client store each new refresh token and send one refresh at a time (one in-flight refresh per session, shared by its tabs and processes). If it cannot (two instances of one back end serving side by side during a rolling deploy share no lock), set `lifetimes.refreshReuseGrace` to a few seconds, knowing that a stolen token used inside that window is not detected ([guide](guide/refresh-and-grants.md#a-grace-for-concurrent-refreshes)).
 
 ### `invalid_grant` on a code, refresh token or device code issued before the user revoked, then approved again
 

@@ -52,17 +52,19 @@ export async function graceRotated(
 }
 
 /** Counts the tokens stored from now on: a tolerated use inserts, a rotation does not. */
-export function insertions(env: Awaited<ReturnType<typeof graceOpened>>) {
+export function insertions({
+	store,
+}: Pick<Awaited<ReturnType<typeof graceOpened>>, 'store'>) {
 	const made: string[] = [];
-	const access = env.store.insertAccessToken;
-	env.store.insertAccessToken = async (record) => {
+	const access = store.insertAccessToken;
+	store.insertAccessToken = async (record) => {
 		made.push(record.tokenHash);
-		return access.call(env.store, record);
+		return access.call(store, record);
 	};
-	const refresh = env.store.insertRefreshToken;
-	env.store.insertRefreshToken = async (record) => {
+	const refresh = store.insertRefreshToken;
+	store.insertRefreshToken = async (record) => {
 		made.push(record.tokenHash);
-		return refresh.call(env.store, record);
+		return refresh.call(store, record);
 	};
 	return made;
 }
