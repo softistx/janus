@@ -1,5 +1,20 @@
 # @nxgt/janus-mail
 
+## 0.26.49
+
+### Patch Changes
+
+- [#1249](https://github.com/softistx/janus/pull/1249) [`f72f1ea`](https://github.com/softistx/janus/commit/f72f1eacc6f5171f8e8166fd4159fb3d41e55c5d) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The type declarations now resolve under `"moduleResolution": "nodenext"` (and
+  `"node16"`) as well as `"bundler"`: their relative imports carry the `.js` Node
+  needs. Declaration maps (`.d.ts.map`) no longer ship. The API does not change,
+  and there is nothing to adapt.
+  
+  `@softistx/mail` and `@softistx/telemetry` do not yet ship declarations that
+  resolve under `nodenext`: with `janus-mail` or `janus-telemetry`, keep
+  `bundler` if `skipLibCheck` is off.
+- Updated dependencies [[`f72f1ea`](https://github.com/softistx/janus/commit/f72f1eacc6f5171f8e8166fd4159fb3d41e55c5d)]:
+  - @softistx/janus@0.102.1
+
 ## 0.26.48
 
 ### Patch Changes

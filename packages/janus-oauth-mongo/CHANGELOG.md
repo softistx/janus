@@ -1,5 +1,32 @@
 # @nxgt/janus-oauth-mongo
 
+## 0.30.0
+
+### Minor Changes
+
+- [#1247](https://github.com/softistx/janus/pull/1247) [`10629c3`](https://github.com/softistx/janus/commit/10629c3141fd94359287622542e9dbf45a8c3dce) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Implement `claimRefreshReuse`, so `lifetimes.refreshReuseGrace` of
+  `@softistx/janus-oauth` works over MongoDB: one conditional update counts the
+  tolerated uses of a spent refresh token, in a new optional field of the refresh
+  token document. No data migration.
+  
+  Run `syncMongoOAuth(db)` (or `syncMongoOAuthPartitioned(db)`) before turning the
+  option on: the validator of an earlier sync refuses the field (code 121), and a
+  tolerated refresh then fails with a `StoreFailure`.
+
+### Patch Changes
+
+- [#1249](https://github.com/softistx/janus/pull/1249) [`f72f1ea`](https://github.com/softistx/janus/commit/f72f1eacc6f5171f8e8166fd4159fb3d41e55c5d) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The type declarations now resolve under `"moduleResolution": "nodenext"` (and
+  `"node16"`) as well as `"bundler"`: their relative imports carry the `.js` Node
+  needs. Declaration maps (`.d.ts.map`) no longer ship. The API does not change,
+  and there is nothing to adapt.
+  
+  `@softistx/mail` and `@softistx/telemetry` do not yet ship declarations that
+  resolve under `nodenext`: with `janus-mail` or `janus-telemetry`, keep
+  `bundler` if `skipLibCheck` is off.
+- Updated dependencies [[`f72f1ea`](https://github.com/softistx/janus/commit/f72f1eacc6f5171f8e8166fd4159fb3d41e55c5d), [`186917d`](https://github.com/softistx/janus/commit/186917d7c0a3162ff8d7dd96b9fa98f8d584ee5b)]:
+  - @softistx/janus@0.102.1
+  - @softistx/janus-oauth@0.41.0
+
 ## 0.29.0
 
 ### Minor Changes
