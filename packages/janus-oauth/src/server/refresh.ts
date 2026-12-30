@@ -18,6 +18,11 @@ import { emitOAuthEvent } from './events';
 import type { OAuthTokenResponse } from './exchange';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
+import {
+	assertSessionStands,
+	SESSION_ENDED,
+	sessionEnded,
+} from './revoke-session';
 import { standingAccess } from './standing';
 import { openIdOf } from './token-builders';
 import { tokenResponse } from './token-response';
@@ -88,19 +93,51 @@ async function heldRefreshToken(
 	return current;
 }
 
-/** RFC 9700 §4.14: a spent refresh token shown again may be stolen, so the whole grant goes. */
-async function revokeReused(
+type SpentToken = Pick<
+	OAuthRefreshTokenRecord,
+	'grantId' | 'clientId' | 'userId' | 'sid'
+>;
+
+/** Tells of a spent refresh token shown again; `sessionEnded` only when its session had already ended. */
+const reportReuse = (
 	ctx: ServerContext,
-	previous: Pick<OAuthRefreshTokenRecord, 'grantId' | 'clientId' | 'userId'>,
-	now: Date,
-): Promise<never> {
-	await ctx.store.revokeGrant(previous.grantId, now);
-	await emitOAuthEvent(ctx, {
+	previous: SpentToken,
+	found: { readonly sessionEnded?: true } = {},
+) =>
+	emitOAuthEvent(ctx, {
 		type: 'oauth.refresh.reused',
 		clientId: previous.clientId,
 		userId: previous.userId,
-		data: { grantId: previous.grantId },
+		data: { grantId: previous.grantId, ...found },
 	});
+
+/**
+ * A spent token of an ended session: its own tokens are swept and the grant,
+ * which the user's other sessions share, stands. It may still be a stolen
+ * token, so the reuse is told.
+ */
+async function refuseIfSessionEnded(
+	ctx: ServerContext,
+	previous: SpentToken,
+	now: Date,
+): Promise<void> {
+	if (!(await sessionEnded(ctx, previous.sid, now))) return;
+	await reportReuse(ctx, previous, { sessionEnded: true });
+	throw fail('invalid_grant')(SESSION_ENDED);
+}
+
+/**
+ * RFC 9700 §4.14: a spent refresh token shown again may be stolen, so the whole
+ * grant goes. Not for a token of an ended session.
+ */
+async function revokeReused(
+	ctx: ServerContext,
+	previous: SpentToken,
+	now: Date,
+): Promise<never> {
+	await refuseIfSessionEnded(ctx, previous, now);
+	await ctx.store.revokeGrant(previous.grantId, now);
+	await reportReuse(ctx, previous);
 	throw fail('invalid_grant')(
 		'the refresh token was already used; the grant is revoked',
 	);
@@ -130,6 +167,8 @@ async function rotateRefreshToken(
 	if (rotation.status === 'absent') {
 		throw grantFailed('the refresh token is unknown, lapsed or revoked');
 	}
+	// After the write: a session ended meanwhile takes the successor pair.
+	await assertSessionStands(ctx, tokens.pair.accessToken.sid, now);
 	// A revoke may have run between the grant check and the rotation, missing the pair just stored.
 	const after = usableGrant(await ctx.store.findGrant(grantId), 'findGrant');
 	if (after === null || after.revokedAt !== null) {
@@ -163,8 +202,10 @@ export async function exchangeRefreshToken(
 		jkt,
 	});
 	// Before any read of the grant: ending access waits on nothing it holds.
-	if (current.rotatedAt !== null && current.revokedAt === null) {
-		return revokeReused(ctx, current, now);
+	if (current.rotatedAt !== null) {
+		if (current.revokedAt === null) return revokeReused(ctx, current, now);
+		// Revoked already, so there is nothing to end: only an ended session's is told.
+		await refuseIfSessionEnded(ctx, current, now);
 	}
 	// Read-only so far: a malformed or undeclared detail spends nothing.
 	const asked = await askedAuthorizationDetails(ctx, params, {

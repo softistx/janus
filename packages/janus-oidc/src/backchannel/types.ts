@@ -44,9 +44,7 @@ export interface OidcBackchannelLogoutRequest {
 
 /** Why a client was not sent a logout token. */
 export type OidcBackchannelLogoutSkip =
-	| 'unknownClient'
-	| 'noUri'
-	| 'sidRequired';
+	'unknownClient' | 'noUri' | 'sidRequired';
 
 /** What happened to one client: `delivered` (a 2xx answer), `failed` (after the retries, or at once for a 4xx), or `skipped`. */
 export interface OidcBackchannelLogoutResult {

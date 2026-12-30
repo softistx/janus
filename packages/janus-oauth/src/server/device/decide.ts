@@ -16,6 +16,7 @@ import { OAuthError } from '../errors';
 import { emitOAuthEvent } from '../events';
 import type { ServerContext } from '../options';
 import { narrowsGrant, settledDetails } from '../reopen-grant';
+import { SESSION_ENDED, sessionEnded } from '../revoke-session';
 import { settleApproval } from '../settle-approval';
 import { usableGrant } from '../usable-grant';
 import { requireDevice } from './options';
@@ -34,6 +35,8 @@ export interface OAuthDeviceRequestView {
 	 * (`authorizationDetails`), never more, and allows all of them by default.
 	 */
 	readonly authorizationDetails: readonly OAuthAuthorizationDetail[];
+	/** When the device asked. */
+	readonly createdAt: Date;
 	readonly expiresAt: Date;
 }
 
@@ -79,6 +82,7 @@ export async function deviceRequest(
 		resource: record.resource,
 		scopes: [...record.scopes],
 		authorizationDetails: structuredClone(record.authorizationDetails ?? []),
+		createdAt: record.createdAt,
 		expiresAt: record.expiresAt,
 	};
 }
@@ -165,6 +169,11 @@ export async function approveDevice(
 	);
 	// Lost to a concurrent decision (or the code lapsed): nothing was written.
 	if (decided == null) throw gone();
+	// After the write, and before the grant's: a session ended meanwhile takes
+	// the approval, and the grant is left as it was.
+	if (await sessionEnded(ctx, sid, now)) {
+		throw new OAuthError('invalid_request', SESSION_ENDED);
+	}
 	await assertDeviceDetailsStored(
 		ctx,
 		userCodeHash,

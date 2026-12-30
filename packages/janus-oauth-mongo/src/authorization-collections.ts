@@ -57,6 +57,12 @@ export const oauthCodes = defineCollection({
 	indexes: [
 		/** `deleteUserGrants` removes one user's codes. */
 		{ key: { userId: 1 }, name: 'userId' },
+		/** `revokeSession` deletes the codes of one session; partial: a code issued under no session costs the index nothing. */
+		{
+			key: { sid: 1 },
+			name: 'sid',
+			partialFilterExpression: { sid: { $exists: true } },
+		},
 		{
 			key: { expiresAt: 1 },
 			name: 'expiry',

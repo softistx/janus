@@ -5,16 +5,7 @@ import type { JanusErrorCode } from './codes';
  * whose response takes a narrower type than `number` accepts it as it is.
  */
 export type JanusErrorStatus =
-	| 400
-	| 401
-	| 403
-	| 404
-	| 409
-	| 429
-	| 500
-	| 501
-	| 502
-	| 503;
+	400 | 401 | 403 | 404 | 409 | 429 | 500 | 501 | 502 | 503;
 
 /**
  * The HTTP status each code deserves — the one table the integrations share,

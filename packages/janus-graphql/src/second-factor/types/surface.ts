@@ -100,5 +100,4 @@ export type SecondFactorSurface<T extends string> = [T] extends [never]
  * (`null` or `undefined` for none), as `passkeyResolvers()` takes it.
  */
 export type SecondFactorAuthSource<A, Ctx = { readonly request?: Request }> =
-	| A
-	| ((ctx: Ctx) => A | null | undefined | Promise<A | null | undefined>);
+	A | ((ctx: Ctx) => A | null | undefined | Promise<A | null | undefined>);

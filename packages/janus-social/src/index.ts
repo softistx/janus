@@ -8,6 +8,9 @@
  * - `oauth2Provider()`: a plain OAuth 2.0 provider, with the `identity` that
  *   reads its account.
  *
+ * `google()` and `github()` take the client secret as a value or as a file
+ * (`clientSecretFile`); `readSecretFile()` is the reader those files go through.
+ *
  * Each answers the core's `SocialProvider`; put them under a user type's
  * `social.providers`. This package defines no error class: a refusal is the
  * core's `SocialError` (`PROVIDER_ERROR`), with a `reason` for logs.
@@ -33,5 +36,7 @@ export type {
 	OidcSecurityOptions,
 	OidcStepUpOptions,
 	ProviderCredentials,
+	SecretSource,
 	SocialFetch,
 } from './options';
+export { readSecretFile } from './secret-file';

@@ -1,6 +1,7 @@
 import type {
 	OAuthApprovalUndo,
 	OAuthDeviceAuthorizations,
+	OAuthSessionRevocation,
 	OAuthStore,
 } from './types';
 
@@ -23,6 +24,16 @@ export const OAUTH_UNDO_METHODS = [
 
 /** A method of the `undo` capability, by name. */
 export type OAuthUndoMethod = (typeof OAUTH_UNDO_METHODS)[number];
+
+/** The two methods of the optional `sessionRevocation` capability: both or neither. */
+export const OAUTH_SESSION_REVOCATION_METHODS = [
+	'revokeSession',
+	'isSessionRevoked',
+] as const satisfies readonly (keyof OAuthSessionRevocation)[];
+
+/** A method of the `sessionRevocation` capability, by name. */
+export type OAuthSessionRevocationMethod =
+	(typeof OAUTH_SESSION_REVOCATION_METHODS)[number];
 
 /**
  * Every method of the required port, as a record the compiler checks: a
@@ -65,6 +76,7 @@ const METHODS = {
 		| 'listGrantsBySid'
 		| OAuthDeviceMethod
 		| OAuthUndoMethod
+		| OAuthSessionRevocationMethod
 	>,
 	true
 >;
@@ -72,7 +84,7 @@ const METHODS = {
 /** A required method of the store port, by name. */
 export type OAuthStoreMethod = keyof typeof METHODS;
 
-/** The optional listing methods of the port, and the `bound`, `session`, `device` and `undo` capabilities', by name. */
+/** The optional listing methods of the port, and the `bound`, `session`, `device`, `undo` and `sessionRevocation` capabilities', by name. */
 export type OAuthOptionalStoreMethod =
 	| 'listClients'
 	| 'countClients'
@@ -81,7 +93,8 @@ export type OAuthOptionalStoreMethod =
 	| 'listBoundGrants'
 	| 'listGrantsBySid'
 	| OAuthDeviceMethod
-	| OAuthUndoMethod;
+	| OAuthUndoMethod
+	| OAuthSessionRevocationMethod;
 
 export const OAUTH_STORE_METHODS = Object.keys(
 	METHODS,
@@ -109,6 +122,12 @@ export function assertOAuthStore(
 	const record = store as Record<string, unknown>;
 	assertAllOrNone(record, OAUTH_DEVICE_METHODS, 'device', where);
 	assertAllOrNone(record, OAUTH_UNDO_METHODS, 'undo', where);
+	assertAllOrNone(
+		record,
+		OAUTH_SESSION_REVOCATION_METHODS,
+		'sessionRevocation',
+		where,
+	);
 }
 
 /** An optional capability is all of its methods or none: a store with some is a wiring mistake. */

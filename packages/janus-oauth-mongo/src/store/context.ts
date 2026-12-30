@@ -1,4 +1,5 @@
 import type { Collection } from 'mongodb';
+import type { EndedSessionDocument } from '../ended-sessions-collection';
 import type {
 	AccessDocument,
 	ClientDocument,
@@ -10,7 +11,7 @@ import type {
 import type { DeviceDocument } from '../records-device';
 import type { Partition } from './scope';
 
-/** The seven collections, each opened on the primary. Data only: no behaviour. */
+/** The eight collections, each opened on the primary. Data only: no behaviour. */
 export interface OAuthCollections {
 	readonly clients: Collection<ClientDocument>;
 	readonly requests: Collection<RequestDocument>;
@@ -19,6 +20,7 @@ export interface OAuthCollections {
 	readonly grants: Collection<GrantDocument>;
 	readonly access: Collection<AccessDocument>;
 	readonly refresh: Collection<RefreshDocument>;
+	readonly endedSessions: Collection<EndedSessionDocument>;
 }
 
 /** What every store module takes. */

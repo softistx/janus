@@ -302,3 +302,54 @@ the grant's tokens, and `previous` is `null`, so the undo revokes. A code that w
 leaves tokens, so undoing it revokes even when the grant is back at the earlier
 state already. If a revocation commits but its reply is lost, the retry answers
 `'gone'` and no event is emitted.
+
+## Ending a session
+
+A code, a device approval and every token born from them carry the `sid` of the
+session that consented. A token exchanged from one of those access tokens carries
+its `sid` too. When that session ends (a sign-out, a session revoked
+by the user or by an operator), close what it holds:
+
+```ts
+const counts = await oauth.revokeSession(sid);
+// { codes, deviceAuthorizations, accessTokens, refreshTokens }
+```
+
+It revokes the access and refresh tokens of that `sid`, exchanged ones
+included, removes its unconsumed
+codes and denies its approved device authorizations. It keeps the grants (the
+user's consent) and every token of another session, even one that shares a
+grant.
+
+- **Requests in flight.** The store keeps a tombstone for the `sid` for 24 h,
+  and every step that stores something with a `sid` (`approve`,
+  `approveDevice`, a code or device exchange, a refresh, a token exchange) reads it after its own
+  write. A request that was already running when the session ended takes back
+  what it stored and is refused: `invalid_grant` `the session was ended` at the
+  token endpoint, `invalid_request` with the same description from `approve`
+  and `approveDevice`.
+- **An approval refused that way** puts the grant back as it was, when the store
+  has the `undo` capability (a grant that approval created is revoked); over a
+  store without it the grant stays. A device approval is refused before the
+  grant is written.
+- **A spent refresh token of an ended session** is refused without revoking the
+  grant, which the user's other sessions use. It is still reported:
+  `oauth.refresh.reused` with `sessionEnded: true`, for as long as the `sid` is
+  refused.
+- Call it only for a session that is **over**: the `sid` is refused for 24 h,
+  so a session that goes on could not use the authorization server.
+- It needs a store with the optional `sessionRevocation` capability
+  ([store guide](store.md#ending-a-session-optional-capability)). Without it
+  `revokeSession` is a `TypeError` and every other call works as before.
+- One event, `oauth.session.revoked`, with the `sid` and the counts
+  ([events](events.md)).
+
+What it does not reach:
+
+- Tokens from the client credentials grant carry no `sid`: no user session is
+  behind them.
+- A replayed authorization code that was already consumed, or a device code
+  polled again after it gave its tokens, still revokes the grant, even when its
+  session has ended: the other sessions that share the grant lose their tokens.
+- A JWT access token that a resource server checks offline is valid until its
+  expiry. `authenticate` and introspection refuse it at once.

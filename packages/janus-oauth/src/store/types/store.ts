@@ -21,6 +21,7 @@ import type { OAuthGrantSummary, OAuthPage, OAuthPageOptions } from './grants';
 import type { OAuthClientId, SecretHash } from './ids';
 import type { OAuthAuthorizationRequestRecord } from './requests';
 import type { OAuthSessionGrants } from './session';
+import type { OAuthSessionRevocation } from './session-revocation';
 import type {
 	OAuthAccessTokenRecord,
 	OAuthRefreshTokenRecord,
@@ -52,16 +53,19 @@ import type { OAuthApprovalUndo } from './undo';
  *    millisecond, lists in order.
  * 5. **Time is passed in.** A store never reads a clock of its own.
  *
- * The bound-grant capability (`listBoundGrants`) is declared in `./bound`, the session one (`listGrantsBySid`) in `./session`, and
+ * The bound-grant capability (`listBoundGrants`) is declared in `./bound`, the session one (`listGrantsBySid`) in `./session`,
  * the device-authorization one (four methods, all or none) in `./device`,
- * and the undo one (two methods, both or neither) in `./undo`.
+ * the undo one (two methods, both or neither) in `./undo`, and the one that
+ * ends a session (`sessionRevocation`, two methods, both or neither) in
+ * `./session-revocation`.
  */
 export interface OAuthStore
 	extends OAuthApprovalUndo,
 		OAuthBoundGrants,
 		OAuthDeviceAuthorizations,
 		OAuthGrantMethods,
-		OAuthSessionGrants {
+		OAuthSessionGrants,
+		OAuthSessionRevocation {
 	// ─── Clients ───────────────────────────────────────────────────────────
 
 	/** Stores a client, replacing the one with this id. */
@@ -189,8 +193,9 @@ export interface OAuthStore
 
 	/**
 	 * **Optional capability.** Deletes every pending request, code and token
-	 * whose expiry is at or before `before`, and every client whose
-	 * `expiresAt` is; answers how many records. A store with its own expiry
+	 * whose expiry is at or before `before`, every client whose `expiresAt`
+	 * is, and every session tombstone lapsed by then; answers how many
+	 * records. A store with its own expiry
 	 * does not implement it. Device authorizations lapse with the rest (a
 	 * store with its own expiry may keep a lapsed one a while, so a replay is
 	 * still told from an unknown code). Grants stay: they are what a user

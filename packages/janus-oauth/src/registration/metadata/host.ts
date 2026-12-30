@@ -4,8 +4,7 @@ import { ClientMetadataError } from '../errors';
 
 /** How the addresses of a host name are found, or `false` to skip the lookup. */
 export type Resolver =
-	| ((hostname: string) => Promise<readonly string[]>)
-	| false;
+	((hostname: string) => Promise<readonly string[]>) | false;
 
 /** Whether `hostname` is one of the `allowHosts` rules: an exact name, or `*.example.com` for any subdomain. */
 export function hostAllowed(

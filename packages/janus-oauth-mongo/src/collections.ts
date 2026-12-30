@@ -2,12 +2,13 @@ import { oauthCodes, oauthRequests } from './authorization-collections';
 import { oauthClients } from './clients-collection';
 import { oauthDeviceAuthorizations } from './device-collection';
 import { oauthDpopReplay } from './dpop-replay-collection';
+import { oauthEndedSessions } from './ended-sessions-collection';
 import { oauthGrants } from './grants-collection';
 import { oauthSigningKeys } from './signing-keys-collection';
 import { oauthAccessTokens, oauthRefreshTokens } from './tokens-collections';
 
 /**
- * The nine collections, as `@softistx/mongo` definitions.
+ * The ten collections, as `@softistx/mongo` definitions.
  *
  * **What the database holds is the port's record**, with its key under `_id`:
  * the id for a client, a request and a grant, and the `sha256` hash for a
@@ -36,11 +37,12 @@ export {
 	oauthDeviceAuthorizations,
 } from './device-collection';
 export { oauthDpopReplay } from './dpop-replay-collection';
+export { oauthEndedSessions } from './ended-sessions-collection';
 export { oauthGrants } from './grants-collection';
 export { oauthSigningKeys } from './signing-keys-collection';
 export { oauthAccessTokens, oauthRefreshTokens } from './tokens-collections';
 
-/** The nine definitions, in the order `syncMongoOAuth` syncs them. */
+/** The ten definitions, in the order `syncMongoOAuth` syncs them. */
 export const oauthCollections = [
 	oauthClients,
 	oauthRequests,
@@ -49,6 +51,7 @@ export const oauthCollections = [
 	oauthGrants,
 	oauthAccessTokens,
 	oauthRefreshTokens,
+	oauthEndedSessions,
 	oauthSigningKeys,
 	oauthDpopReplay,
 ] as const;

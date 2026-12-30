@@ -22,6 +22,7 @@ describe('authorize', () => {
 			scopes: ['read', 'write'],
 			redirectUri,
 		});
+		expect(view.createdAt).toEqual(clock.now());
 		expect(view.expiresAt.getTime() - clock.now().getTime()).toBe(10 * 60_000);
 		expect(await oauth.request(view.requestId)).toEqual(view);
 	});

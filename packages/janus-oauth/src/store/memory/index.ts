@@ -7,6 +7,7 @@ import { expiredStore } from './expired';
 import { grantStore } from './grants';
 import { requestStore } from './requests';
 import { rotateStore } from './rotate';
+import { sessionRevocationStore } from './session-revocation';
 import { tokenStore } from './tokens';
 import { undoStore } from './undo';
 
@@ -37,6 +38,7 @@ export function createMemoryOAuthStore(): OAuthStore {
 		...tokenStore(state),
 		...rotateStore(state),
 		...undoStore(state),
+		...sessionRevocationStore(state),
 		...expiredStore(state),
 	};
 }

@@ -5,15 +5,18 @@ import {
 	oauthClients,
 	oauthCodes,
 	oauthDeviceAuthorizations,
+	oauthEndedSessions,
 	oauthGrants,
 	oauthRefreshTokens,
 	oauthRequests,
 } from '../collections';
+import type { EndedSessionDocument } from '../ended-sessions-collection';
 import {
 	oauthPartitionedAccessTokens,
 	oauthPartitionedClients,
 	oauthPartitionedCodes,
 	oauthPartitionedDeviceAuthorizations,
+	oauthPartitionedEndedSessions,
 	oauthPartitionedGrants,
 	oauthPartitionedRefreshTokens,
 	oauthPartitionedRequests,
@@ -35,7 +38,7 @@ function primary<T extends Document>(db: Db, name: string): Collection<T> {
 }
 
 /**
- * The seven collections of the default layout, or of the partitioned one. The
+ * The eight collections of the default layout, or of the partitioned one. The
  * partitioned documents carry a `partition` field the port's records do not
  * read, so both layouts share the document types.
  */
@@ -52,6 +55,7 @@ export function openCollections(
 				grants: oauthPartitionedGrants,
 				access: oauthPartitionedAccessTokens,
 				refresh: oauthPartitionedRefreshTokens,
+				endedSessions: oauthPartitionedEndedSessions,
 			}
 		: {
 				clients: oauthClients,
@@ -61,6 +65,7 @@ export function openCollections(
 				grants: oauthGrants,
 				access: oauthAccessTokens,
 				refresh: oauthRefreshTokens,
+				endedSessions: oauthEndedSessions,
 			};
 	const open = <T extends Document>(
 		definition: Parameters<typeof getCollection>[1],
@@ -74,5 +79,6 @@ export function openCollections(
 		grants: open<GrantDocument>(names.grants),
 		access: open<AccessDocument>(names.access),
 		refresh: open<RefreshDocument>(names.refresh),
+		endedSessions: open<EndedSessionDocument>(names.endedSessions),
 	};
 }

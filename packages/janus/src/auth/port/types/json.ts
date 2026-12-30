@@ -15,12 +15,7 @@
  * chose for them.
  */
 export type Json =
-	| string
-	| number
-	| boolean
-	| null
-	| readonly Json[]
-	| JsonObject;
+	string | number | boolean | null | readonly Json[] | JsonObject;
 
 /**
  * An object of {@link Json} values.

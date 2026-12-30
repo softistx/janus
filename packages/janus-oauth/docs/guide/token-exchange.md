@@ -176,6 +176,7 @@ const tokenExchange: OAuthTokenExchangeOptions = {
 - **The lifetime.** `min(accessToken lifetime, the subject token's remaining life)`: the new token never outlives the token it came from. `expires_in` is that value. A subject token that lapses while the request is processed is `invalid_grant`.
 - **No refresh token**, as above.
 - **Where it lives.** The new token is stored under the **subject token's grant**, with its own `clientId` set to the exchanging client (and the policy-narrowed scopes). See [Revocation](#revocation).
+- **The session.** The new token carries the subject token's `sid`, when it has one, so [`revokeSession`](refresh-and-grants.md#ending-a-session) ends it too. It is on the stored record only: no response or JWT claim gains it.
 
 ### The actor
 

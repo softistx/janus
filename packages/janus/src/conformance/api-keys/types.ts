@@ -38,11 +38,7 @@ export interface ApiKeyContext {
  * reason.
  */
 export type ApiKeyNeed =
-	| 'faults'
-	| 'bound'
-	| 'userBound'
-	| 'expiryNotice'
-	| 'update';
+	'faults' | 'bound' | 'userBound' | 'expiryNotice' | 'update';
 
 export interface ApiKeyCase {
 	readonly id: string;

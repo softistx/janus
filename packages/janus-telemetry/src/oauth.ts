@@ -39,9 +39,7 @@ export interface InstrumentOAuthOptions {
 }
 
 type Params =
-	| URLSearchParams
-	| Readonly<Record<string, string | undefined>>
-	| undefined;
+	URLSearchParams | Readonly<Record<string, string | undefined>> | undefined;
 
 /** What `createOAuthServer()` answers, as far as it is traced. */
 export interface OAuthLike {

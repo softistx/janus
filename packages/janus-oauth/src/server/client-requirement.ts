@@ -5,8 +5,7 @@ import { clientInfo, type OAuthClientInfo } from './client-auth';
 
 /** `true` for every client, `false` for none, or a function of the client (`true` requires, `false` exempts). */
 export type OAuthClientRequirement =
-	| boolean
-	| ((client: OAuthClientInfo) => boolean);
+	boolean | ((client: OAuthClientInfo) => boolean);
 
 /**
  * Whether the server-wide `required` applies to `client`. A predicate runs

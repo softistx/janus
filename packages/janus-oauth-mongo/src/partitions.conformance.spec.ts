@@ -1,4 +1,4 @@
-import { afterAll, beforeAll } from 'bun:test';
+import { afterAll, beforeAll, expect } from 'bun:test';
 import type { OAuthStore } from '@softistx/janus-oauth';
 import { describeOAuthStores } from '@softistx/janus-oauth/conformance';
 import { COMMAND_OF, runner } from '../test/conformance';
@@ -54,11 +54,15 @@ for (const [partition, other] of [
 				opened += 1;
 				const db = server.client.db(`oauthPartitionCase${opened}`);
 				await syncMongoOAuthPartitioned(db);
+				const store = mirrored(
+					createMongoOAuth(db, { partition }),
+					createMongoOAuth(db, { partition: other }),
+				);
+				// Without them the suite's session cases would pass by doing nothing.
+				expect(typeof store.revokeSession).toBe('function');
+				expect(typeof store.isSessionRevoked).toBe('function');
 				return {
-					store: mirrored(
-						createMongoOAuth(db, { partition }),
-						createMongoOAuth(db, { partition: other }),
-					),
+					store,
 					faults: {
 						async fail(method) {
 							await server.failAlways(COMMAND_OF[method], 91);

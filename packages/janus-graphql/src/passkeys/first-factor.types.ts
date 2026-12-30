@@ -38,8 +38,7 @@ export type PasskeyFirstFactorSurface<T extends string> = [T] extends [never]
  * none), as `useJanus()` takes it.
  */
 export type PasskeyAuthSource<A, Ctx = Context> =
-	| A
-	| ((ctx: Ctx) => A | null | undefined | Promise<A | null | undefined>);
+	A | ((ctx: Ctx) => A | null | undefined | Promise<A | null | undefined>);
 
 /** What the management fields need when `firstFactor` is on: `passkeys` alone, a `secondFactor` being optional then. */
 export interface PasskeyManageTypeApi {

@@ -65,10 +65,7 @@ export type OidcEndSessionResult = 'ended' | 'otherUser';
  * another user.
  */
 export type OidcConfirmReason =
-	| 'missingHint'
-	| 'invalidHint'
-	| 'ambiguousClient'
-	| 'otherUser';
+	'missingHint' | 'invalidHint' | 'ambiguousClient' | 'otherUser';
 
 /** What `confirm` is asked: render or redirect to the application's page; it ends the session itself once the user agrees. */
 export interface OidcConfirmContext {

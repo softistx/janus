@@ -45,7 +45,8 @@ Reference: [Using OAuth 2.0 for web server applications](https://developers.goog
 | Option | Type | Default | Effect |
 | --- | --- | --- | --- |
 | `clientId` | `string` | required | The OAuth client's id |
-| `clientSecret` | `string` | required | Its secret |
+| `clientSecret` | `string` | this or `clientSecretFile` | Its secret |
+| `clientSecretFile` | `string` | this or `clientSecret` | The path of a file holding the secret, read once at wiring: mode `0400` or `0600`, owned by the process's user. Never both |
 | `redirectUri` | `string` | required | `https`, or `http` on a loopback host; registered exactly |
 | `hostedDomain` | `string` | absent | Only accounts of this Workspace domain |
 | `fetch` | `SocialFetch` | global `fetch` | Used for every request to Google |

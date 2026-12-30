@@ -12,6 +12,7 @@ import { createGrants } from './grants';
 import { introspect } from './introspect';
 import { endpointMembers, registrationMembers } from './members';
 import { type OAuthServerOptions, resolveOptions } from './options';
+import { revokeSession } from './revoke-session';
 import type { OAuthServer } from './server-type';
 
 /**
@@ -73,6 +74,7 @@ export function createOAuthServer(options: OAuthServerOptions): OAuthServer {
 				? undefined
 				: () => publicJwks(signingKeys, ctx.clock.now()),
 		grants: createGrants(ctx),
+		revokeSession: (sid) => revokeSession(ctx, sid),
 		authenticate: ((
 			httpRequest: OAuthAuthenticateInput,
 			authOptions: OAuthAuthenticateOptions,

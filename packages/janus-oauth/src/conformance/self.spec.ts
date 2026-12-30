@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { createMemoryOAuthStore } from '../store/memory';
 import {
 	OAUTH_DEVICE_METHODS,
+	OAUTH_SESSION_REVOCATION_METHODS,
 	OAUTH_STORE_METHODS,
 	OAUTH_UNDO_METHODS,
 } from '../store/methods';
@@ -51,6 +52,7 @@ describe('the store suite itself', () => {
 				'listGrantsBySid',
 				...OAUTH_DEVICE_METHODS,
 				...OAUTH_UNDO_METHODS,
+				...OAUTH_SESSION_REVOCATION_METHODS,
 			]
 				.sort()
 				.map((method) => `outage.${method}`)
@@ -221,6 +223,30 @@ describe('the store suite itself', () => {
 		await expect(
 			runOAuthStoreCase(caseOf('grants.undo.restore'), harnessOf(half)),
 		).rejects.toThrow('both methods or neither');
+	});
+
+	it('fails a store with only half of the sessionRevocation capability', async () => {
+		const { isSessionRevoked: _, ...half } = createMemoryOAuthStore();
+		await expect(
+			runOAuthStoreCase(
+				caseOf('grants.revokeSessionTombstone'),
+				harnessOf(half),
+			),
+		).rejects.toThrow('both methods or neither');
+	});
+
+	it('fails a store that revokes a session without keeping a tombstone', async () => {
+		const inner = createMemoryOAuthStore();
+		const forgetful: OAuthStore = {
+			...inner,
+			isSessionRevoked: async () => false,
+		};
+		await expect(
+			runOAuthStoreCase(
+				caseOf('grants.revokeSessionTombstone'),
+				harnessOf(forgetful),
+			),
+		).rejects.toThrow('until its `until`');
 	});
 
 	it('fails a store that answers absent for an outage', async () => {

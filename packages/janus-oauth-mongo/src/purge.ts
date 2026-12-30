@@ -6,6 +6,7 @@ import {
 	oauthPartitionedClients,
 	oauthPartitionedCodes,
 	oauthPartitionedDeviceAuthorizations,
+	oauthPartitionedEndedSessions,
 	oauthPartitionedGrants,
 	oauthPartitionedRefreshTokens,
 	oauthPartitionedRequests,
@@ -36,13 +37,16 @@ export interface MongoOAuthPartitionPurge {
 	readonly grants: number;
 	readonly accessTokens: number;
 	readonly refreshTokens: number;
+	/** The tombstones of `revokeSession`. */
+	readonly endedSessions: number;
 	/** `0` when `signingKeys` is `false`. */
 	readonly signingKeys: number;
 }
 
 /**
  * What a purge empties, in the order it does: the secrets first (tokens,
- * codes, requests), then the grants and the clients, and the signing keys
+ * codes, requests), then the grants and the clients, then the tombstones of
+ * ended sessions (they must outlast what they refuse), and the signing keys
  * last, so a purge that stops half-way leaves nothing a client can still
  * spend. `partitions.purge.spec.ts` holds this list equal to
  * `oauthPartitionedCollections`: a collection added to the layout and not
@@ -56,6 +60,7 @@ export const PURGED = [
 	['requests', oauthPartitionedRequests],
 	['grants', oauthPartitionedGrants],
 	['clients', oauthPartitionedClients],
+	['endedSessions', oauthPartitionedEndedSessions],
 	['signingKeys', oauthSigningKeys],
 ] as const;
 
@@ -84,13 +89,14 @@ function optionsOf(options: PurgeMongoOAuthPartitionOptions): {
 
 /**
  * **Destructive, and not undoable**: deletes every document of one partition
- * in the seven partitioned OAuth collections (clients, authorization requests,
- * codes, device authorizations, grants, access tokens, refresh tokens) and the partition's signing
- * keys. For the day an issuer is deleted for good.
+ * in the eight partitioned OAuth collections (clients, authorization requests,
+ * codes, device authorizations, grants, access tokens, refresh tokens, ended
+ * sessions) and the partition's signing keys. For the day an issuer is deleted
+ * for good.
  *
  * ```ts
  * const deleted = await purgeMongoOAuthPartition(db, { partition: 'issuer-a' });
- * // { clients: 2, requests: 0, codes: 1, deviceAuthorizations: 0, grants: 5, accessTokens: 9, refreshTokens: 5, signingKeys: 2 }
+ * // { clients: 2, requests: 0, codes: 1, deviceAuthorizations: 0, grants: 5, accessTokens: 9, refreshTokens: 5, endedSessions: 0, signingKeys: 2 }
  * ```
  *
  * - It never touches the default (unpartitioned) collections, nor another
@@ -124,6 +130,7 @@ export async function purgeMongoOAuthPartition(
 		grants: 0,
 		accessTokens: 0,
 		refreshTokens: 0,
+		endedSessions: 0,
 		signingKeys: 0,
 	};
 	await run('purgePartition', async () => {

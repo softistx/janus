@@ -46,7 +46,8 @@ Reference: [Creating an OAuth app](https://docs.github.com/en/apps/oauth-apps/bu
 | Option | Type | Default | Effect |
 | --- | --- | --- | --- |
 | `clientId` | `string` | required | The app's client id |
-| `clientSecret` | `string` | required | Its secret |
+| `clientSecret` | `string` | this or `clientSecretFile` | Its secret |
+| `clientSecretFile` | `string` | this or `clientSecret` | The path of a file holding the secret, read once at wiring: mode `0400` or `0600`, owned by the process's user. Never both |
 | `redirectUri` | `string` | required | `https`, or `http` on a loopback host; registered exactly |
 | `fetch` | `SocialFetch` | global `fetch` | Used for every request to GitHub, API calls included |
 | `timeout` | `number` | `10000` | Milliseconds each request may take; past it the step fails as `unreachable` |

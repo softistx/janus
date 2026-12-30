@@ -55,8 +55,7 @@ export function bodyOf(event: SendableEvent): string {
 
 /** A request's headers, as a fetch `Request` or a Node handler holds them. */
 export type HeadersLike =
-	| Headers
-	| Readonly<Record<string, string | readonly string[] | undefined>>;
+	Headers | Readonly<Record<string, string | readonly string[] | undefined>>;
 
 export interface VerifyOptions {
 	/** The endpoint's secrets: every one is tried, so a rotation drops none. */

@@ -51,6 +51,8 @@ export const COMMAND_OF: Record<
 	findRefreshToken: ['find'],
 	revokeRefreshToken: ['update'],
 	rotateRefreshToken: ['findAndModify'],
+	revokeSession: ['update'],
+	isSessionRevoked: ['find'],
 };
 
 // Index creation, then dropDatabase, count against the case's own timeout.

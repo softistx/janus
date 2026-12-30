@@ -43,8 +43,7 @@ export type AuthContext = { readonly request?: Request } & Readonly<
  * first time `user()` or `session()` asks.
  */
 export type AuthSource<A, Ctx = AuthContext> =
-	| A
-	| ((ctx: Ctx) => A | null | undefined | Promise<A | null | undefined>);
+	A | ((ctx: Ctx) => A | null | undefined | Promise<A | null | undefined>);
 
 /**
  * What `useJanus()` takes. `loaders` and `conditions` are what `@permission`

@@ -15,6 +15,7 @@ import type { OAuthAuthorizationDetail } from './authorization-details/types';
 import { assertBoundStored } from './dpop/bound-store';
 import { OAuthError } from './errors';
 import type { ServerContext } from './options';
+import { assertSessionStands } from './revoke-session';
 import {
 	buildAccess,
 	buildRefresh,
@@ -145,6 +146,8 @@ export async function storeTokens(
 	if (tokens.pair.refreshToken !== null) {
 		await ctx.store.insertRefreshToken(tokens.pair.refreshToken);
 	}
+	// After both writes: a session ended meanwhile takes what was just stored.
+	await assertSessionStands(ctx, tokens.pair.accessToken.sid, now);
 	await assertBoundStored(ctx, tokens.pair);
 	await assertTokenDetailsStored(ctx, tokens.pair);
 	const after = usableGrant(await ctx.store.findGrant(grantId), 'findGrant');

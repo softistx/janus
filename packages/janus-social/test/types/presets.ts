@@ -69,6 +69,24 @@ github({ ...credentials, fetch: async () => new Response('{}') });
 // @ts-expect-error — the secret is required
 google({ clientId: 'id', redirectUri: credentials.redirectUri });
 
+// google and github take the secret's file instead of its value.
+google({
+	clientId: 'id',
+	clientSecretFile: '/run/secrets/google',
+	redirectUri: credentials.redirectUri,
+});
+github({
+	clientId: 'id',
+	clientSecretFile: '/run/secrets/github',
+	redirectUri: credentials.redirectUri,
+});
+
+// @ts-expect-error — google takes the secret's value or its file, never both
+google({ ...credentials, clientSecretFile: '/run/secrets/google' });
+
+// @ts-expect-error — github takes the secret's value or its file, never both
+github({ ...credentials, clientSecretFile: '/run/secrets/github' });
+
 // @ts-expect-error — the redirect URI is required
 github({ clientId: 'id', clientSecret: 'secret' });
 

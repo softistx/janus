@@ -16,10 +16,7 @@ export interface Context {
 
 /** The writes the `guard` hook is asked about. */
 export type SecondFactorAction =
-	| 'enroll'
-	| 'activate'
-	| 'regenerateRecoveryCodes'
-	| 'disable';
+	'enroll' | 'activate' | 'regenerateRecoveryCodes' | 'disable';
 
 export interface SecondFactorResolversOptions<
 	A extends SecondFactorAuth = SecondFactorAuth,

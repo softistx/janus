@@ -15,11 +15,7 @@ export interface Issue {
  * enumeration oracle.
  */
 export type CredentialRefusal =
-	| 'unknownLogin'
-	| 'noPassword'
-	| 'wrongPassword'
-	| 'passkey'
-	| 'throttled';
+	'unknownLogin' | 'noPassword' | 'wrongPassword' | 'passkey' | 'throttled';
 
 /**
  * Why the provider of a social flow failed, for your logs: `denied` when the

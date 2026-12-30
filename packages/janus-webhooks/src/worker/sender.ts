@@ -38,8 +38,7 @@ export function senderOf(context: SenderContext): Sender {
 
 /** The endpoint a delivery names, or why it cannot be had now. */
 type Lookup =
-	| { readonly target: Target | undefined }
-	| { readonly failed: Outcome };
+	{ readonly target: Target | undefined } | { readonly failed: Outcome };
 
 /**
  * The endpoint a delivery names, by the key the queue holds it under: in

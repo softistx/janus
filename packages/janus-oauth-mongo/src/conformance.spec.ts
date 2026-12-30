@@ -29,6 +29,9 @@ describeOAuthStores({
 
 			const store = createMongoOAuth(db);
 			expect(typeof store.listGrantsBySid).toBe('function');
+			// Without them the suite's session cases would pass by doing nothing.
+			expect(typeof store.revokeSession).toBe('function');
+			expect(typeof store.isSessionRevoked).toBe('function');
 			return {
 				store,
 				faults: {

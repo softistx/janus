@@ -120,6 +120,9 @@ async function issueExchanged(
 			userId: subject.token.userId,
 			clientId: client.id,
 			resource: target.resource,
+			// The subject's session, so that ending it ends this token too. Only the
+			// record holds it: no claim and no answer carries it.
+			...(subject.token.sid === undefined ? {} : { sid: subject.token.sid }),
 		},
 		decision.scopes,
 		signingKey,
@@ -172,7 +175,8 @@ async function issueExchanged(
  *
  * The new token lives under the subject token's grant (revoking it revokes
  * the new token), is issued to the exchanging client, never has a refresh
- * token, and never outlives the subject token.
+ * token, and never outlives the subject token. It carries the subject token's
+ * `sid`, so `revokeSession` ends it too.
  */
 export async function exchangeToken(
 	ctx: ServerContext,

@@ -287,6 +287,8 @@ export type {
 	OAuthRotation,
 	OAuthSessionGrant,
 	OAuthSessionGrants,
+	OAuthSessionRevocation,
+	OAuthSessionRevocationCounts,
 	OAuthStore,
 	OAuthTokenActor,
 	OAuthTokenPair,

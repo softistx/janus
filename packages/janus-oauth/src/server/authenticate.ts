@@ -91,13 +91,11 @@ export type OAuthAuthenticateInput =
 
 /** The answer of `authenticateRequest`: the principal, or why the request is refused. */
 export type OAuthAuthentication =
-	| { readonly ok: OAuthPrincipal }
-	| { readonly refused: OAuthRefusal };
+	{ readonly ok: OAuthPrincipal } | { readonly refused: OAuthRefusal };
 
 /** The answer of `authenticateRequest` without `clientCredentials: true`: only a user's principal. */
 export type OAuthUserAuthentication =
-	| { readonly ok: OAuthUserPrincipal }
-	| { readonly refused: OAuthRefusal };
+	{ readonly ok: OAuthUserPrincipal } | { readonly refused: OAuthRefusal };
 
 /** The options that opt in to client-only tokens. */
 export type OAuthClientAuthenticateOptions = OAuthAuthenticateOptions & {

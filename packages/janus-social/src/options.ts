@@ -33,6 +33,18 @@ export interface ProviderCredentials {
 	readonly timeout?: number;
 }
 
+/**
+ * Options whose client secret is given as its value (`clientSecret`) or as the
+ * path of a file holding it (`clientSecretFile`), never both. The file is read
+ * once, when the provider is built, with the checks of `readSecretFile`.
+ */
+export type SecretSource<Options extends ProviderCredentials> =
+	| (Options & { readonly clientSecretFile?: never })
+	| (Omit<Options, 'clientSecret'> & {
+			readonly clientSecretFile: string;
+			readonly clientSecret?: never;
+	  });
+
 /** The algorithms a DPoP key may use. */
 export type DpopAlgorithm = 'ES256' | 'EdDSA';
 

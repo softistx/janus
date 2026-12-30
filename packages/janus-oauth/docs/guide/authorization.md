@@ -47,7 +47,8 @@ twice is refused. `state` and `scope` are each capped at 1024 characters: a long
 `state` is `invalid_request` (`state is longer than 1024 characters`, shown to
 the user, not redirected), a longer `scope` is `invalid_scope` (`scope is longer
 than 1024 characters`). `authorize` also takes `client_id` with a `request_uri` pushed to `/par`: the pushed request is consumed once and kept pending the same way, and every other parameter is ignored ([Pushed authorization requests](par.md)); a `request_uri` that is unknown, used, lapsed or another client's is `invalid_request_uri`, shown and never redirected. A client or a server that requires pushed requests refuses a request without one (`invalid_request`, redirected). A valid request is kept pending and answered as an
-`AuthorizationView`: `requestId`, `client`, `resource`, `scopes`, `redirectUri`,
+`AuthorizationView`: `requestId`, `createdAt` (when the request was made; for a
+pushed request, when it was redeemed here, not when it was pushed), `client`, `resource`, `scopes`, `redirectUri`,
 `acrValues`, `maxAge`, `prompt`, `loginHint` ([below](#authentication-hints)), `expiresAt`.
 
 ```ts
