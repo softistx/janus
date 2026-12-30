@@ -1,5 +1,11 @@
 # @nxgt/janus-graphql
 
+## 0.40.0
+
+### Minor Changes
+
+- [#1244](https://github.com/softistx/janus/pull/1244) [`2f37188`](https://github.com/softistx/janus/commit/2f371884c829a483d2e634d999e3bfda1d12a4f8) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `janusGraxia()` now accepts a schema another guard built from the one `guardGraxiaSchema()` returned (with `mapSchema()` or `toConfig()`), so two schema guards can be stacked: `otherGuard(guardGraxiaSchema(schema, options))`. It checks each field under `@authenticated`, `@fresh` or `@permission` instead of the schema object: a field or a directive added after the guard still refuses the start, and the `TypeError` now names the field (`Query.me is under … but its guard is missing`). Keep the other guard wrapping the resolvers: one that replaces a `resolve` without calling it cannot be detected. Also refused now: a code-first schema declaring the directives in `extensions.directives` and never guarded, which used to start open.
+
 ## 0.39.7
 
 ### Patch Changes
