@@ -18,7 +18,7 @@ for what causes each.
 - [Optional peers are installed as required](#optional-peers-are-installed-as-required)
 
 **At start-up**
-- [`TypeError: janusGraxia(): the schema uses @authenticated, @fresh or @permission but was not made by guardGraxiaSchema(schema, options)`](#typeerror-janusgraxia-the-schema-uses-authenticated-fresh-or-permission-but-was-not-made-by-guardgraxiaschemaschema-options)
+- [`TypeError: janusGraxia(): … is under @authenticated, @fresh or @permission but its guard is missing`](#typeerror-janusgraxia--is-under-authenticated-fresh-or-permission-but-its-guard-is-missing)
 - [`TypeError: applyJanusDirectives(): @authenticated on … names the user type '…', which is not one of …`](#typeerror-applyjanusdirectives-authenticated-on--names-the-user-type--which-is-not-one-of-)
 - [`TypeError: applyJanusDirectives(): @authenticated on … names no user type`](#typeerror-applyjanusdirectives-authenticated-on--names-no-user-type)
 - [`TypeError: applyJanusDirectives(): the @authenticated on … admit no user type in common`](#typeerror-applyjanusdirectives-the-authenticated-on--admit-no-user-type-in-common)
@@ -399,20 +399,31 @@ janusConnection({ auth, upgrade: (ctx: { readonly extra: { readonly socket: Upgr
 ```
 
 
-### `TypeError: janusGraxia(): the schema uses @authenticated, @fresh or @permission but was not made by guardGraxiaSchema(schema, options)`
+### `TypeError: janusGraxia(): … is under @authenticated, @fresh or @permission but its guard is missing`
 
-**When.** A `@softistx/graxia` server starts with `janusGraxia()` over a schema that
-uses the directives and was not returned by `guardGraxiaSchema()`.
+**When.** A `@softistx/graxia` server starts with `janusGraxia()` over a schema
+with a field under one of the directives that does not carry its guard. The
+message names the first one, as `Type.field`.
 
 **Why.** A graxia plugin cannot replace the schema, so the directives are
-applied before `createGraxia()`; an unapplied schema would leave every guarded
-field open.
+applied before `createGraxia()`; that field would be open. It happens when:
 
-**Fix.**
+- the schema was never passed to `guardGraxiaSchema()`;
+- a field, a type or a directive was added **after** the guard (`extendSchema()`,
+  `mergeSchemas()`);
+- a later transform put back the unguarded resolver, or rebuilt the fields
+  without their `extensions`.
+
+Earlier releases said `the schema uses … but was not made
+by guardGraxiaSchema(schema, options)`, and any schema built from the guarded one
+was refused.
+
+**Fix.** Guard last among the steps that add to the schema, and let another guard
+wrap the result:
 
 ```ts
 createGraxia({
-	schema: guardGraxiaSchema(schema, options), // not `schema`
+	schema: otherGuard(guardGraxiaSchema(extendedSchema, options)),
 	plugins: [janusGraxia(options)],
 });
 ```

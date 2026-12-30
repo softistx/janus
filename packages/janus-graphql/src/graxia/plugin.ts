@@ -9,6 +9,7 @@ import type { GraphQLSchema } from 'graphql';
 import { acceptedOf } from '../connection/credential';
 import { createJanusContext } from '../context';
 import { applyJanusDirectives } from '../directives/apply';
+import { unguardedField } from '../directives/mark';
 import type { MapCode } from '../map-code';
 import { checkWiring } from '../options';
 import { resendRenewed, track } from '../renewal';
@@ -38,36 +39,19 @@ export interface JanusGraxiaOptions {
 	readonly mapCode?: MapCode;
 }
 
-/** The schemas `guardGraxiaSchema()` made: what `janusGraxia()` checks its server was given. */
-const guarded = new WeakSet<GraphQLSchema>();
-
-/** The names of the directives the plugin enforces. */
-const DIRECTIVES = new Set(['authenticated', 'fresh', 'permission']);
-
-function usesDirectives(schema: GraphQLSchema): boolean {
-	for (const type of Object.values(schema.getTypeMap())) {
-		if (type.name.startsWith('__')) continue;
-		const nodes = [type.astNode, ...(type.extensionASTNodes ?? [])];
-		if ('getFields' in type) {
-			for (const field of Object.values(type.getFields())) {
-				nodes.push(field.astNode);
-			}
-		}
-		for (const node of nodes) {
-			if (node?.directives?.some((d) => DIRECTIVES.has(d.name.value))) {
-				return true;
-			}
-		}
-	}
-	return false;
-}
-
 /**
  * The schema with `@authenticated`, `@fresh` and `@permission` applied, for
  * `createGraxia({ schema })`. A graxia plugin cannot replace the schema it
  * is given, so this is the step `useJanus()`'s `onSchemaChange` does under
  * Yoga: take the same `options` as `janusGraxia()` and wrap the schema once,
  * before the server is made.
+ *
+ * Another guard goes **around** this one, and `janusGraxia()` accepts the
+ * schema it builds: `otherGuard(guardGraxiaSchema(schema, options))`. It must
+ * build from the guarded schema (`mapSchema`, or `toConfig()`), keep each
+ * field's `extensions`, and call the `resolve` and `subscribe` it wraps —
+ * a resolver it replaces without calling is not detected, and leaves the
+ * field open.
  *
  * ```ts
  * const options = { auth, access };
@@ -87,15 +71,13 @@ export function guardGraxiaSchema<
 	checkWiring('guardGraxiaSchema()', { auth, access, clock: options.clock });
 	const types =
 		typeof auth === 'function' ? (options.types ?? null) : auth.types;
-	const next = applyJanusDirectives(schema, {
+	return applyJanusDirectives(schema, {
 		auth: { types },
 		...(type === undefined ? {} : { type }),
 		access: access as { readonly model: unknown } | undefined,
 		loaders,
 		conditions,
 	});
-	guarded.add(next);
-	return next;
 }
 
 /**
@@ -107,9 +89,10 @@ export function guardGraxiaSchema<
  * - a session `authenticate` renewed for a request that presented it as the
  *   session cookie is sent again, `Set-Cookie` on the response
  *   (`onResponse`), so a browser keeps the new expiry;
- * - the server refuses to start (`setup`) when its schema uses
- *   `@authenticated`, `@fresh` or `@permission` and was not made by
- *   `guardGraxiaSchema()`: unguarded fields would be open.
+ * - the server refuses to start (`setup`) when a field of its schema is under
+ *   `@authenticated`, `@fresh` or `@permission` and has not the guard
+ *   `guardGraxiaSchema()` gave it, or one that covers every directive now on
+ *   it: it would be open.
  *
  * `mapCode` answers your own codes in every result (see `JanusGraxiaOptions`).
  * It takes `useJanus()`'s options, `auth` as a function of the context
@@ -136,9 +119,10 @@ export function janusGraxia<
 	return definePlugin({
 		name: 'janus',
 		setup: ({ schema }) => {
-			if (!guarded.has(schema) && usesDirectives(schema)) {
+			const open = unguardedField(schema);
+			if (open !== null) {
 				throw new TypeError(
-					'janusGraxia(): the schema uses @authenticated, @fresh or @permission but was not made by guardGraxiaSchema(schema, options) — its fields would be open. Pass the guarded schema to createGraxia()',
+					`janusGraxia(): ${open} is under @authenticated, @fresh or @permission but its guard is missing — it would be open. Pass createGraxia() the schema guardGraxiaSchema(schema, options) returned, or one another guard built from it; a field or a directive added later needs guardGraxiaSchema() after it`,
 				);
 			}
 		},
