@@ -1,5 +1,15 @@
 # @softistx/janus-social
 
+## 0.19.0
+
+### Minor Changes
+
+- [#1242](https://github.com/softistx/janus/pull/1242) [`ed86f1c`](https://github.com/softistx/janus/commit/ed86f1c232e8046bacba8f4686237ade2ad6e565) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `google` and `github` take `clientSecretFile`, the path of a file holding the
+  client secret, in place of `clientSecret`, with the checks `clavixProvider`
+  makes (regular file, mode `0400` or `0600`, owned by the process's user, not
+  empty). Giving both is a `TypeError`. `readSecretFile` and the `SecretSource`
+  type are exported.
+
 ## 0.18.3
 
 ### Patch Changes
