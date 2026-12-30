@@ -28,7 +28,9 @@ import type { ServerContext } from './options';
  * - `oauth.refresh.reused` — a spent refresh token was shown again: the grant
  *   is revoked (RFC 9700 §4.14). `data`: `grantId`. When the token's session
  *   was already ended by `revokeSession`, the grant is left alone and `data`
- *   also holds `sessionEnded: true`;
+ *   also holds `sessionEnded: true`. When `lifetimes.refreshReuseGrace` covered
+ *   the reuse, a new pair was issued, the grant stands and `data` also holds
+ *   `tolerated: true`;
  * - `oauth.client.loginFailed` — a client failed to authenticate with its
  *   credentials (`clientId` is the one it presented). `data`: `reason`
  *   (`'unknown_client'`, `'wrong_secret'` or `'secret_missing'`);

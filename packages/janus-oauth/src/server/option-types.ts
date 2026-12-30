@@ -64,6 +64,13 @@ export interface OAuthLifetimes {
 	readonly pushedRequest?: Duration;
 	/** The cap no rotation passes, counted from the grant's first token. Default `'90d'`, never below `refreshToken`. */
 	readonly refreshTokenMax?: Duration;
+	/**
+	 * How long after its rotation a refresh token is still answered with a new
+	 * pair, for a client that refreshes twice at once. Default `0`, off; at most
+	 * `'60s'`. A stolen token used inside it is not detected: keep it to a few
+	 * seconds.
+	 */
+	readonly refreshReuseGrace?: Duration;
 }
 
 /** How clients become known besides `store.upsertClient`. Nothing is on unless named. */

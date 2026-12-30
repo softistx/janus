@@ -137,6 +137,7 @@ export interface ServerContext {
 	readonly accessTokenMs: number;
 	readonly refreshMs: number;
 	readonly refreshMaxMs: number;
+	readonly refreshReuseGraceMs: number;
 	readonly freshWithin: Duration | undefined;
 	readonly dynamicRegistration: OAuthDynamicRegistration;
 	/** `null` when metadata documents are off. */

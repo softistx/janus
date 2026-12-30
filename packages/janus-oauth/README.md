@@ -117,7 +117,8 @@ See [client registration](docs/guide/registration.md).
 ```ts
 // POST /token with grant_type=refresh_token: a new pair, the old refresh token spent.
 const next = await oauth.exchange(new URLSearchParams(await request.text()));
-// A spent refresh token shown again revokes the whole grant (OAuthError invalid_grant).
+// A spent refresh token shown again revokes the whole grant (OAuthError invalid_grant),
+// unless it comes within lifetimes.refreshReuseGrace of its rotation (off by default).
 
 // POST /revoke (RFC 7009): idempotent; a refresh token revokes its grant.
 await oauth.revoke(new URLSearchParams(await request.text()));
@@ -892,8 +893,12 @@ the name again. Any port is allowed unless you set `allowPorts` (`[443]`), and
 `allowHosts` narrows the hosts.
 
 **A spent refresh token shown again revokes the grant.** A client that retries
-a refresh it did not see the answer of loses its access, by design: reuse is
-how a stolen token is told.
+a refresh it did not see the answer of, or refreshes twice at once, loses its
+access, by design: reuse is how a stolen token is told.
+`lifetimes.refreshReuseGrace` (off by default, at most `'60s'`) tolerates the
+reuse for that long after the rotation, and then a token stolen and used inside
+the window is not detected: keep it to a few seconds
+([guide](docs/guide/refresh-and-grants.md#a-grace-for-concurrent-refreshes)).
 
 **`{ differs }` revokes every other resource.** `revokeGrantsByResource({ differs: current })` closes the grants and tokens of every resource the server serves but `current`; `createOAuthServer` takes several. Use it only on a single-resource server. A server with several resources calls `{ equals: old }` once per old URL, after a `dryRun` count.
 

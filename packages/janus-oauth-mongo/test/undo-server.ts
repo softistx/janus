@@ -1,4 +1,4 @@
-/** The `undo` specs over MongoDB: a server, one user and one client. Specs only. */
+/** The server specs over MongoDB (`undo`, refresh): a server, one user and one client. Specs only. */
 
 import {
 	createMemoryStores,
@@ -9,6 +9,7 @@ import {
 import {
 	createOAuthServer,
 	type OAuthEvent,
+	type OAuthServerOptions,
 	type OAuthStore,
 } from '@softistx/janus-oauth';
 import { z } from 'zod';
@@ -22,7 +23,11 @@ const CHALLENGE = new Bun.CryptoHasher('sha256')
 	.update(VERIFIER)
 	.digest('base64url');
 
-export async function setup(server: TestServer, name: string) {
+export async function setup(
+	server: TestServer,
+	name: string,
+	lifetimes: OAuthServerOptions['lifetimes'] = {},
+) {
 	const events: OAuthEvent[] = [];
 	const db = server.client.db(name);
 	await syncMongoOAuth(db);
@@ -40,6 +45,7 @@ export async function setup(server: TestServer, name: string) {
 		auth,
 		store,
 		issuer: 'https://id.example.test',
+		lifetimes,
 		resources: {
 			[RESOURCE]: {
 				scopes: ['read', 'write'],

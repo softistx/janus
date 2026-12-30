@@ -40,7 +40,7 @@ Events hold **ids, codes and names, never a token, a client secret, a signing ke
 | `oauth.grant.revoked` | `grants.revoke` (`reason: 'user'`), `grants.revokeAll` (`'user.all'`, one event with `count`, none when nothing was revoked), `grants.revokeAllBound` (`'user.bound'`, one per grant), `grants.revokeForClient` (`'client'`, one event with `count`), the revocation endpoint for a refresh token (`'token'`), `grants.undoApproval` (`'approval.undone'`), `approveDevice` refused as raced after the device took its tokens, when the grant still stood (`'approval.raced'`) | as known | `reason`, and `grantId` or `count` |
 | `oauth.grant.restored` | `grants.undoApproval`, when it put the earlier consent back | both | `grantId`, `resource`, `scopes` (those restored), `reason` (`'approval.undone'`) |
 | `oauth.request.denied` | `deny` | client | `resource` |
-| `oauth.refresh.reused` | a spent refresh token shown again: the grant is revoked, unless its session had already been ended with `revokeSession`, which revokes nothing more | both | `grantId`, and `sessionEnded: true` in the ended-session case (absent otherwise) |
+| `oauth.refresh.reused` | a spent refresh token shown again: the grant is revoked, unless its session had already been ended with `revokeSession`, which revokes nothing more, or the reuse fell inside [`lifetimes.refreshReuseGrace`](refresh-and-grants.md#a-grace-for-concurrent-refreshes) and a new pair was issued | both | `grantId`, and `sessionEnded: true` in the ended-session case or `tolerated: true` in the grace one (each absent otherwise) |
 | `oauth.client.loginFailed` | a client that failed to authenticate with credentials | the client id it presented | `reason`: `'unknown_client'`, `'wrong_secret'` or `'secret_missing'` |
 | `oauth.device.decided` | `approveDevice`, `denyDevice` | client, and the user when approved | `decision` (`'approved'` or `'denied'`), `grantId` when approved |
 | `oauth.token.exchanged` | the token exchange grant, once the new token is stored | the exchanging client, the subject's user | `grantId`, `resource`, `mode`, `scopes` |
@@ -79,4 +79,5 @@ createOAuthIssuers({
 - `data.name` (a registered client's name) is text the client supplied: treat it as untrusted if you render it.
 - A wiring mistake (`events` neither a function nor an array of functions) is a `TypeError` when `createOAuthServer` is called.
 - `oauth.refresh.reused` and `oauth.client.loginFailed` fire for every attempt: rate limit or aggregate in the listener before alerting.
+- With `lifetimes.refreshReuseGrace`, a `tolerated: true` reuse revoked nothing. It is usually a client refreshing twice at once, but a stolen token used inside the window looks the same: count these rather than drop them.
 - `grants.revokeAll` and `grants.revokeForClient` send one event with a `count`, since the store answers only the number.

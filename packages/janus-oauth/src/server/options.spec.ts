@@ -63,6 +63,33 @@ describe('createOAuthServer options', () => {
 		).toThrow(TypeError);
 	});
 
+	it('takes refreshReuseGrace up to 60 s, zero meaning off', () => {
+		for (const refreshReuseGrace of [0, '1s', '60s'] as const) {
+			expect(() =>
+				createOAuthServer({ ...base(), lifetimes: { refreshReuseGrace } }),
+			).not.toThrow();
+		}
+	});
+
+	it('refuses a refreshReuseGrace over 60 s or that is not a duration', () => {
+		for (const refreshReuseGrace of [
+			'61s',
+			'2m',
+			60_001,
+			-1,
+			Number.NaN,
+			'0s',
+			'a while',
+		]) {
+			expect(() =>
+				createOAuthServer({
+					...base(),
+					lifetimes: { refreshReuseGrace: refreshReuseGrace as '5s' },
+				}),
+			).toThrow(TypeError);
+		}
+	});
+
 	it('refuses a store that is not an OAuthStore', () => {
 		expect(() =>
 			createOAuthServer({ ...base(), store: {} as never }),
