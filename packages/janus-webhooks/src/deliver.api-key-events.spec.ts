@@ -27,7 +27,7 @@ describe('webhooks, on an API key event', () => {
 				fetch,
 			});
 
-			listener(given);
+			void listener(given);
 			await listener.close();
 
 			const body = String(sent[0]?.init.body);

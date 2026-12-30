@@ -351,9 +351,9 @@ sends the request elsewhere. The causes, in the order to check them:
 
 ### `TS2834: Relative import paths need explicit file extensions in ECMAScript imports when '--moduleResolution' is 'node16' or 'nodenext'.`
 
-**When:** `tsc` on your project, reported inside `node_modules/@softistx/janus/dist/*.d.ts`, once per import line.
-**Why:** the declarations import their siblings without an extension (`'./auth/index'`), the way a bundler resolves them. `moduleResolution: "nodenext"` (or `"node16"`) demands an extension on every relative import and is **not supported** by this package.
-**Fix:** resolve as a bundler does — Bun, Vite, esbuild and every other bundler already do:
+**When:** `tsc` on your project under `moduleResolution: "nodenext"` (or `"node16"`), reported inside `node_modules/@softistx/janus/dist/*.d.ts`.
+**Why:** an older release, whose declarations import their siblings without an extension (`'./auth/index'`). Current releases carry the `.js` those resolutions need.
+**Fix:** upgrade `@softistx/janus` and its sibling packages. To stay on the older release, resolve as a bundler does:
 
 ```jsonc
 // tsconfig.json
@@ -365,14 +365,11 @@ sends the request elsewhere. The causes, in the order to check them:
 }
 ```
 
-Do not patch the declarations to add `.js` extensions: that support is out of
-scope, and a patched copy breaks on the next install.
-
 ### `TS2305: Module '"@softistx/janus"' has no exported member '<name>'.`
 
 **When:** `tsc` on your own file, for an export the README shows — typically `janus`, `createMemoryStores` or `scryptHasher`.
-**Why:** the same `moduleResolution: "nodenext"` as above, with `skipLibCheck: true` hiding the `TS2834` errors in the declarations. The `export * from './auth/index'` in the package's entry declaration does not resolve, so everything it re-exports is missing.
-**Fix:** `"moduleResolution": "bundler"`, as in the entry above.
+**Why:** the same older release as above under `moduleResolution: "nodenext"`, with `skipLibCheck: true` hiding the `TS2834` errors in the declarations. The `export * from './auth/index'` in the package's entry declaration does not resolve, so everything it re-exports is missing.
+**Fix:** upgrade, as in the entry above.
 
 ### `error instanceof StoreFailure` is `false` for an outage
 

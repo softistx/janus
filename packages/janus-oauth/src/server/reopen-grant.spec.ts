@@ -8,7 +8,7 @@ describe('reopenGrant', () => {
 		await ready;
 		const user = await auth.create(ada);
 		const ctx = { store } as never;
-		expect(
+		await expect(
 			reopenGrant(
 				ctx,
 				user.id,

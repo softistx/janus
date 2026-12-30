@@ -41,8 +41,7 @@ bun add @softistx/janus-hono @softistx/janus hono
 Every peer is required: `@softistx/janus`, `hono` (4.13.4 or later) and
 `typescript` (6 or 7). `@softistx/janus` is a **peer**, never a dependency: this package
 defines no error class, so the `JanusError` you catch is the one you import.
-Like `@softistx/janus`, it expects `"moduleResolution": "bundler"`: the
-declarations import without extensions, so `nodenext` is not supported.
+Its types resolve under `"moduleResolution": "bundler"` and `"nodenext"`.
 
 ## API
 

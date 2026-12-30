@@ -79,8 +79,7 @@ code.
 It needs **PostgreSQL 15 or later**, because the tuple constraint is
 `unique nulls not distinct`.
 
-Like `@softistx/janus`, it expects `"moduleResolution": "bundler"`. The
-declarations import without extensions, so `nodenext` is not supported.
+Its types resolve under `"moduleResolution": "bundler"` and `"nodenext"`.
 
 ## API
 

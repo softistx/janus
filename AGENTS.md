@@ -539,14 +539,14 @@ split into `scripts/artifacts/` in all six repositories, which hold the same
 checks apart from nxgt-core's `browser.ts`; where they differ is in *Deliberate
 duplications*.
 
-**Imports carry no extension**: `from './engine'`, not `'./engine.js'` — in
-the sources, and in what the build emits, the `.d.ts` files included.
-**`moduleResolution: bundler` is the contract**: every tsconfig here resolves as
-a bundler does, Bun runs the specs the same way, and a consumer does too, which
-the READMEs' Install sections say. `moduleResolution: nodenext` is out of
-contract. "Fixing" it by rewriting the emitted declarations was merged once
-(#16) and reverted (#17): it is the same rule, broken one step later, and a
-second resolution mode to keep working is a promise nobody measures.
+**Imports carry no extension in the sources**: `from './engine'`, not
+`'./engine.js'`. Every tsconfig here resolves as a bundler does, and Bun runs
+the specs the same way. **What is published resolves under `bundler` and under
+`nodenext`** (#1248): Bun writes each `.d.ts` with the `.js` Node's ESM
+resolution needs on a relative import, `build.ts` fails on one without it, and
+`verify:artifacts` type-checks every subpath from a fresh consumer under both,
+with `skipLibCheck` off. A dependency whose own declarations still import
+without an extension is named there apart from ours, and does not fail it.
 
 **Generated code goes in a `generated/` folder**, never behind a suffix such as
 `.generated.ts` or `.gen.ts`. `@softistx/janus-mail` is the first package that
@@ -786,7 +786,7 @@ The table that exists so a duplication is a decision rather than an accident.
 | --- | --- | --- |
 | `CursorPage`, `pageLimit` | `src/pagination/` | Four fields are not worth a dependency on a package from another repository |
 | `Clock`, `fixedClock` | `src/time/` | Same, and `fixedClock` is **shipped**, not test-only: a consumer testing session expiry needs it |
-| The repository skeleton | root | Copied from nxgt-data. Fourth copy, by the rule above. `scripts/newest-peers.ts` and its spec are byte copies of nxgt-data's, and the `newest-peers` job in `nightly.yml` is nxgt-data's, adapted: it starts PostgreSQL 17, caches mongod and Redis under the `ci` job's keys, and runs `bun install` with `REDISMS_DISABLE_POSTINSTALL`. `scripts/artifacts/` was split here first, and nxgt-data, nxgt-http and nxgt-core now follow it module for module. All four hold the test-code check, the guard that reports an unbuilt package as `no dist/`, and `missingFiles`, whose spec holds that a `files` entry `dis` is not covered by `dist/`. `emit.ts`, the declaration-emit check over `test/declarations/`, comes from a sibling repository (#87); this copy takes the tsc run as a parameter, has `emit.spec.ts`, and compiles with Bun's types (`types: ['bun']`, `typeRoots` at this repository's `node_modules/@types`) where the sibling's #87 had `types: []`, which made a type from `bun` an error type that `skipLibCheck` hid; the sibling takes all three back (#94), and nxgt-http (softistx/nxgt-http#98), nxgt-data (softistx/nxgt-data#146) and nxgt-core (softistx/nxgt-core#173) carry the same module and spec, so the copies are in step. This copy, nxgt-data, nxgt-http (softistx/nxgt-http#97) and two more sibling repositories also hold the undeclared-import check, `imports.ts` with `declarations.ts` and their specs, and `accessProblems` in `manifest.ts`; `imports.ts` skips a bin's `#!` line before Bun's scanner reads it (a sibling repository, #79). The four files are byte copies of nxgt-data's (softistx/nxgt-data#192), including `scanFailure`, which reports a file Bun's scanner cannot read instead of crashing, and the `#!` strip; the only differences are in `manifest.ts` and its spec. nxgt-data's `accessProblems` keeps a `PUBLIC_PACKAGES` list (public on npmjs, registry without a trailing slash, no private `@softistx` dependency) and sends every other package to npm.softistx.com as restricted; here every package is public on npmjs, so `accessProblems` takes no list and requires the registry `https://registry.npmjs.org/` (with the trailing slash) and access `public`, in this copy's bracket style (`manifest['name']`), and the spec uses `@softistx/janus` names throughout. Only nxgt-core has `browser.ts`, for the `browser` export condition, which no package here declares. This copy and nxgt-data read a sibling's version from the workspace; nxgt-http and nxgt-core read it from the packed manifests. `siblings.ts` and its spec are byte copies of nxgt-data's (softistx/nxgt-data#193, #194), which read each source `package.json` for the exact range its `workspace:` spec produces; `manifest.ts`, `manifest.spec.ts` and `verify-artifacts.ts` take the same change in this copy's own style, as do the other repositories'. Outside `scripts/artifacts/`, `check-nxgt-versions.ts` is in nxgt-data and nxgt-core as well, ported from here (nxgt-data #139, nxgt-core #158); nxgt-http has none, since every `@nxgt/*` package it depends on is a workspace sibling. `check-changesets.ts`, `run-on-peer-floor.ts`, `run-in-floor-project.ts`, `scripts/peer-floor/` and `scripts/floor-project/` are this copy's alone. `types.ts`, `resolve-types.ts` and their specs, the check that each `.d.ts` import's types reach a consumer, are byte copies of nxgt-data's (softistx/nxgt-data#195) in all five repositories, with nxgt-data's `imports.ts`, which exports `RUNTIME_FIELDS` and `isRuntime` for it, and a `typesReachConsumer` stage after `importsDeclared` in `verify-artifacts.ts`. A check added to one copy is a check to port to the others |
+| The repository skeleton | root | Copied from nxgt-data. Fourth copy, by the rule above. `scripts/newest-peers.ts` and its spec are byte copies of nxgt-data's, and the `newest-peers` job in `nightly.yml` is nxgt-data's, adapted: it starts PostgreSQL 17, caches mongod and Redis under the `ci` job's keys, and runs `bun install` with `REDISMS_DISABLE_POSTINSTALL`. `scripts/artifacts/` was split here first, and nxgt-data, nxgt-http and nxgt-core now follow it module for module. All four hold the test-code check, the guard that reports an unbuilt package as `no dist/`, and `missingFiles`, whose spec holds that a `files` entry `dis` is not covered by `dist/`. `emit.ts`, the declaration-emit check over `test/declarations/`, comes from a sibling repository (#87); this copy takes the tsc run as a parameter, has `emit.spec.ts`, and compiles with Bun's types (`types: ['bun']`, `typeRoots` at this repository's `node_modules/@types`) where the sibling's #87 had `types: []`, which made a type from `bun` an error type that `skipLibCheck` hid; the sibling takes all three back (#94), and nxgt-http (softistx/nxgt-http#98), nxgt-data (softistx/nxgt-data#146) and nxgt-core (softistx/nxgt-core#173) carry the same module and spec, so the copies are in step. This copy, nxgt-data, nxgt-http (softistx/nxgt-http#97) and two more sibling repositories also hold the undeclared-import check, `imports.ts` with `declarations.ts` and their specs, and `accessProblems` in `manifest.ts`; `imports.ts` skips a bin's `#!` line before Bun's scanner reads it (a sibling repository, #79). The four files are byte copies of nxgt-data's (softistx/nxgt-data#192), including `scanFailure`, which reports a file Bun's scanner cannot read instead of crashing, and the `#!` strip; the only differences are in `manifest.ts` and its spec. nxgt-data's `accessProblems` keeps a `PUBLIC_PACKAGES` list (public on npmjs, registry without a trailing slash, no private `@softistx` dependency) and sends every other package to npm.softistx.com as restricted; here every package is public on npmjs, so `accessProblems` takes no list and requires the registry `https://registry.npmjs.org/` (with the trailing slash) and access `public`, in this copy's bracket style (`manifest['name']`), and the spec uses `@softistx/janus` names throughout. Only nxgt-core has `browser.ts`, for the `browser` export condition, which no package here declares. This copy and nxgt-data read a sibling's version from the workspace; nxgt-http and nxgt-core read it from the packed manifests. `siblings.ts` and its spec are byte copies of nxgt-data's (softistx/nxgt-data#193, #194), which read each source `package.json` for the exact range its `workspace:` spec produces; `manifest.ts`, `manifest.spec.ts` and `verify-artifacts.ts` take the same change in this copy's own style, as do the other repositories'. Outside `scripts/artifacts/`, `check-nxgt-versions.ts` is in nxgt-data and nxgt-core as well, ported from here (nxgt-data #139, nxgt-core #158); nxgt-http has none, since every `@nxgt/*` package it depends on is a workspace sibling. `check-changesets.ts`, `run-on-peer-floor.ts`, `run-in-floor-project.ts`, `scripts/peer-floor/` and `scripts/floor-project/` are this copy's alone. `types.ts`, `resolve-types.ts` and their specs, the check that each `.d.ts` import's types reach a consumer, are byte copies of nxgt-data's (softistx/nxgt-data#195) in all five repositories, with nxgt-data's `imports.ts`, which exports `RUNTIME_FIELDS` and `isRuntime` for it, and a `typesReachConsumer` stage after `importsDeclared` in `verify-artifacts.ts`. `consumer-types.ts`, the type check from a fresh consumer, with its runner `check-published-types.ts`, is this copy's alone. `build.ts` writes the declarations with Bun, as nxgt-data's does (softistx/data#561), and `aotProblems` in `tarball.ts` keeps Bun's `.aot.ts` out of a tarball. A check added to one copy is a check to port to the others |
 | The step-up proof — `proveStepUp` and its tolerance | `packages/janus/src/auth/social/step-up-proof.ts`, `packages/janus-social/src/step-up.ts` (`holdsStepUp`) | `@softistx/janus-social` peers `@softistx/janus` for its types and must not import the core's internals; the proof is thirty lines and a security decision, so the preset keeps its own copy for the fixed-value check it has always made (`oidcStepUp`). The core's copy is the one that enforces a flow's request after `exchange`, on the core's clock: acr listed (byte for byte), `authTime` within `maxAge` plus or minus 60 s, no evidence is unmet. Both copies now match: `authTime` within `maxAge` plus or minus 60 s, compared in milliseconds on the clock they are given (`holdsStepUp` on `Date.now()`, the core's on `context.clock`). `withFreshMfa` (`packages/janus-social/src/fresh-mfa.ts`) applies the same idea to the provider's own proof, and is stricter on purpose: its window is [60 s in the future, `maxAge` in the past], with no tolerance on the old side, so a doubtful proof fails safe (the sign-in is challenged). Change one, change both, and their specs together |
 | The provider-name pattern — `PROVIDER_NAME` | `packages/janus-social/src/connections/check.ts`, copied from `packages/janus/src/auth/config/resolve-social.ts` | The core does not export it, to avoid a public promise and a higher peer floor for `@softistx/janus-social`. Drift fails closed: the core refuses an invalid name at wiring. Change one, change both, and their specs (`check.spec.ts` holds the boundary ids) |
 | The publish skeleton — `scripts/publish.ts` | `scripts/publish.ts` with `scripts/publish-package.ts` and `scripts/publish-registries.ts` | nxgt-http keeps the publish in one file. Here it is split by responsibility: `publish-registries.ts` holds the npmjs registry, the packument check, the manifest's `publishConfig.registry` swap and the signal cleanup, `publish-package.ts` `publishPackage` (what one package does on npmjs), `publish-retry.ts` the retry of a transient failure (mirrored from nxgt-data #461: `scripts/publish/retry.ts` there), `publishInOrder` (a dependent of a failed package is skipped) and the tags, and `publish.ts` the package list, the dependency order and the changesets output. The behaviour is the same (a version already on the registry is skipped, a tag only when the registry newly took it); a change to one is a change to port to the other |
@@ -817,8 +817,9 @@ The table that exists so a duplication is a decision rather than an accident.
   What they share goes in one `<subject>.fixtures.ts` beside them, which holds
   no test, is imported by specs only and imports no other fixtures file; a
   helper several subjects use, such as `rejection` or janus-webhooks'
-  `test/deliveries.ts`, goes in `test/` instead. Every `tsconfig.build.json`
-  excludes `**/*.fixtures.ts` as it excludes the specs, so none ships;
+  `test/deliveries.ts`, goes in `test/` instead. The build writes
+  declarations only for the files the `exports` entries reach, and no entry
+  reaches a spec or a fixtures file, so none ships;
   `verify:artifacts` does not count one as a build input, and fails on a
   tarball that ships one. A fixture that
   *ships* is named `fixtures.ts` in its folder, with no dotted prefix, as
@@ -964,20 +965,24 @@ compiles against — the declarations — so the order stays instead.
 **`typecheck` runs Bun's own `bun check`, not `tsc`** (owner rule, 2026-11-05).
 It reports the same errors as `tsc` on every project here, `TS2578` for an
 unused `@ts-expect-error` included, in about a tenth of the time, and emits
-nothing: `build.ts` and `verify:artifacts` keep `tsc` for the declarations.
-It checks with the TypeScript built into Bun (6.0.3), not the repository's, so
-PR CI and local runs use it, while `tsc` (the repository's `typescript`, 7.0.x
-since #763) runs the declarations and `bun run typecheck:tsc` (`tsc --noEmit`
-in every package and in `scripts/`). TypeScript 6, the oldest a consumer may
-use, is covered on the sources by `bun check` alone: the floor job carries the
-lock's `typescript`, so 7, and the `typescript-6` alias in `packages/janus`
-only feeds the two specs that need the compiler API. That a TypeScript 6
-consumer reads the declarations 7 emits was checked by hand in #763
-(`verify:artifacts` with the root range set to `~6.0.3`). `typescript` stays a devDependency for editors and
+nothing. The declarations come from `build.ts`: `Bun.build({ dts: true })`
+(#1248), with the same built-in TypeScript, so PR CI, local runs and the build
+agree. The repository's `typescript` (7.1.x) runs `bun run typecheck:tsc`
+(`tsc --noEmit` in every package and in `scripts/`) and the consumer checks of
+`verify:artifacts`. Bun writes no declaration map, and its experimental
+`.aot.ts` outputs are removed from `dist/`. TypeScript 6, the oldest a
+consumer may use, is covered on the sources by `bun check`: the floor job
+carries the lock's `typescript`, so 7, and the `typescript-6` alias in
+`packages/janus` only feeds the two specs that need the compiler API.
+`typescript` stays a devDependency for editors and
 tsconfig. `janus-mail`'s `vue-tsc` devDependency is never run; it would need
 TypeScript 6, because Volar needs the JS API that TypeScript 7 lacks. At the root,
 `bun check` would run a `check` script instead of the built-in, so Biome's
 script is named `fix` (`bun run fix`).
+
+**`bun run lint` is Biome's rules and `lint:promises`**, Bun's
+`no-floating-promises` over every file but the compile-only `test/types/`; CI
+runs it after the build, since siblings' types come from their `dist/`.
 
 **`bun.lock` is committed, and CI installs with `bun i --frozen-lockfile`**,
 which fails rather than rewrite a lockfile that disagrees with the manifests.
@@ -1008,7 +1013,8 @@ its `src/`; then
 the packed tarballs, whose problems are reported together — a license other
 than MIT or no `LICENSE`, a `files` entry the tarball does not hold, **test
 code** (a `*.spec.*`, a `*.test.*`, a snapshot or a `<subject>.fixtures.*`,
-named as `<package>: the tarball ships test code: dist/x.fixtures.d.ts`), a
+named as `<package>: the tarball ships test code: dist/x.fixtures.d.ts`), an
+`.aot.ts` of Bun's, a
 `link:`, `file:` or unresolved `workspace:` a consumer installs, a package that lists itself, a sibling
 pinned exactly or a range other than the one its spec produces, a required peer on no
 registry, and a package whose `publishConfig` is not `{ registry:
@@ -1035,7 +1041,7 @@ the packages that had not changed, until `bun pm cache rm`.
 
 Then it reads each `.d.ts` import's types (`types.ts`, with `resolve-types.ts`): every package a built declaration file names must resolve types for a consumer, either its own or an `@types` package (`@scope/x` → `@types/scope__x`) in `dependencies`, `peerDependencies` or `optionalDependencies`, found in the install by Node's lookup (`<package>: dist/<file> imports "<specifier>", which ships no types, and @types/<name> is not declared`). Its own types are read for the import's subpath, close to how tsc under `bundler`, Bun's resolution, reads them, not by tsc itself: with `exports`, only that subpath's entry counts (the exact key, then the longest `*` pattern, the longer key at a tie), and in it only the conditions tsc matches there (`import`, `types`, `types@…` and `default`, in order, stopping at a `null`), never `node`, which only `node16` adds, nor `require` or `browser`. A target passes as a declaration file or TypeScript source that is there, or with a declaration file beside it (`.d.mts` beside `.mjs`). yargs 18 types `./browser` alone, so `yargs` itself fails. Without `exports`, `types`, `typings`, `main` or an `index.d.ts`, an extensionless path read as `<path>.d.ts` or `<path>/index.d.ts`; a `typesVersions` there counts as typed unresolved, since its ranges match the consumer's TypeScript. An `@types` left in `devDependencies` passes everything else, since the workspace installs it, and gives a consumer TS7016, or a silent `any` under `skipLibCheck`: nxgt-core's `@nxgt/shared` shipped that with `nodemailer` (softistx/nxgt-core#194). The runtime's own (`bun`, `bun:*`, Node's built-ins, `/// <reference types="node" />`) is exempt: every package here targets Bun and lists `@types/bun` as a devDependency only, as in all five repositories, so the consumer's own `@types/bun` or `@types/node` supplies them, and an `@types/node` dependency would pin one on every consumer. A package the install does not hold (an optional peer on no registry) is printed as `skip`, not failed. Like `imports.ts`, it reads `.d.ts` files only, not a `.d.mts` or `.d.cts` a build emits.
 
-Last, it emits the declarations of each package's `test/declarations/*.ts`
+Then it emits the declarations of each package's `test/declarations/*.ts`
 against the install, under a consumer's strict settings with this
 repository's `@types/bun` (`emit.ts`, from a sibling repository, #87). An exported value whose inferred type holds a type the
 entry does not export fails there with TS2883 ("cannot be named without a
@@ -1050,11 +1056,21 @@ routes through `bindJanus`, `j.provide()` included. A middleware or builder whos
 app's gets a case there. The folder is typechecked with its package and
 never built or shipped.
 
+Last, it type-checks every subpath from a second consumer of its own
+(`consumer-types.ts`), installed with `@types/bun` outside the workspace,
+under `nodenext` and under `bundler`, `skipLibCheck` off: any error in a file
+of ours fails. An error in a dependency's declarations is printed under its
+name and passes, as does a member missing from a dependency whose
+extensionless re-exports hide it under `nodenext` (at #1248, `@softistx/mail`
+and `@softistx/telemetry`; `drizzle-orm`'s own declarations fail under both).
+After a release, `bun run check:published-types [name@version …]` runs the
+same check on what npm serves.
+
 `scripts/verify-artifacts.ts` only runs those stages; each lives in
 `scripts/artifacts/`, one module per responsibility, with a spec beside each
 pure one (`packages.ts` reads the workspace, `tarball.ts` a tarball's entries,
 `manifest.ts` its dependency fields, `siblings.ts` its sibling ranges against the workspace's `workspace:` specs, `registry.ts` asks npm, then `stale.ts`,
-`classes.ts`, `install.ts`, `load.ts`, `imports.ts` with `declarations.ts`, `types.ts` with `resolve-types.ts`, `emit.ts`). The split was made here to keep every
+`classes.ts`, `install.ts`, `load.ts`, `imports.ts` with `declarations.ts`, `types.ts` with `resolve-types.ts`, `emit.ts`, `consumer-types.ts`). The split was made here to keep every
 file under 250 lines, and the three other copies have since followed it; the
 skeleton's row in *Deliberate duplications* says where they still differ.
 

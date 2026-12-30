@@ -115,7 +115,7 @@ describe('pinnedFetch', () => {
 	test('a stopped signal ends the request with its reason', async () => {
 		const send = pinnedFetch(['127.0.0.1'], { ca: server.ca });
 		const stopped = AbortSignal.abort(new Error('stop'));
-		expect(
+		await expect(
 			send(`https://${NAME}:${server.port}/token`, { signal: stopped }),
 		).rejects.toThrow('stop');
 	});

@@ -62,7 +62,7 @@ and its typecheck run on that exact version in the Floors job on every CI run
 It reads its prebuilt e-mails with `node:fs`: **Node (20 or later), Bun or
 Deno**, not an edge runtime. Rebuilding the e-mails from this repository
 needs Node `^22.22.3`, `^24.15.0` or `>=26`, for Maizzle — see
-[Building](docs/guide/building.md); installing the package needs no build. Like `@softistx/janus`, it expects `"moduleResolution": "bundler"`.
+[Building](docs/guide/building.md); installing the package needs no build. Its types resolve under `"moduleResolution": "bundler"` and `"nodenext"`. `@softistx/mail`'s own declarations do not resolve under `nodenext` yet, so use `bundler` with it.
 
 ## API
 

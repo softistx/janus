@@ -37,8 +37,8 @@ describe('webhooks, on a password or an e-mail changed', () => {
 			fetch,
 		});
 
-		listener({ ...event, type: 'user.passwordChanged' });
-		listener(changed);
+		void listener({ ...event, type: 'user.passwordChanged' });
+		void listener(changed);
 		await listener.close();
 
 		const read = sent.map(({ init }) =>
@@ -61,7 +61,7 @@ describe('webhooks, on a password or an e-mail changed', () => {
 			fetch,
 		});
 
-		listener(changed);
+		void listener(changed);
 		await listener.close();
 
 		expect(JSON.parse(String(sent[0]?.init.body))).toEqual({
@@ -78,7 +78,7 @@ describe('webhooks, on a password or an e-mail changed', () => {
 			fetch,
 		});
 
-		listener(
+		void listener(
 			Object.freeze({
 				...event,
 				type: 'user.phoneChanged',
@@ -129,8 +129,8 @@ describe('webhooks, on a password or an e-mail changed', () => {
 		});
 		await listener.close();
 
-		listener(changed); // closed, with no queue: given up at once
-		listener(phoneChanged);
+		void listener(changed); // closed, with no queue: given up at once
+		void listener(phoneChanged);
 		await until(() => given.length > 1);
 
 		expect(given[0]?.[0].event).not.toHaveProperty('formerEmail');
@@ -143,7 +143,7 @@ describe('webhooks, on a password or an e-mail changed', () => {
 			endpoints: [{ url, secrets: [secret], types: ['user.passwordReset'] }],
 		});
 
-		listener(changed);
+		void listener(changed);
 
 		expect(changed.formerEmail).toBe('ada@old.example');
 	});

@@ -48,7 +48,7 @@ bun add -d typescript
 
 Both peers are required: `@softistx/janus` 0.17 — the exact range is in
 `peerDependencies` — and `typescript` (6 or 7). `@softistx/janus` is a **peer**, so one copy of it defines
-`UserEvent`. Like `@softistx/janus`, it expects `"moduleResolution": "bundler"`.
+`UserEvent`. Its types resolve under `"moduleResolution": "bundler"` and `"nodenext"`.
 It uses `node:crypto`, the global `fetch` and `process.emitWarning`: Bun or
 Node.
 

@@ -27,8 +27,6 @@ Nothing yet.
 - **Writing a login, an e-mail, a password, a session token, a one-time token,
   a one-time code, a challenge, a device token or a session id** — in any
   span or event, on any setting.
-- **`moduleResolution: "nodenext"`** — like `@softistx/janus`, the package imports
-  without extensions. Use `"moduleResolution": "bundler"`.
 
 ## Shipped
 

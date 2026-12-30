@@ -63,9 +63,9 @@ How the driver's errors become the port's:
 With `skipLibCheck: true`, the same cause shows up instead as
 `TS2305: Module '"@softistx/janus-mongo"' has no exported member '<name>'.`
 
-**When:** `tsc` on your project, reported inside the package's `dist/*.d.ts`.
-**Why:** the declarations of this package and of `@softistx/janus` import their siblings without an extension, the way a bundler resolves them. `moduleResolution: "nodenext"` (or `"node16"`) is **not supported**.
-**Fix:**
+**When:** `tsc` on your project under `moduleResolution: "nodenext"` (or `"node16"`), reported inside the package's `dist/*.d.ts`.
+**Why:** an older release of this package or of `@softistx/janus`, whose declarations import their siblings without an extension. Current releases carry the `.js` those resolutions need.
+**Fix:** upgrade both. To stay on the older releases, use the bundler resolution:
 
 ```jsonc
 // tsconfig.json
@@ -76,9 +76,6 @@ With `skipLibCheck: true`, the same cause shows up instead as
   }
 }
 ```
-
-Do not patch the declarations to add `.js` extensions: that support is out of
-scope, and a patched copy breaks on the next install.
 
 ### `error instanceof StoreFailure` is `false` for an outage
 

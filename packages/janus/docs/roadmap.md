@@ -37,11 +37,6 @@ Nothing in progress.
 
 ## Not planned
 
-- **`moduleResolution: "nodenext"`** — the package, its sources and its
-  emitted declarations import without extensions, and resolve as Bun and every
-  bundler do. Rewriting the declarations for `nodenext` was tried and reverted:
-  it breaks the same contract one step later. Use `"moduleResolution":
-  "bundler"`.
 - **A Kratos-shaped surface** — no `identity.traits`, no login derived from a
   schema annotation (Kratos's `identifier`). A user is your schema's fields at the top level,
   and the flows are calls (`signUp`, `signIn`, `authenticate`).

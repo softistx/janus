@@ -21,7 +21,7 @@ describe('webhooks', () => {
 			fetch,
 		});
 
-		listener(event);
+		void listener(event);
 		await listener.close();
 
 		expect(sent).toHaveLength(1);
@@ -56,7 +56,7 @@ describe('webhooks', () => {
 			fetch,
 		});
 
-		listener(event);
+		void listener(event);
 		await listener.close();
 
 		const headers = sent[0]?.init.headers as Record<string, string>;
@@ -85,8 +85,8 @@ describe('webhooks', () => {
 				)) as unknown as typeof globalThis.fetch,
 		});
 
-		listener(event);
-		listener({ ...event, type: 'user.deleted' });
+		void listener(event);
+		void listener({ ...event, type: 'user.deleted' });
 		await listener.close();
 
 		expect(all.sent).toHaveLength(2);
@@ -106,7 +106,7 @@ describe('webhooks', () => {
 			onGivingUp,
 		});
 
-		listener(event);
+		void listener(event);
 		await until(() => sent.length === 4);
 		await listener.close();
 
@@ -129,7 +129,7 @@ describe('webhooks', () => {
 			onGivingUp,
 		});
 
-		listener(event);
+		void listener(event);
 		await until(() => given.length === 1);
 
 		expect(sent).toHaveLength(3);
@@ -158,7 +158,7 @@ describe('webhooks', () => {
 			onGivingUp,
 		});
 
-		listener(event);
+		void listener(event);
 		await until(() => given.length === 1);
 
 		expect(given[0]?.[1]).toEqual({

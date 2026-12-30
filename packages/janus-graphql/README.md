@@ -72,8 +72,7 @@ on `graphql` 16.9.0, `@graphql-tools/utils` 10.0.0, `@envelop/core` 5.0.0
 and `graphql-ws` 6.0.0 as well, together, with a single copy of `graphql`,
 in the Floors job, on every CI run.
 
-Like `@softistx/janus`, it expects `"moduleResolution": "bundler"`: the
-declarations import without extensions, so `nodenext` is not supported.
+Its types resolve under `"moduleResolution": "bundler"` and `"nodenext"`.
 
 The SDL ships twice: `janusTypeDefs`, a string for `createSchema`, and
 `graphql/janus.graphqls` in the package, for a code generator or an editor

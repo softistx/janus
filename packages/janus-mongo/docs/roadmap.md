@@ -33,9 +33,6 @@ Nothing yet.
 - **Error classes of its own** — the adapter throws `@softistx/janus`'s classes,
   which is why `@softistx/janus` is a required peer and never a dependency:
   `instanceof StoreFailure` has to hold in your code.
-- **`moduleResolution: "nodenext"`** — like `@softistx/janus`, the package imports
-  without extensions and resolves as Bun and every bundler do. Use
-  `"moduleResolution": "bundler"`.
 
 ## Shipped
 

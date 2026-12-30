@@ -42,8 +42,8 @@ bun add -d typescript
 Two peers are required: `@softistx/janus` — the exact range is in
 `peerDependencies` — and `typescript` (6 or 7). `@softistx/janus-graphql` and
 `graphql` are optional: install them to use `@softistx/janus-oauth/graphql`. `@softistx/janus` is a **peer**, so
-one copy of it defines `StoreFailure`. It expects `"moduleResolution":
-"bundler"` and uses `node:crypto`: Bun or Node.
+one copy of it defines `StoreFailure`. Its types resolve under
+`"moduleResolution": "bundler"` and `"nodenext"`. It uses `node:crypto`: Bun or Node.
 
 ## Subpaths
 

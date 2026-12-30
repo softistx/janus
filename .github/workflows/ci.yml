@@ -65,6 +65,11 @@ jobs:
       # this locally. `bun run --filter` builds in dependency order.
       - name: Build packages
         run: bun run build
+      # The one rule Biome has no equivalent of: a promise nobody awaits, read
+      # from the types. After Build, since a sibling's types come from its
+      # `dist/`. The compile-only files of `test/types/` are left out.
+      - name: Lint for floating promises
+        run: bun run lint:promises
       # A package that generates code commits it under `src/generated/` —
       # `@softistx/janus-mail` writes the e-mails' variables and locales there
       # from its Maizzle build. The build above rewrites it; a diff means the

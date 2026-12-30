@@ -63,11 +63,11 @@ describe('backchannelLogout: the real default transport', () => {
 		);
 		const port = (server.address() as AddressInfo).port;
 		rmSync(dir, { recursive: true });
-		mock.module('node:dns/promises', () => ({
+		void mock.module('node:dns/promises', () => ({
 			...realDns,
 			lookup: async () => [{ address: '93.184.216.34', family: 4 }],
 		}));
-		mock.module('node:https', () => ({
+		void mock.module('node:https', () => ({
 			...realHttps,
 			request: (options: object, callback: never) => {
 				const { host, servername } = options as {
@@ -85,11 +85,14 @@ describe('backchannelLogout: the real default transport', () => {
 	afterAll(() => {
 		server.closeAllConnections();
 		server.close();
-		mock.module('node:dns/promises', () => ({
+		void mock.module('node:dns/promises', () => ({
 			...realDns,
 			lookup: realLookup,
 		}));
-		mock.module('node:https', () => ({ ...realHttps, request: realRequest }));
+		void mock.module('node:https', () => ({
+			...realHttps,
+			request: realRequest,
+		}));
 	});
 
 	test('POSTs logout_token as a form body that the client receives', async () => {

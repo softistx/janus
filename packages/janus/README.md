@@ -33,10 +33,7 @@ bun add @softistx/janus
 `@nxgt/janus*`. Swap each name for its `@softistx/janus*` twin in
 `package.json` and in your imports.
 
-No runtime dependency. `typescript` (6 or 7) is a required peer. Your tsconfig resolves as a
-bundler does (`"moduleResolution": "bundler"`, which Bun and every bundler
-use): the declarations import without extensions, so `nodenext` is not
-supported.
+No runtime dependency. `typescript` (6 or 7) is a required peer. Its types resolve under `"moduleResolution": "bundler"` and `"nodenext"`.
 
 ## Subpaths
 

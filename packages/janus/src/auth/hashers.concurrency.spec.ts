@@ -7,7 +7,7 @@ import * as real from 'node:crypto';
 const realScrypt = real.scrypt as (...a: unknown[]) => void;
 let inFlight = 0;
 let peak = 0;
-mock.module('node:crypto', () => ({
+void mock.module('node:crypto', () => ({
 	...real,
 	scrypt: (...args: unknown[]) => {
 		const callback = args[args.length - 1] as (...done: unknown[]) => void;

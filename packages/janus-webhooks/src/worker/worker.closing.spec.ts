@@ -15,8 +15,8 @@ describe('close(), without a queue, every slot busy', () => {
 			onGivingUp,
 		});
 
-		listener(eventOf());
-		listener(eventOf());
+		void listener(eventOf());
+		void listener(eventOf());
 		const closing = listener.close();
 		await until(() => answers.length === 1);
 		answers[0]?.(200);

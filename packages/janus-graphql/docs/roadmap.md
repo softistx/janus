@@ -33,8 +33,6 @@ Nothing yet.
 - **Error classes of its own** — a denial is a `GraphQLError`, and anything
   else is `@softistx/janus`'s, which is why `@softistx/janus` is a required peer and
   never a dependency.
-- **`moduleResolution: "nodenext"`** — like `@softistx/janus`, the package
-  imports without extensions. Use `"moduleResolution": "bundler"`.
 
 ## Shipped
 

@@ -19,6 +19,7 @@ would be without it.
 - [Every wrong password fails its span](#every-wrong-password-fails-its-span)
 - [`janus.signIn.newDevice` never appears](#janussigninnewdevice-never-appears)
 - [No `oauth.*` span, or a refusal that does not fail its span](#no-oauth-span-or-a-refusal-that-does-not-fail-its-span)
+- [`TS2305: Module '"@softistx/telemetry"' has no exported member 'SpanScope'`](#ts2305-module-softistxtelemetry-has-no-exported-member-spanscope)
 
 ### No `janus.*` span or event at all
 
@@ -173,3 +174,16 @@ and `oauth.error` holds the code (`invalid_client`, `invalid_grant`). Only
 const oauth = instrumentOAuth(createOAuthServer(options));
 const endpoints = createOAuthEndpoints(oauth, { consentUrl: '/consent' });
 ```
+
+### `TS2305: Module '"@softistx/telemetry"' has no exported member 'SpanScope'.`
+
+**When:** you type-check with `"moduleResolution": "nodenext"` (or `"node16"`)
+and `skipLibCheck: false`; the error is reported in
+`@softistx/janus-telemetry/dist/traced.d.ts`.
+
+**Why:** the declarations of `@softistx/telemetry`, up to 0.5.2 at least, import
+their siblings without an extension, so those resolutions do not see what its
+entry re-exports.
+
+**Fix:** use `"moduleResolution": "bundler"`, or a release of
+`@softistx/telemetry` whose declarations resolve under `nodenext`.

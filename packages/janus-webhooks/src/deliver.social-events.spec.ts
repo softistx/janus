@@ -43,7 +43,7 @@ describe('webhooks, on a social link', () => {
 				fetch,
 			});
 
-			listener(given);
+			void listener(given);
 			await listener.close();
 
 			const body = String(sent[0]?.init.body);
@@ -74,7 +74,7 @@ describe('webhooks, on a social link', () => {
 			fetch,
 		});
 
-		listener({ ...event, provider: 'google' });
+		void listener({ ...event, provider: 'google' });
 		await listener.close();
 
 		expect(JSON.parse(String(sent[0]?.init.body)).data).toEqual({
@@ -114,7 +114,7 @@ describe('webhooks, on a social link', () => {
 		});
 		await listener.close();
 
-		listener(linked);
+		void listener(linked);
 		await until(() => given.length > 0);
 
 		expect(given[0]?.[0].event.provider).toBe('google');

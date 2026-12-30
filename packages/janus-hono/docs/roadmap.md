@@ -31,8 +31,6 @@ Nothing yet.
   your schema, not that `password` is a string.
 - **Error classes of its own** — it throws nothing but `@softistx/janus`'s, which
   is why `@softistx/janus` is a required peer and never a dependency.
-- **`moduleResolution: "nodenext"`** — like `@softistx/janus`, the package imports
-  without extensions. Use `"moduleResolution": "bundler"`.
 
 ## Shipped
 
