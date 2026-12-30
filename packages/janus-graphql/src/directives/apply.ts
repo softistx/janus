@@ -6,6 +6,7 @@
 import { MapperKind, mapSchema } from '@graphql-tools/utils';
 import { defaultFieldResolver, type GraphQLSchema } from 'graphql';
 import { guarded } from './guard';
+import { markedExtensions } from './mark';
 import { readField } from './read';
 import { type Known, requirementOf } from './validate';
 import { list, PREFIX } from './words';
@@ -58,25 +59,32 @@ export function applyJanusDirectives<const T extends string>(
 	const known = knownOf(options);
 	return mapSchema(schema, {
 		[MapperKind.OBJECT_FIELD]: (field, fieldName, typeName) => {
+			const directives = readField(schema, field, fieldName, typeName);
 			const requirement = requirementOf(
 				{
 					name: `${typeName}.${fieldName}`,
 					args: Object.keys(field.args ?? {}),
 				},
-				readField(schema, field, fieldName, typeName),
+				directives,
 				known,
 				options,
 			);
 			if (requirement === null) return field;
 			const resolve = field.resolve ?? defaultFieldResolver;
+			const extensions = markedExtensions(field, directives, resolve);
 			if (field.subscribe === undefined) {
-				return { ...field, resolve: guarded(resolve, requirement) };
+				return {
+					...field,
+					extensions,
+					resolve: guarded(resolve, requirement),
+				};
 			}
 			// A subscription's freshness is checked when it subscribes: its
 			// events keep coming past maxAge, as its session keeps standing.
 			const onEvent = { ...requirement, maxAgeMs: null };
 			return {
 				...field,
+				extensions,
 				subscribe: guarded(field.subscribe, requirement),
 				resolve: guarded(resolve, onEvent),
 			};

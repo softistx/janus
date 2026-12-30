@@ -146,8 +146,9 @@ export const graxia = createGraxia({
 ```
 
 `ctx.janus`, the directives, the denials and the renewed session cookie behave
-as under Yoga; a schema using the directives that was not guarded refuses to
-start. Pass the same `mapCode` to `janusGraxia()` and `janusGraxiaMaskError()`: the
+as under Yoga; a field under a directive whose guard is missing refuses the
+start, and another schema guard can wrap the guarded one
+(`otherGuard(guardGraxiaSchema(schema, options))`). Pass the same `mapCode` to `janusGraxia()` and `janusGraxiaMaskError()`: the
 plugin answers your own codes on the exposed errors of every result, each
 subscription event included, the masker on the masked ones. See [the graxia guide](docs/guide/graxia.md).
 
@@ -512,6 +513,10 @@ createYoga({
   "MAGIC_LINK_DISABLED"`, status 404.** The error mapping follows the core's
   `statusOf`; this package defines no magic-link field. Expose
   `auth.magicLink.enabled` yourself (a `Boolean` field) to hide the button.
+- **A guard stacked on `guardGraxiaSchema()` wraps resolvers, never replaces
+  them.** `janusGraxia()` accepts the wrapped schema, but cannot see that a new
+  `resolve` forgot to call the old one: that field is open
+  ([guide](docs/guide/graxia.md#stacking-another-schema-guard)).
 - **Versions up to 0.30.0 treat the optional peers as required.** Their package document lacks `peerDependenciesMeta` ([details](docs/troubleshooting.md#optional-peers-are-installed-as-required)), so Bun installs `graphql-ws` even when you do not use it. `bun install --omit=peer` skips it, but it also skips the required peers: add those back with `bun add @softistx/janus @envelop/core @graphql-tools/utils graphql typescript`, plus `graphql-ws` only for subscriptions.
 - **Without `janusMaskError()`, a `JanusError` from a resolver is Yoga's
   masked 500.** A guarded field and `requireUser()` answer an outage 503 on

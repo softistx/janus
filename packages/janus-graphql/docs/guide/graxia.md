@@ -57,7 +57,7 @@ The three calls, and what each does:
 
 | Export | What it does |
 | --- | --- |
-| `janusGraxia(options)` | The plugin. `options.mapCode` puts your own codes on the errors of every result (below). `onContext` puts `ctx.janus` on every request's context; `onResponse` sends a renewed session as `Set-Cookie` (and the device cookie, and `Cache-Control: no-store` for a secret), as `useJanus()` does under Yoga. `setup` refuses to start over an unguarded schema (below) |
+| `janusGraxia(options)` | The plugin. `options.mapCode` puts your own codes on the errors of every result (below). `onContext` puts `ctx.janus` on every request's context; `onResponse` sends a renewed session as `Set-Cookie` (and the device cookie, and `Cache-Control: no-store` for a secret), as `useJanus()` does under Yoga. `setup` refuses to start over a field whose guard is missing (below) |
 | `guardGraxiaSchema(schema, options)` | Applies `@authenticated`, `@fresh` and `@permission` to the schema, once, with `applyJanusDirectives()`. A graxia plugin cannot replace the schema it is given, so this is the one step `useJanus()` does in `onSchemaChange` that you do yourself, before `createGraxia()` |
 | `janusGraxiaMaskError({ report?, fallback?, mapCode? })` | The `maskError` option of `createGraxia()`, with `janusMaskError()`'s behaviour |
 
@@ -77,11 +77,41 @@ carry one.
 
 ## An unguarded schema is refused at start
 
-If the schema uses `@authenticated`, `@fresh` or `@permission` and was not
-returned by `guardGraxiaSchema()`, `janusGraxia()`'s `setup` throws a
-`TypeError` naming the fix: the directives would otherwise be declarations
-that guard nothing, and the fields open. Pass the guarded schema to
-`createGraxia()`, not the one you built.
+A directive on a schema nobody applied is a declaration that guards nothing, so
+`janusGraxia()`'s `setup` reads the schema given to `createGraxia()` field by
+field. Every object field under `@authenticated`, `@fresh` or `@permission` (on
+the field, its type, a type extension or an interface it implements) must carry
+the guard those directives ask for. Otherwise it throws a `TypeError` naming the
+first such field:
+
+```
+TypeError: janusGraxia(): Query.me is under @authenticated, @fresh or @permission but its guard is missing — it would be open. …
+```
+
+`guardGraxiaSchema()` puts the guard there, and so does
+`applyJanusDirectives()`. A field or a directive added after the guard has none:
+extend the schema **before** `guardGraxiaSchema()`, not after it.
+
+## Stacking another schema guard
+
+A second guard that wraps resolvers goes **around** janus:
+
+```ts
+const schema = otherGuard(guardGraxiaSchema(unguarded, options));
+
+createGraxia({ schema, plugins: [janusGraxia(options)] });
+```
+
+It is accepted when it builds its schema from the guarded one (`mapSchema()` of
+`@graphql-tools/utils`, or `new GraphQLSchema()` over `toConfig()`) and keeps
+each field's `extensions`, where the guard is recorded. Its own refusals run
+first, then janus's.
+
+**What the check cannot see:** it does not run your resolvers. A tool that
+**replaces** a guarded field's `resolve` or `subscribe` with a new function that
+never calls the one it replaces, and keeps the field's `extensions`, starts, and
+that field is open. Wrap, never replace. Putting back the resolver the field had
+before the guard, or dropping it, is refused.
 
 ## Masking errors
 
