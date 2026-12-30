@@ -31,6 +31,7 @@ const OPTIONAL_METHODS: readonly OAuthOptionalStoreMethod[] = [
 	...OAUTH_DEVICE_METHODS,
 	...OAUTH_UNDO_METHODS,
 	...OAUTH_SESSION_REVOCATION_METHODS,
+	'claimRefreshReuse',
 ];
 
 export function referenceOAuthStoreHarness(): OAuthStoreHarness {

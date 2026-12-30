@@ -74,6 +74,7 @@ const METHODS = {
 		| 'revokeClientGrants'
 		| 'listBoundGrants'
 		| 'listGrantsBySid'
+		| 'claimRefreshReuse'
 		| OAuthDeviceMethod
 		| OAuthUndoMethod
 		| OAuthSessionRevocationMethod
@@ -84,7 +85,7 @@ const METHODS = {
 /** A required method of the store port, by name. */
 export type OAuthStoreMethod = keyof typeof METHODS;
 
-/** The optional listing methods of the port, and the `bound`, `session`, `device`, `undo` and `sessionRevocation` capabilities', by name. */
+/** The optional listing methods of the port, `claimRefreshReuse`, and the `bound`, `session`, `device`, `undo` and `sessionRevocation` capabilities', by name. */
 export type OAuthOptionalStoreMethod =
 	| 'listClients'
 	| 'countClients'
@@ -92,6 +93,7 @@ export type OAuthOptionalStoreMethod =
 	| 'revokeClientGrants'
 	| 'listBoundGrants'
 	| 'listGrantsBySid'
+	| 'claimRefreshReuse'
 	| OAuthDeviceMethod
 	| OAuthUndoMethod
 	| OAuthSessionRevocationMethod;

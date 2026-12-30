@@ -11,8 +11,16 @@ import type { ServerContext } from './options';
 import { SESSION_ENDED, sessionEnded } from './revoke-session';
 import { type MintedPair, storeTokens } from './tokens';
 
+/**
+ * The most uses `lifetimes.refreshReuseGrace` tolerates of one spent refresh
+ * token. Not an option: a client racing itself needs a few. The next use is a
+ * plain reuse.
+ */
+const REFRESH_REUSE_LIMIT = 20;
+
 type SpentToken = Pick<
 	OAuthRefreshTokenRecord,
+	| 'tokenHash'
 	| 'grantId'
 	| 'clientId'
 	| 'userId'
@@ -87,7 +95,9 @@ export function withinReuseGrace(
 
 /**
  * A tolerated use: a second pair of the same grant beside the successor, with
- * the spent token's absolute cap, read back like a rotation.
+ * the spent token's absolute cap, read back like a rotation. A token has
+ * `REFRESH_REUSE_LIMIT` of them, counted by the store; past them the use is a
+ * plain reuse.
  */
 export async function issueTolerated(
 	ctx: ServerContext,
@@ -96,6 +106,14 @@ export async function issueTolerated(
 	now: Date,
 ): Promise<void> {
 	await refuseIfSessionEnded(ctx, previous, now);
+	// Claimed before the pair is stored, so a refused claim stores nothing. A
+	// claim whose pair then fails to be written stays spent.
+	const claimed = await ctx.store.claimRefreshReuse?.(
+		previous.tokenHash,
+		REFRESH_REUSE_LIMIT,
+	);
+	// Also when the token was revoked meanwhile: the grant goes either way.
+	if (claimed !== true) return revokeReused(ctx, previous, now);
 	await storeTokens(ctx, tokens, previous.grantId, now);
 	await reportReuse(ctx, previous, { tolerated: true });
 }

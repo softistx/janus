@@ -8,12 +8,19 @@ import { decode, encode, keyOf } from './scope';
 
 type NextTokens = Parameters<OAuthStore['rotateRefreshToken']>[1];
 
-/** The one method that writes several documents, so the one that runs in a transaction. */
+/**
+ * The rotation, the one method that writes several documents and so the one
+ * that runs in a transaction, and the claim of a tolerated use of the token it
+ * spent.
+ */
 export function rotateStore(
 	context: StoreContext,
 	db: Db,
-): Pick<OAuthStore, 'rotateRefreshToken'> {
+): Pick<OAuthStore, 'rotateRefreshToken'> &
+	Required<Pick<OAuthStore, 'claimRefreshReuse'>> {
 	return {
+		claimRefreshReuse: (tokenHash, limit) =>
+			run('claimRefreshReuse', () => claim(context, tokenHash, limit)),
 		rotateRefreshToken: (currentHash, next, now) =>
 			run('rotateRefreshToken', () =>
 				inTransaction(db, (session) =>
@@ -21,6 +28,29 @@ export function rotateStore(
 				),
 			),
 	};
+}
+
+/**
+ * One conditional update, never a read followed by a write: of concurrent
+ * claims on a document, each one that matches has counted itself before the
+ * next is evaluated, so no more than `limit` match. A token rotated before this
+ * counter existed has none, which `$not: { $gte }` matches.
+ */
+async function claim(
+	{ collections, partition }: StoreContext,
+	tokenHash: string,
+	limit: number,
+): Promise<boolean> {
+	const result = await collections.refresh.updateOne(
+		{
+			_id: keyOf(partition, tokenHash),
+			rotatedAt: { $ne: null },
+			revokedAt: null,
+			toleratedUses: { $not: { $gte: limit } },
+		},
+		{ $inc: { toleratedUses: 1 } },
+	);
+	return result.modifiedCount === 1;
 }
 
 /**

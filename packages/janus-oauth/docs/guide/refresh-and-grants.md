@@ -128,11 +128,25 @@ const oauth = createOAuthServer({
 });
 ```
 
-**The cost: a stolen token used inside the window is not detected.** Its holder
-gets a pair of its own that rotates on like any other, up to
-`refreshTokenMax`. Keep the window to a few seconds; `'60s'` is the most the
-server accepts. First check whether the client can instead send one refresh at
-a time.
+**The cost: a stolen token used inside the window is not detected.** Whoever
+holds a copy of the token and uses it inside the window gets a chain of their
+own, which can last until `refreshTokenMax`. Neither side then presents a spent
+token again, so later reuse detection no longer exposes that copy. Revoking the
+grant ends every chain.
+
+So set the smallest window that covers the client's real races, a few seconds
+(`'60s'` is the most the server accepts), and watch the tolerated
+[events](events.md). First check whether the client can instead send one refresh
+at a time.
+
+**At most 20 uses of one spent token are tolerated.** The next one inside the
+window is a plain reuse: the grant and every chain are revoked, and the event
+carries no `tolerated`. The limit is fixed, not an option. The store counts the
+uses ([`claimRefreshReuse`](store.md#tolerating-a-spent-refresh-token-optional-capability));
+`createMemoryOAuthStore()` and `@softistx/janus-oauth-mongo` implement it (with
+Mongo, [sync the collections](https://github.com/softistx/janus/blob/develop/packages/janus-oauth-mongo/docs/guide/wiring.md)
+before turning the grace on). Over a store without the method,
+`createOAuthServer` throws a `TypeError` when the grace is set.
 
 - **What it answers.** A new access token and a new refresh token in the same
   grant, with the spent token's scopes, refresh token DPoP binding (if it has
@@ -148,7 +162,7 @@ a time.
   refused, inside the window too.
 - **The window** counts from the moment the presented token was rotated, the
   edge included. A tolerated use does not move it, and it can be used more than
-  once inside it. Across processes, a clock a little behind the one that
+  once inside it, up to 20 times. Across processes, a clock a little behind the one that
   rotated still counts as inside, by at most the window.
 - **Everything else still refuses**: client authentication, another client's
   token, the resource, the DPoP proof and key, scopes and authorization
@@ -166,12 +180,12 @@ a time.
 | --- | --- | --- |
 | `lifetimes.refreshToken` | `'30d'` | Sliding: each rotation sets the new token's expiry 30 days ahead |
 | `lifetimes.refreshTokenMax` | `'90d'` | The cap: counted from the first token of the chain (the code exchange), no rotation goes past it |
-| `lifetimes.refreshReuseGrace` | off | How long after a rotation the spent token may be shown again without revoking the grant ([the cost](#a-grace-for-concurrent-refreshes)); at most `'60s'` |
+| `lifetimes.refreshReuseGrace` | off | How long after a rotation the spent token may be shown again without revoking the grant, at most 20 times ([the cost](#a-grace-for-concurrent-refreshes)); at most `'60s'`. Needs a store with `claimRefreshReuse` |
 
 A client that stays away longer than the sliding window, or keeps going for
 the whole cap, has to ask the user again. `refreshTokenMax` below
-`refreshToken`, or a `refreshReuseGrace` above 60 s, is a `TypeError` at wiring
-time.
+`refreshToken`, a `refreshReuseGrace` above 60 s, or one set over a store without
+`claimRefreshReuse`, is a `TypeError` at wiring time.
 
 ## Revocation (RFC 7009)
 

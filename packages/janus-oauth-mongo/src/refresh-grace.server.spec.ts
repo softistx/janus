@@ -8,6 +8,9 @@ import { setup } from '../test/undo-server';
  */
 const CALLERS = 8;
 
+/** The uses of one spent token a grace tolerates, as the server's limit says. */
+const LIMIT = 20;
+
 let server: TestServer;
 
 beforeAll(async () => {
@@ -62,6 +65,31 @@ describe('concurrent refreshes within refreshReuseGrace', () => {
 		expect(await env.standing()).toBe(false);
 		for (const answer of answers) {
 			expect(await env.active(answer.access_token)).toBe(false);
+		}
+	}, 60_000);
+
+	it(`tolerates exactly ${LIMIT} of ${LIMIT * 2} concurrent uses, then revokes the grant`, async () => {
+		const env = await signedIn('refreshGraceLimit');
+		const winner = await env.refresh(env.spent);
+		let claims = 0;
+		const claim = env.store.claimRefreshReuse;
+		if (claim === undefined) throw new Error('expected claimRefreshReuse');
+		env.store.claimRefreshReuse = async (tokenHash, limit) => {
+			const claimed = await claim(tokenHash, limit);
+			claims += claimed ? 1 : 0;
+			return claimed;
+		};
+
+		const answers = await Promise.allSettled(
+			Array.from({ length: LIMIT * 2 }, () => env.refresh(env.spent)),
+		);
+
+		expect(claims).toBe(LIMIT);
+		expect(await env.standing()).toBe(false);
+		expect(await env.active(winner.access_token)).toBe(false);
+		for (const answer of answers) {
+			if (answer.status === 'rejected') continue;
+			expect(await env.active(answer.value.access_token)).toBe(false);
 		}
 	}, 60_000);
 });

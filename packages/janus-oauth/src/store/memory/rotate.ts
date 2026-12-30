@@ -5,8 +5,25 @@ import { copy, copyAccess, hashed } from './records';
 export function rotateStore({
 	access,
 	refresh,
-}: MemoryContext): Pick<OAuthStore, 'rotateRefreshToken'> {
+	reuses,
+}: MemoryContext): Pick<OAuthStore, 'rotateRefreshToken'> &
+	Required<Pick<OAuthStore, 'claimRefreshReuse'>> {
 	return {
+		// No await between the read and the write: atomic in one process.
+		async claimRefreshReuse(tokenHash, limit) {
+			const found = refresh.get(tokenHash);
+			if (
+				found === undefined ||
+				found.rotatedAt === null ||
+				found.revokedAt !== null
+			) {
+				return false;
+			}
+			const used = reuses.get(tokenHash) ?? 0;
+			if (used >= limit) return false;
+			reuses.set(tokenHash, used + 1);
+			return true;
+		},
 		async rotateRefreshToken(currentHash, next, now) {
 			hashed(next.accessToken.tokenHash, 'accessToken.tokenHash');
 			hashed(next.refreshToken.tokenHash, 'refreshToken.tokenHash');

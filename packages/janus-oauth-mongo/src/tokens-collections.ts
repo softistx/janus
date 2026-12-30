@@ -57,6 +57,11 @@ export const oauthRefreshTokens = defineCollection({
 		...tokenFields,
 		absoluteExpiresAt: at,
 		rotatedAt: at.nullable(),
+		/**
+		 * How many uses of this spent token `claimRefreshReuse` has counted;
+		 * absent until the first. Not part of the record.
+		 */
+		toleratedUses: z.number().int().optional(),
 	}),
 	indexes: [
 		{ key: { grantId: 1 }, name: 'grantId' },

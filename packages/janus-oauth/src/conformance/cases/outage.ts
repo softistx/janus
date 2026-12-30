@@ -29,14 +29,14 @@ import type { OAuthStoreCase } from '../types';
 function outage(
 	method: OAuthStoreMethod | OAuthOptionalStoreMethod,
 	call: (store: OAuthStore) => Promise<unknown>,
-	optional: boolean | 'device' = false,
+	optional: boolean | 'device' | 'refreshReuse' = false,
 ): OAuthStoreCase {
 	return {
 		id: `outage.${method}`,
 		group: 'outage',
 		name: `${method} rejects when the store cannot answer — never null, false, 0, [] or absent`,
-		// A device method of a store without the capability is reported skipped, not passed.
-		needs: optional === 'device' ? ['faults', 'device'] : 'faults',
+		// A method of a store without the capability is reported skipped, not passed.
+		needs: typeof optional === 'string' ? ['faults', optional] : 'faults',
 		async run({ store, faults }) {
 			if (
 				optional === true &&
@@ -207,6 +207,13 @@ export const oauthStoreOutageCases: readonly OAuthStoreCase[] = [
 	),
 	outage('revokeRefreshToken', (s) =>
 		s.revokeRefreshToken(refreshOf(grant, 'a').tokenHash, at(0)),
+	),
+	outage(
+		'claimRefreshReuse',
+		(s) =>
+			s.claimRefreshReuse?.(refreshOf(grant, 'a').tokenHash, 20) ??
+			Promise.resolve(),
+		'refreshReuse',
 	),
 	outage('rotateRefreshToken', (s) =>
 		s.rotateRefreshToken(

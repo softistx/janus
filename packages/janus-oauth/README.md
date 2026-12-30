@@ -897,8 +897,12 @@ a refresh it did not see the answer of, or refreshes twice at once (two
 instances of one back end serving side by side during a rolling deploy, say),
 loses its access, by design: reuse is how a stolen token is told.
 `lifetimes.refreshReuseGrace` (off by default, at most `'60s'`) tolerates the
-reuse for that long after the rotation, and then a token stolen and used inside
-the window is not detected: keep it to a few seconds
+reuse for that long after the rotation, at most 20 times per spent token. The
+cost: whoever holds a copy of the token and uses it inside the window gets a
+chain of their own, up to `refreshTokenMax`, which later reuse detection no
+longer exposes; revoking the grant ends every chain. Set the smallest window that
+covers your client's real races, a few seconds, and watch the tolerated events.
+The store must implement `claimRefreshReuse`
 ([guide](docs/guide/refresh-and-grants.md#a-grace-for-concurrent-refreshes)).
 
 **`{ differs }` revokes every other resource.** `revokeGrantsByResource({ differs: current })` closes the grants and tokens of every resource the server serves but `current`; `createOAuthServer` takes several. Use it only on a single-resource server. A server with several resources calls `{ equals: old }` once per old URL, after a `dryRun` count.

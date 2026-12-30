@@ -50,6 +50,7 @@ export const COMMAND_OF: Record<
 	insertRefreshToken: ['insert'],
 	findRefreshToken: ['find'],
 	revokeRefreshToken: ['update'],
+	claimRefreshReuse: ['update'],
 	rotateRefreshToken: ['findAndModify'],
 	revokeSession: ['update'],
 	isSessionRevoked: ['find'],

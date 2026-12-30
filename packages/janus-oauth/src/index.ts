@@ -280,6 +280,7 @@ export type {
 	OAuthOpenIdFields,
 	OAuthPage,
 	OAuthPageOptions,
+	OAuthRefreshReuse,
 	OAuthRefreshTokenRecord,
 	OAuthRequestOpenId,
 	OAuthResourceRevocation,

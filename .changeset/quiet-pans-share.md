@@ -8,5 +8,16 @@ the same grant instead of revoking the grant, so two concurrent refreshes of one
 client no longer sign it out. The reuse is still reported as
 `oauth.refresh.reused`, with `data.tolerated: true`.
 
-A stolen token used inside the window is not detected: keep it to a few seconds.
-Without the option nothing changes. No store change and no migration.
+At most 20 uses of one spent token are tolerated; the next one revokes the grant.
+
+The cost: whoever holds a copy of the token and uses it inside the window gets a
+chain of their own, which can last until `refreshTokenMax`. Neither side then
+presents a spent token, so later reuse detection no longer exposes that copy;
+revoking the grant ends every chain. Set the smallest window that covers the
+client's real races, a few seconds, and watch the tolerated events.
+
+The option needs a store with the new optional `claimRefreshReuse` (the memory
+store and `@softistx/janus-oauth-mongo` have it): over one without,
+`createOAuthServer` throws a `TypeError`. A custom store adds it as one
+conditional update. Without the option nothing changes, and no record needs
+migrating.

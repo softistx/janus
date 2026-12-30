@@ -53,6 +53,7 @@ describe('the store suite itself', () => {
 				...OAUTH_DEVICE_METHODS,
 				...OAUTH_UNDO_METHODS,
 				...OAUTH_SESSION_REVOCATION_METHODS,
+				'claimRefreshReuse',
 			]
 				.sort()
 				.map((method) => `outage.${method}`)
@@ -96,6 +97,33 @@ describe('the store suite itself', () => {
 		await expect(
 			runOAuthStoreCase(caseOf('tokens.rotateConcurrent'), harnessOf(racy)),
 		).rejects.toThrow('concurrent rotations');
+	});
+
+	it('fails a store whose reuse claim reads the count, then writes it', async () => {
+		const inner = createMemoryOAuthStore();
+		let used = 0;
+		const racy: OAuthStore = {
+			...inner,
+			claimRefreshReuse: async (_hash, limit) => {
+				const seen = used;
+				await new Promise((resolve) => setTimeout(resolve, 1));
+				if (seen >= limit) return false;
+				used = seen + 1;
+				return true;
+			},
+		};
+		await expect(
+			runOAuthStoreCase(caseOf('tokens.claimReuseConcurrent'), harnessOf(racy)),
+		).rejects.toThrow('concurrent claims');
+	});
+
+	it('skips the reuse claim cases, with the reason, on a store without it', async () => {
+		const { claimRefreshReuse: _, ...without } = createMemoryOAuthStore();
+		for (const id of ['tokens.claimReuse', 'outage.claimRefreshReuse']) {
+			expect(await runOAuthStoreCase(caseOf(id), harnessOf(without))).toEqual({
+				skipped: expect.stringContaining('claimRefreshReuse not implemented'),
+			});
+		}
 	});
 
 	it('fails a store whose poll hands an approval over twice', async () => {

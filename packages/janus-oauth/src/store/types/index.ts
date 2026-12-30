@@ -31,6 +31,7 @@ export type {
 } from './grants';
 export type { OAuthClientId, OAuthGrantId, SecretHash } from './ids';
 export type { OAuthOpenIdFields, OAuthRequestOpenId } from './openid';
+export type { OAuthRefreshReuse } from './refresh-reuse';
 export type { OAuthAuthorizationRequestRecord } from './requests';
 export type { OAuthSessionGrant, OAuthSessionGrants } from './session';
 export type {

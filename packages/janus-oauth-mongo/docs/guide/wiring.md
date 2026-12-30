@@ -101,6 +101,8 @@ the same conditional write.
 
 Pushed authorization requests need the same re-sync: a client's `requirePushedAuthorizationRequests` is refused by the earlier `oauthClients` validator (code 121) until `syncMongoOAuth(db)` replaces it. So is a client's `postLogoutRedirectUris` (RP-Initiated Logout): run `syncMongoOAuth(db)` (`syncMongoOAuthPartitioned(db)`) before deploying. The same goes for a client's `backchannelLogoutUri` and `backchannelLogoutSessionRequired` (Back-Channel Logout). A pushed request itself is an ordinary `oauthRequests` document.
 
+`claimRefreshReuse` is implemented, so `lifetimes.refreshReuseGrace` works: one conditional `updateOne` increments `toleratedUses` on a spent, unrevoked refresh token while it is below the server's limit. A token rotated before the field existed counts as 0. No index and no data migration, but run `syncMongoOAuth(db)` (`syncMongoOAuthPartitioned(db)` with partitions) before turning the option on: the earlier refresh-token validator refuses the field.
+
 `listClients`, `listClientGrants` and `revokeClientGrants` are implemented (`clientId` index on grants, access and refresh tokens): pages are read by `_id` order with a cursor, and a `clientId` index on grants and on both token collections serves them. Run `syncMongoOAuth(db)` to create those indexes on an existing database.
 
 `withdrawApproval` and `restoreGrant` are implemented too, so `oauth.grants.undoApproval` works: one `deleteOne` of an unconsumed code (or `updateOne` of an unconsumed device authorization), then one `updateOne` of the grant whose filter is the whole state the approval left. They add no field and no index: nothing to sync.

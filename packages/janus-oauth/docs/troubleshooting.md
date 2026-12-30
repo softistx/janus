@@ -502,6 +502,7 @@ if (session.sid) await oauth.revokeSession(session.sid);
 - `createOAuthServer: resources["<url>"].scopes is empty: a request must ask for at least one scope, so list what the resource offers`: every resource lists at least one scope.
 - `createOAuthServer: lifetimes.refreshTokenMax must not be shorter than lifetimes.refreshToken`.
 - `createOAuthServer: lifetimes.refreshReuseGrace must not be longer than 60s`; an invalid duration (`'a while'`, a negative number) names `lifetimes.refreshReuseGrace` too.
+- `createOAuthServer: lifetimes.refreshReuseGrace needs a store with claimRefreshReuse()`: the grace counts its tolerated uses in the store. Add the method ([store port](guide/store.md#tolerating-a-spent-refresh-token-optional-capability)), take an adapter that has it, or leave the grace off.
 - `createOAuthServer: lifetimes.pushedRequest must not be longer than lifetimes.request` ([entry](#typeerror-createoauthserver-lifetimespushedrequest-must-not-be-longer-than-lifetimesrequest)).
 - `createOAuthServer: registration.dynamic.redirectUris needs at least one URI (use "off" to refuse registration)`, or `…redirectUris: a URI <problem>`.
 - `createOAuthServer: defaultResource must be one of the resources`: it is compared with the keys of `resources`, exactly.
@@ -992,7 +993,7 @@ A `/token` request made after the call usually gets the uniform `invalid_grant` 
 ### `invalid_grant`: `the refresh token was already used; the grant is revoked`
 
 **When:** `/token` with `grant_type=refresh_token` (400), with a refresh token that was already rotated. The HTTP answer is the uniform "the authorization grant is invalid, expired or revoked"; `onError` sees this message.
-**Why:** a spent refresh token is a stolen one or a client that lost its answer, so the whole grant is revoked (RFC 9700 §4.14) and `oauth.refresh.reused` is reported. A client that refreshes twice at once with one token does this to itself.
+**Why:** a spent refresh token is a stolen one or a client that lost its answer, so the whole grant is revoked (RFC 9700 §4.14) and `oauth.refresh.reused` is reported. A client that refreshes twice at once with one token does this to itself. With `lifetimes.refreshReuseGrace`, it is also the 21st use of one spent token inside the window: a client racing itself needs far fewer, so look for a retry loop or a copied token.
 **Fix:** sign the user in again, and make the client store each new refresh token and send one refresh at a time (one in-flight refresh per session, shared by its tabs and processes). If it cannot (two instances of one back end serving side by side during a rolling deploy share no lock), set `lifetimes.refreshReuseGrace` to a few seconds, knowing that a stolen token used inside that window is not detected ([guide](guide/refresh-and-grants.md#a-grace-for-concurrent-refreshes)).
 
 ### `invalid_grant` on a code, refresh token or device code issued before the user revoked, then approved again

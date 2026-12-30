@@ -8,6 +8,7 @@ export function expiredStore({
 	devices,
 	access,
 	refresh,
+	reuses,
 	endedSessions,
 }: MemoryContext): Required<Pick<OAuthStore, 'deleteExpiredOAuthRecords'>> {
 	return {
@@ -31,6 +32,9 @@ export function expiredStore({
 			sweep(access);
 			sweep(refresh);
 			sweep(endedSessions);
+			for (const hash of reuses.keys()) {
+				if (!refresh.has(hash)) reuses.delete(hash);
+			}
 			return deleted;
 		},
 	};
