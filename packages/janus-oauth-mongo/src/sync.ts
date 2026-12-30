@@ -9,7 +9,7 @@ import { oauthDpopReplay } from './dpop-replay-collection';
 import { oauthPartitionedCollections } from './partitioned';
 
 /**
- * Creates the nine collections, their validators and their indexes, and says
+ * Creates the ten collections, their validators and their indexes, and says
  * what it changed. Run it twice and the second run sends nothing.
  *
  * A deployment step, never a request-time one: it needs the `dbAdmin` role.
@@ -25,7 +25,7 @@ export function syncMongoOAuth(
 
 /**
  * `syncMongoOAuth` for the partitioned layout (`createMongoOAuth(db, { partition })`):
- * the seven partitioned collections, the signing keys (whose collection is
+ * the eight partitioned collections, the signing keys (whose collection is
  * partitioned already) and `oauthDpopReplay` (its keys carry no partition). It leaves the default collections alone, so both
  * layouts can sit in one database while a deployment moves from one to the
  * other (`docs/guide/partitions.md`).

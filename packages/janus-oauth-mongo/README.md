@@ -61,6 +61,7 @@ For DPoP-bound tokens (RFC 9449), add the replay cache to the same database: `dp
 | `oauthAccessTokens` | `sha256(token)`; an optional `actor` (`{ sub, clientId? }`) for a token delegated by a [token exchange](https://github.com/softistx/janus/blob/develop/packages/janus-oauth/docs/guide/token-exchange.md) | at `expiresAt` |
 | `oauthRefreshTokens` | `sha256(token)` | at `absoluteExpiresAt`, the 90-day chain cap |
 | `oauthDeviceAuthorizations` | `sha256(device_code)` | 24 h after `expiresAt` (`DEVICE_GRACE_SECONDS`), so a replayed poll is still told from an unknown device code; unique on `userCodeHash`, indexed on `userId`, `clientId` and (sparse) `grantId` |
+| `oauthEndedSessions` | the `sid` of a session ended by `revokeSession` | at `expiresAt`; storage hygiene only, `isSessionRevoked` compares the date itself |
 | `oauthDpopReplay` | `replayKey(jkt, jti)`, a spent DPoP proof | at its `expiresAt`; storage hygiene only, a lapsed document counts as unused |
 | `oauthSigningKeys` | `[partition, kid]` as JSON | at `publishUntil`, so a retired key is dropped once published no longer; unique `current` and `next` per partition |
 
@@ -103,23 +104,23 @@ Details, the sync options and failures are in the [documentation](docs/README.md
 
 | Export | What it is |
 | --- | --- |
-| `createMongoOAuth(db, { partition? })` | The `OAuthStore` of `@softistx/janus-oauth` over one `Db`: pass it as `store` to `createOAuthServer`. With `partition`, the store of one issuer among several in the database: partition-scoped keys and indexes, in seven `oauthPartitioned*` collections, plus `oauthSigningKeys` ([guide](docs/guide/partitions.md)) |
+| `createMongoOAuth(db, { partition? })` | The `OAuthStore` of `@softistx/janus-oauth` over one `Db`: pass it as `store` to `createOAuthServer`. With `partition`, the store of one issuer among several in the database: partition-scoped keys and indexes, in eight `oauthPartitioned*` collections, plus `oauthSigningKeys` ([guide](docs/guide/partitions.md)) |
 | `createMongoDPoPReplayCache(db, { clock? })` | The `DPoPReplayCache` of `@softistx/janus-oauth` (RFC 9449 §11.1) over one `Db`, collection `oauthDpopReplay`: `spend(key, expiresAt)` is one atomic upsert, `true` on first use, `false` on a replay, `StoreFailure` on an outage. `clock` is for specs. Its keys carry no partition, so `syncMongoOAuthPartitioned` syncs it too |
 | `createMongoSigningKeys(db, { encryptionKey, partition? })` | The `SigningKeyStore` for JWT access tokens: private JWKs encrypted with AES-256-GCM, collection `oauthSigningKeys`. `encryptionKey` is 32 bytes (a `Uint8Array`), or a non-empty list of them to rotate it (the first seals, any opens); `partition` keeps several key sets apart (default `default`) |
 | `resealMongoSigningKeys(db, { encryptionKey, partition? })` | Re-encrypts the partition's stored private keys under the first `encryptionKey` of the list, with a compare-and-set per record, and answers `{ resealed, current, skipped }`. Idempotent; a record no key opens rejects with `StoreFailure` ([rotating the master key](#rotating-the-master-key)) |
-| `purgeMongoOAuthPartition(db, { partition, signingKeys? })` | **Destructive, not undoable.** Deletes every document of one partition in the seven `oauthPartitioned*` collections and the partition's signing keys, and answers `{ clients, requests, codes, deviceAuthorizations, grants, accessTokens, refreshTokens, signingKeys }`, the count deleted per collection. Idempotent (zeros the second time), never touches the default layout nor another partition, and throws a `TypeError` for a missing or empty `partition`. `signingKeys: false` keeps the keys; the partition named `default` must say which ([guide](docs/guide/partitions.md#purging-a-partition)). |
-| `syncMongoOAuthPartitioned(db, options?)`, `oauthPartitionedCollections` | The deployment step and the definitions of the partitioned layout: seven `oauthPartitioned*` collections, the signing keys and `oauthDpopReplay`. Needed only with `partition` |
-| `syncMongoOAuth(db, options?)` | The deployment step: the nine collections, their validators and indexes. Answers a `SyncReport` per collection and sends nothing the second time |
-| `oauthClients`, `oauthRequests`, `oauthCodes`, `oauthGrants`, `oauthAccessTokens`, `oauthRefreshTokens`, `oauthDeviceAuthorizations`, `oauthDpopReplay`, `oauthSigningKeys`, `oauthCollections`, and `oauthPartitionedDeviceAuthorizations` beside the other `oauthPartitioned*` | The collection definitions, for `@softistx/mongo`'s own `syncAll` |
+| `purgeMongoOAuthPartition(db, { partition, signingKeys? })` | **Destructive, not undoable.** Deletes every document of one partition in the eight `oauthPartitioned*` collections and the partition's signing keys, and answers `{ clients, requests, codes, deviceAuthorizations, grants, accessTokens, refreshTokens, endedSessions, signingKeys }`, the count deleted per collection. Idempotent (zeros the second time), never touches the default layout nor another partition, and throws a `TypeError` for a missing or empty `partition`. `signingKeys: false` keeps the keys; the partition named `default` must say which ([guide](docs/guide/partitions.md#purging-a-partition)). |
+| `syncMongoOAuthPartitioned(db, options?)`, `oauthPartitionedCollections` | The deployment step and the definitions of the partitioned layout: eight `oauthPartitioned*` collections, the signing keys and `oauthDpopReplay`. Needed only with `partition` |
+| `syncMongoOAuth(db, options?)` | The deployment step: the ten collections, their validators and indexes. Answers a `SyncReport` per collection and sends nothing the second time |
+| `oauthClients`, `oauthRequests`, `oauthCodes`, `oauthGrants`, `oauthAccessTokens`, `oauthRefreshTokens`, `oauthDeviceAuthorizations`, `oauthEndedSessions`, `oauthDpopReplay`, `oauthSigningKeys`, `oauthCollections`, and `oauthPartitionedDeviceAuthorizations` beside the other `oauthPartitioned*` | The collection definitions, for `@softistx/mongo`'s own `syncAll` |
 | `CODE_GRACE_SECONDS`, `CLIENT_GRACE_SECONDS`, `DEVICE_GRACE_SECONDS` | How long a lapsed code, a lapsed metadata client and a lapsed device authorization stay before the TTL monitor drops them: 24 hours |
 
-To sync them with the rest of your collections, import the package before your own `syncAll`: importing registers the nine collections.
+To sync them with the rest of your collections, import the package before your own `syncAll`: importing registers the ten collections.
 
 ```ts
 import '@softistx/janus-oauth-mongo'; // registers oauthCollections
 import { syncAll } from '@softistx/mongo';
 
-await syncAll(db); // yours and the nine OAuth collections, in one deployment step
+await syncAll(db); // yours and the ten OAuth collections, in one deployment step
 ```
 
 ## Encrypted signing keys
@@ -238,6 +239,8 @@ itself. A metadata client stays 24 hours past `expiresAt`, and a failed refetch 
 **Grants of a session** (`listGrantsBySid`, to name the clients of a `sid` for back-channel logout) is implemented over the access and refresh tokens, which carry the `sid`, through a new partial `sid` index on both token collections (only tokens with a `sid` are in it; partition-prefixed in the partitioned layout): run `syncMongoOAuth(db)` (or `syncMongoOAuthPartitioned(db)`) after upgrading.
 
 **Listing by client** (`listClients`, `listClientGrants`, `revokeClientGrants`) is implemented, with a new `clientId` index on grants and tokens: run `syncMongoOAuth(db)` after upgrading.
+
+**Ending a session** (`revokeSession`, `isSessionRevoked`, for `@softistx/janus-oauth`'s `oauth.revokeSession(sid)`) is implemented: a tombstone in `oauthEndedSessions` (`oauthPartitionedEndedSessions` with partitions), written before the sweep, then the session's unconsumed codes are deleted, its approved device authorizations denied and its tokens revoked. It is not a transaction, and grants are left as they are. Run `syncMongoOAuth(db)` (or `syncMongoOAuthPartitioned(db)`) after upgrading: it creates the collection, its TTL index and a partial `sid` index on codes and device authorizations.
 
 **Undoing an approval** (`withdrawApproval`, `restoreGrant`, for `@softistx/janus-oauth`'s `oauth.grants.undoApproval`) is implemented: each is one conditional write on the grant, code or device collection, inside the store's partition when it has one. No new field or index, so nothing to sync.
 

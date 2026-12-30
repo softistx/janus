@@ -67,8 +67,7 @@ export interface SocialAuth {
  * `undefined` for none), as {@link PasskeyAuthSource} does.
  */
 export type SocialAuthSource<A = SocialAuth, Ctx = Context> =
-	| A
-	| ((ctx: Ctx) => A | null | undefined | Promise<A | null | undefined>);
+	A | ((ctx: Ctx) => A | null | undefined | Promise<A | null | undefined>);
 
 /** What `socialResolvers()` takes. */
 export interface SocialResolversOptions {

@@ -44,6 +44,7 @@ export async function beforeApprove<Ctx extends OAuthGraphQLContext>(
 			resource: request.resource,
 			scopes: request.scopes,
 			authorizationDetails: request.authorizationDetails,
+			createdAt: request.createdAt,
 			expiresAt: request.expiresAt,
 			...(request.acrValues === undefined
 				? {}

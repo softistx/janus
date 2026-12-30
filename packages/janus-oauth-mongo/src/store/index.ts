@@ -8,6 +8,7 @@ import { grantStore } from './grants';
 import { openCollections } from './open';
 import { requestStore } from './requests';
 import { rotateStore } from './rotate';
+import { sessionStore } from './sessions';
 import { tokenStore } from './tokens';
 
 export interface MongoOAuthOptions {
@@ -55,7 +56,7 @@ export interface MongoOAuthOptions {
  * `@softistx/janus-mongo`'s relation store. A standalone `mongod` rejects it with
  * a `StoreFailure`.
  *
- * The seven collections are opened with `readPreference: 'primary'`: the server
+ * The eight collections are opened with `readPreference: 'primary'`: the server
  * re-reads a grant after storing tokens and must see the latest revoke.
  *
  * Reads reach for the driver's `findOne` and answer a lapsed or revoked
@@ -101,5 +102,6 @@ export function createMongoOAuth(
 		...grantStore(context),
 		...tokenStore(context),
 		...rotateStore(context, db),
+		...sessionStore(context),
 	};
 }

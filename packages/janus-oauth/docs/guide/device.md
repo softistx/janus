@@ -118,6 +118,8 @@ interface OAuthDeviceRequestView {
 	client: { id: string; name: string };
 	resource: string;
 	scopes: readonly string[]; // what the device asked for
+	authorizationDetails: readonly OAuthAuthorizationDetail[];
+	createdAt: Date; // when the device asked
 	expiresAt: Date;
 }
 ```

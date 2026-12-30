@@ -34,6 +34,20 @@ describe('authorize with a request_uri', () => {
 		expect(await oauth.request(view.requestId)).toEqual(view);
 	});
 
+	it('dates the pending request from the redemption, not from the push', async () => {
+		const { oauth, clock } = await parSetup();
+		const { requestUri } = await oauth.pushAuthorizationRequest(pushBody());
+		const pushedAt = clock.now();
+		clock.advance(30_000);
+		const view = await oauth.authorize(redeem(requestUri));
+		expect(view.createdAt).toEqual(clock.now());
+		expect(view.createdAt.getTime() - pushedAt.getTime()).toBe(30_000);
+		clock.advance(5_000);
+		expect((await oauth.request(view.requestId))?.createdAt).toEqual(
+			view.createdAt,
+		);
+	});
+
 	it('runs through approve with the pushed state', async () => {
 		const { oauth, auth } = await parSetup();
 		const user = await auth.create(ada);

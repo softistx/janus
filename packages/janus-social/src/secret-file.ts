@@ -8,6 +8,7 @@ import {
 	readFileSync,
 } from 'node:fs';
 import { requireText } from './check-options';
+import type { ProviderCredentials, SecretSource } from './options';
 
 /** The permission bits that must be clear: anything group or others hold. */
 const OTHERS = 0o077;
@@ -16,7 +17,7 @@ const OTHERS = 0o077;
  * The secret in `path`, read once when the provider is built: the file must
  * be a regular file that only its owner can access (`chmod 600` or `0400`),
  * owned by the process's user when the platform says who that is, and hold a
- * non-empty secret (trailing whitespace is dropped). The file is opened once
+ * non-empty secret (surrounding whitespace is dropped). The file is opened once
  * and checked through that descriptor, so what is checked is what is read.
  * **A symlink is followed** (a Kubernetes secret volume is one); the checks
  * apply to its target. **A message names the option, never the path or the
@@ -68,4 +69,26 @@ export function readSecretFile(
 	} finally {
 		closeSync(fd);
 	}
+}
+
+/**
+ * A preset's options with `clientSecretFile` read into `clientSecret`. Without
+ * a file they are answered as given, so a missing secret is refused by the
+ * preset's own check; with both, a `TypeError`.
+ */
+export function withFileSecret<Options extends ProviderCredentials>(
+	where: string,
+	options: SecretSource<Options>,
+): Options {
+	if (options.clientSecretFile === undefined) return options as Options;
+	const { clientSecretFile, clientSecret, ...rest } = options;
+	if (clientSecret !== undefined) {
+		throw new TypeError(
+			`${where}: "clientSecret" and "clientSecretFile" cannot both be given`,
+		);
+	}
+	return {
+		...rest,
+		clientSecret: readSecretFile(where, 'clientSecretFile', clientSecretFile),
+	} as unknown as Options;
 }

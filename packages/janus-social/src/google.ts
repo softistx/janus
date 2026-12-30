@@ -6,7 +6,8 @@ import { identityOf, isTrue } from './claims';
 import { discover } from './discovery';
 import { checkHostedDomain } from './hosted-domain';
 import { createOidcProvider } from './oidc-engine';
-import type { GoogleOptions } from './options';
+import type { GoogleOptions, SecretSource } from './options';
+import { withFileSecret } from './secret-file';
 import { transport } from './transport';
 
 /** The option as the engine compares it (lowercase ASCII); a `TypeError` when it is not a domain. */
@@ -28,16 +29,17 @@ const ISSUER = 'https://accounts.google.com';
  * claim is that domain — Google's `hd` request parameter is a hint the
  * visitor can edit, so the claim is what is trusted.
  */
-export function google(options: GoogleOptions): SocialProvider {
+export function google(options: SecretSource<GoogleOptions>): SocialProvider {
 	const where = 'google';
-	checkCredentials(where, options);
-	const domain = hostedDomainOf(where, options.hostedDomain);
+	const settings = withFileSecret<GoogleOptions>(where, options);
+	checkCredentials(where, settings);
+	const domain = hostedDomainOf(where, settings.hostedDomain);
 	return createOidcProvider({
-		credentials: options,
+		credentials: settings,
 		// Neither honours `acr_values` (Google ignores it, Entra answers its own `acrs`).
 		perRequestStepUp: false,
 		scopes: ['openid', 'email', 'profile'],
-		server: discover(ISSUER, transport(options.fetch, options.timeout)),
+		server: discover(ISSUER, transport(settings.fetch, settings.timeout)),
 		...(domain === undefined ? {} : { hostedDomain: domain }),
 		identity: (claims) =>
 			identityOf(claims, isTrue(claims, 'email_verified'), 'the ID token'),

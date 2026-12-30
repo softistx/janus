@@ -97,8 +97,8 @@ One entry point, `@softistx/janus-social`. Every function answers the core's
 
 | Export | What it asks for | What the account is |
 | --- | --- | --- |
-| `google(options)` | `clientId`, `clientSecret`, `redirectUri`, optional `hostedDomain`, `fetch`, `timeout` | `sub`; the e-mail counts when `email_verified` is true |
-| `github(options)` | `clientId`, `clientSecret`, `redirectUri`, optional `fetch`, `timeout` | the numeric user id; the e-mail is the primary address, and only when GitHub says it is verified |
+| `google(options)` | `clientId`, `clientSecret` or `clientSecretFile` (a path), `redirectUri`, optional `hostedDomain`, `fetch`, `timeout` | `sub`; the e-mail counts when `email_verified` is true |
+| `github(options)` | `clientId`, `clientSecret` or `clientSecretFile` (a path), `redirectUri`, optional `fetch`, `timeout` | the numeric user id; the e-mail is the primary address, and only when GitHub says it is verified |
 | `microsoft(options)` | the same, and optional `tenant` | `sub` (pairwise per app registration); the e-mail counts when the `xms_edov` claim is `true` |
 | `oidcStepUp(options)` | the credentials, the tenant's `issuer`, optional `acrValues`, `maxAge`, `federatedAmr`, `pushedAuthorization`, `dpop` | `sub`; the e-mail counts when `email_verified` is true; with `acrValues` or `maxAge`, the ID token's `acr` and `auth_time` must prove them |
 | `clavixProvider(options)` | `issuer`, `clientId`, `clientSecretFile` (a path, never the secret), `redirectUri`, optional `scopes`, `trustProviderMfa`, `mfaMaxAge`, `fetch`, `timeout` | `sub`; pushed authorization requests and DPoP always on; an unverified e-mail is handed to the core as `emailVerified: false`; with `trustProviderMfa`, the ID token's signature is verified and a second factor in its `acr` / `amr`, with an `auth_time` within `mfaMaxAge` (12 h), records `mfa` in the session's `amr` and skips the core's challenge for an existing link |
@@ -107,12 +107,13 @@ One entry point, `@softistx/janus-social`. Every function answers the core's
 | `oidcConnections(options)` | the `source` (a `ConnectionSource`), `redirectUri` (a string, or a function of the record for a URL per connection), optional `fetch` (when absent, requests connect only to the addresses the URL guard checked), `timeout`, `allowUrl` (an `AllowUrl`), `cache` (an `IssuerCacheSetting`), `clock`, `resolveHost` (a `ResolveHost`, for specs) | `{ resolve, forEmail, callback, advertisesIssParameter }`: `callback(id, parameters)` binds a callback to the connection its URL names and `advertisesIssParameter({ issuer })` reads whether the provider advertises the RFC 9207 `iss` parameter, both against an [identity provider mix-up](docs/guide/oidc-connections.md#identity-provider-mix-up); `resolve(name)` answers a provider built from the stored record (`null` when absent), for `social.resolveProvider`; `forEmail(email)` is home-realm discovery (the connection id owning the address's domain, or `null`); nothing is kept per connection. The account is `sub`; the e-mail counts per the record's `emailTrust`; the ID token's signature is always verified. The helpers `domainOfEmail(address)` and `normalizeDomain(value)` (the normaliser `forEmail` uses, `string | null`) are exported so your own domain rules match it. The types `OidcConnection`, `ConnectionSource`, `ConnectionClient`, `ConnectionAlgorithm`, `EmailTrust`, `ClaimNames`, `OidcConnections`, `OidcConnectionsOptions`, `AllowUrl`, `ResolveHost` and `IssuerCacheSetting` are exported too |
 | `checkConnection(record)` | an `OidcConnection` (`id`, `issuer`, `client`, `domains`, optional `revision`, `emailTrust`, `scopes`, `claims`, `stepUp`, `pushedAuthorization`, `dpop`, `requireIssParameter`, `userinfo`, `hostedDomain`) | the record, normalised. For your admin write path: it throws one `TypeError` listing every problem, never a secret; it refuses an unknown key, a malformed domain (empty or over-long label, a character outside `a-z`, `0-9` and `-`, an IP literal) and an issuer that is not written canonically (lowercase scheme and host, no empty, `.` or `..` segment) |
 | `createMemoryConnections(records)`, types `ConnectionSource`, `OidcConnection`, `ConnectionClient`, `ConnectionAlgorithm`, `EmailTrust`, `ClaimNames`, `OidcConnections`, `OidcConnectionsOptions`, and the list `CONNECTION_ALGORITHMS` | the records; the read-only port (`findConnection`, `findConnectionByDomain`; `null` is absent, a throw is a failure) | a reference source for specs and examples; you implement the port over your own table |
+| `readSecretFile(where, name, path)` | the path of a file holding a secret; `where` and `name` word its refusals | the trimmed content, after the checks `clientSecretFile` makes: a regular file, mode `0400` or `0600`, owned by the process's user, not empty |
 
 ```ts
 import type {
 	OidcStepUpOptions, GithubOptions, GoogleOptions, MicrosoftOptions, OAuth2Identity,
 	OAuth2ProviderOptions, OidcProviderOptions, ProviderCredentials, SocialFetch,
-	DpopAlgorithm, OidcSecurityOptions,
+	DpopAlgorithm, OidcSecurityOptions, SecretSource,
 } from '@softistx/janus-social';
 
 interface ProviderCredentials {
@@ -124,6 +125,15 @@ interface ProviderCredentials {
 }
 ```
 
+`google` and `github` take `SecretSource<GoogleOptions>` and
+`SecretSource<GithubOptions>`: the options above, or the same with
+`clientSecretFile` in place of `clientSecret`. Never both.
+
+- **Client secret file.** With `clientSecretFile`, `google` and `github` read the
+  secret once, when the provider is built, as `clavixProvider` does: a regular
+  file only its owner can access (`chmod 600` or `0400`), owned by the process's
+  user, not empty, a symbolic link followed. `readSecretFile` is the same reader
+  for the options of `oidcProvider`, `oauth2Provider` or anything of yours.
 - **Redirect URI.** It must be `https`, or `http` on a loopback host while you
   develop, and it must be the callback registered with the identity provider.
 - **The flow.** Authorization code with PKCE `S256`, `state` always, and a
@@ -361,7 +371,7 @@ Each has its symptom in [troubleshooting](docs/troubleshooting.md).
 
 ## Type safety, counted
 
-**Forty-two plausible mistakes, forty-two refused at compile time.**
+**Forty-four plausible mistakes, forty-four refused at compile time.**
 `test/types/presets.ts` holds one `@ts-expect-error` per mistake, beside the
 wiring that must keep compiling (each preset as a `SocialProvider` under
 `social.providers`, the global `fetch` and a plain function as `fetch`): a
@@ -369,7 +379,8 @@ missing secret, a missing `redirectUri`, `oidcProvider` without an `issuer`,
 `oidcStepUp` without an `issuer`, `acrValues` on a preset other than `oidcStepUp`,
 `oauth2Provider` without `identity`, `hostedDomain` on `github`, `tenant` on
 `google`, an `allowInsecureRequests` option, an `identity` that does not say
-`emailVerified`, and, for `pushedAuthorization` and `dpop`: an unknown mode,
+`emailVerified`, both `clientSecret` and `clientSecretFile` on `google` or on
+`github`, and, for `pushedAuthorization` and `dpop`: an unknown mode,
 `dpop: false`, an algorithm other than `ES256` or `EdDSA`, and either option on
 `google`, `microsoft`, `github` and `oauth2Provider` (eleven in all). `clavixProvider` adds six: a `clientSecret` value instead of
 `clientSecretFile`, a missing `clientSecretFile`, a missing `redirectUri`, a

@@ -17,6 +17,8 @@ import type { ServerContext } from './options';
 import { isPushedId } from './par/request-uri';
 import { redirectWith } from './params';
 import { reopenGrant } from './reopen-grant';
+import { SESSION_ENDED, sessionEnded } from './revoke-session';
+import { createGrantUndo } from './undo-approval';
 
 /** The errors an authorization response can carry when the user's request is refused (RFC 6749 §4.1.2.1, OpenID Connect Core §3.1.2.6, RFC 9470 §3). */
 export type DenyError =
@@ -74,6 +76,21 @@ export function assertApproverFresh(
 		);
 	}
 	assertFresh(who.session, ctx.freshWithin, ctx.clock);
+}
+
+/**
+ * The grant of a refused approval, put back as an undo would: the one it
+ * created is revoked, the one it wrote over holds its earlier state, unless a
+ * later consent changed it. A store without the `undo` capability keeps it.
+ */
+async function putBackGrant(
+	ctx: ServerContext,
+	userId: string,
+	receipt: OAuthApprovalReceipt,
+): Promise<void> {
+	const { withdrawApproval, restoreGrant } = ctx.store;
+	if (withdrawApproval === undefined || restoreGrant === undefined) return;
+	await createGrantUndo(ctx).undoApproval({ id: userId }, receipt);
 }
 
 export async function approve(
@@ -142,14 +159,20 @@ export async function approve(
 			via: 'authorization_code',
 		},
 	});
+	const receipt = approvalReceiptOf({
+		grant,
+		previous,
+		by: { codeHash: record.codeHash },
+		expiresAt: record.expiresAt,
+	});
+	// After the write: a session ended meanwhile takes the code, never answered.
+	if (await sessionEnded(ctx, sid, now)) {
+		await putBackGrant(ctx, userId, receipt);
+		throw new OAuthError('invalid_request', SESSION_ENDED);
+	}
 	return {
 		grantId: grant.id,
-		receipt: approvalReceiptOf({
-			grant,
-			previous,
-			by: { codeHash: record.codeHash },
-			expiresAt: record.expiresAt,
-		}),
+		receipt,
 		redirectTo: redirectWith(taken.redirectUri, {
 			code,
 			state: taken.state,

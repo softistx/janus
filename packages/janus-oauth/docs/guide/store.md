@@ -184,6 +184,50 @@ The conformance cases are `grants.listBySid` and `grants.listBySidStanding`
 (skipped without the capability), and the outage case for `listGrantsBySid`.
 The memory and MongoDB stores implement it.
 
+### Ending a session (optional capability)
+
+Every approval made from one sign-in session carries the same `sid`, and several
+sessions of a user share one grant. So ending one session cannot go through
+`revokeGrant`: the two methods below, the `sessionRevocation` capability, close
+what that `sid` obtained and nothing else. A store has both or neither, and
+`assertOAuthStore` refuses one of them alone.
+
+```ts
+revokeSession?(
+	sid: string,
+	options: { at: Date; until: Date },
+): Promise<OAuthSessionRevocationCounts>; // { accessTokens, refreshTokens, codes, deviceAuthorizations }
+isSessionRevoked?(sid: string, now: Date): Promise<boolean>;
+```
+
+`revokeSession` works **in this order, which is the contract**:
+
+1. It writes the tombstone of `sid`, lapsing at `until`, and makes it readable.
+   A second call keeps the later `until`.
+2. It **deletes** the unconsumed codes of the `sid`. It never marks them
+   consumed: a consumed code presented again is a replay, which revokes the
+   whole grant. A consumed code stays, so a real replay is still told.
+3. It sets the approved, unconsumed device authorizations of the `sid` to
+   `denied`. A pending one has no `sid`.
+4. It sets `revokedAt` to `at` on every access and refresh token of the `sid`
+   whose `revokedAt` is `null`, rotated ones included.
+
+The tombstone and the sweep are never one transaction. A request in flight can
+store a token after the sweep has passed: it then asks `isSessionRevoked`,
+finds the tombstone and sweeps again. So the tombstone must be readable before
+the sweep starts, and a read of it must see the latest write (the primary, not a
+replica that lags). `isSessionRevoked` answers `true` while `until > now`; an
+outage throws, never `false`.
+
+The counts are what this call ended: `0` for what was closed already. Both
+methods are scoped to the store's partition, like every other. A lapsed
+tombstone is deleted by `deleteExpiredOAuthRecords`, or by the store's own
+expiry.
+
+The conformance cases are `grants.revokeSession*` (skipped without the
+capability, the device one also without `device`), and the outage cases for both
+methods. The memory and MongoDB stores implement it.
+
 ### Revoking by resource
 
 When the protected resource URL changes, `revokeGrantsByResource` closes
@@ -391,7 +435,7 @@ await store.revokeClientGrants?.('client-a', new Date()); // how many grants thi
 ## Cleaning up
 
 `deleteExpiredOAuthRecords(before)` is optional: it deletes requests, codes, device authorizations,
-tokens and clients whose expiry is at or before `before`, never grants. A
+tokens, clients and session tombstones whose expiry is at or before `before`, never grants. A
 store with its own expiry does not implement it.
 
 ## The MongoDB store

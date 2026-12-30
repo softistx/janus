@@ -40,11 +40,12 @@ Events hold **ids, codes and names, never a token, a client secret, a signing ke
 | `oauth.grant.revoked` | `grants.revoke` (`reason: 'user'`), `grants.revokeAll` (`'user.all'`, one event with `count`, none when nothing was revoked), `grants.revokeAllBound` (`'user.bound'`, one per grant), `grants.revokeForClient` (`'client'`, one event with `count`), the revocation endpoint for a refresh token (`'token'`), `grants.undoApproval` (`'approval.undone'`), `approveDevice` refused as raced after the device took its tokens, when the grant still stood (`'approval.raced'`) | as known | `reason`, and `grantId` or `count` |
 | `oauth.grant.restored` | `grants.undoApproval`, when it put the earlier consent back | both | `grantId`, `resource`, `scopes` (those restored), `reason` (`'approval.undone'`) |
 | `oauth.request.denied` | `deny` | client | `resource` |
-| `oauth.refresh.reused` | a spent refresh token shown again (the grant is revoked) | both | `grantId` |
+| `oauth.refresh.reused` | a spent refresh token shown again: the grant is revoked, unless its session had already been ended with `revokeSession`, which revokes nothing more | both | `grantId`, and `sessionEnded: true` in the ended-session case (absent otherwise) |
 | `oauth.client.loginFailed` | a client that failed to authenticate with credentials | the client id it presented | `reason`: `'unknown_client'`, `'wrong_secret'` or `'secret_missing'` |
 | `oauth.device.decided` | `approveDevice`, `denyDevice` | client, and the user when approved | `decision` (`'approved'` or `'denied'`), `grantId` when approved |
 | `oauth.token.exchanged` | the token exchange grant, once the new token is stored | the exchanging client, the subject's user | `grantId`, `resource`, `mode`, `scopes` |
 | `oauth.token.issued` | the client credentials grant, once the client-only token is stored | the client; **no `userId`**, the token has no user | `grantId`, `resource`, `scopes` |
+| `oauth.session.revoked` | `revokeSession` | **no `clientId` or `userId`**: a session may hold grants of several clients | `sid`, `codes`, `deviceAuthorizations`, `accessTokens`, `refreshTokens` (what this call ended) |
 | `oauth.client.registered` | `createClient`, dynamic registration | the new client | `via` (`'createClient'` or `'dynamic'`), `name` |
 
 Not reported: the revocation of a grant after an authorization code is replayed or a revoke races a rotation (only a reused refresh token is), a client created by `store.upsertClient` or fetched from a metadata document, the revocation of an access token alone, a consent that narrows a grant (its sweep is part of `grant.created`), and a refused request.

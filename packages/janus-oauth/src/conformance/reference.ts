@@ -2,6 +2,7 @@ import { StoreFailure } from '@softistx/janus';
 import { createMemoryOAuthStore } from '../store/memory';
 import {
 	OAUTH_DEVICE_METHODS,
+	OAUTH_SESSION_REVOCATION_METHODS,
 	OAUTH_STORE_METHODS,
 	OAUTH_UNDO_METHODS,
 	type OAuthOptionalStoreMethod,
@@ -29,6 +30,7 @@ const OPTIONAL_METHODS: readonly OAuthOptionalStoreMethod[] = [
 	'listGrantsBySid',
 	...OAUTH_DEVICE_METHODS,
 	...OAUTH_UNDO_METHODS,
+	...OAUTH_SESSION_REVOCATION_METHODS,
 ];
 
 export function referenceOAuthStoreHarness(): OAuthStoreHarness {

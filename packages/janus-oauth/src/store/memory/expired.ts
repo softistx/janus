@@ -8,6 +8,7 @@ export function expiredStore({
 	devices,
 	access,
 	refresh,
+	endedSessions,
 }: MemoryContext): Required<Pick<OAuthStore, 'deleteExpiredOAuthRecords'>> {
 	return {
 		async deleteExpiredOAuthRecords(before) {
@@ -29,6 +30,7 @@ export function expiredStore({
 			sweep(devices);
 			sweep(access);
 			sweep(refresh);
+			sweep(endedSessions);
 			return deleted;
 		},
 	};

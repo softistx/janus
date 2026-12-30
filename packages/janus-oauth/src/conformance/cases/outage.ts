@@ -13,6 +13,7 @@ import {
 	codeOf,
 	deviceOf,
 	grantOf,
+	HOUR,
 	hashOf,
 	refreshOf,
 	requestOf,
@@ -120,6 +121,18 @@ export const oauthStoreOutageCases: readonly OAuthStoreCase[] = [
 	outage(
 		'listGrantsBySid',
 		(s) => s.listGrantsBySid?.('ses_1', at(0)) ?? Promise.resolve(),
+		true,
+	),
+	outage(
+		'revokeSession',
+		(s) =>
+			s.revokeSession?.('ses_1', { at: at(0), until: at(HOUR) }) ??
+			Promise.resolve(),
+		true,
+	),
+	outage(
+		'isSessionRevoked',
+		(s) => s.isSessionRevoked?.('ses_1', at(0)) ?? Promise.resolve(),
 		true,
 	),
 	outage(

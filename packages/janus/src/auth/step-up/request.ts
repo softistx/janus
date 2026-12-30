@@ -31,9 +31,7 @@ import { byPasskey } from './passkey';
 
 /** What `stepUp.request` answers, whatever the type's configuration. */
 export type IssuedStepUp =
-	| StepUpByEmail<AnyUser>
-	| StepUpByApp<AnyUser>
-	| StepUpByPasskey<AnyUser>;
+	StepUpByEmail<AnyUser> | StepUpByApp<AnyUser> | StepUpByPasskey<AnyUser>;
 
 /** Issues a step-up for the user, and spends every other they had. */
 export async function requestStepUp(

@@ -7,6 +7,7 @@ import type {
 	OAuthNewClient,
 } from '../registration/create-client';
 import type { OAuthRegisteredClient } from '../registration/dynamic';
+import type { OAuthSessionRevocationCounts } from '../store/types';
 import type { OAuthApprovalReceipt } from './approval-receipt';
 import type {
 	OAuthAuthenticateInput,
@@ -230,6 +231,24 @@ export interface OAuthServer extends OAuthClientLookup {
 	readonly jwks: (() => Promise<Jwks>) | undefined;
 	/** What users allowed: list it, revoke one, revoke all. */
 	readonly grants: OAuthGrants;
+	/**
+	 * Ends everything issued under a session that is **over**: call it when the
+	 * user signs out or the session is revoked, with the `sid` the approval
+	 * carried. Its unconsumed codes are deleted, its approved device codes
+	 * denied, its access and refresh tokens revoked; grants are kept, since the
+	 * user's other sessions share them. The `sid` is then refused for 24 hours,
+	 * so a request in flight hands nothing out: never call it for a session
+	 * that goes on. Answers how many records each step ended.
+	 *
+	 * A token exchanged from a session's access token carries its `sid` and ends
+	 * with it. A client credentials token has no session, and a JWT access token
+	 * a resource server checks on its own stays valid until it expires. A replayed
+	 * consumed authorization code still revokes the grant, ended session or not.
+	 * A `TypeError` for an empty `sid` or a
+	 * store without the `sessionRevocation` capability (`revokeSession`,
+	 * `isSessionRevoked`).
+	 */
+	revokeSession(sid: string): Promise<OAuthSessionRevocationCounts>;
 	/**
 	 * Who an access token (`Bearer`, or `DPoP` with its proof) belongs to, for
 	 * the API that is `options.resource`; `null` when it is no good. A

@@ -20,10 +20,7 @@ type NoticeMails = Pick<
 
 /** The e-mails that greet `to.name` at `to.email`, and link to one of `links`. */
 type PlainNotice =
-	| 'passwordChanged'
-	| 'twoFactorEnabled'
-	| 'twoFactorDisabled'
-	| 'welcome';
+	'passwordChanged' | 'twoFactorEnabled' | 'twoFactorDisabled' | 'welcome';
 
 /** The links a plain notice may take: those called with nothing. */
 type PlainLink = 'secureAccount' | 'getStarted';

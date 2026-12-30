@@ -29,9 +29,7 @@ import { redirectUriProblem } from './redirect-uri';
  *   URL on any port.
  */
 export type OAuthDynamicRegistration =
-	| 'off'
-	| 'open'
-	| { readonly redirectUris: readonly string[] };
+	'off' | 'open' | { readonly redirectUris: readonly string[] };
 
 /** The RFC 7591 §3.2.1 answer. */
 export interface OAuthRegisteredClient {

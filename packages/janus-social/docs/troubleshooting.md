@@ -13,7 +13,7 @@ defines no error class. The refusals the core itself decides (`EMAIL_UNVERIFIED`
 
 ## Index
 
-- Wiring: [`"<name>" must be a non-empty string`](#where-name-must-be-a-non-empty-string), [`"<name>" must be an https URL`](#where-name-must-be-an-https-url), [`"redirectUri" must be an https URL (http only on localhost)`](#where-redirecturi-must-be-an-https-url-http-only-on-localhost), [`"scopes" must be an array of scope names with no spaces`](#where-scopes-must-be-an-array-of-scope-names-with-no-spaces), [`"fetch" must be a function`](#where-fetch-must-be-a-function), [`oauth2Provider: "identity" must be a function`](#oauth2provider-identity-must-be-a-function), [`oauth2Provider: "clientAuthentication" must be 'post' or 'basic'`](#oauth2provider-clientauthentication-must-be-post-or-basic), [`oidcStepUp: "acrValues" must be a non-empty array of values with no spaces`](#oidcstepup-acrvalues-must-be-a-non-empty-array-of-values-with-no-spaces), [`oidcStepUp: "maxAge" must be a non-negative integer (seconds)`](#oidcstepup-maxage-must-be-a-non-negative-integer-seconds), [`clavixProvider: "clientSecretFile" must …`](#clavixprovider-clientsecretfile-), [`clavixProvider: "trustProviderMfa" must be a boolean`](#clavixprovider-trustprovidermfa-must-be-a-boolean), [`clavixProvider: "mfaMaxAge" must be a positive integer`](#clavixprovider-mfamaxage-must-be-a-positive-integer), [`"pushedAuthorization" must be 'auto' or 'always'`](#where-pushedauthorization-must-be-auto-or-always), [`"dpop" must be true or …`](#where-dpop-must-be-true-or--algorithm-es256--eddsa-), [`microsoft: "tenant" must be common, organizations, …`](#microsoft-tenant-must-be-common-organizations-consumers-a-tenant-id-or-a-domain)
+- Wiring: [`"<name>" must be a non-empty string`](#where-name-must-be-a-non-empty-string), [`"<name>" must be an https URL`](#where-name-must-be-an-https-url), [`"redirectUri" must be an https URL (http only on localhost)`](#where-redirecturi-must-be-an-https-url-http-only-on-localhost), [`"scopes" must be an array of scope names with no spaces`](#where-scopes-must-be-an-array-of-scope-names-with-no-spaces), [`"fetch" must be a function`](#where-fetch-must-be-a-function), [`oauth2Provider: "identity" must be a function`](#oauth2provider-identity-must-be-a-function), [`oauth2Provider: "clientAuthentication" must be 'post' or 'basic'`](#oauth2provider-clientauthentication-must-be-post-or-basic), [`oidcStepUp: "acrValues" must be a non-empty array of values with no spaces`](#oidcstepup-acrvalues-must-be-a-non-empty-array-of-values-with-no-spaces), [`oidcStepUp: "maxAge" must be a non-negative integer (seconds)`](#oidcstepup-maxage-must-be-a-non-negative-integer-seconds), [`"clientSecretFile" …`](#where-clientsecretfile-), [`"clientSecret" and "clientSecretFile" cannot both be given`](#where-clientsecret-and-clientsecretfile-cannot-both-be-given), [`clavixProvider: "trustProviderMfa" must be a boolean`](#clavixprovider-trustprovidermfa-must-be-a-boolean), [`clavixProvider: "mfaMaxAge" must be a positive integer`](#clavixprovider-mfamaxage-must-be-a-positive-integer), [`"pushedAuthorization" must be 'auto' or 'always'`](#where-pushedauthorization-must-be-auto-or-always), [`"dpop" must be true or …`](#where-dpop-must-be-true-or--algorithm-es256--eddsa-), [`microsoft: "tenant" must be common, organizations, …`](#microsoft-tenant-must-be-common-organizations-consumers-a-tenant-id-or-a-domain)
 - Flow: [`<step>: the visitor refused the authorization`](#step-the-visitor-refused-the-authorization), [`the authorization response: the identity provider refused …`](#the-authorization-response-the-identity-provider-refused-or-answered-something-unusable), [`the token request: …`](#the-token-request-the-identity-provider-refused-or-answered-something-unusable), [`the token response: …`](#the-token-response-the-identity-provider-refused-or-answered-something-unusable), [`the ID token: …`](#the-id-token-the-identity-provider-refused-or-answered-something-unusable), [`the account request: …` / `GitHub /user…`](#the-account-request--github-user--github-useremails-the-identity-provider-refused-or-answered-something-unusable), [`discovery: …` / `authorization URL: …`](#discovery--authorization-url-the-identity-provider-refused-or-answered-something-unusable), [`the pushed authorization request: …`](#the-pushed-authorization-request-the-identity-provider-refused-or-answered-something-unusable), [`the token response: …` with `use_dpop_nonce`](#the-token-response--with-use_dpop_nonce-in-the-cause), [`the token response: …` with a Bearer token](#the-token-response--with-a-bearer-token-while-dpop-is-on), [`this runtime cannot generate a "EdDSA" DPoP key`](#this-runtime-cannot-generate-a-eddsa-dpop-key), [`<step>: the identity provider could not be reached`](#step-the-identity-provider-could-not-be-reached)
 - OIDC connections: [the record's `TypeError`s](#checkconnection-the-record-must-be-an-object), [`"claims" must be an object`](#checkconnection-claims-must-be-an-object), [the options'](#oidcconnections-the-options-must-be-an-object), [the stored connection is refused](#oidcconnections-the-stored-connection-id-is-malformed-and-is-refused), [a callback that is not the connection's](#the-authorization-response-the-identity-provider-refused-or-answered-something-unusable-with-no-cause-connections), [`callback`'s `TypeError`s](#oidcconnectionscallback-the-id-must-be-a-provider-name), [`"requireIssParameter" must be a boolean`](#checkconnection-requireissparameter-must-be-a-boolean), [discovery](#discovery-the-identity-provider-refused-or-answered-something-unusable-connections), [the ID token `check`](#the-id-token-the-identity-provider-refused-or-answered-something-unusable-with-check-in-the-cause-connections), [the userinfo request](#the-userinfo-request-the-identity-provider-refused-or-answered-something-unusable-connections), [`"hostedDomain" must be a domain`](#hosteddomain-must-be-a-domain-checkconnection-and-google), [`"userinfo" must be a boolean`](#checkconnection-userinfo-must-be-a-boolean), [`"userinfo" cannot be combined with "dpop"`](#checkconnection-userinfo-cannot-be-combined-with-dpop-userinfo-is-called-with-a-bearer-token-only), [e-mail not vouched for](#email_unverified-or-email_not_verified_for_link-after-an-oidc-connection-sign-in)
 - At the provider's page: [`redirect_uri_mismatch`](#redirect_uri_mismatch-or-the-providers-own-words)
@@ -77,14 +77,14 @@ oidcStepUp({ ...options, acrValues: ['urn:example:mfa'] }); // yours: the values
 **Why:** `maxAge` is negative, fractional, `NaN`, or not a number (`'300'`).
 **Fix:** pass whole seconds, such as `maxAge: 300`; `0` asks for a fresh authentication every time.
 
-### `clavixProvider: "clientSecretFile" …`
+### `<where>: "clientSecretFile" …`
 
-`TypeError`, thrown by `clavixProvider()`. The message names the option, never the path's content or the secret.
+`TypeError`, thrown by `clavixProvider()`, by `google()` and `github()` when they are given `clientSecretFile`, and by `readSecretFile()` (with the `where` and the name you pass). The message names the option, never the path's content or the secret.
 
 **When:** at wiring.
 **Why:** one of these, by the end of the message:
 
-- `must be a non-empty string`: the option is missing, blank or not a string (there is no `clientSecret` option: the secret is never an option value).
+- `must be a non-empty string`: the path is blank or not a string, or `clavixProvider` got none (it has no `clientSecret` option: its secret is never an option value).
 - `names a file that does not exist`, `names a file this process may not read`, `must name a file that can be read`: the path is wrong, the file's permissions refuse this process, or the read failed.
 - `must name a regular file`: the path is a directory, a FIFO, a socket or a device. A symbolic link is followed, so its target is what is checked.
 - `must be readable by its owner only (chmod 600)`: group or others hold a permission bit on the file (`0640` and `0644` are refused; `0600` and `0400` are accepted). Not checked on Windows.
@@ -156,6 +156,18 @@ volumes:
 Its `runAsUser: 0` needs a namespace that does not enforce `runAsNonRoot`.
 
 The file is read once, when `clavixProvider()` runs: a rotated secret needs a restart.
+
+### `<where>: "clientSecret" and "clientSecretFile" cannot both be given`
+
+`TypeError`, thrown by `google()` and `github()`.
+
+**When:** at wiring.
+**Why:** the options hold both, often because one configuration object sets the value and another adds the file.
+**Fix:** keep one. Drop `clientSecret` to read the file.
+
+```ts
+google({ clientId, clientSecretFile: '/run/secrets/google_client_secret', redirectUri });
+```
 
 ### `clavixProvider: "trustProviderMfa" must be a boolean`
 

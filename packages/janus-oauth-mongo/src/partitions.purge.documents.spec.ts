@@ -39,6 +39,7 @@ describe('purgeMongoOAuthPartition', () => {
 			grants: 1,
 			accessTokens: 1,
 			refreshTokens: 1,
+			endedSessions: 1,
 			signingKeys: 1,
 		});
 		expect(await snapshot(db)).toBe(before);
@@ -61,6 +62,7 @@ describe('purgeMongoOAuthPartition', () => {
 			grants: 0,
 			accessTokens: 0,
 			refreshTokens: 0,
+			endedSessions: 0,
 			signingKeys: 0,
 		};
 

@@ -279,6 +279,10 @@ Declared here so the review agent does not flag them on every pass.
   (`packages/janus-oauth/src/server/approval-receipt.ts`, `undo-approval.ts`).
   A receipt is kept by the application on the server, never a value from a
   request, and nothing is written; the message names a member, never its value.
+  A fifteenth: `revokeSession` of `@softistx/janus-oauth` throws a `TypeError`
+  at call time for an empty `sid`, and over a store without the
+  `sessionRevocation` capability (`packages/janus-oauth/src/server/revoke-session.ts`).
+  The `sid` is the application's own session id, and nothing is written.
 - A message reports a **shape and never a value**, names the call the consumer
   wrote, and **never contains a URI** — a connection string holds a password.
 - `process.emitWarning` is the only logging channel. A library does not own
@@ -640,8 +644,10 @@ recipe**: merge the Version PR, then from an up-to-date `develop` run
 `bunx changeset tag && git push --follow-tags`, then
 `gh workflow run publish.yml --ref develop`: GitHub creates no push event when
 more than three tags are pushed at once, so the dispatch is what starts the
-run. It is idempotent (versions already on npmjs are skipped) and the sha
-concurrency group dedupes it with any tag-triggered run. Every package's
+run. It is idempotent (versions already on npmjs are skipped). Every run of one
+commit shares the sha concurrency group, so one publishes and at most one waits:
+a newer run replaces the waiting one, which shows as `cancelled` with no job, and
+that loses nothing, since each run publishes everything of the commit. Every package's
 `publishConfig` is `{ registry: "https://registry.npmjs.org/", access: "public" }`.
 `scripts/publish.ts` publishes each unpublished version in dependency order,
 asking npmjs and skipping a version it already holds (`scripts/publish-registries.ts`,

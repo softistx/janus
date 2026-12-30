@@ -19,7 +19,7 @@ const keys = createMongoSigningKeys(db, { encryptionKey, partition: tenant.issue
 
 ## The layout
 
-The partitioned store uses seven collections of its own, so the default ones are
+The partitioned store uses eight collections of its own, so the default ones are
 not touched and both can sit in one database:
 
 | Collection | Same as |
@@ -31,6 +31,7 @@ not touched and both can sit in one database:
 | `oauthPartitionedGrants` | `oauthGrants` |
 | `oauthPartitionedAccessTokens` | `oauthAccessTokens` |
 | `oauthPartitionedRefreshTokens` | `oauthRefreshTokens` |
+| `oauthPartitionedEndedSessions` | `oauthEndedSessions` |
 
 and the signing keys, whose collection (`oauthSigningKeys`) was partitioned
 already: pass the same `partition` string to `createMongoSigningKeys`.
@@ -70,6 +71,7 @@ written to the old collections after the copy is lost.
    	['oauthGrants', 'oauthPartitionedGrants'],
    	['oauthAccessTokens', 'oauthPartitionedAccessTokens'],
    	['oauthRefreshTokens', 'oauthPartitionedRefreshTokens'],
+   	['oauthEndedSessions', 'oauthPartitionedEndedSessions'],
    ] as const;
 
    for (const [from, to] of PAIRS) {
@@ -102,13 +104,14 @@ and remove `partition`.
 
 `purgeMongoOAuthPartition` removes an issuer for good. **It is destructive and
 cannot be undone**: the clients, requests, codes, device authorizations, grants, access tokens,
-refresh tokens and signing keys of the partition are deleted from the database.
+refresh tokens, ended sessions and signing keys of the partition are deleted
+from the database.
 
 ```ts
 import { purgeMongoOAuthPartition } from '@softistx/janus-oauth-mongo';
 
 const deleted = await purgeMongoOAuthPartition(db, { partition: 'issuer-a' });
-// { clients: 2, requests: 0, codes: 1, deviceAuthorizations: 0, grants: 5, accessTokens: 9, refreshTokens: 5, signingKeys: 2 }
+// { clients: 2, requests: 0, codes: 1, deviceAuthorizations: 0, grants: 5, accessTokens: 9, refreshTokens: 5, endedSessions: 0, signingKeys: 2 }
 ```
 
 - Every delete is filtered on the exact `partition`: another partition and the

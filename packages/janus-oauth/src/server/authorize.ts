@@ -28,6 +28,11 @@ import { type OAuthParams, param, redirectWith } from './params';
 export interface AuthorizationView {
 	/** Name it in the consent form's action; not a secret. */
 	readonly requestId: string;
+	/**
+	 * When the pending request was made. For a pushed request (PAR) it is the
+	 * time `/authorize` redeemed the `request_uri`, not the time of the push.
+	 */
+	readonly createdAt: Date;
 	readonly client: { readonly id: string; readonly name: string };
 	readonly resource: string;
 	/** The scopes the client asked for; `approve` may allow a subset. */
@@ -62,6 +67,7 @@ function view(
 ): AuthorizationView {
 	return {
 		requestId: request.id,
+		createdAt: request.createdAt,
 		client: { id: client.id, name: client.name },
 		resource: request.resource,
 		scopes: [...request.scopes],

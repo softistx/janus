@@ -69,12 +69,14 @@ describe('beforeApprove, authorization code', () => {
 			seen.push(approval);
 		});
 		const { token, user } = await signedIn(env);
+		const askedAt = env.clock.now();
 		const { requestId } = await env.oauth.authorize(
 			query({
 				// biome-ignore lint/style/useNamingConvention: an OAuth wire key
 				authorization_details: wire(payment, account),
 			}),
 		);
+		env.clock.advance(5_000);
 		const { body } = await ask(env.yoga, approveCode, token, {
 			id: requestId,
 			scopes: ['read'],
@@ -87,6 +89,7 @@ describe('beforeApprove, authorization code', () => {
 			viewer: { id: user.id },
 			request: {
 				client: { id: clientId },
+				createdAt: askedAt,
 				authorizationDetails: [payment, account],
 			},
 			scopes: ['read'],
@@ -143,12 +146,14 @@ describe('beforeApprove, device flow', () => {
 			seen.push(approval);
 		});
 		const { token, user } = await signedIn(env);
+		const askedAt = env.clock.now();
 		const auth = await env.oauth.authorizeDevice(
 			deviceParams({
 				// biome-ignore lint/style/useNamingConvention: an OAuth wire key
 				authorization_details: wire(payment, account),
 			}),
 		);
+		env.clock.advance(5_000);
 		const { body } = await ask(env.yoga, approveDevice, token, {
 			userCode: auth.user_code,
 			details: wire(payment),
@@ -158,7 +163,10 @@ describe('beforeApprove, device flow', () => {
 		expect(seen[0]).toMatchObject({
 			flow: 'device_code',
 			viewer: { id: user.id },
-			request: { authorizationDetails: [payment, account] },
+			request: {
+				createdAt: askedAt,
+				authorizationDetails: [payment, account],
+			},
 			authorizationDetails: [payment],
 		});
 		expect(await env.store.listUserGrants(user.id)).toHaveLength(1);

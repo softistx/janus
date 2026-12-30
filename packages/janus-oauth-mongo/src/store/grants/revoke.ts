@@ -9,16 +9,24 @@ import { spendDevices } from '../spend-devices';
 
 type Ctx = StoreContext;
 
-/** Stamps `at` on every still-open token matching `filter`. */
-async function closeTokens(
+/** Stamps `at` on every still-open token matching `filter`, and counts them. */
+export async function closeTokens(
 	{ collections, partition }: Ctx,
-	filter: { grantId: string } | { userId: string } | { clientId: string },
+	filter:
+		| { grantId: string }
+		| { userId: string }
+		| { clientId: string }
+		| { sid: string },
 	at: Date,
-): Promise<void> {
+): Promise<{ accessTokens: number; refreshTokens: number }> {
 	const stamp = { $set: { revokedAt: new Date(at.getTime()) } };
 	const open = { ...where(partition), ...filter, revokedAt: null };
-	await collections.access.updateMany(open, stamp);
-	await collections.refresh.updateMany(open, stamp);
+	const access = await collections.access.updateMany(open, stamp);
+	const refresh = await collections.refresh.updateMany(open, stamp);
+	return {
+		accessTokens: access.modifiedCount,
+		refreshTokens: refresh.modifiedCount,
+	};
 }
 
 /** Un-transacted by contract: the grant is marked BEFORE its tokens are swept, so a token stored after the mark is closed by a second call. */

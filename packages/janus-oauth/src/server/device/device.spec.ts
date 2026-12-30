@@ -31,6 +31,7 @@ describe('device authorization grant', () => {
 			client: { id: 'device-1', name: 'Device client' },
 			resource,
 			scopes: ['read', 'write'],
+			createdAt: clock.now(),
 		});
 		expect(
 			await refused(oauth.exchangeDeviceCode(pollParams(asked.device_code))),

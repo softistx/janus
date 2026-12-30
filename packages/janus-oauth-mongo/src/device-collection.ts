@@ -43,6 +43,12 @@ export const oauthDeviceAuthorizations = defineCollection({
 		{ key: { grantId: 1 }, name: 'grantId', sparse: true },
 		/** `revokeClientGrants` spends the approvals of one client. */
 		{ key: { clientId: 1 }, name: 'clientId' },
+		/** `revokeSession` spends the approvals of one session; partial: only an approval made from a session has one. */
+		{
+			key: { sid: 1 },
+			name: 'sid',
+			partialFilterExpression: { sid: { $exists: true } },
+		},
 		{
 			key: { expiresAt: 1 },
 			name: 'expiry',

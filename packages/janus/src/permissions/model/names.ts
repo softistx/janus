@@ -54,9 +54,7 @@ export type SubjectSetOf<Ts> = {
 }[keyof Ts & string];
 
 export type SubjectRefOf<S extends string, Ts> =
-	| S
-	| (keyof Ts & string)
-	| SubjectSetOf<Ts>;
+	S | (keyof Ts & string) | SubjectSetOf<Ts>;
 
 /** The object types an arrow through `R` reaches: its direct subject types. */
 export type ArrowTargets<Ts, T, R> =

@@ -6,6 +6,7 @@ import {
 	oauthClients,
 	oauthCodes,
 	oauthDeviceAuthorizations,
+	oauthEndedSessions,
 	oauthGrants,
 	oauthRefreshTokens,
 	oauthRequests,
@@ -14,7 +15,7 @@ import {
 
 /**
  * The partitioned layout, for `createMongoOAuth(db, { partition })`: the same
- * seven collections under other names, so the default layout is untouched.
+ * eight collections under other names, so the default layout is untouched.
  *
  * Each document carries its `partition` and its `_id` is
  * `JSON.stringify([partition, id])`, the form the signing keys already use,
@@ -76,6 +77,10 @@ export const oauthPartitionedRefreshTokens = partitioned(
 	oauthRefreshTokens,
 	'oauthPartitionedRefreshTokens',
 );
+export const oauthPartitionedEndedSessions = partitioned(
+	oauthEndedSessions,
+	'oauthPartitionedEndedSessions',
+);
 
 /** The partitioned layout's definitions, in the order `syncMongoOAuthPartitioned` syncs them; the signing keys are the default layout's, already partitioned. */
 export const oauthPartitionedCollections = [
@@ -86,5 +91,6 @@ export const oauthPartitionedCollections = [
 	oauthPartitionedGrants,
 	oauthPartitionedAccessTokens,
 	oauthPartitionedRefreshTokens,
+	oauthPartitionedEndedSessions,
 	oauthSigningKeys,
 ] as const;

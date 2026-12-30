@@ -26,6 +26,7 @@ it throws `@softistx/janus`'s `StoreFailure`, with `operation` the method and
 - [`createMongoSigningKeys: encryptionKey must be …` and `resealMongoSigningKeys: encryptionKey must be …`](#createmongosigningkeys-encryptionkey-must-be--and-resealmongosigningkeys-encryptionkey-must-be-)
 - [`listBoundGrants` is slow, or the `bound` index is missing](#listboundgrants-is-slow-or-the-bound-index-is-missing)
 - [`listGrantsBySid` is slow, or the `sid` index is missing](#listgrantsbysid-is-slow-or-the-sid-index-is-missing)
+- [`revokeSession` fails or is slow after upgrading](#revokesession-fails-or-is-slow-after-upgrading)
 - [`countClients` is slow, or the `source` index is missing](#countclients-is-slow-or-the-source-index-is-missing)
 - [A lapsed code or token is still found](#a-lapsed-code-or-token-is-still-found)
 
@@ -210,6 +211,18 @@ await syncMongoOAuth(db); // or syncMongoOAuthPartitioned(db) with partitions
 **When:** after upgrading, `store.listGrantsBySid(sid, now)` takes long on large token collections, or `syncMongoOAuth` reports a created index named `sid`.
 
 **Why:** the `sid` index (partial, on `sid`, in `oauthAccessTokens` and `oauthRefreshTokens`) is created by the sync, not by the store; until it runs, the answer is right but scans both collections. Tokens issued under no session are not in it.
+
+**Fix:**
+
+```ts
+await syncMongoOAuth(db); // or syncMongoOAuthPartitioned(db) with partitions
+```
+
+### `revokeSession` fails or is slow after upgrading
+
+**When:** `oauth.revokeSession(sid)` takes long on large collections, or `syncMongoOAuth` reports a created `oauthEndedSessions` collection or `sid` indexes on codes and device authorizations.
+
+**Why:** the collection of ended sessions, its TTL index and the partial `sid` indexes are created by the sync, not by the store. Until it runs, ending a session still works, but it scans the codes and device authorizations, and the tombstones are never dropped.
 
 **Fix:**
 

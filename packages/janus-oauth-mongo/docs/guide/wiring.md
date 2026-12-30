@@ -19,7 +19,7 @@ because the port asks for all or nothing. On a standalone `mongod` the first
 rotation rejects with a `StoreFailure`; every other method works there. A
 single-node replica set is enough for development.
 
-**Reads go to the primary.** The store opens its seven OAuth collections, and the signing-key store its own,
+**Reads go to the primary.** The store opens its eight OAuth collections, and the signing-key store its own,
 with
 `{ readPreference: 'primary' }` whatever the connection's default is: after it
 stores a token pair the server re-reads the grant, and a lagging secondary
@@ -31,7 +31,7 @@ could answer the grant as standing when a revoke has just been acknowledged.
 function syncMongoOAuth(db: Db, options?: SyncOptions): Promise<SyncReport[]>;
 ```
 
-It creates the nine collections (the ninth, `oauthDpopReplay`, backs `createMongoDPoPReplayCache`), writes their `$jsonSchema` validators and
+It creates the ten collections (`oauthDpopReplay` backs `createMongoDPoPReplayCache`), writes their `$jsonSchema` validators and
 creates or rebuilds their indexes, then answers one report per collection.
 **Run it twice and the second run sends nothing.** It is a deployment step,
 never a request-time one: it needs the `dbAdmin` role. `dryRun` reports
@@ -43,11 +43,12 @@ these collections, since importing the package registers them.
 | --- | --- |
 | `oauthClients` | TTL on `expiresAt`, 24 h grace (`CLIENT_GRACE_SECONDS`) |
 | `oauthRequests` | TTL on `expiresAt` |
-| `oauthCodes` | `userId`; TTL on `expiresAt`, 24 h grace (`CODE_GRACE_SECONDS`) |
+| `oauthCodes` | `userId`; partial `sid`; TTL on `expiresAt`, 24 h grace (`CODE_GRACE_SECONDS`) |
 | `oauthGrants` | unique `(userId, clientId, resource)`; partial `bound` on `(bound.type, bound.id, _id)` |
-| `oauthAccessTokens` | `grantId`, `userId`; TTL on `expiresAt` |
-| `oauthRefreshTokens` | `grantId`, `userId`; TTL on `absoluteExpiresAt` |
-| `oauthDeviceAuthorizations` | unique `userCodeHash`; `userId`; TTL on `expiresAt`, 24 h grace (`DEVICE_GRACE_SECONDS`) |
+| `oauthAccessTokens` | `grantId`, `userId`; partial `sid`; TTL on `expiresAt` |
+| `oauthRefreshTokens` | `grantId`, `userId`; partial `sid`; TTL on `absoluteExpiresAt` |
+| `oauthDeviceAuthorizations` | unique `userCodeHash`; `userId`; partial `sid`; TTL on `expiresAt`, 24 h grace (`DEVICE_GRACE_SECONDS`) |
+| `oauthEndedSessions` | TTL on `expiresAt` |
 | `oauthDpopReplay` | TTL on `expiresAt`, no grace: a lapsed document counts as unused whether or not the monitor has reaped it |
 
 **Token exchange (RFC 8693).** The access-token collections keep the optional `actor` of a delegated token (`{ sub, clientId? }`, absent when not given, never `null`), in both layouts, and the client validator accepts `urn:ietf:params:oauth:grant-type:token-exchange` in `grantTypes`. Without the schema change the actor would be dropped and introspection would report an impersonation. **Two validators change** (`oauthClients` and both access-token collections): run `syncMongoOAuth(db)` (or `syncMongoOAuthPartitioned(db)`) before deploying, or a write answers `Document failed validation`. `revokeClientGrants` also revokes the tokens a client holds under another client's grant. [Guide](https://github.com/softistx/janus/blob/develop/packages/janus-oauth/docs/guide/token-exchange.md#revocation).
@@ -103,6 +104,8 @@ Pushed authorization requests need the same re-sync: a client's `requirePushedAu
 `listClients`, `listClientGrants` and `revokeClientGrants` are implemented (`clientId` index on grants, access and refresh tokens): pages are read by `_id` order with a cursor, and a `clientId` index on grants and on both token collections serves them. Run `syncMongoOAuth(db)` to create those indexes on an existing database.
 
 `withdrawApproval` and `restoreGrant` are implemented too, so `oauth.grants.undoApproval` works: one `deleteOne` of an unconsumed code (or `updateOne` of an unconsumed device authorization), then one `updateOne` of the grant whose filter is the whole state the approval left. They add no field and no index: nothing to sync.
+
+`revokeSession` and `isSessionRevoked` are implemented, so `oauth.revokeSession(sid)` works. The first writes the tombstone (one upsert that keeps the later `until`), then deletes the session's unconsumed codes, denies its approved, unconsumed device authorizations and sets `revokedAt` on its access and refresh tokens, spent ones included. It is deliberately not a transaction: the server re-reads the tombstone after each write. `isSessionRevoked` is one `findOne` on the primary. Run `syncMongoOAuth(db)` (`syncMongoOAuthPartitioned(db)` with partitions) before deploying.
 
 `countClients` is implemented as one `countDocuments` on the clients collection, filtered on the store's partition when it has one and on `source` when one is asked for:
 

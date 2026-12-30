@@ -14,7 +14,7 @@ afterAll(async () => {
 }, 30_000);
 
 describe('syncMongoOAuth', () => {
-	it('creates the nine collections and their indexes, and a second run sends nothing', async () => {
+	it('creates the ten collections and their indexes, and a second run sends nothing', async () => {
 		const db = server.client.db('oauthSync');
 		const first = await syncMongoOAuth(db);
 		expect(first.map((report) => report.name).sort()).toEqual([
@@ -23,6 +23,7 @@ describe('syncMongoOAuth', () => {
 			'oauthCodes',
 			'oauthDeviceAuthorizations',
 			'oauthDpopReplay',
+			'oauthEndedSessions',
 			'oauthGrants',
 			'oauthRefreshTokens',
 			'oauthRequests',
@@ -71,11 +72,32 @@ describe('syncMongoOAuth', () => {
 				key: { clientId: 1 },
 			});
 		}
-		for (const name of ['oauthAccessTokens', 'oauthRefreshTokens']) {
+		for (const name of [
+			'oauthCodes',
+			'oauthDeviceAuthorizations',
+			'oauthAccessTokens',
+			'oauthRefreshTokens',
+		]) {
 			const found = await db.collection(name).indexes();
 			expect(found.find((one) => one.name === 'sid')).toMatchObject({
 				key: { sid: 1 },
 				partialFilterExpression: { sid: { $exists: true } },
+			});
+		}
+	}, 30_000);
+
+	it('drops the tombstone of an ended session when it lapses', async () => {
+		const db = server.client.db('oauthSync');
+		await syncMongoOAuth(db);
+		await syncMongoOAuthPartitioned(db);
+		for (const name of [
+			'oauthEndedSessions',
+			'oauthPartitionedEndedSessions',
+		]) {
+			const found = await db.collection(name).indexes();
+			expect(found.find((one) => one.name === 'expiry')).toMatchObject({
+				key: { expiresAt: 1 },
+				expireAfterSeconds: 0,
 			});
 		}
 	}, 30_000);
@@ -129,6 +151,8 @@ describe('syncMongoOAuth', () => {
 			key: { partition: 1, source: 1 },
 		});
 		for (const name of [
+			'oauthPartitionedCodes',
+			'oauthPartitionedDeviceAuthorizations',
 			'oauthPartitionedAccessTokens',
 			'oauthPartitionedRefreshTokens',
 		]) {

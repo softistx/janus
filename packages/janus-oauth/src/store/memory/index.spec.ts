@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import {
 	accessOf,
+	at,
 	clientOf,
 	deviceOf,
 	grantOf,
@@ -12,6 +13,33 @@ import { createMemoryOAuthStore } from './index';
 describe('the memory store', () => {
 	it('is an OAuthStore', () => {
 		expect(() => assertOAuthStore(createMemoryOAuthStore())).not.toThrow();
+	});
+
+	it('has the sessionRevocation capability, which a store takes whole or not at all', () => {
+		const store = createMemoryOAuthStore();
+		expect(typeof store.revokeSession).toBe('function');
+		expect(typeof store.isSessionRevoked).toBe('function');
+		for (const method of ['revokeSession', 'isSessionRevoked'] as const) {
+			const { [method]: _, ...half } = store;
+			expect(() => assertOAuthStore(half)).toThrow(
+				`the store has no ${method}() method; the sessionRevocation capability takes all of revokeSession, isSessionRevoked or none`,
+			);
+		}
+		const {
+			revokeSession: _a,
+			isSessionRevoked: _b,
+			...without
+		} = createMemoryOAuthStore();
+		expect(() => assertOAuthStore(without)).not.toThrow();
+	});
+
+	it('forgets a lapsed tombstone in deleteExpiredOAuthRecords, and keeps a standing one', async () => {
+		const store = createMemoryOAuthStore();
+		await store.revokeSession?.('ses_old', { at: at(0), until: at(10) });
+		await store.revokeSession?.('ses_new', { at: at(0), until: at(30) });
+		expect(await store.deleteExpiredOAuthRecords?.(at(10))).toBe(1);
+		expect(await store.isSessionRevoked?.('ses_old', at(0))).toBe(false);
+		expect(await store.isSessionRevoked?.('ses_new', at(20))).toBe(true);
 	});
 
 	it('refuses a plain token: a store holds hashes, never a secret', async () => {

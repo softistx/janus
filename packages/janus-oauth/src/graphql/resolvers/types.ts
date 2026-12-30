@@ -39,6 +39,8 @@ export interface OAuthApprovalRequest {
 	readonly scopes: readonly string[];
 	/** The authorization details the client asked for, validated: `[]` for none. */
 	readonly authorizationDetails: readonly OAuthAuthorizationDetail[];
+	/** When the request was made; for a pushed request (PAR), when it was redeemed. */
+	readonly createdAt: Date;
 	readonly expiresAt: Date;
 	/** `acr_values` the client asked for, in the authorization-code flow (`[]` for none); absent in the device flow. */
 	readonly acrValues?: readonly string[];

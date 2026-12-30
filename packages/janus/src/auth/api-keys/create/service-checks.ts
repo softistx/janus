@@ -52,8 +52,7 @@ export function checkServiceLifetime(
 
 /** How a service key ends: after a configured lifetime (`null` for never), or at an exact instant. */
 export type ServiceExpiry =
-	| { readonly lifetimeMs: number | null }
-	| { readonly at: Date };
+	{ readonly lifetimeMs: number | null } | { readonly at: Date };
 
 /**
  * The expiry a create or rotate request gives: `lifetime` or `expiresAt`,

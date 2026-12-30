@@ -18,6 +18,8 @@ export interface MemoryContext {
 	readonly grants: Map<string, OAuthGrantRecord>;
 	readonly access: Map<string, OAuthAccessTokenRecord>;
 	readonly refresh: Map<string, OAuthRefreshTokenRecord>;
+	/** The tombstones of revoked sessions, by `sid`: each lapses at its `expiresAt`. */
+	readonly endedSessions: Map<string, { readonly expiresAt: Date }>;
 }
 
 export function createMemoryContext(): MemoryContext {
@@ -29,5 +31,6 @@ export function createMemoryContext(): MemoryContext {
 		grants: new Map(),
 		access: new Map(),
 		refresh: new Map(),
+		endedSessions: new Map(),
 	};
 }

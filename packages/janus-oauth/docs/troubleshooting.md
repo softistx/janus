@@ -15,13 +15,13 @@ Each entry is headed by the text you see. Protocol refusals are an
 **Install**
 - [Optional peers are installed as required](#optional-peers-are-installed-as-required)
 
-- Protocol: [no `refresh_token` in the token response](#no-refresh_token-in-the-token-response), [`unauthorized_client` on the code grant](#unauthorized_client-this-client-is-not-registered-for-the-authorization-code-grant), [`unauthorized_client` on the refresh grant](#unauthorized_client-this-client-is-not-registered-for-the-refresh-token-grant), [`resource is required (RFC 8707)`](#invalid_target-resource-is-required-rfc-8707), [`resource is not one this server issues tokens for`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for), [`resource differs from the one the token was issued for`](#invalid_target-resource-differs-from-the-one-the-token-was-issued-for), [`redirect_uri is not one the client registered`](#redirect_uri-is-not-one-the-client-registered), [`scope is required`](#invalid_scope-scope-is-required-ask-for-at-least-one-scope-this-resource-offers), [`scope is longer than 1024 characters`](#scope-is-longer-than-1024-characters--state-is-longer-than-1024-characters), [issuer mismatch](#the-iss-or-the-metadata-issuer-is-not-the-public-origin), [`unmet_authentication_requirements` on `approve`](#unmet_authentication_requirements-the-request-asked-for-max_age-so-it-cannot-be-approved-with-an-unknown-authentication-time-authtime-null)
+- Protocol: [`the session was ended`](#the-session-was-ended), [no `refresh_token` in the token response](#no-refresh_token-in-the-token-response), [`unauthorized_client` on the code grant](#unauthorized_client-this-client-is-not-registered-for-the-authorization-code-grant), [`unauthorized_client` on the refresh grant](#unauthorized_client-this-client-is-not-registered-for-the-refresh-token-grant), [`resource is required (RFC 8707)`](#invalid_target-resource-is-required-rfc-8707), [`resource is not one this server issues tokens for`](#invalid_target-resource-is-not-one-this-server-issues-tokens-for), [`resource differs from the one the token was issued for`](#invalid_target-resource-differs-from-the-one-the-token-was-issued-for), [`redirect_uri is not one the client registered`](#redirect_uri-is-not-one-the-client-registered), [`scope is required`](#invalid_scope-scope-is-required-ask-for-at-least-one-scope-this-resource-offers), [`scope is longer than 1024 characters`](#scope-is-longer-than-1024-characters--state-is-longer-than-1024-characters), [issuer mismatch](#the-iss-or-the-metadata-issuer-is-not-the-public-origin), [`unmet_authentication_requirements` on `approve`](#unmet_authentication_requirements-the-request-asked-for-max_age-so-it-cannot-be-approved-with-an-unknown-authentication-time-authtime-null)
 - Client metadata documents: [`the client metadata document could not be fetched or is not valid`](#invalid_client-the-client-metadata-document-could-not-be-fetched-or-is-not-valid), [address refusals](#clientmetadataerror-hostname-is-not-a-public-address--is-a-local-name--does-not-resolve), [response refusals](#clientmetadataerror-a-redirect-is-not-followed--answered-status--the-content-type-is-not-applicationjson), [document refusals](#clientmetadataerror-client_id-in-the-document-is-not-the-url-it-was-fetched-from--redirect_uris-), [a changed document is not seen](#a-changed-metadata-document-is-not-picked-up)
 - Client authentication: [`client authentication failed` / `is required`](#invalid_client-client-authentication-failed--is-required), [a public client sent a secret](#invalid_client-this-client-is-public-token_endpoint_auth_method-none), [`client_secret in the body`](#invalid_client-client_secret-in-the-body-is-not-supported), [an unreadable Authorization header](#invalid_client-the-authorization-header-must-be-http-basic), [`client_id differs`](#invalid_request-client_id-differs-from-the-one-in-the-authorization-header), [`createClient: …`](#typeerror-createclient-), [`the caller is not allowed to introspect tokens`](#invalid_client-the-caller-is-not-allowed-to-introspect-tokens)
 - Hooks: [`accessTokens.claims …`](#typeerror-createoauthserver-accesstokensclaims-), [`accessTokens.scopes …`](#typeerror-createoauthserver-accesstokensscopes-), [`no scope is allowed for this token`](#invalid_scope-no-scope-is-allowed-for-this-token), [`the tokenResponse hook …`](#typeerror-the-tokenresponse-hook-returned--a-standard-token-field-it-may-not-set)
 - Dynamic registration: [`invalid_redirect_uri`](#invalid_redirect_uri), [`invalid_client_metadata`](#invalid_client_metadata), [`post_logout_redirect_uris: …`](#post_logout_redirect_uris-problem)
 - Operation: [`temporarily_unavailable: no current signing key`](#temporarily_unavailable-createoauthserver-no-current-signing-key-run-rotatesigningkeys-before-issuing-jwt-access-tokens)
-- Wiring: [`undoApproval: the receipt is malformed`](#typeerror-undoapproval-the-receipt-is-malformed-), [`the store has no withdrawApproval() method`](#typeerror-the-store-has-no-withdrawapproval-method), [`createOAuthServer: …`](#typeerror-createoauthserver-), [`createOAuthEndpoints: …`](#typeerror-createoauthendpoints-), [`oauth store: …`](#typeerror-oauth-store-pass-an-oauthstore--the-store-has-no-method-method), [`is not a sha256 hex hash`](#typeerror--is-not-a-sha256-hex-hash--a-store-holds-hashes-never-a-code-or-a-token-hashoauthsecret), [`rotateSigningKeys: every must be longer than lead`](#typeerror-rotatesigningkeys-every-must-be-longer-than-lead), [`signing key store: …`](#typeerror-signing-key-store-pass-a-signingkeystore--the-store-has-no-method-method), [`authenticate: …`](#typeerror-authenticate--is-not-one-of-the-resources-given-to-createoauthserver), [`createOAuthIssuers: …`](#typeerror-createoauthissuers-)
+- Wiring: [`the store has no revokeSession() method`](#typeerror-the-store-has-no-revokesession-method), [`revokeSession: sid must be a non-empty string`](#typeerror-revokesession-sid-must-be-a-non-empty-string), [`undoApproval: the receipt is malformed`](#typeerror-undoapproval-the-receipt-is-malformed-), [`the store has no withdrawApproval() method`](#typeerror-the-store-has-no-withdrawapproval-method), [`createOAuthServer: …`](#typeerror-createoauthserver-), [`createOAuthEndpoints: …`](#typeerror-createoauthendpoints-), [`oauth store: …`](#typeerror-oauth-store-pass-an-oauthstore--the-store-has-no-method-method), [`is not a sha256 hex hash`](#typeerror--is-not-a-sha256-hex-hash--a-store-holds-hashes-never-a-code-or-a-token-hashoauthsecret), [`rotateSigningKeys: every must be longer than lead`](#typeerror-rotatesigningkeys-every-must-be-longer-than-lead), [`signing key store: …`](#typeerror-signing-key-store-pass-a-signingkeystore--the-store-has-no-method-method), [`authenticate: …`](#typeerror-authenticate--is-not-one-of-the-resources-given-to-createoauthserver), [`createOAuthIssuers: …`](#typeerror-createoauthissuers-)
 - Bound grants: [`approve: bound must be …`](#typeerror-approve-bound-must-be--type-id--a-type-of-1-to-64-characters-and-an-id-of-1-to-200), [`the store does not implement listBoundGrants`](#typeerror-approve-the-store-does-not-implement-listboundgrants-so-it-cannot-keep-a-grants-bound-object), [GraphQL `bound` errors](#bad_user_input-and-forbidden-from-approveoauthrequest-with-bound)
 - `bearerCaller`: [`Sessions are not accepted here`](#send-an-api-key-or-an-oauth-access-token-as-authorization-bearer-token-sessions-are-not-accepted-here), [`The token is unknown, expired, revoked or for another resource.`](#the-token-is-unknown-expired-revoked-or-for-another-resource), [`The sign-in store cannot answer.`](#the-sign-in-store-cannot-answer-retry-shortly)
 - Authorization details: [limits](#invalid_authorization_details-authorization_details-is-longer-than-4096-bytes--8192-bytes--is-nested-deeper-than-8-levels--holds-more-than-16-details--writes-a-key-twice-in-one-object--holds-a-number-outside-the-safe-range), [not an array of objects](#invalid_authorization_details-authorization_details-is-not-valid-json--must-be-a-non-empty-json-array--authorization_details0-must-be-a-json-object), [`type` is not one this client may use](#invalid_authorization_details-authorization_details0type-is-not-one-this-client-may-use), [the other refusals and wiring `TypeError`s](#authorization-details-rfc-9396)
@@ -472,6 +472,26 @@ await oauth.grants.undoApproval(user, JSON.parse(row.receipt));
 **Why:** the undo needs two writes the required port does not have. `approve` and `approveDevice` work over such a store, and nothing changed.
 
 **Fix:** implement both ([store guide](guide/store.md#undoing-an-approval-optional-capability)), or use the memory or MongoDB store.
+
+### `TypeError: the store has no revokeSession() method`
+
+**When:** `oauth.revokeSession(sid)` over a store without the optional `sessionRevocation` capability. `assertOAuthStore` refuses a store with one of `revokeSession` and `isSessionRevoked` and not the other.
+
+**Why:** ending a session needs a tombstone and a sweep the required port does not have. Every other call works over such a store, and nothing changed.
+
+**Fix:** implement both ([store guide](guide/store.md#ending-a-session-optional-capability)), or use the memory or MongoDB store.
+
+### `TypeError: revokeSession: sid must be a non-empty string`
+
+**When:** `oauth.revokeSession(sid)` with `undefined`, `null` or `''`, typically a session read that found no session id.
+
+**Why:** there is no session to end, and nothing was written.
+
+**Fix:** pass the `sid` you gave to `approve` or `approveDevice`:
+
+```ts
+if (session.sid) await oauth.revokeSession(session.sid);
+```
 
 ### `TypeError: createOAuthServer: …`
 
@@ -957,6 +977,16 @@ await oauth.createClient({ name: 'Bank app', redirectUris: [callback], authoriza
 **When:** the grant lost, since the consent, every scope and every detail the code carries.
 **Why:** a token is live on a scope or a detail; with neither left there is nothing to issue.
 **Fix:** start a new authorization.
+
+### `the session was ended`
+
+**When:** `invalid_grant` at `/token` (code exchange, device poll or refresh), or `invalid_request` from `approve` and `approveDevice`.
+
+**Why:** `oauth.revokeSession(sid)` was called for the session this request belongs to, while the request was running or within the 24 h the `sid` stays refused. Nothing it stored is left alive. The grant stays, and so do the tokens of other sessions.
+
+**Fix:** sign the user in again: a new session has a new `sid`. If the session was not over, do not call `revokeSession` for it.
+
+A `/token` request made after the call usually gets the uniform `invalid_grant` instead, since its code or token is already deleted or revoked.
 
 ### `invalid_grant` on a code, refresh token or device code issued before the user revoked, then approved again
 

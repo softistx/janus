@@ -19,10 +19,16 @@ import type { ServerContext } from './options';
  * - `oauth.grant.restored` — by `grants.undoApproval`: the grant holds again
  *   what it held before the approval. `data`: `grantId`, `resource`,
  *   `scopes`, `reason` (`'approval.undone'`);
+ * - `oauth.session.revoked` — by `revokeSession`: a session ended and what was
+ *   issued under it went with it. No `userId`, no `clientId`: a `sid` may span
+ *   clients. `data`: `sid`, `accessTokens`, `refreshTokens`, `codes`,
+ *   `deviceAuthorizations` (how many each step ended);
  * - `oauth.request.denied` — by `deny`: the user refused an authorization
  *   request. `data`: `resource`;
  * - `oauth.refresh.reused` — a spent refresh token was shown again: the grant
- *   is revoked (RFC 9700 §4.14). `data`: `grantId`;
+ *   is revoked (RFC 9700 §4.14). `data`: `grantId`. When the token's session
+ *   was already ended by `revokeSession`, the grant is left alone and `data`
+ *   also holds `sessionEnded: true`;
  * - `oauth.client.loginFailed` — a client failed to authenticate with its
  *   credentials (`clientId` is the one it presented). `data`: `reason`
  *   (`'unknown_client'`, `'wrong_secret'` or `'secret_missing'`);
@@ -41,6 +47,7 @@ export type OAuthEventType =
 	| 'oauth.grant.created'
 	| 'oauth.grant.revoked'
 	| 'oauth.grant.restored'
+	| 'oauth.session.revoked'
 	| 'oauth.request.denied'
 	| 'oauth.refresh.reused'
 	| 'oauth.client.loginFailed'

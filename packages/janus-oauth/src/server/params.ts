@@ -2,8 +2,7 @@ import type { OAuthError } from './errors';
 
 /** Request parameters: a query string, a form body, or a plain record. */
 export type OAuthParams =
-	| URLSearchParams
-	| Readonly<Record<string, string | undefined>>;
+	URLSearchParams | Readonly<Record<string, string | undefined>>;
 
 /**
  * One parameter, or `undefined` when absent or empty. A parameter that
