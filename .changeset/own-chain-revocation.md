@@ -21,6 +21,8 @@ carries no chain: revoking it revokes the whole grant, as before.
 **MongoDB: run `syncMongoOAuth(db)` (or `syncMongoOAuthPartitioned(db)`) before
 deploying**, or every code exchange fails with `Document failed validation`.
 Both token collections gain the optional `chainId` field; no data migration.
+An older version's `syncMongoOAuth` puts the old validator back: do not run it
+while new instances serve, and after a rollback ends run the new sync again.
 
 While instances of both versions serve the same store, a token an older one
 rotates leaves its chain: revoking an earlier token of that sign-in does not

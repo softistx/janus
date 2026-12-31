@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
-import type {
-	OAuthAccessTokenRecord,
-	OAuthRefreshTokenRecord,
+import {
+	hashOAuthSecret,
+	type OAuthAccessTokenRecord,
+	type OAuthRefreshTokenRecord,
 } from '@softistx/janus-oauth';
 import { startMongo, type TestServer } from '../test/server';
 import { setup } from '../test/undo-server';
@@ -68,6 +69,37 @@ async function allRevoked(
 		refresh !== null &&
 		refresh.revokedAt !== null
 	);
+}
+
+/**
+ * Two sign-ins, A's first token spent within the grace, and `meanwhile` run
+ * between the read of that token and the claim of its reuse.
+ */
+async function reusedAsItClaims(
+	name: string,
+	meanwhile: (
+		env: Awaited<ReturnType<typeof signingIn>>,
+		a: { readonly spent: string; readonly leaf: string },
+	) => Promise<unknown>,
+) {
+	const env = await signingIn(name, { refreshReuseGrace: '30s' });
+	const other = await env.signIn();
+	const chain = await env.signIn();
+	const next = await env.refresh(chain.refreshToken);
+	const { claimRefreshReuse } = env.store;
+	if (claimRefreshReuse === undefined) throw new Error('no claim');
+	env.store.claimRefreshReuse = async (hash, limit) => {
+		env.store.claimRefreshReuse = claimRefreshReuse;
+		await meanwhile(env, {
+			spent: chain.refreshToken,
+			leaf: next.refresh_token ?? '',
+		});
+		return claimRefreshReuse.call(env.store, hash, limit);
+	};
+	await expect(env.refresh(chain.refreshToken)).rejects.toMatchObject({
+		code: 'invalid_grant',
+	});
+	return { env, other, next };
 }
 
 describe('revoking a chain while it rotates', () => {
@@ -151,5 +183,30 @@ describe('revoking a chain while it rotates', () => {
 		expect(await env.active(next.access_token)).toBe(false);
 		expect(await env.active(other.accessToken)).toBe(true);
 		expect((await env.store.findGrant(other.grantId))?.revokedAt).toBeNull();
+	}, 120_000);
+
+	it('leaves the other chains when a claim loses to a revoke of its own', async () => {
+		const { env, other, next } = await reusedAsItClaims(
+			'chainClaimRevoked',
+			(env, a) => env.revoke(a.leaf),
+		);
+
+		expect(await env.active(next.access_token)).toBe(false);
+		expect(await env.active(other.accessToken)).toBe(true);
+		expect((await env.store.findGrant(other.grantId))?.revokedAt).toBeNull();
+		await expect(env.refresh(other.refreshToken)).resolves.toBeDefined();
+	}, 120_000);
+
+	it('sweeps its chain when a claim loses to a revoke not swept yet', async () => {
+		const { env, other, next } = await reusedAsItClaims(
+			'chainClaimMarked',
+			(env, a) =>
+				env.store.revokeRefreshToken(hashOAuthSecret(a.spent), new Date(0)),
+		);
+
+		expect(await env.active(next.access_token)).toBe(false);
+		expect(await env.active(other.accessToken)).toBe(true);
+		expect((await env.store.findGrant(other.grantId))?.revokedAt).toBeNull();
+		await expect(env.refresh(other.refreshToken)).resolves.toBeDefined();
 	}, 120_000);
 });

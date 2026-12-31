@@ -253,8 +253,17 @@ The grant itself is revoked too once no token of it stands (live and unspent)
 and it was not consented again since that sign-in, so a user's list of connected
 applications does not keep an application with nothing left. A consent given
 after the sign-in keeps the grant, however often its tokens rotated since: the
-code of that consent may not be exchanged yet. The event is then `oauth.grant.revoked` (`reason: 'token'`); otherwise
-`oauth.chain.revoked`, with the `grantId` and the counts.
+code of that consent may not be exchanged yet. The event is then
+`oauth.grant.revoked` (`reason: 'token'`); otherwise `oauth.chain.revoked`, with
+the `grantId` and the counts.
+
+The consent and the sign-in are dated by the clock of the instance that handled
+each. Clocks that differ between instances can leave a consent remembered with no
+token on it, never a token. Two consents pending before either code is exchanged
+are not told apart, and fail closed: revoking the chain of the first exchange
+closes the grant, and the other code is refused. A store without `restoreGrant`
+closes the grant unconditionally, even when a consent lands while the revocation
+runs.
 
 These still revoke the **whole grant**, every chain: a
 [reused refresh token](#rotation-and-reuse), a replayed code or device code,

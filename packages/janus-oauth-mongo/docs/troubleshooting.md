@@ -232,6 +232,10 @@ await syncMongoOAuth(db); // or syncMongoOAuthPartitioned(db) with partitions
 await syncMongoOAuth(db); // or syncMongoOAuthPartitioned(db) with partitions
 ```
 
+The same failure comes back when an older version's `syncMongoOAuth` runs after
+it, since that sync puts the old validator back. Do not run it while instances of
+the new version serve, and after a rollback ends run the new sync again.
+
 ### `revokeSession` fails or is slow after upgrading
 
 **When:** `oauth.revokeSession(sid)` takes long on large collections, or `syncMongoOAuth` reports a created `oauthEndedSessions` collection or `sid` indexes on codes and device authorizations.
