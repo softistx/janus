@@ -24,16 +24,31 @@ try {
 `exchange(params)` picks `exchangeCode` or `exchangeRefreshToken` by
 `grant_type`; any other value is `unsupported_grant_type`. The refresh request
 carries `grant_type=refresh_token`, `refresh_token` and `client_id`, and
-optionally `resource` (it must be the token's own, else `invalid_target`) and
-`scope` (a subset of what the token carries, else `invalid_scope`). Only the
-new **access** token is narrowed to it (RFC 6749 §6); the new refresh token
-keeps the scopes of the one it replaces, so the client can later ask for them
-again. Both are capped by the scopes the user's grant still allows.
+optionally `resource` (the [token's own](#resource-on-refresh), else
+`invalid_target`) and `scope` (a subset of what the token carries, else
+`invalid_scope`). Only the new **access** token is narrowed to it (RFC 6749
+§6); the new refresh token keeps the scopes of the one it replaces, so the
+client can later ask for them again. Both are capped by the scopes the user's
+grant still allows.
 
 `authorization_details` ([RFC 9396](authorization-details.md#refresh)) follows
 the same rule: a subset of the details the token holds narrows the access
 token, the rotated refresh token keeps them all, and a value outside them is
 `invalid_authorization_details` without spending the token.
+
+### `resource` on refresh
+
+Omit `resource`, or send the one the token was issued for. One other form is
+accepted: that resource with a query added, for a client that refreshes with
+its configured address (`https://api.example.com/mcp?item=1` for a token of
+`https://api.example.com/mcp`). Everything before the first `?` must be the
+resource character for character: no case folding, default port, dot segment,
+percent-decoding or trailing slash is normalised, and a `#` anywhere is
+refused. A resource that has a query of its own accepts only itself.
+
+The query changes nothing that is issued: the tokens and their audience stay
+for the resource already held. `/authorize` and the code exchange still take
+the exact resource.
 
 ### A client's `grantTypes`
 
