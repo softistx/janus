@@ -18,28 +18,34 @@ describe('revoke a refresh token: records older than chains', () => {
 		);
 	});
 
-	it('revoking an older token spares a later sign-in, and the reverse', async () => {
-		for (const revoked of ['older', 'newer'] as const) {
-			const env = await chainOpened();
-			const older = await asOlderRecords(env.store, () => env.signIn());
-			const successor = await env.refresh(older.refresh_token);
-			expect(
-				await env.refreshRecord(successor.refresh_token),
-			).not.toHaveProperty('chainId');
-			const newer = await env.signIn();
-			await env.revoke(
-				revoked === 'older' ? successor.refresh_token : newer.refresh_token,
-			);
-			const [gone, kept] =
-				revoked === 'older' ? [successor, newer] : [newer, successor];
-			expect(await env.works(gone.access_token)).toBe(false);
-			expect(await env.works(kept.access_token)).toBe(true);
-			expect(await env.standing()).toBe(true);
-			await expect(env.refresh(kept.refresh_token)).resolves.toBeDefined();
-		}
+	it('revoking a token older than chains revokes the whole grant', async () => {
+		const env = await chainOpened();
+		const older = await asOlderRecords(env.store, () => env.signIn());
+		const successor = await env.refresh(older.refresh_token);
+		expect(await env.refreshRecord(successor.refresh_token)).not.toHaveProperty(
+			'chainId',
+		);
+		const newer = await env.signIn();
+		await env.revoke(successor.refresh_token);
+		expect(await env.standing()).toBe(false);
+		expect(await env.works(successor.access_token)).toBe(false);
+		expect(await env.works(newer.access_token)).toBe(false);
+		expect(env.types()).toContain('oauth.grant.revoked');
+		expect(env.types()).not.toContain('oauth.chain.revoked');
 	});
 
-	it('older tokens alone: the grant closes, as before', async () => {
+	it('revoking a later sign-in spares the tokens older than chains', async () => {
+		const env = await chainOpened();
+		const older = await asOlderRecords(env.store, () => env.signIn());
+		const newer = await env.signIn();
+		await env.revoke(newer.refresh_token);
+		expect(await env.works(newer.access_token)).toBe(false);
+		expect(await env.works(older.access_token)).toBe(true);
+		expect(await env.standing()).toBe(true);
+		await expect(env.refresh(older.refresh_token)).resolves.toBeDefined();
+	});
+
+	it('a token older than chains alone: the grant closes, as before', async () => {
 		const env = await chainOpened();
 		const older = await asOlderRecords(env.store, () => env.signIn());
 		await env.revoke(older.refresh_token);

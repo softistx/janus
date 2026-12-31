@@ -909,8 +909,9 @@ The store must implement `claimRefreshReuse`
 **Revoking a refresh token ends one sign-in, not the grant.** `/revoke` closes
 the tokens born of the same code or device exchange; the user's other sign-ins
 to that client and resource keep theirs. To end everything, call
-`oauth.grants.revoke`. A store without `revokeTokenChain` revokes the whole
-grant ([guide](docs/guide/refresh-and-grants.md#what-a-chain-is)).
+`oauth.grants.revoke`. The whole grant is also revoked by a store without
+`revokeTokenChain`, and for a refresh token issued before the upgrade
+([guide](docs/guide/refresh-and-grants.md#what-a-chain-is)).
 
 **`{ differs }` revokes every other resource.** `revokeGrantsByResource({ differs: current })` closes the grants and tokens of every resource the server serves but `current`; `createOAuthServer` takes several. Use it only on a single-resource server. A server with several resources calls `{ equals: old }` once per old URL, after a `dryRun` count.
 

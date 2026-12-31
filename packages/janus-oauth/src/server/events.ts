@@ -13,7 +13,7 @@ import type { ServerContext } from './options';
  *   `grants.revokeAll` (`'user.all'`, one event, `count`), `grants.revokeAllBound`
  *   (`'user.bound'`, one per grant), `grants.revokeForClient` (`'client'`, one
  *   event, `count`), the revocation endpoint for a refresh token whose chain
- *   left the grant without a token (`'token'`),
+ *   left the grant without a token, or that has no chain (`'token'`),
  *   `grants.undoApproval` (`'approval.undone'`) and `approveDevice` refused as
  *   raced after its device was served (`'approval.raced'`).
  *   `data`: `reason`, and `grantId` or `count`;

@@ -7,13 +7,15 @@ import type { OAuthOpenIdFields } from './openid';
  * The chain a token belongs to: the tokens born of one sign-in (one code or one
  * device exchange), their rotations, the pairs of a tolerated reuse, and the
  * tokens exchanged from any of them. Revoking a refresh token (RFC 7009) ends
- * its chain, not the grant.
+ * its chain, not the grant. A store keeps it on every write, rotations
+ * included.
  */
 export interface OAuthChainField {
 	/**
-	 * Set once, at the exchange, and copied to every token born of it. Absent on
-	 * a record written before chains existed, and on what descends from it:
-	 * never `null`. All of one grant's tokens without it are one chain.
+	 * Set once, at the exchange, as a UUIDv7 whose time is the sign-in's, and
+	 * copied to every token born of it. Absent on a record written before chains
+	 * existed, and on what descends from it: never `null`. Revoking a refresh
+	 * token without it revokes the whole grant.
 	 */
 	readonly chainId?: string;
 }

@@ -198,8 +198,9 @@ await oauth.grants.revoke(user, grantId);
 
 **Why:** the store does not implement
 [`revokeTokenChain`](guide/store.md#revoking-one-chain-optional-capability), so
-the server revokes the whole grant. Or the tokens were issued before chains
-were recorded: those of one grant count as one chain.
+the server revokes the whole grant. Or the revoked refresh token carries no
+chain: it was issued before chains were recorded, or the store does not answer
+its `chainId` back.
 
 **Fix:** implement the capability in your store, or take an adapter that has it.
 

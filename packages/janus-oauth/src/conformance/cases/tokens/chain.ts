@@ -43,12 +43,17 @@ export const tokenChainCases: readonly OAuthStoreCase[] = [
 		id: 'tokens.chainKept',
 		group,
 		needs,
-		name: 'answers the chainId of a token as written, through a rotation too, and none where none was written',
+		name: 'answers the chainId of a token as written, a delegated one and a rotation too, and none where none was written',
 		async run({ store }) {
 			const grant = grantOf();
 			await store.upsertGrant(grant);
 			const chained = await pair(store, grant, 'one', first);
 			const older = await pair(store, grant, 'older');
+			const delegated = accessOf(grant, 'delegated', {
+				chainId: first,
+				actor: { sub: 'client-2', clientId: 'client-2' },
+			});
+			await store.insertAccessToken(delegated);
 			const next = {
 				accessToken: accessOf(grant, 'two', { chainId: first }),
 				refreshToken: refreshOf(grant, 'two', { chainId: first }),
@@ -63,6 +68,11 @@ export const tokenChainCases: readonly OAuthStoreCase[] = [
 				await store.findAccessToken(chained.access.tokenHash),
 				chained.access,
 				'an inserted access token',
+			);
+			equal(
+				await store.findAccessToken(delegated.tokenHash),
+				delegated,
+				'an exchanged access token',
 			);
 			equal(
 				await store.findRefreshToken(chained.refresh.tokenHash),

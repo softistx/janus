@@ -395,9 +395,14 @@ Revoking a refresh token ends only the tokens of its
 more (`OAuthChainRevocation`). Without it, the whole grant is revoked.
 
 Both token records carry `chainId?: string`, set by the server at the code or
-device exchange and inherited by what comes of it. **Store it and answer it
-back**, on `find*` and on `rotateRefreshToken`. Absent means a token stored
-before chains existed: leave the key out, never answer `null`.
+device exchange (a UUIDv7 whose time is the sign-in's) and inherited by what
+comes of it. **Keep it on every write** (`insertAccessToken`,
+`insertRefreshToken`, `rotateRefreshToken`) **and answer it back verbatim** on
+`find*`. Absent means a token stored before chains existed, and revoking such a
+refresh token revokes the whole grant: leave the key out, never answer `null`.
+The server does not check what you kept: a rotation that drops it takes the new
+tokens out of reach of their sign-in's revocation. The conformance cases check
+every write.
 
 ```ts
 revokeTokenChain?(

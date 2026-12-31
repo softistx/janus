@@ -1,6 +1,6 @@
 /** Minting the tokens of a grant (a pair, or an access token alone) and storing them: shared by the code and device exchanges and the refresh rotation. */
 
-import { type Id, mintId } from '@softistx/janus';
+import type { Id } from '@softistx/janus';
 import { currentSigningKey } from '../jwt/sign';
 import type { SigningKeyRecord } from '../keys/types';
 import type {
@@ -12,6 +12,7 @@ import type {
 } from '../store/types';
 import { assertTokenDetailsStored } from './authorization-details/stored';
 import type { OAuthAuthorizationDetail } from './authorization-details/types';
+import { mintChainId } from './chain-id';
 import { assertBoundStored } from './dpop/bound-store';
 import { OAuthError } from './errors';
 import type { ServerContext } from './options';
@@ -86,8 +87,7 @@ export function mintForGrant(
 		userId: stored.userId,
 		clientId: stored.clientId,
 		resource: stored.resource,
-		chainId:
-			options.chain === 'new' ? mintId(now.getTime()) : options.chain.chainId,
+		chainId: options.chain === 'new' ? mintChainId(now) : options.chain.chainId,
 		scopes,
 		...openIdOf(stored),
 		now,

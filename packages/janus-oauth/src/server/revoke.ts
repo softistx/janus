@@ -23,8 +23,9 @@ import { revokeRefreshChain } from './revoke-chain';
  * also invalidate all access tokens based on the same authorization grant",
  * read as the code that was exchanged). The user's other sign-ins to the same
  * client and resource keep their tokens. The grant goes too once it holds no
- * token and was not consented again since, and always with a store that has no
- * `revokeTokenChain`. An access token revokes only itself.
+ * token and was not consented again since that sign-in; it goes whole for a
+ * token without a `chainId` and with a store that has no `revokeTokenChain`.
+ * An access token revokes only itself.
  */
 export async function revoke(
 	ctx: ServerContext,

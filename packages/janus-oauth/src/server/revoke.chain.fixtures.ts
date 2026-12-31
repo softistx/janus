@@ -82,9 +82,10 @@ export async function chainOpened(options: Parameters<typeof setup>[0] = {}) {
 	};
 }
 
-/** Runs `run` with the store writing tokens as records older than chains: no `chainId`. */
-export async function asOlderRecords<T>(
+/** Runs `run` with every token the store inserts carrying `chainId` instead of its own. */
+async function withChainId<T>(
 	store: OAuthStore,
+	chainId: string | undefined,
 	run: () => Promise<T>,
 ): Promise<T> {
 	const { insertAccessToken, insertRefreshToken } = store;
@@ -92,14 +93,14 @@ export async function asOlderRecords<T>(
 		insertAccessToken: typeof insertAccessToken;
 		insertRefreshToken: typeof insertRefreshToken;
 	};
-	writable.insertAccessToken = (token) => {
-		const { chainId: _, ...older } = token;
-		return insertAccessToken.call(store, older);
+	const rewritten = <V extends { readonly chainId?: string }>(token: V): V => {
+		const { chainId: _, ...rest } = token;
+		return (chainId === undefined ? rest : { ...rest, chainId }) as V;
 	};
-	writable.insertRefreshToken = (token) => {
-		const { chainId: _, ...older } = token;
-		return insertRefreshToken.call(store, older);
-	};
+	writable.insertAccessToken = (token) =>
+		insertAccessToken.call(store, rewritten(token));
+	writable.insertRefreshToken = (token) =>
+		insertRefreshToken.call(store, rewritten(token));
 	try {
 		return await run();
 	} finally {
@@ -107,3 +108,16 @@ export async function asOlderRecords<T>(
 		writable.insertRefreshToken = insertRefreshToken;
 	}
 }
+
+/** Runs `run` with the store writing tokens as records older than chains: no `chainId`. */
+export const asOlderRecords = <T>(
+	store: OAuthStore,
+	run: () => Promise<T>,
+): Promise<T> => withChainId(store, undefined, run);
+
+/** Runs `run` with the store writing tokens of a chain whose id tells no time. */
+export const asForeignChain = <T>(
+	store: OAuthStore,
+	chainId: string,
+	run: () => Promise<T>,
+): Promise<T> => withChainId(store, chainId, run);

@@ -250,9 +250,10 @@ tokens of the same authorization grant are invalidated too, read here as the
 code that was exchanged.
 
 The grant itself is revoked too once no token of it stands (live and unspent)
-and it was not consented again since the presented token was issued, so a user's
-list of connected applications does not keep an application with nothing left.
-The event is then `oauth.grant.revoked` (`reason: 'token'`); otherwise
+and it was not consented again since that sign-in, so a user's list of connected
+applications does not keep an application with nothing left. A consent given
+after the sign-in keeps the grant, however often its tokens rotated since: the
+code of that consent may not be exchanged yet. The event is then `oauth.grant.revoked` (`reason: 'token'`); otherwise
 `oauth.chain.revoked`, with the `grantId` and the counts.
 
 These still revoke the **whole grant**, every chain: a
@@ -266,9 +267,9 @@ The store needs the optional
 capability (the memory and MongoDB stores have it). Without it, revoking a
 refresh token revokes the whole grant.
 
-Tokens issued before chains were recorded carry none: all such tokens of a
-grant count as **one** chain, so revoking one of them ends them all, and no
-token of a later sign-in.
+A refresh token issued before chains were recorded carries none, so its sign-in
+cannot be told apart: revoking it revokes the **whole grant**, as before.
+Revoking a later sign-in's token leaves those older tokens alone.
 
 ## Grants: what the user allowed
 

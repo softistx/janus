@@ -9,6 +9,7 @@ import type {
 	OAuthRefreshTokenRecord,
 	OAuthTokenChain,
 } from '../store/types';
+import { chainBirth } from './chain-id';
 import { OAuthError } from './errors';
 import { emitOAuthEvent } from './events';
 import type { ServerContext } from './options';
@@ -22,15 +23,16 @@ const chainOf = (token: OAuthRefreshTokenRecord): OAuthTokenChain => ({
 
 /**
  * The revocation of a refresh token its client owns: the chain it belongs to,
- * and the grant once nothing is left on it. A store without the capability has
- * the whole grant revoked.
+ * and the grant once nothing is left on it. The whole grant is revoked for a
+ * token without a `chainId` (older than chains, or a store that drops it) and
+ * with a store without the capability.
  */
 export async function revokeRefreshChain(
 	ctx: ServerContext,
 	token: OAuthRefreshTokenRecord,
 	now: Date,
 ): Promise<void> {
-	if (ctx.store.revokeTokenChain === undefined) {
+	if (ctx.store.revokeTokenChain === undefined || token.chainId === undefined) {
 		await ctx.store.revokeGrant(token.grantId, now);
 		return reportGrantRevoked(ctx, token);
 	}
@@ -51,8 +53,11 @@ export async function revokeRefreshChain(
 
 /**
  * Closes the grant of a chain that left no token on it, unless it was consented
- * again since the presented token was issued: a code not exchanged yet lives
- * under it. `false` when the grant is kept.
+ * again since the chain was born: a code not exchanged yet lives under it. An
+ * id that tells no birth is judged by the presented token's age, which a
+ * rotation makes later. `false` when the grant is kept. Two consents pending
+ * before either exchange are not told apart: the second dates before the first
+ * code's chain, so revoking that chain closes the grant, which fails closed.
  */
 async function closeUnused(
 	ctx: ServerContext,
@@ -61,9 +66,11 @@ async function closeUnused(
 ): Promise<boolean> {
 	const grant = await ctx.store.findGrant(token.grantId);
 	if (grant === null) return false;
+	const born =
+		(token.chainId === undefined ? null : chainBirth(token.chainId)) ??
+		token.createdAt;
 	const consentedSince =
-		grant.revokedAt === null &&
-		grant.updatedAt.getTime() > token.createdAt.getTime();
+		grant.revokedAt === null && grant.updatedAt.getTime() > born.getTime();
 	if (consentedSince || !(await closeAsRead(ctx, grant, now))) return false;
 	// Also on a grant closed already: a call that failed here is retried.
 	await ctx.store.revokeGrant(token.grantId, now);
