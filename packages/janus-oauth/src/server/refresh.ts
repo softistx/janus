@@ -84,7 +84,7 @@ async function heldRefreshToken(
 	}
 	if (
 		expected.resource !== undefined &&
-		!namesHeldResource(expected.resource, current.resource)
+		!namesHeldResource(expected.resource, current.resource, ctx.resources)
 	) {
 		throw fail('invalid_target')(
 			'resource differs from the one the token was issued for',

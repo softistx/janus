@@ -44,7 +44,10 @@ its configured address (`https://api.example.com/mcp?item=1` for a token of
 `https://api.example.com/mcp`). Everything before the first `?` must be the
 resource character for character: no case folding, default port, dot segment,
 percent-decoding or trailing slash is normalised, and a `#` anywhere is
-refused. A resource that has a query of its own accepts only itself.
+refused. A resource that has a query of its own accepts only itself. A value
+your `resources` lists on its own is that resource, never the held one. The
+query must be written as a URL parser writes it: printable ASCII with no space,
+`"`, `<` or `>`, and two hex digits after every `%`.
 
 The query changes nothing that is issued: the tokens and their audience stay
 for the resource already held. `/authorize` and the code exchange still take

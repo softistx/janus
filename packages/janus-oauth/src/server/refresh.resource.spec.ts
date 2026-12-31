@@ -34,6 +34,7 @@ describe('a resource that only adds a query to the held one', () => {
 		`${resource}?`,
 		`${resource}?item=1&other=2`,
 		`${resource}?next=https://evil.test/a?b`,
+		`${resource}?a[]=1&b={x}|y&c=%2F%c3%A9`,
 	])('%s rotates once, for the held resource', async (asked) => {
 		const { oauth, store, first, grantId } = await opened();
 		let rotations = 0;
@@ -97,6 +98,17 @@ describe('any other resource stays invalid_target and spends nothing', () => {
 		`${resource}%3Fx`,
 		'https://api.example.test/MCP?x',
 		` ${resource}?x`,
+		'?x',
+		`${resource}?%zz`,
+		`${resource}?%4`,
+		`${resource}?a=1%`,
+		`${resource}?a b`,
+		`${resource}?a\nb`,
+		`${resource}?x\n`,
+		`${resource}?é`,
+		`${resource}?"x"`,
+		`${resource}?<x>`,
+		`${resource}?\u007f`,
 	])('%s', async (asked) => {
 		const { oauth, first } = await opened();
 
@@ -131,6 +143,25 @@ describe('any other resource stays invalid_target and spends nothing', () => {
 		).toMatchObject(differs);
 
 		await env.oauth.exchange(asking(first.refresh_token, held));
+	});
+
+	it('a resource the server lists on its own, though it only adds a query', async () => {
+		const listed = `${resource}?tenant=2`;
+		const { oauth, store, first } = await opened({
+			resources: {
+				[resource]: { scopes: ['read', 'write'] },
+				[listed]: { scopes: ['read', 'write'] },
+			},
+		});
+
+		expect(
+			await refused(oauth.exchange(asking(first.refresh_token, listed))),
+		).toMatchObject(differs);
+
+		expect(
+			await store.findRefreshToken(hashOAuthSecret(first.refresh_token)),
+		).toMatchObject({ rotatedAt: null, revokedAt: null });
+		await oauth.exchange(refreshRequest(first.refresh_token));
 	});
 
 	it('a repeated resource parameter, each tolerated alone', async () => {
