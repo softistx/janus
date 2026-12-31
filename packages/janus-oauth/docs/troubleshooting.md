@@ -75,9 +75,9 @@ const oauth = createOAuthServer({
 
 **When:** the `refresh_token` grant carries a `resource` other than the one the refresh token was issued for.
 
-**Why:** a refresh token stays bound to its resource; rotation never moves it to another.
+**Why:** a refresh token stays bound to its resource; rotation never moves it to another. The one tolerated difference is a [query added to the resource](guide/refresh-and-grants.md#resource-on-refresh): another scheme, host, port or path, a trailing slash, a `#`, or a different query on a resource that has one, are refused. So are a value your `resources` lists on its own, and a query with a space, a non-ASCII character, `"`, `<`, `>` or a broken `%` escape.
 
-**Fix:** omit `resource` on refresh, or send exactly the one of the first token request. Another resource needs a new authorization.
+**Fix:** omit `resource` on refresh, or send the one of the first token request. Another resource needs a new authorization.
 
 ### `redirect_uri is not one the client registered`
 

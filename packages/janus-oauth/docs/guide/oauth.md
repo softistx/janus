@@ -176,7 +176,8 @@ the browser to `redirectTo`. `scopes` may be narrowed, never emptied (`BAD_USER_
   are compared as exact strings: `https://api.example.com/mcp` and
   `https://api.example.com/mcp/` are two resources, and the second is
   `invalid_target` unless you listed it. Use one spelling in `resources`,
-  `protectedResource()`, and `authenticate()`.
+  `protectedResource()`, and `authenticate()`. The one tolerance is a
+  [query added on refresh](refresh-and-grants.md#resource-on-refresh).
 - **Consent requires a fresh session.** `approveOAuthRequest` refuses a
   session older than `freshWithin` with `STEP_UP_REQUIRED` (403). The screen
   must run your step-up and retry, or the user sees a dead end.

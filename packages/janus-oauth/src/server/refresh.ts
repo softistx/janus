@@ -17,6 +17,7 @@ import { fail, OAuthError } from './errors';
 import type { OAuthTokenResponse } from './exchange';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
+import { namesHeldResource } from './refresh-resource';
 import {
 	issueTolerated,
 	refuseIfSessionEnded,
@@ -83,7 +84,7 @@ async function heldRefreshToken(
 	}
 	if (
 		expected.resource !== undefined &&
-		current.resource !== expected.resource
+		!namesHeldResource(expected.resource, current.resource, ctx.resources)
 	) {
 		throw fail('invalid_target')(
 			'resource differs from the one the token was issued for',
