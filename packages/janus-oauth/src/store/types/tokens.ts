@@ -3,8 +3,25 @@ import type { OAuthAuthorizationDetail } from '../../server/authorization-detail
 import type { OAuthClientId, OAuthGrantId, SecretHash } from './ids';
 import type { OAuthOpenIdFields } from './openid';
 
+/**
+ * The chain a token belongs to: the tokens born of one sign-in (one code or one
+ * device exchange), their rotations, the pairs of a tolerated reuse, and the
+ * tokens exchanged from any of them. Revoking a refresh token (RFC 7009) ends
+ * its chain, not the grant.
+ */
+export interface OAuthChainField {
+	/**
+	 * Set once, at the exchange, and copied to every token born of it. Absent on
+	 * a record written before chains existed, and on what descends from it:
+	 * never `null`. All of one grant's tokens without it are one chain.
+	 */
+	readonly chainId?: string;
+}
+
 /** An access token, as a store holds it. */
-export interface OAuthAccessTokenRecord extends OAuthOpenIdFields {
+export interface OAuthAccessTokenRecord
+	extends OAuthOpenIdFields,
+		OAuthChainField {
 	/** The key: `sha256(token)`. */
 	readonly tokenHash: SecretHash;
 	readonly grantId: OAuthGrantId;
@@ -38,7 +55,9 @@ export interface OAuthTokenActor {
 }
 
 /** A refresh token, as a store holds it: used once, then replaced by its successor. */
-export interface OAuthRefreshTokenRecord extends OAuthOpenIdFields {
+export interface OAuthRefreshTokenRecord
+	extends OAuthOpenIdFields,
+		OAuthChainField {
 	/** The key: `sha256(token)`. */
 	readonly tokenHash: SecretHash;
 	readonly grantId: OAuthGrantId;

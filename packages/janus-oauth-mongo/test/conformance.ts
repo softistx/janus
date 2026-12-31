@@ -51,6 +51,7 @@ export const COMMAND_OF: Record<
 	findRefreshToken: ['find'],
 	revokeRefreshToken: ['update'],
 	claimRefreshReuse: ['update'],
+	revokeTokenChain: ['update'],
 	rotateRefreshToken: ['findAndModify'],
 	revokeSession: ['update'],
 	isSessionRevoked: ['find'],

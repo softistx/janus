@@ -231,11 +231,44 @@ bare token holder cannot revoke a grant without naming its client.
   other than the `client_id` given (nothing is revoked).
 - **An access token revokes only itself.** The client still holds its refresh
   token and may get a new access token.
-- **A refresh token revokes its grant**, so every access and refresh token the
-  grant opened. RFC 7009 §2.1 asks that the access tokens of the same grant
-  are invalidated too; the server goes one step further and revokes the grant,
-  because a refresh token that stood alone would let the client rebuild the
-  session. The user's next consent opens a new grant; what the revoked one issued stays refused.
+- **A refresh token revokes its chain**: every access and refresh token born
+  of the same sign-in (below). The user's other sign-ins to the same client and
+  resource keep their tokens.
+
+### What a chain is
+
+A **chain** is what one exchange of an authorization code (or one device
+exchange) gave: its tokens, their rotations, the pairs a
+[tolerated reuse](#a-grace-for-concurrent-refreshes) issued, and the tokens
+exchanged from them. Every sign-in under one grant starts its own chain.
+
+A user signed in on two devices holds two chains under one grant. Signing out on
+one revokes its refresh token: that device's tokens stop, the other's go on.
+The same holds for a client that revokes the refresh token it is replacing after
+a new sign-in: the tokens just issued stand. RFC 7009 §2.1 asks that the access
+tokens of the same authorization grant are invalidated too, read here as the
+code that was exchanged.
+
+The grant itself is revoked too once no token of it stands (live and unspent)
+and it was not consented again since the presented token was issued, so a user's
+list of connected applications does not keep an application with nothing left.
+The event is then `oauth.grant.revoked` (`reason: 'token'`); otherwise
+`oauth.chain.revoked`, with the `grantId` and the counts.
+
+These still revoke the **whole grant**, every chain: a
+[reused refresh token](#rotation-and-reuse), a replayed code or device code,
+`oauth.grants.revoke` (and its user, client and object forms), and a consent
+that narrows the grant. A spent token of a chain revoked here is refused with
+`invalid_grant` and is not reported as a reuse: the other chains stand.
+
+The store needs the optional
+[`revokeTokenChain`](store.md#revoking-one-chain-optional-capability)
+capability (the memory and MongoDB stores have it). Without it, revoking a
+refresh token revokes the whole grant.
+
+Tokens issued before chains were recorded carry none: all such tokens of a
+grant count as **one** chain, so revoking one of them ends them all, and no
+token of a later sign-in.
 
 ## Grants: what the user allowed
 

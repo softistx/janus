@@ -1,6 +1,6 @@
 /** Minting the tokens of a grant (a pair, or an access token alone) and storing them: shared by the code and device exchanges and the refresh rotation. */
 
-import type { Id } from '@softistx/janus';
+import { type Id, mintId } from '@softistx/janus';
 import { currentSigningKey } from '../jwt/sign';
 import type { SigningKeyRecord } from '../keys/types';
 import type {
@@ -66,6 +66,12 @@ export function mintForGrant(
 	binding: { readonly jkt?: string; readonly refreshJkt?: string },
 	options: {
 		readonly refresh: boolean;
+		/**
+		 * `'new'` for a sign-in (a code or a device exchange), which opens a chain;
+		 * otherwise the chain inherited, `undefined` when there is none. Never
+		 * `'new'` for a token born of another one.
+		 */
+		readonly chain: 'new' | { readonly chainId: string | undefined };
 		/** The standing details the grant holds for these tokens (the refresh token's). */
 		readonly authorizationDetails?: readonly OAuthAuthorizationDetail[];
 		/** A narrower set for the access token only, as the client asked (RFC 9396 §6.1). */
@@ -80,6 +86,8 @@ export function mintForGrant(
 		userId: stored.userId,
 		clientId: stored.clientId,
 		resource: stored.resource,
+		chainId:
+			options.chain === 'new' ? mintId(now.getTime()) : options.chain.chainId,
 		scopes,
 		...openIdOf(stored),
 		now,

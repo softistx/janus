@@ -24,6 +24,7 @@ import {
 	revokeReused,
 	withinReuseGrace,
 } from './refresh-reuse';
+import { assertChainStands } from './revoke-chain';
 import { assertSessionStands } from './revoke-session';
 import { standingAccess } from './standing';
 import { openIdOf } from './token-builders';
@@ -125,8 +126,13 @@ async function rotateRefreshToken(
 	}
 	// After the write: a session ended meanwhile takes the successor pair.
 	await assertSessionStands(ctx, tokens.pair.accessToken.sid, now);
-	// A revoke may have run between the grant check and the rotation, missing the pair just stored.
-	const after = usableGrant(await ctx.store.findGrant(grantId), 'findGrant');
+	// A revoke may have run between the grant check and the rotation, missing the
+	// pair just stored: of the grant, or of this chain. Both are read at once.
+	const [grant] = await Promise.all([
+		ctx.store.findGrant(grantId),
+		assertChainStands(ctx, currentHash, now),
+	]);
+	const after = usableGrant(grant, 'findGrant');
 	if (after === null || after.revokedAt !== null) {
 		await ctx.store.revokeGrant(grantId, now);
 		throw grantFailed('the grant was revoked');
@@ -183,6 +189,7 @@ export async function exchangeRefreshToken(
 		userId: current.userId,
 		clientId: current.clientId,
 		resource: current.resource,
+		chainId: current.chainId,
 		scopes: allowed,
 		accessScopes,
 		// The successor keeps the whole standing set; only the access token narrows.

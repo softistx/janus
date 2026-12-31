@@ -208,7 +208,8 @@ async function issue(
 		signingKey,
 		now,
 		bindingFor(client, v.jkt),
-		{ refresh: false },
+		// The client's own token: no refresh token, so no chain to end.
+		{ refresh: false, chain: { chainId: undefined } },
 	);
 	const answer = await tokenResponse(ctx, tokens, {
 		grantType: CLIENT_CREDENTIALS_GRANT,

@@ -6,7 +6,7 @@ import type {
 import type { DocumentOf } from '@softistx/mongo';
 import type { oauthAccessTokens, oauthRefreshTokens } from '../collections';
 import { detailsFromDocument, detailsToDocument } from '../details-field';
-import { actor, date, dateOrNull, jkt, openId } from '../record-fields';
+import { actor, chain, date, dateOrNull, jkt, openId } from '../record-fields';
 
 export type AccessDocument = DocumentOf<typeof oauthAccessTokens>;
 export type RefreshDocument = DocumentOf<typeof oauthRefreshTokens>;
@@ -24,6 +24,7 @@ export const toAccessDocument = (
 	expiresAt: date(r.expiresAt),
 	revokedAt: dateOrNull(r.revokedAt),
 	...jkt(r),
+	...chain(r),
 	...actor(r),
 	...detailsToDocument(r),
 	...openId(r),
@@ -40,6 +41,7 @@ export const toAccess = (d: AccessDocument): OAuthAccessTokenRecord => ({
 	expiresAt: date(d.expiresAt),
 	revokedAt: dateOrNull(d.revokedAt),
 	...jkt(d),
+	...chain(d),
 	...actor(d),
 	...detailsFromDocument(d),
 	...openId(d),
@@ -60,6 +62,7 @@ export const toRefreshDocument = (
 	rotatedAt: dateOrNull(r.rotatedAt),
 	revokedAt: dateOrNull(r.revokedAt),
 	...jkt(r),
+	...chain(r),
 	...detailsToDocument(r),
 	...openId(r),
 });
@@ -77,6 +80,7 @@ export const toRefresh = (d: RefreshDocument): OAuthRefreshTokenRecord => ({
 	rotatedAt: dateOrNull(d.rotatedAt),
 	revokedAt: dateOrNull(d.revokedAt),
 	...jkt(d),
+	...chain(d),
 	...detailsFromDocument(d),
 	...openId(d),
 });

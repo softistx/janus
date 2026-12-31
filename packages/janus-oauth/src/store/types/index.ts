@@ -1,4 +1,9 @@
 export type {
+	OAuthChainRevocation,
+	OAuthChainRevocationCounts,
+	OAuthTokenChain,
+} from './chain-revocation';
+export type {
 	OAuthClientAuthMethod,
 	OAuthClientCountOptions,
 	OAuthClientGrantType,
@@ -41,6 +46,7 @@ export type {
 export type { OAuthStore } from './store';
 export type {
 	OAuthAccessTokenRecord,
+	OAuthChainField,
 	OAuthRefreshTokenRecord,
 	OAuthRotation,
 	OAuthTokenActor,

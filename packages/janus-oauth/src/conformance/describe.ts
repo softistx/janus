@@ -64,6 +64,12 @@ export async function runOAuthStoreCase(
 		) {
 			return { skipped: SKIP_REASONS.refreshReuse };
 		}
+		if (
+			needs.includes('chainRevocation') &&
+			opened.store.revokeTokenChain === undefined
+		) {
+			return { skipped: SKIP_REASONS.chainRevocation };
+		}
 		await storeCase.run({
 			store: opened.store,
 			faults: opened.faults ?? null,

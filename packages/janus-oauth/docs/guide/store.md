@@ -388,6 +388,46 @@ WHERE token_hash = ? AND rotated_at IS NOT NULL AND revoked_at IS NULL
 The conformance cases are `tokens.claimReuse*` and
 `outage.claimRefreshReuse`, skipped without the method.
 
+### Revoking one chain (optional capability)
+
+Revoking a refresh token ends only the tokens of its
+[chain](refresh-and-grants.md#what-a-chain-is) when the store has one method
+more (`OAuthChainRevocation`). Without it, the whole grant is revoked.
+
+Both token records carry `chainId?: string`, set by the server at the code or
+device exchange and inherited by what comes of it. **Store it and answer it
+back**, on `find*` and on `rotateRefreshToken`. Absent means a token stored
+before chains existed: leave the key out, never answer `null`.
+
+```ts
+revokeTokenChain?(
+  chain: { grantId: string; chainId?: string },
+  at: Date,
+): Promise<{ accessTokens: number; refreshTokens: number; standing: number }>;
+```
+
+- It revokes every open access and refresh token of `grantId` with exactly this
+  `chainId`, and never the grant. An absent `chainId` matches only records
+  without one, not every record of the grant.
+- Refresh tokens first, then access tokens, repeating until a pass revokes
+  nothing (bounded), so a rotation running alongside is caught.
+- `standing` counts the grant's tokens of **any** chain that are neither
+  revoked, nor rotated, nor lapsed at `at`.
+- It answers the counts it revoked; calling it again answers zeros.
+- An outage throws, as everywhere in the port.
+
+In SQL:
+
+```sql
+ALTER TABLE access_tokens ADD COLUMN chain_id text;
+ALTER TABLE refresh_tokens ADD COLUMN chain_id text;
+UPDATE refresh_tokens SET revoked_at = ?
+WHERE grant_id = ? AND chain_id IS NOT DISTINCT FROM ? AND revoked_at IS NULL;
+```
+
+The conformance cases are `tokens.chain*` and `outage.revokeTokenChain`,
+skipped without the method.
+
 ### Device authorizations (optional capability)
 
 The device grant ([Device authorization](device.md)) stores a pending request until a user decides it. A store implements **all four methods or none** (a run-time check: the methods are optional in the type) of `OAuthDeviceAuthorizations`; `assertOAuthStore` refuses some, and `createOAuthServer({ deviceAuthorization })` throws a `TypeError` over a store with none ([troubleshooting](../troubleshooting.md#typeerror-createoauthserver-deviceauthorization-needs-a-store-with-the-oauthdeviceauthorizations-capability-insertdeviceauthorization-finddeviceauthorization-decidedeviceauthorization-polldeviceauthorization)).

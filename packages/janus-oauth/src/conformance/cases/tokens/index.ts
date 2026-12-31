@@ -1,4 +1,5 @@
 import type { OAuthStoreCase } from '../../types';
+import { tokenChainCases } from './chain';
 import { tokenDetailsCases } from './details';
 import { tokenReuseCases } from './reuse';
 import { tokenRotateCases } from './rotate';
@@ -9,4 +10,5 @@ export const tokenCases: readonly OAuthStoreCase[] = [
 	...tokenRotateCases,
 	...tokenDetailsCases,
 	...tokenReuseCases,
+	...tokenChainCases,
 ];

@@ -13,6 +13,7 @@
  */
 
 import type { OAuthBoundGrants } from './bound';
+import type { OAuthChainRevocation } from './chain-revocation';
 import type { OAuthClientCountOptions, OAuthClientRecord } from './clients';
 import type { OAuthCodeConsumption, OAuthCodeRecord } from './codes';
 import type { OAuthDeviceAuthorizations } from './device';
@@ -59,11 +60,13 @@ import type { OAuthApprovalUndo } from './undo';
  * the undo one (two methods, both or neither) in `./undo`, and the one that
  * ends a session (`sessionRevocation`, two methods, both or neither) in
  * `./session-revocation`, and the count of a spent refresh token's tolerated
- * uses (`claimRefreshReuse`) in `./refresh-reuse`.
+ * uses (`claimRefreshReuse`) in `./refresh-reuse`, and the revocation of one
+ * chain of tokens (`revokeTokenChain`) in `./chain-revocation`.
  */
 export interface OAuthStore
 	extends OAuthApprovalUndo,
 		OAuthBoundGrants,
+		OAuthChainRevocation,
 		OAuthDeviceAuthorizations,
 		OAuthGrantMethods,
 		OAuthSessionGrants,

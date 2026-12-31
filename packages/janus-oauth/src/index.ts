@@ -258,6 +258,9 @@ export type {
 	OAuthApprovalWithdrawal,
 	OAuthAuthorizationRequestRecord,
 	OAuthBound,
+	OAuthChainField,
+	OAuthChainRevocation,
+	OAuthChainRevocationCounts,
 	OAuthClientAuthMethod,
 	OAuthClientCountOptions,
 	OAuthClientGrantType,
@@ -292,6 +295,7 @@ export type {
 	OAuthSessionRevocationCounts,
 	OAuthStore,
 	OAuthTokenActor,
+	OAuthTokenChain,
 	OAuthTokenPair,
 	SecretHash,
 } from './store/types';
