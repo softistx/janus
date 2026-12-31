@@ -12,6 +12,7 @@ import type {
 } from '../store/types';
 import { assertTokenDetailsStored } from './authorization-details/stored';
 import type { OAuthAuthorizationDetail } from './authorization-details/types';
+import { mintChainId } from './chain-id';
 import { assertBoundStored } from './dpop/bound-store';
 import { OAuthError } from './errors';
 import type { ServerContext } from './options';
@@ -66,6 +67,12 @@ export function mintForGrant(
 	binding: { readonly jkt?: string; readonly refreshJkt?: string },
 	options: {
 		readonly refresh: boolean;
+		/**
+		 * `'new'` for a sign-in (a code or a device exchange), which opens a chain;
+		 * otherwise the chain inherited, `undefined` when there is none. Never
+		 * `'new'` for a token born of another one.
+		 */
+		readonly chain: 'new' | { readonly chainId: string | undefined };
 		/** The standing details the grant holds for these tokens (the refresh token's). */
 		readonly authorizationDetails?: readonly OAuthAuthorizationDetail[];
 		/** A narrower set for the access token only, as the client asked (RFC 9396 §6.1). */
@@ -80,6 +87,7 @@ export function mintForGrant(
 		userId: stored.userId,
 		clientId: stored.clientId,
 		resource: stored.resource,
+		chainId: options.chain === 'new' ? mintChainId(now) : options.chain.chainId,
 		scopes,
 		...openIdOf(stored),
 		now,

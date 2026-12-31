@@ -24,6 +24,7 @@ Nothing yet.
 
 ## Shipped
 
+- **Revoking one sign-in** (next minor): the store implements the optional `revokeTokenChain` of `@softistx/janus-oauth`, so revoking a refresh token ends that sign-in's tokens only. Both token collections gain `chainId`: run `syncMongoOAuth(db)` (or `syncMongoOAuthPartitioned(db)`) before deploying. No data migration. [#1252](https://github.com/softistx/janus/issues/1252)
 - **A grace for concurrent refreshes** (next minor) — the store implements the optional `claimRefreshReuse` of `@softistx/janus-oauth`, one conditional update, so `lifetimes.refreshReuseGrace` can be turned on. No data migration; run `syncMongoOAuth(db)` (or `syncMongoOAuthPartitioned(db)`) first. [#1246](https://github.com/softistx/janus/issues/1246)
 - **Ending a session** (next minor) — the store implements the optional `revokeSession` and `isSessionRevoked` of `@softistx/janus-oauth`, for `oauth.revokeSession(sid)`: a tombstone first, then the session's codes, device approvals and tokens. Run `syncMongoOAuth(db)` (or `syncMongoOAuthPartitioned(db)`): one new collection and two new indexes. [#1201](https://github.com/softistx/janus/issues/1201)
 - **Ending a grant that cannot be fully read** (next patch) — hardening: revoking and listing a grant no longer decode its stored authorization details into a failure. No migration. [#1239](https://github.com/softistx/janus/issues/1239)

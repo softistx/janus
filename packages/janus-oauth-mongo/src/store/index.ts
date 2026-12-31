@@ -1,5 +1,6 @@
 import type { OAuthStore } from '@softistx/janus-oauth';
 import type { Db } from 'mongodb';
+import { chainStore } from './chain';
 import { clientStore } from './clients';
 import { codeStore } from './codes';
 import type { StoreContext } from './context';
@@ -102,6 +103,7 @@ export function createMongoOAuth(
 		...grantStore(context),
 		...tokenStore(context),
 		...rotateStore(context, db),
+		...chainStore(context),
 		...sessionStore(context),
 	};
 }

@@ -3,9 +3,9 @@
 import { hashOAuthSecret } from '../secrets';
 import { authenticateClient, type OAuthClientCredentials } from './client-auth';
 import { OAuthError } from './errors';
-import { emitOAuthEvent } from './events';
 import type { ServerContext } from './options';
 import { type OAuthParams, param } from './params';
+import { revokeRefreshChain } from './revoke-chain';
 
 /**
  * Revokes the token `params.token` names, access or refresh; `token_type_hint`
@@ -18,10 +18,14 @@ import { type OAuthParams, param } from './params';
  *
  * An unknown, lapsed, already revoked or foreign token is a success all the
  * same (RFC 7009 §2.2): the answer tells nothing about which tokens exist.
- * A refresh token revokes its whole grant, and with it every access and
- * refresh token the grant opened (§2.1: "SHOULD also invalidate all access
- * tokens based on the same authorization grant"); an access token revokes
- * only itself.
+ * A refresh token revokes its **chain**: every access and refresh token born
+ * of the same sign-in, spent ones and exchanged ones included (§2.1: "SHOULD
+ * also invalidate all access tokens based on the same authorization grant",
+ * read as the code that was exchanged). The user's other sign-ins to the same
+ * client and resource keep their tokens. The grant goes too once it holds no
+ * token and was not consented again since that sign-in; it goes whole for a
+ * token without a `chainId` and with a store that has no `revokeTokenChain`.
+ * An access token revokes only itself.
  */
 export async function revoke(
 	ctx: ServerContext,
@@ -41,14 +45,7 @@ export async function revoke(
 	const refresh = await ctx.store.findRefreshToken(hash);
 	if (refresh !== null) {
 		if (refresh.clientId !== clientId) return;
-		await ctx.store.revokeGrant(refresh.grantId, now);
-		await emitOAuthEvent(ctx, {
-			type: 'oauth.grant.revoked',
-			clientId: refresh.clientId,
-			userId: refresh.userId,
-			data: { grantId: refresh.grantId, reason: 'token' },
-		});
-		return;
+		return revokeRefreshChain(ctx, refresh, now);
 	}
 	const access = await ctx.store.findAccessToken(hash);
 	if (access === null) return;

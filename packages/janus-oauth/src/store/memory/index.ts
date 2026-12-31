@@ -1,4 +1,5 @@
 import type { OAuthStore } from '../types';
+import { chainStore } from './chain';
 import { clientStore } from './clients';
 import { codeStore } from './codes';
 import { createMemoryContext } from './context';
@@ -37,6 +38,7 @@ export function createMemoryOAuthStore(): OAuthStore {
 		...grantStore(state),
 		...tokenStore(state),
 		...rotateStore(state),
+		...chainStore(state),
 		...undoStore(state),
 		...sessionRevocationStore(state),
 		...expiredStore(state),

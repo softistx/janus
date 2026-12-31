@@ -21,6 +21,8 @@ const tokenFields = {
 	revokedAt: at.nullable(),
 	/** The DPoP key thumbprint; absent when not bound. */
 	jkt: z.string().optional(),
+	/** The sign-in the token was born of; absent on a token older than chains. */
+	chainId: z.string().optional(),
 	authorizationDetails,
 	...openIdFields,
 };

@@ -8,6 +8,7 @@ import type { OAuthRefreshTokenRecord } from '../store/types';
 import { fail } from './errors';
 import { emitOAuthEvent } from './events';
 import type { ServerContext } from './options';
+import { assertChainStands } from './revoke-chain';
 import { SESSION_ENDED, sessionEnded } from './revoke-session';
 import { type MintedPair, storeTokens } from './tokens';
 
@@ -112,8 +113,12 @@ export async function issueTolerated(
 		previous.tokenHash,
 		REFRESH_REUSE_LIMIT,
 	);
-	// Also when the token was revoked meanwhile: the grant goes either way.
-	if (claimed !== true) return revokeReused(ctx, previous, now);
+	if (claimed !== true) {
+		// Refused because its chain was revoked meanwhile: only that chain goes.
+		await assertChainStands(ctx, previous.tokenHash, now);
+		return revokeReused(ctx, previous, now);
+	}
 	await storeTokens(ctx, tokens, previous.grantId, now);
+	await assertChainStands(ctx, previous.tokenHash, now);
 	await reportReuse(ctx, previous, { tolerated: true });
 }

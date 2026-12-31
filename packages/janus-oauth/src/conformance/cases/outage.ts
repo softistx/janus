@@ -29,7 +29,7 @@ import type { OAuthStoreCase } from '../types';
 function outage(
 	method: OAuthStoreMethod | OAuthOptionalStoreMethod,
 	call: (store: OAuthStore) => Promise<unknown>,
-	optional: boolean | 'device' | 'refreshReuse' = false,
+	optional: boolean | 'device' | 'refreshReuse' | 'chainRevocation' = false,
 ): OAuthStoreCase {
 	return {
 		id: `outage.${method}`,
@@ -214,6 +214,12 @@ export const oauthStoreOutageCases: readonly OAuthStoreCase[] = [
 			s.claimRefreshReuse?.(refreshOf(grant, 'a').tokenHash, 20) ??
 			Promise.resolve(),
 		'refreshReuse',
+	),
+	outage(
+		'revokeTokenChain',
+		(s) =>
+			s.revokeTokenChain?.({ grantId: grant.id }, at(0)) ?? Promise.resolve(),
+		'chainRevocation',
 	),
 	outage('rotateRefreshToken', (s) =>
 		s.rotateRefreshToken(

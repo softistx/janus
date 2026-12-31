@@ -36,6 +36,10 @@ export const authenticationHints = (r: {
 export const jkt = (r: { readonly jkt?: string | undefined }) =>
 	r.jkt === undefined ? {} : { jkt: r.jkt };
 
+/** The chain of a token, only when it has one: a token older than chains has none. */
+export const chain = (r: { readonly chainId?: string | undefined }) =>
+	r.chainId === undefined ? {} : { chainId: r.chainId };
+
 /** The DPoP key thumbprint a request or a code carries, only when it has one. */
 export const dpopJkt = (r: { readonly dpopJkt?: string | undefined }) =>
 	r.dpopJkt === undefined ? {} : { dpopJkt: r.dpopJkt };

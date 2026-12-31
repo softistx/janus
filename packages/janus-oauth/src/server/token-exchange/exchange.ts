@@ -18,6 +18,7 @@ import { emitOAuthEvent } from '../events';
 import type { OAuthTokenResponse } from '../exchange';
 import type { ServerContext } from '../options';
 import { type OAuthParams, param } from '../params';
+import { assertSubjectStands } from '../revoke-chain';
 import { tokenResponse } from '../token-response';
 import { mintForGrant, signingKeyFor, storeTokens } from '../tokens';
 import { resolveActor } from './actor';
@@ -130,6 +131,8 @@ async function issueExchanged(
 		bindingFor(client, i.jkt),
 		{
 			refresh: false,
+			// The subject's chain: ending its sign-in ends this token too.
+			chain: { chainId: subject.token.chainId },
 			authorizationDetails: decision.authorizationDetails,
 			lifetimeMs,
 			...(decision.mode === 'delegation' ? { actor: i.actor } : {}),
@@ -144,6 +147,12 @@ async function issueExchanged(
 		now,
 	});
 	await storeTokens(ctx, tokens, subject.token.grantId, now);
+	await assertSubjectStands(
+		ctx,
+		subject.token.tokenHash,
+		tokens.pair.accessToken,
+		now,
+	);
 	await assertClientStillExchanges(
 		ctx,
 		client.id,

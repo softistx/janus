@@ -54,6 +54,7 @@ describe('the store suite itself', () => {
 				...OAUTH_UNDO_METHODS,
 				...OAUTH_SESSION_REVOCATION_METHODS,
 				'claimRefreshReuse',
+				'revokeTokenChain',
 			]
 				.sort()
 				.map((method) => `outage.${method}`)
@@ -122,6 +123,15 @@ describe('the store suite itself', () => {
 		for (const id of ['tokens.claimReuse', 'outage.claimRefreshReuse']) {
 			expect(await runOAuthStoreCase(caseOf(id), harnessOf(without))).toEqual({
 				skipped: expect.stringContaining('claimRefreshReuse not implemented'),
+			});
+		}
+	});
+
+	it('skips the chain cases, with the reason, on a store without them', async () => {
+		const { revokeTokenChain: _, ...without } = createMemoryOAuthStore();
+		for (const id of ['tokens.chainRevoke', 'outage.revokeTokenChain']) {
+			expect(await runOAuthStoreCase(caseOf(id), harnessOf(without))).toEqual({
+				skipped: expect.stringContaining('revokeTokenChain not implemented'),
 			});
 		}
 	});

@@ -12,10 +12,15 @@ import type { ServerContext } from './options';
  * - `oauth.grant.revoked` — by `grants.revoke` (`reason: 'user'`),
  *   `grants.revokeAll` (`'user.all'`, one event, `count`), `grants.revokeAllBound`
  *   (`'user.bound'`, one per grant), `grants.revokeForClient` (`'client'`, one
- *   event, `count`), the revocation endpoint for a refresh token (`'token'`),
+ *   event, `count`), the revocation endpoint for a refresh token whose chain
+ *   left the grant without a token, or that has no chain (`'token'`),
  *   `grants.undoApproval` (`'approval.undone'`) and `approveDevice` refused as
  *   raced after its device was served (`'approval.raced'`).
  *   `data`: `reason`, and `grantId` or `count`;
+ * - `oauth.chain.revoked` — by the revocation endpoint for a refresh token
+ *   when the grant stands: the tokens of that sign-in are closed, the others
+ *   stay. `data`: `grantId`, `accessTokens`, `refreshTokens` (how many the
+ *   sweep closed, the presented token not among them);
  * - `oauth.grant.restored` — by `grants.undoApproval`: the grant holds again
  *   what it held before the approval. `data`: `grantId`, `resource`,
  *   `scopes`, `reason` (`'approval.undone'`);
@@ -48,6 +53,7 @@ import type { ServerContext } from './options';
 export type OAuthEventType =
 	| 'oauth.grant.created'
 	| 'oauth.grant.revoked'
+	| 'oauth.chain.revoked'
 	| 'oauth.grant.restored'
 	| 'oauth.session.revoked'
 	| 'oauth.request.denied'

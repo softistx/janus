@@ -26,6 +26,12 @@ export interface TokenBasis extends OAuthOpenIdFields {
 	readonly userId: Id;
 	readonly clientId: string;
 	readonly resource: string;
+	/**
+	 * The chain both tokens belong to; `undefined` for a record without one. A
+	 * required key, so that no caller forgets it: a token outside its chain
+	 * survives the chain's revocation.
+	 */
+	readonly chainId: string | undefined;
 	/** The scopes of the refresh token (and of the access token unless `accessScopes` narrows it). */
 	readonly scopes: readonly string[];
 	/** A narrower set for the access token only (RFC 6749 §6). */
@@ -164,6 +170,7 @@ const detailsOf = (details: readonly OAuthAuthorizationDetail[]) =>
 const sharedFields = (basis: TokenBasis) => ({
 	...openIdOf(basis),
 	grantId: basis.grantId,
+	...(basis.chainId === undefined ? {} : { chainId: basis.chainId }),
 	userId: basis.userId,
 	clientId: basis.clientId,
 	resource: basis.resource,

@@ -8,6 +8,8 @@ export const SKIP_REASONS = {
 		'device capability not implemented: the optional device authorization methods are absent',
 	refreshReuse:
 		'claimRefreshReuse not implemented: the store cannot be used with lifetimes.refreshReuseGrace',
+	chainRevocation:
+		'revokeTokenChain not implemented: revoking a refresh token ends its whole grant',
 } as const;
 
 // ─── A copy of @softistx/janus/conformance's, which does not export them ──────

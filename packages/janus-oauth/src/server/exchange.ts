@@ -159,6 +159,8 @@ export async function exchangeCode(
 		bindingFor(client, jkt),
 		{
 			refresh: issuesRefreshToken(client),
+			// A sign-in: it opens the chain its rotations and exchanges stay in.
+			chain: 'new',
 			authorizationDetails: standing.authorizationDetails,
 			accessAuthorizationDetails: accessDetails,
 		},

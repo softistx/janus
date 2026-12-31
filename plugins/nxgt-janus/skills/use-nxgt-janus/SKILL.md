@@ -99,7 +99,7 @@ pointer per package; the README is the only copy.
 - [janus-kit](https://github.com/softistx/janus/blob/develop/packages/janus-kit/README.md#traps)
 - [janus-mail](https://github.com/softistx/janus/blob/develop/packages/janus-mail/README.md#traps)
 - [janus-mongo](https://github.com/softistx/janus/blob/develop/packages/janus-mongo/README.md#traps)
-- [janus-oauth](https://github.com/softistx/janus/blob/develop/packages/janus-oauth/README.md#traps) (among them: a `required` function of PAR or DPoP reads `false` on `oauth.*.required`, decides by client `id` never `name`, and is synchronous and must not throw; `oauth.revokeSession(sid)` is only for a session that is over, and tokens from token exchange and client credentials carry no `sid`)
+- [janus-oauth](https://github.com/softistx/janus/blob/develop/packages/janus-oauth/README.md#traps) (among them: a `required` function of PAR or DPoP reads `false` on `oauth.*.required`, decides by client `id` never `name`, and is synchronous and must not throw; `oauth.revokeSession(sid)` is only for a session that is over, and tokens from token exchange and client credentials carry no `sid`; revoking a refresh token ends the tokens of its own sign-in only, `oauth.grants.revoke` ends them all)
 - [janus-oauth-mongo](https://github.com/softistx/janus/blob/develop/packages/janus-oauth-mongo/README.md#traps)
 - [janus-oidc](https://github.com/softistx/janus/blob/develop/packages/janus-oidc/README.md#traps)
 - [janus-passkeys](https://github.com/softistx/janus/blob/develop/packages/janus-passkeys/README.md#traps)

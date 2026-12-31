@@ -178,6 +178,32 @@ For stored clients in MongoDB: `db.oauthClients.updateMany({ grantTypes: { $exis
 
 ---
 
+### Revoking a refresh token leaves other tokens of the user working
+
+**When:** `/revoke` answered 200 for a refresh token, and another access or
+refresh token of the same user, client and resource is still accepted.
+
+**Why:** revocation ends one [chain](guide/refresh-and-grants.md#what-a-chain-is):
+the tokens of one sign-in. Another sign-in under the same grant keeps its own.
+
+**Fix:** to end everything the user allowed the client, revoke the grant:
+
+```ts
+await oauth.grants.revoke(user, grantId);
+```
+
+### Revoking a refresh token still ends every sign-in
+
+**When:** signing out on one device signs the user out on the others too.
+
+**Why:** the store does not implement
+[`revokeTokenChain`](guide/store.md#revoking-one-chain-optional-capability), so
+the server revokes the whole grant. Or the revoked refresh token carries no
+chain: it was issued before chains were recorded, or the store does not answer
+its `chainId` back.
+
+**Fix:** implement the capability in your store, or take an adapter that has it.
+
 ## Client metadata documents
 
 A `client_id` that is an `https:` URL is fetched when `registration.metadataDocuments` is on. Callers of the protocol only see a generic refusal; the cause is in the `ClientMetadataError`.
