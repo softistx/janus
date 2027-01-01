@@ -6,7 +6,8 @@ It deliberately holds no guidance of its own.
 ## Read AGENTS.md first
 
 **[AGENTS.md](./AGENTS.md) is the single source of truth.** Everything that
-applies to any coding agent working in this repository lives there:
+applies to any coding agent working in this repository lives there, or in the
+`docs/agents/` topic files it points to:
 
 - Why this repository has a persistence port when `nxgt-data` forbids one, and
   the three other divergences declared so a review pass does not re-flag them
@@ -22,13 +23,13 @@ applies to any coding agent working in this repository lives there:
 ## Per-package instructions
 
 Each package under `packages/` has a README that is its npm page and carries
-the **API** and **Traps** sections; AGENTS.md's *Layout* says what else it
+the **API** and **Traps** sections; `docs/agents/layout.md` says what else it
 carries and what goes in its `docs/`. Start with
 [`packages/janus`](./packages/janus/README.md), the core every other package
 peers.
 
 ## Keeping it that way
 
-Add new agent guidance to `AGENTS.md`, never here. This file should only ever
+Add new agent guidance to `AGENTS.md` or its `docs/agents/` topic file, never here. This file should only ever
 grow content that is genuinely Claude Code-specific — skills, slash commands,
 hooks, or settings that would make no sense to a different agent.

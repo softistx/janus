@@ -34,7 +34,7 @@ permissions:
 jobs:
   publish:
     name: Publish
-    # The runner comes from the org variable CI_RUNNER_LIBS (AGENTS.md).
+    # The runner comes from the org variable CI_RUNNER_LIBS (docs/agents/ci.md).
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 20
     # Read by close-issues below: a JSON array of { name, version }, empty when

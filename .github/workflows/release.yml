@@ -38,7 +38,7 @@ permissions:
 jobs:
   release:
     name: Release
-    # The runner comes from the org variable CI_RUNNER_LIBS (AGENTS.md).
+    # The runner comes from the org variable CI_RUNNER_LIBS (docs/agents/ci.md).
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     steps:
       - name: Checkout code

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { duplicateClasses } from './classes';
 
-describe('duplicateClasses — the highest packaging risk in AGENTS.md', () => {
+describe('duplicateClasses — the highest packaging risk in docs/agents/packaging-risk.md', () => {
 	const dirs: string[] = [];
 	afterAll(() =>
 		Promise.all(dirs.map((dir) => rm(dir, { recursive: true, force: true }))),

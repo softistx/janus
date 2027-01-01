@@ -134,7 +134,7 @@ async function main(): Promise<void> {
 			'\nA publish failed. A 401 or 403 means $NPM_TOKEN lacks\n' +
 				'publish access to the @softistx scope on npmjs. A skipped package\n' +
 				'depends on one that failed.\n' +
-				'See AGENTS.md.',
+				'See docs/agents/releasing.md.',
 		);
 		process.exit(1);
 	}
