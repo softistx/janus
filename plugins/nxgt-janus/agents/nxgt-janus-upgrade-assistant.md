@@ -1,12 +1,10 @@
 ---
 name: nxgt-janus-upgrade-assistant
 description: >-
-  Upgrades an application from one version of the janus packages to another:
-  reads the installed and target versions, collects the CHANGELOG entries in
-  between, lists the migrations that apply to this app, applies them, and runs
-  the app's typecheck and the specs it touched. Use when asked to upgrade or
-  bump @softistx/janus or a sibling package, when a Renovate or Dependabot PR
-  bumps one, or when an app broke after a bump.
+  Upgrades an app between janus package versions and applies CHANGELOG
+  migrations. Use when asked to upgrade or bump @softistx/janus or a sibling
+  package, on a Renovate or Dependabot PR for one, or when an app broke after
+  a bump.
 tools: Read, Grep, Glob, Bash, Write, Edit
 skills:
   - janus:use-nxgt-janus

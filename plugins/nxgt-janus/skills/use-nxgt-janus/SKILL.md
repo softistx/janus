@@ -1,15 +1,10 @@
 ---
 name: use-nxgt-janus
 description: >-
-  Wire and use @softistx/janus and its sibling packages in an application:
-  pick the package by need (stores, Hono or GraphQL transport, janus-kit,
-  OAuth and OpenID Connect, passkeys, social sign-in, mails, webhooks,
-  telemetry), install the right peers, and respect the contract (an absence is
-  null, a failure throws StoreFailure, one copy of @softistx/janus). This is the
-  index: the packages ship the detail. Use when an app depends on any
-  @softistx/janus* package; when it adds sign-in, sessions, a second factor,
-  passkeys, social login, an OAuth or OIDC server, API keys, webhooks or
-  account mails; or when an error mentions janus, JanusError or StoreFailure.
+  Wire @softistx/janus* packages. Use when an app depends on one, or adds
+  sign-in, sessions, a second factor, passkeys, social login, an OAuth or OIDC
+  server, API keys, webhooks or account mails, or on an error mentioning
+  janus, JanusError or StoreFailure.
 ---
 
 # Skill: Use the janus packages
