@@ -76,7 +76,7 @@ export async function declarationsEmit(
 		console.error(
 			`\n${broken} package(s)' fixtures do not emit their declarations.\n` +
 				'A TS2883 names a type the package entry must export; any other\n' +
-				'error is a fixture that no longer compiles. See AGENTS.md.',
+				'error is a fixture that no longer compiles. See docs/agents/verify-artifacts.md.',
 		);
 		return false;
 	}

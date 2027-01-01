@@ -27,7 +27,7 @@ jobs:
   ci:
     name: CI
     # The runner comes from the org variable CI_RUNNER_LIBS, JSON: a string or a label
-    # array; ubuntu-latest when unset (AGENTS.md). Nothing comes from the
+    # array; ubuntu-latest when unset (docs/agents/ci.md). Nothing comes from the
     # runner's environment but Docker, which the PostgreSQL step uses when a
     # selected package's specs can run on one.
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}

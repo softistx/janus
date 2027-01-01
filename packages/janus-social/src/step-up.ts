@@ -136,7 +136,7 @@ export function stepUpClaims(claims: IDToken): {
  * (`now` in epoch milliseconds), so `maxAge: 0` means roughly the last minute.
  * A missing claim fails; a request parameter alone proves nothing, since the
  * visitor can edit the URL. **The same rule as `proveStepUp` in
- * `@softistx/janus`** (AGENTS.md, "Deliberate duplications"): change one,
+ * `@softistx/janus`** (docs/agents/duplication.md): change one,
  * change both.
  */
 export function holdsStepUp(

@@ -5,7 +5,7 @@
  * (fail closed), since `acr_values` is only a request to the provider.
  *
  * Deliberately duplicated by `@softistx/janus-social`'s `holdsStepUp` (a
- * package that must not import this one's internals): AGENTS.md, "Deliberate
+ * package that must not import this one's internals): docs/agents/duplication.md, "Deliberate
  * duplications".
  */
 

@@ -5,7 +5,7 @@ import type { Pkg } from './packages';
  * Every class DEFINED in more than one entry bundle, from the bundles' paths
  * and texts. Files under `chunks/` are skipped: a class defined in one shared
  * chunk is the fix, not the symptom. Pure, so it has specs — it is the check
- * that holds the highest packaging risk in AGENTS.md.
+ * that holds the highest packaging risk in docs/agents/packaging-risk.md.
  */
 export function duplicateClasses(
 	bundles: Iterable<readonly [rel: string, text: string]>,

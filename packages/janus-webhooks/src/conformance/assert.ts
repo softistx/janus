@@ -1,6 +1,6 @@
 /**
  * The suite's four assertions: **a copy of `@softistx/janus/conformance`'s**,
- * which does not export them — recorded in the root `AGENTS.md`, "Deliberate
+ * which does not export them — recorded in the root `docs/agents/duplication.md`, "Deliberate
  * duplications". Change one, change both.
  *
  * **No assertion library, no test framework**: `bun:test` in the dependency

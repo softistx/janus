@@ -13,7 +13,7 @@ export const SKIP_REASONS = {
 } as const;
 
 // ─── A copy of @softistx/janus/conformance's, which does not export them ──────
-// Recorded in the root AGENTS.md, "Deliberate duplications": change one,
+// Recorded in docs/agents/duplication.md: change one,
 // change both.
 
 /** What any suite's case declares, as far as describing it goes. */

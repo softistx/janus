@@ -13,7 +13,7 @@ import { InvalidCursorError } from '../errors/janus-error';
  * decide what the count is allowed to cost.
  *
  * This type is **redefined here rather than imported** from `@softistx/mongo`. That
- * is deliberate duplication, recorded in AGENTS.md: a port that every adapter
+ * is deliberate duplication, recorded in docs/agents/duplication.md: a port that every adapter
  * implements cannot make one database library a dependency of the contract.
  */
 export interface CursorPage<T> {

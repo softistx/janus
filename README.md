@@ -54,7 +54,8 @@ bun run changeset:private
 
 Read [AGENTS.md](./AGENTS.md) before changing anything — it carries the
 invariants, the declared divergences from `nxgt-data`, and why a published entry
-point is a promise.
+point is a promise; the detail is in
+[docs/agents/](./docs/agents/).
 
 ## Status
 
